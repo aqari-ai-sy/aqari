@@ -1,4 +1,4 @@
-	<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
@@ -57,24 +57,6 @@
     .chat-input-wrapper { display: flex; gap: 8px; align-items: center; }
     .attach-btn { background: none; border: 1px solid var(--border-glass); border-radius: 10px; width: 45px; height: 45px; font-size: 1.2rem; cursor: pointer; color: var(--text-secondary); display: flex; align-items: center; justify-content: center; transition: 0.3s; flex-shrink: 0; }
     .attach-btn:hover { color: var(--gold); border-color: var(--gold); }
-
-    /* Mic Button */
-    .mic-btn {
-      background: none; border: 1px solid var(--border-glass); border-radius: 10px;
-      width: 45px; height: 45px; font-size: 1.2rem; cursor: pointer;
-      color: var(--text-secondary); display: flex; align-items: center; justify-content: center;
-      transition: 0.3s; flex-shrink: 0;
-    }
-    .mic-btn:hover { color: var(--gold); border-color: var(--gold); }
-    .mic-btn.recording {
-      color: #ef4444; border-color: #ef4444; animation: pulse-red 1.5s infinite;
-    }
-    @keyframes pulse-red {
-      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
-      70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-    }
-
     .chat-input { flex: 1; padding: 12px 15px; border-radius: 10px; border: 1px solid var(--border-glass); background: var(--bg-glass); color: white; font-family: var(--font-body); resize: none; }
     .send-btn { width: 45px; height: 45px; border-radius: 10px; border: none; background: var(--gold); cursor: pointer; font-size: 1.2rem; color: black; flex-shrink: 0; }
     #imagePreview { max-width: 100px; border-radius: 8px; display: none; margin-bottom: 5px; }
@@ -201,12 +183,13 @@
       <div class="chat-input-wrapper">
         <input type="file" id="imageInput" accept="image/*" style="display: none;" onchange="handleImageUpload(event)">
         <button class="attach-btn" onclick="document.getElementById('imageInput').click()">📎</button>
-        <button class="mic-btn" id="micBtn" onclick="toggleSpeechRecognition()">🎤</button>
+        <button class="attach-btn" id="micBtn" onclick="startVoiceInput()">🎤</button>
         <textarea id="chatInput" class="chat-input" rows="1" placeholder="اكتب سؤالك هنا..."></textarea>
         <button class="send-btn" onclick="sendMessage()" id="sendBtn">➤</button>
       </div>
     </div>
   </section>
+
   <!-- Cladding -->
   <section id="tab-cladding" class="section">
     <div class="card">
@@ -327,74 +310,35 @@
       reader.readAsDataURL(file);
     }
 
-    // ===== Speech Recognition (Voice to Text) =====
-    let recognition = null;
-    let isRecording = false;
-
-    function initSpeechRecognition() {
+    // ===== Voice Input =====
+    function startVoiceInput() {
+      if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+        alert('عذراً، متصفحك لا يدعم الإدخال الصوتي. جرب استخدام جوجل كروم.');
+        return;
+      }
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) return null;
-      
-      const recog = new SpeechRecognition();
-      recog.lang = 'ar-SY';
-      recog.interimResults = true;
-      recog.continuous = false;
-      
-      recog.onstart = () => {
-        isRecording = true;
-        document.getElementById('micBtn').classList.add('recording');
-        chatInput.placeholder = "جاري الاستماع... تحدث الآن 🎤";
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'ar-SY';
+      recognition.interimResults = false;
+      const micBtn = document.getElementById('micBtn');
+      micBtn.style.color = 'var(--gold)';
+      micBtn.textContent = '🔴';
+      recognition.start();
+      recognition.onresult = function(event) {
+        chatInput.value = event.results[0][0].transcript;
       };
-      
-      recog.onresult = (event) => {
-        let finalTranscript = '';
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          if (event.results[i].isFinal) {
-            finalTranscript += event.results[i][0].transcript;
-          }
-        }
-        if (finalTranscript) {
-          chatInput.value = finalTranscript;
-        }
-      };
-      
-      recog.onerror = (event) => {
-        console.error('Speech error:', event.error);
-        if (event.error === 'not-allowed') {
-          alert('يرجى السماح بالوصول إلى الميكروفون من إعدادات المتصفح.');
-        }
-        stopRecording();
-      };
-      
-      recog.onend = () => {
-        stopRecording();
-      };
-      
-      return recog;
-    }
-
-    function toggleSpeechRecognition() {
-      if (!recognition) {
-        recognition = initSpeechRecognition();
-        if (!recognition) {
-          alert('عذراً، متصفحك لا يدعم ميزة تحويل الصوت إلى نص. جرب استخدام Google Chrome.');
-          return;
-        }
-      }
-      
-      if (isRecording) {
+      recognition.onspeechend = function() {
         recognition.stop();
-      } else {
-        chatInput.value = '';
-        try { recognition.start(); } catch(e) { console.log(e); }
-      }
-    }
-
-    function stopRecording() {
-      isRecording = false;
-      const btn = document.getElementById('micBtn');
-      if (btn) btn.classList.remove('recording');
-      chatInput.placeholder = "اكتب سؤالك هنا أو استخدم المايك...";
+        micBtn.style.color = 'var(--text-secondary)';
+        micBtn.textContent = '🎤';
+      };
+      recognition.onerror = function(event) {
+        micBtn.style.color = 'var(--text-secondary)';
+        micBtn.textContent = '🎤';
+        if (event.error === 'not-allowed') {
+          alert('لازم تسمح للموقع بالوصول للمايك عشان تكتب صوتياً.');
+        }
+      };
     }
 
     // ===== Chat =====
@@ -421,14 +365,12 @@
     function addMessage(role, text) {
       const msg = document.createElement('div');
       msg.className = `message ${role}`;
-
       if (role === 'assistant' && !text.includes('مرحباً بك في')) {
         aiReplyCount++;
         if (aiReplyCount === 2) {
           showFullAd();
         }
       }
-
       const avatar = document.createElement('div');
       avatar.className = 'avatar';
       avatar.textContent = role === 'user' ? '👤' : '⚖️';
@@ -455,20 +397,15 @@
     async function sendMessage() {
       const text = chatInput.value.trim();
       if (!text && !base64Image) return;
-
       addMessage('user', text || "📷 صورة مرفقة");
-
       chatInput.value = '';
       const imgToSend = base64Image;
       base64Image = null;
       document.getElementById('imagePreview').style.display = 'none';
       document.getElementById('imageInput').value = '';
-
       sendBtn.disabled = true;
       showTyping();
-
       const reply = await askAI(text, imgToSend);
-
       hideTyping();
       addMessage('assistant', reply);
       sendBtn.disabled = false;
@@ -496,23 +433,18 @@
       const rateEl = document.getElementById('dollarRate');
       const timeEl = document.getElementById('rateTime');
       const sourceEl = document.getElementById('rateSource');
-
       rateEl.textContent = 'جاري التحديث...';
-
       try {
         const res = await fetch('https://lirascope.syria-cloud.sy/api/v1/rates?source=market');
         if (!res.ok) throw new Error('فشل الاتصال');
-
         const data = await res.json();
         const usd = data.USD || data.usd;
-
         if (usd && usd.sell) {
           rateEl.textContent = parseInt(usd.sell).toLocaleString() + ' ل.س';
           sourceEl.textContent = 'المصدر: LiraScope (سعر السوق)';
         } else {
           throw new Error('بيانات غير متوقعة');
         }
-
         timeEl.textContent = new Date().toLocaleTimeString('ar-SY');
       } catch (e) {
         console.error(e);
