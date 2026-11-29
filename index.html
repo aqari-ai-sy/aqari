@@ -15,7 +15,7 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     
-    /* تم إضافة صورة الخلفية هنا مع طبقة تعتيم لضمان وضوح النص */
+    /* الخلفية مع صورة البوستر */
     body { 
       font-family: var(--font-body); 
       background-color: var(--bg-deep);
@@ -100,48 +100,18 @@
 
     /* Floating WhatsApp Button */
     .whatsapp-float {
-      position: fixed;
-      bottom: 25px;
-      left: 25px;
-      width: 60px;
-      height: 60px;
-      background: #25D366;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.8rem;
-      color: white;
-      text-decoration: none;
-      box-shadow: 0 4px 15px rgba(37,211,102,0.4);
-      z-index: 999;
-      transition: all 0.3s ease;
+      position: fixed; bottom: 25px; left: 25px; width: 60px; height: 60px;
+      background: #25D366; border-radius: 50%; display: flex; align-items: center;
+      justify-content: center; font-size: 1.8rem; color: white; text-decoration: none;
+      box-shadow: 0 4px 15px rgba(37,211,102,0.4); z-index: 999; transition: all 0.3s ease;
       animation: pulse 2s infinite;
     }
-    .whatsapp-float:hover {
-      transform: scale(1.1);
-      box-shadow: 0 6px 20px rgba(37,211,102,0.6);
-    }
-    @keyframes pulse {
-      0% { box-shadow: 0 4px 15px rgba(37,211,102,0.4); }
-      50% { box-shadow: 0 4px 15px rgba(37,211,102,0.7), 0 0 0 10px rgba(37,211,102,0.1); }
-      100% { box-shadow: 0 4px 15px rgba(37,211,102,0.4); }
-    }
+    .whatsapp-float:hover { transform: scale(1.1); box-shadow: 0 6px 20px rgba(37,211,102,0.6); }
+    @keyframes pulse { 0% { box-shadow: 0 4px 15px rgba(37,211,102,0.4); } 50% { box-shadow: 0 4px 15px rgba(37,211,102,0.7), 0 0 0 10px rgba(37,211,102,0.1); } 100% { box-shadow: 0 4px 15px rgba(37,211,102,0.4); } }
 
     /* Footer */
-    .site-footer {
-      text-align: center;
-      padding: 20px 20px 30px;
-      margin-top: 20px;
-      border-top: 1px solid var(--border-glass);
-      font-size: 0.8rem;
-      color: var(--text-muted);
-      font-family: var(--font-body);
-    }
-    .site-footer .dev-name {
-      color: var(--gold);
-      font-weight: 700;
-    }
+    .site-footer { text-align: center; padding: 20px 20px 30px; margin-top: 20px; border-top: 1px solid var(--border-glass); font-size: 0.8rem; color: var(--text-muted); font-family: var(--font-body); }
+    .site-footer .dev-name { color: var(--gold); font-weight: 700; }
 
     @media (max-width: 768px) { .section { padding-top: 80px; } }
   </style>
@@ -272,7 +242,6 @@
   </footer>
 
   <script>
-    // ===== إعدادات عامة =====
     const chatMessages = document.getElementById('chatMessages');
     const chatInput = document.getElementById('chatInput');
     const sendBtn = document.getElementById('sendBtn');
@@ -280,7 +249,6 @@
     let base64Image = null;
     let chatHistory = []; 
 
-    // ===== Sidebar =====
     function toggleMenu() {
       document.getElementById('sidebar').classList.toggle('open');
       document.getElementById('overlay').classList.toggle('show');
@@ -293,7 +261,6 @@
       toggleMenu();
     }
 
-    // ===== Full Screen Ad Logic =====
     function showFullAd() {
       const ad = document.getElementById('fullScreenAd');
       const timerEl = document.getElementById('adTimer');
@@ -309,7 +276,6 @@
       }, 1000);
     }
 
-    // ===== Image Handling =====
     function handleImageUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -323,7 +289,6 @@
       reader.readAsDataURL(file);
     }
 
-    // ===== Voice Input =====
     function startVoiceInput() {
       if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
         alert('عذراً، متصفحك لا يدعم الإدخال الصوتي. جرب استخدام جوجل كروم.');
@@ -354,13 +319,11 @@
       };
     }
 
-    // ===== Chat =====
     window.addEventListener('load', () => {
       addMessage('assistant', 'مرحباً بك في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟');
       fetchLiraScopeRate();
     });
 
-    // دالة إرسال الطلب للسيرفر مع الذاكرة
     async function askAI(question, image) {
       try {
         const res = await fetch('https://aqari-xx5p.onrender.com/api/chat', {
@@ -411,25 +374,19 @@
     async function sendMessage() {
       const text = chatInput.value.trim();
       if (!text && !base64Image) return;
-      
       addMessage('user', text || "📷 صورة مرفقة");
       chatHistory.push({ role: 'user', text: text }); 
-      
       chatInput.value = '';
       const imgToSend = base64Image;
       base64Image = null;
       document.getElementById('imagePreview').style.display = 'none';
       document.getElementById('imageInput').value = '';
-
       sendBtn.disabled = true;
       showTyping();
-      
       const reply = await askAI(text, imgToSend);
-      
       hideTyping();
       addMessage('assistant', reply);
       chatHistory.push({ role: 'assistant', text: reply }); 
-      
       sendBtn.disabled = false;
     }
 
@@ -437,7 +394,6 @@
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
     });
 
-    // ===== Cladding Calculator =====
     function calcCladding() {
       const area = parseFloat(document.getElementById('calcArea').value) || 0;
       const multiplier = parseFloat(document.getElementById('calcType').value);
@@ -450,7 +406,6 @@
       document.getElementById('claddingResult').classList.add('show');
     }
 
-    // ===== LiraScope Exchange Rate =====
     async function fetchLiraScopeRate() {
       const rateEl = document.getElementById('dollarRate');
       const timeEl = document.getElementById('rateTime');
