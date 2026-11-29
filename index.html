@@ -266,6 +266,7 @@
     const sendBtn = document.getElementById('sendBtn');
     let aiReplyCount = 0;
     let base64Image = null;
+    let chatHistory = []; // متغير جديد لحفظ المحادثة
 
     // ===== Sidebar =====
     function toggleMenu() {
@@ -347,12 +348,13 @@
       fetchLiraScopeRate();
     });
 
+    // دالة إرسال الطلب للسيرفر مع الذاكرة
     async function askAI(question, image) {
       try {
         const res = await fetch('https://aqari-xx5p.onrender.com/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: question, image: image })
+          body: JSON.stringify({ message: question, image: image, history: chatHistory })
         });
         const data = await res.json();
         if (data.error) throw new Error(data.error);
@@ -397,17 +399,25 @@
     async function sendMessage() {
       const text = chatInput.value.trim();
       if (!text && !base64Image) return;
+      
       addMessage('user', text || "📷 صورة مرفقة");
+      chatHistory.push({ role: 'user', text: text }); // احفظ رسالة المستخدم في الذاكرة
+      
       chatInput.value = '';
       const imgToSend = base64Image;
       base64Image = null;
       document.getElementById('imagePreview').style.display = 'none';
       document.getElementById('imageInput').value = '';
+
       sendBtn.disabled = true;
       showTyping();
+      
       const reply = await askAI(text, imgToSend);
+      
       hideTyping();
       addMessage('assistant', reply);
+      chatHistory.push({ role: 'assistant', text: reply }); // احفظ الرد في الذاكرة
+      
       sendBtn.disabled = false;
     }
 
