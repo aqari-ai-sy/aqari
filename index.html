@@ -14,7 +14,19 @@
       --font-display: 'Cairo', sans-serif; --font-body: 'IBM Plex Sans Arabic', sans-serif;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: var(--font-body); background: var(--bg-deep); color: var(--text-primary); line-height: 1.7; overflow-x: hidden; }
+    
+    /* تم إضافة صورة الخلفية هنا مع طبقة تعتيم لضمان وضوح النص */
+    body { 
+      font-family: var(--font-body); 
+      background-color: var(--bg-deep);
+      background-image: linear-gradient(rgba(11, 15, 14, 0.85), rgba(11, 15, 14, 0.85)), url('poster.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      color: var(--text-primary); 
+      line-height: 1.7; 
+      overflow-x: hidden; 
+    }
 
     /* Navbar */
     .navbar { position: fixed; top: 0; width: 100%; z-index: 1000; background: rgba(11,15,14,0.9); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border-glass); padding: 15px 20px; display: flex; align-items: center; justify-content: space-between; }
@@ -266,7 +278,7 @@
     const sendBtn = document.getElementById('sendBtn');
     let aiReplyCount = 0;
     let base64Image = null;
-    let chatHistory = []; // متغير جديد لحفظ المحادثة
+    let chatHistory = []; 
 
     // ===== Sidebar =====
     function toggleMenu() {
@@ -401,7 +413,7 @@
       if (!text && !base64Image) return;
       
       addMessage('user', text || "📷 صورة مرفقة");
-      chatHistory.push({ role: 'user', text: text }); // احفظ رسالة المستخدم في الذاكرة
+      chatHistory.push({ role: 'user', text: text }); 
       
       chatInput.value = '';
       const imgToSend = base64Image;
@@ -416,7 +428,7 @@
       
       hideTyping();
       addMessage('assistant', reply);
-      chatHistory.push({ role: 'assistant', text: reply }); // احفظ الرد في الذاكرة
+      chatHistory.push({ role: 'assistant', text: reply }); 
       
       sendBtn.disabled = false;
     }
