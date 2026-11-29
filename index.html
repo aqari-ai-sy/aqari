@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+	<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
@@ -57,6 +57,24 @@
     .chat-input-wrapper { display: flex; gap: 8px; align-items: center; }
     .attach-btn { background: none; border: 1px solid var(--border-glass); border-radius: 10px; width: 45px; height: 45px; font-size: 1.2rem; cursor: pointer; color: var(--text-secondary); display: flex; align-items: center; justify-content: center; transition: 0.3s; flex-shrink: 0; }
     .attach-btn:hover { color: var(--gold); border-color: var(--gold); }
+
+    /* Mic Button */
+    .mic-btn {
+      background: none; border: 1px solid var(--border-glass); border-radius: 10px;
+      width: 45px; height: 45px; font-size: 1.2rem; cursor: pointer;
+      color: var(--text-secondary); display: flex; align-items: center; justify-content: center;
+      transition: 0.3s; flex-shrink: 0;
+    }
+    .mic-btn:hover { color: var(--gold); border-color: var(--gold); }
+    .mic-btn.recording {
+      color: #ef4444; border-color: #ef4444; animation: pulse-red 1.5s infinite;
+    }
+    @keyframes pulse-red {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+      70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+
     .chat-input { flex: 1; padding: 12px 15px; border-radius: 10px; border: 1px solid var(--border-glass); background: var(--bg-glass); color: white; font-family: var(--font-body); resize: none; }
     .send-btn { width: 45px; height: 45px; border-radius: 10px; border: none; background: var(--gold); cursor: pointer; font-size: 1.2rem; color: black; flex-shrink: 0; }
     #imagePreview { max-width: 100px; border-radius: 8px; display: none; margin-bottom: 5px; }
@@ -183,12 +201,12 @@
       <div class="chat-input-wrapper">
         <input type="file" id="imageInput" accept="image/*" style="display: none;" onchange="handleImageUpload(event)">
         <button class="attach-btn" onclick="document.getElementById('imageInput').click()">📎</button>
+        <button class="mic-btn" id="micBtn" onclick="toggleSpeechRecognition()">🎤</button>
         <textarea id="chatInput" class="chat-input" rows="1" placeholder="اكتب سؤالك هنا..."></textarea>
         <button class="send-btn" onclick="sendMessage()" id="sendBtn">➤</button>
       </div>
     </div>
   </section>
-
   <!-- Cladding -->
   <section id="tab-cladding" class="section">
     <div class="card">
@@ -307,6 +325,76 @@
         preview.style.display = 'block';
       };
       reader.readAsDataURL(file);
+    }
+
+    // ===== Speech Recognition (Voice to Text) =====
+    let recognition = null;
+    let isRecording = false;
+
+    function initSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) return null;
+      
+      const recog = new SpeechRecognition();
+      recog.lang = 'ar-SY';
+      recog.interimResults = true;
+      recog.continuous = false;
+      
+      recog.onstart = () => {
+        isRecording = true;
+        document.getElementById('micBtn').classList.add('recording');
+        chatInput.placeholder = "جاري الاستماع... تحدث الآن 🎤";
+      };
+      
+      recog.onresult = (event) => {
+        let finalTranscript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) {
+            finalTranscript += event.results[i][0].transcript;
+          }
+        }
+        if (finalTranscript) {
+          chatInput.value = finalTranscript;
+        }
+      };
+      
+      recog.onerror = (event) => {
+        console.error('Speech error:', event.error);
+        if (event.error === 'not-allowed') {
+          alert('يرجى السماح بالوصول إلى الميكروفون من إعدادات المتصفح.');
+        }
+        stopRecording();
+      };
+      
+      recog.onend = () => {
+        stopRecording();
+      };
+      
+      return recog;
+    }
+
+    function toggleSpeechRecognition() {
+      if (!recognition) {
+        recognition = initSpeechRecognition();
+        if (!recognition) {
+          alert('عذراً، متصفحك لا يدعم ميزة تحويل الصوت إلى نص. جرب استخدام Google Chrome.');
+          return;
+        }
+      }
+      
+      if (isRecording) {
+        recognition.stop();
+      } else {
+        chatInput.value = '';
+        try { recognition.start(); } catch(e) { console.log(e); }
+      }
+    }
+
+    function stopRecording() {
+      isRecording = false;
+      const btn = document.getElementById('micBtn');
+      if (btn) btn.classList.remove('recording');
+      chatInput.placeholder = "اكتب سؤالك هنا أو استخدم المايك...";
     }
 
     // ===== Chat =====
