@@ -138,13 +138,13 @@
     .site-footer { text-align: center; padding: 20px 20px 30px; margin-top: 20px; border-top: 1px solid var(--border-glass); font-size: 0.85rem; color: var(--text-secondary); font-family: var(--font-body); background: rgba(11, 15, 14, 0.55); }
     .site-footer .dev-name { color: var(--gold); font-weight: 700; }
 
-    /* --- تصميم زر تسجيل الدخول والنافذة المنبثقة --- */
+    /* --- تصميم زر تسجيل الدخول والنوافذ المنبثقة --- */
     .login-btn { background: transparent; border: 1px solid var(--gold); color: var(--gold); padding: 8px 16px; border-radius: 8px; font-family: var(--font-body); font-weight: 700; cursor: pointer; transition: 0.3s; font-size: 0.9rem; }
     .login-btn:hover { background: var(--gold); color: #000; }
 
-    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(5px); z-index: 3000; display: none; align-items: center; justify-content: center; padding: 20px; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); z-index: 3000; display: none; align-items: center; justify-content: center; padding: 20px; }
     .modal-overlay.show { display: flex; }
-    .auth-modal { background: var(--bg-deep); border: 1px solid var(--border-glass); border-radius: 20px; padding: 30px; width: 100%; max-width: 400px; position: relative; box-shadow: 0 10px 40px rgba(0,0,0,0.5); text-align: center; }
+    .auth-modal { background: var(--bg-deep); border: 1px solid var(--border-glass); border-radius: 20px; padding: 30px; width: 100%; max-width: 400px; position: relative; box-shadow: 0 10px 40px rgba(0,0,0,0.6); text-align: center; }
     .auth-modal .close-modal { position: absolute; top: 15px; left: 15px; background: none; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; }
     .auth-modal h3 { color: var(--gold); font-family: var(--font-display); margin-bottom: 10px; font-size: 1.4rem; }
     .auth-modal p { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 20px; }
@@ -153,8 +153,13 @@
     .auth-btn { width: 100%; padding: 14px; background: var(--emerald); border: none; border-radius: 10px; font-weight: bold; font-size: 1rem; cursor: pointer; color: white; transition: 0.3s; }
     .auth-btn:hover { background: #0d9668; }
     .auth-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .auth-btn-outline { width: 100%; padding: 14px; background: transparent; border: 1px solid var(--border-glass); border-radius: 10px; font-weight: bold; font-size: 1rem; cursor: pointer; color: var(--text-secondary); transition: 0.3s; margin-top: 10px; }
+    .auth-btn-outline:hover { background: var(--bg-glass); color: white; }
+    
     .auth-error { color: #ef4444; font-size: 0.85rem; margin-top: 10px; display: none; }
     .auth-success { color: var(--emerald); font-size: 0.85rem; margin-top: 10px; display: none; }
+    .auth-hint { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 15px; }
+    .auth-link { color: var(--gold); font-size: 0.85rem; cursor: pointer; text-decoration: underline; margin-top: 15px; display: inline-block; }
     
     .user-profile-badge { display: none; align-items: center; gap: 8px; color: var(--emerald); font-weight: bold; font-size: 0.9rem; background: rgba(16,185,129,0.1); padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(16,185,129,0.3); }
     .user-profile-badge.show { display: flex; }
@@ -192,7 +197,7 @@
       <span>عقاري AI</span>
     </div>
     <div style="display: flex; gap: 10px; align-items: center;">
-      <button class="login-btn" id="loginBtn" onclick="openAuthModal()">دخول</button>
+      <button class="login-btn" id="loginBtn" onclick="openAuthModal('login')">دخول</button>
       <div class="user-profile-badge" id="userProfile">
         <span>👤</span> <span id="userPhone">مستخدم</span>
         <button onclick="logout()" style="background:none; border:none; color:#ef4444; cursor:pointer; font-size:0.8rem; margin-right:5px;">خروج</button>
@@ -291,24 +296,64 @@
     <div class="auth-modal">
       <button class="close-modal" onclick="closeAuthModal()">×</button>
       
-      <!-- خطوة إدخال الرقم -->
-      <div id="stepPhone">
+      <!-- 1. شاشة تسجيل الدخول -->
+      <div id="viewLogin">
         <h3>تسجيل الدخول</h3>
-        <p>أدخل رقم هاتفك للتحقق عبر الواتساب</p>
-        <input type="tel" id="phoneInput" class="auth-input" placeholder="مثال: 0950509594" dir="ltr">
-        <button class="auth-btn" id="sendOtpBtn" onclick="requestOTP()">إرسال رمز التحقق</button>
-        <div class="auth-error" id="phoneError"></div>
+        <p>أهلاً بك مجدداً في عقاري AI</p>
+        <input type="tel" id="loginPhone" class="auth-input" placeholder="رقم الهاتف (مثال: 0950509594)" dir="ltr">
+        <input type="password" id="loginPassword" class="auth-input" placeholder="كلمة المرور" dir="ltr">
+        <button class="auth-btn" id="loginSubmitBtn" onclick="handleLogin()">دخول</button>
+        <div class="auth-error" id="loginError"></div>
+        
+        <span class="auth-link" onclick="switchAuthView('forgot')">هل نسيت كلمة السر؟</span>
+        <button class="auth-btn-outline" onclick="switchAuthView('register')">إنشاء حساب جديد</button>
       </div>
 
-      <!-- خطوة إدخال رمز OTP -->
-      <div id="stepOtp" style="display: none;">
-        <h3>رمز التحقق</h3>
-        <p>أدخل الرمز المكون من 6 أرقام المرسل إلى واتساب</p>
-        <input type="text" id="otpInput" class="auth-input" placeholder="123456" maxlength="6" dir="ltr" style="letter-spacing: 5px; font-size: 1.5rem;">
-        <button class="auth-btn" id="verifyOtpBtn" onclick="verifyOTP()">تحقق ودخول</button>
-        <div class="auth-error" id="otpError"></div>
-        <div class="auth-success" id="otpSuccess"></div>
+      <!-- 2. شاشة إنشاء حساب جديد -->
+      <div id="viewRegister" style="display: none;">
+        <h3>حساب جديد</h3>
+        <p>انضم إلينا للاستفادة من خدماتنا</p>
+        
+        <div class="auth-hint" id="registerHint">سيصلك رمز التحقق على الواتساب</div>
+        
+        <input type="tel" id="regPhone" class="auth-input" placeholder="رقم الهاتف (مثال: 0944332211)" dir="ltr">
+        <button class="auth-btn-outline" id="sendOtpBtn" onclick="requestOTP('register')">إرسال رمز التحقق</button>
+        
+        <div id="regOtpSection" style="display: none; margin-top: 15px;">
+          <input type="text" id="regOtp" class="auth-input" placeholder="رمز التحقق (6 أرقام)" maxlength="6" dir="ltr" style="letter-spacing: 5px; font-size: 1.2rem;">
+          <input type="password" id="regPassword" class="auth-input" placeholder="كلمة المرور الجديدة" dir="ltr">
+          <input type="password" id="regConfirmPassword" class="auth-input" placeholder="تأكيد كلمة المرور" dir="ltr">
+          <button class="auth-btn" id="regSubmitBtn" onclick="handleRegister()">إنشاء الحساب</button>
+        </div>
+        
+        <div class="auth-error" id="regError"></div>
+        <div class="auth-success" id="regSuccess"></div>
+        
+        <button class="auth-btn-outline" style="margin-top: 15px;" onclick="switchAuthView('login')">لدي حساب بالفعل</button>
       </div>
+
+      <!-- 3. شاشة نسيت كلمة السر -->
+      <div id="viewForgot" style="display: none;">
+        <h3>استعادة الحساب</h3>
+        <p>أدخل رقمك لاستعادة كلمة المرور</p>
+        
+        <div class="auth-hint">سيصلك رمز التحقق على الواتساب</div>
+        
+        <input type="tel" id="forgotPhone" class="auth-input" placeholder="رقم الهاتف" dir="ltr">
+        <button class="auth-btn-outline" id="forgotSendOtpBtn" onclick="requestOTP('forgot')">إرسال رمز التحقق</button>
+        
+        <div id="forgotOtpSection" style="display: none; margin-top: 15px;">
+          <input type="text" id="forgotOtp" class="auth-input" placeholder="رمز التحقق (6 أرقام)" maxlength="6" dir="ltr" style="letter-spacing: 5px; font-size: 1.2rem;">
+          <input type="password" id="forgotPassword" class="auth-input" placeholder="كلمة المرور الجديدة" dir="ltr">
+          <button class="auth-btn" id="forgotSubmitBtn" onclick="handleForgotPassword()">حفظ كلمة المرور</button>
+        </div>
+        
+        <div class="auth-error" id="forgotError"></div>
+        <div class="auth-success" id="forgotSuccess"></div>
+        
+        <button class="auth-btn-outline" style="margin-top: 15px;" onclick="switchAuthView('login')">العودة لتسجيل الدخول</button>
+      </div>
+
     </div>
   </div>
 
@@ -398,7 +443,6 @@
       };
     }
 
-    // دالة التحقق من وجود مستخدم عند التحميل
     window.addEventListener('load', () => {
       addMessage('assistant', 'مرحباً بك في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟');
       fetchLiraScopeRate();
@@ -519,133 +563,229 @@
     }
 
     // ==========================================
-    // --- منطق تسجيل الدخول و OTP ---
+    // --- منطق تسجيل الدخول وإنشاء الحساب (Auth) ---
     // ==========================================
-    
-    // ضع رابط خادمك على Render هنا (نفس الرابط المستخدم في askAI)
     const BACKEND_URL = 'https://aqari-xx5p.onrender.com'; 
     let currentVerificationId = null;
+    let currentOtpContext = '';
 
-    function openAuthModal() {
+    function openAuthModal(view = 'login') {
       document.getElementById('authModal').classList.add('show');
-      document.getElementById('stepPhone').style.display = 'block';
-      document.getElementById('stepOtp').style.display = 'none';
-      document.getElementById('phoneError').style.display = 'none';
-      document.getElementById('otpError').style.display = 'none';
-      document.getElementById('otpSuccess').style.display = 'none';
+      switchAuthView(view);
     }
 
     function closeAuthModal() {
       document.getElementById('authModal').classList.remove('show');
+      // إعادة تعيين الحقول
+      document.querySelectorAll('.auth-error, .auth-success').forEach(el => el.style.display = 'none');
+      document.getElementById('regOtpSection').style.display = 'none';
+      document.getElementById('forgotOtpSection').style.display = 'none';
     }
 
-    async function requestOTP() {
-      const phone = document.getElementById('phoneInput').value.trim();
-      const errorEl = document.getElementById('phoneError');
-      const btn = document.getElementById('sendOtpBtn');
+    function switchAuthView(view) {
+      document.getElementById('viewLogin').style.display = 'none';
+      document.getElementById('viewRegister').style.display = 'none';
+      document.getElementById('viewForgot').style.display = 'none';
       
-      if (!phone || phone.length < 9) {
-        errorEl.textContent = 'الرجاء إدخال رقم هاتف صحيح';
+      document.querySelectorAll('.auth-error, .auth-success').forEach(el => el.style.display = 'none');
+      
+      if (view === 'login') document.getElementById('viewLogin').style.display = 'block';
+      if (view === 'register') document.getElementById('viewRegister').style.display = 'block';
+      if (view === 'forgot') document.getElementById('viewForgot').style.display = 'block';
+    }
+
+    function formatPhoneNumber(phone) {
+      let formatted = phone.trim();
+      if (formatted.startsWith('09')) {
+        formatted = '+963' + formatted.substring(1);
+      } else if (formatted.startsWith('9')) {
+        formatted = '+963' + formatted;
+      } else if (!formatted.startsWith('+')) {
+        formatted = '+963' + formatted;
+      }
+      return formatted;
+    }
+
+    // 1. تسجيل الدخول العادي
+    async function handleLogin() {
+      const phone = document.getElementById('loginPhone').value;
+      const password = document.getElementById('loginPassword').value;
+      const errorEl = document.getElementById('loginError');
+      const btn = document.getElementById('loginSubmitBtn');
+
+      if (!phone || !password) {
+        errorEl.textContent = 'الرجاء إدخال الرقم وكلمة المرور';
         errorEl.style.display = 'block';
         return;
       }
 
-      // تنسيق الرقم ليصبح بصيغة دولية (+963...)
-      let formattedPhone = phone;
-      if (phone.startsWith('09')) {
-        formattedPhone = '+963' + phone.substring(1);
-      } else if (phone.startsWith('9')) {
-        formattedPhone = '+963' + phone;
-      } else if (!phone.startsWith('+')) {
-        formattedPhone = '+963' + phone;
-      }
-
       btn.disabled = true;
-      btn.textContent = 'جاري الإرسال...';
+      btn.textContent = 'جاري الدخول...';
       errorEl.style.display = 'none';
 
       try {
-        // استدعاء الخادم على Render (الذي سنكتبه لاحقاً)
-        const res = await fetch(`${BACKEND_URL}/api/send-otp`, {
+        const res = await fetch(`${BACKEND_URL}/api/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone: formattedPhone })
+          body: JSON.stringify({ phone: formatPhoneNumber(phone), password: password })
         });
-        
         const data = await res.json();
         
-        if (!res.ok) throw new Error(data.error || 'فشل إرسال الرمز');
-
-        currentVerificationId = data.verificationId; // تخزين معرف التحقق
-        document.getElementById('stepPhone').style.display = 'none';
-        document.getElementById('stepOtp').style.display = 'block';
+        if (!res.ok) throw new Error(data.error || 'رقم الهاتف أو كلمة المرور غير صحيحة');
         
+        closeAuthModal();
+        showUserProfile(data.phone);
       } catch (err) {
         errorEl.textContent = err.message;
         errorEl.style.display = 'block';
       } finally {
         btn.disabled = false;
+        btn.textContent = 'دخول';
+      }
+    }
+
+    // 2. طلب إرسال OTP (يستخدم للإنشاء والنسيان)
+    async function requestOTP(context) {
+      currentOtpContext = context;
+      let phone, btn, section;
+      
+      if (context === 'register') {
+        phone = document.getElementById('regPhone').value;
+        btn = document.getElementById('sendOtpBtn');
+        section = document.getElementById('regOtpSection');
+      } else {
+        phone = document.getElementById('forgotPhone').value;
+        btn = document.getElementById('forgotSendOtpBtn');
+        section = document.getElementById('forgotOtpSection');
+      }
+
+      if (!phone || phone.length < 9) {
+        alert('الرجاء إدخال رقم هاتف صحيح');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'جاري الإرسال...';
+
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/send-otp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: formatPhoneNumber(phone) })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'فشل إرسال الرمز');
+
+        currentVerificationId = data.verificationId;
+        section.style.display = 'block';
+        btn.style.display = 'none'; // إخفاء زر الإرسال بعد النجاح
+        
+      } catch (err) {
+        alert(err.message);
+        btn.disabled = false;
         btn.textContent = 'إرسال رمز التحقق';
       }
     }
 
-    async function verifyOTP() {
-      const code = document.getElementById('otpInput').value.trim();
-      const errorEl = document.getElementById('otpError');
-      const successEl = document.getElementById('otpSuccess');
-      const btn = document.getElementById('verifyOtpBtn');
+    // 3. إنشاء حساب جديد
+    async function handleRegister() {
+      const phone = document.getElementById('regPhone').value;
+      const code = document.getElementById('regOtp').value;
+      const pass = document.getElementById('regPassword').value;
+      const confirmPass = document.getElementById('regConfirmPassword').value;
+      const errorEl = document.getElementById('regError');
+      const btn = document.getElementById('regSubmitBtn');
 
-      if (code.length !== 6) {
-        errorEl.textContent = 'الرمز يجب أن يكون 6 أرقام';
-        errorEl.style.display = 'block';
-        return;
-      }
+      if (code.length !== 6) { errorEl.textContent = 'الرمز يجب أن يكون 6 أرقام'; errorEl.style.display = 'block'; return; }
+      if (pass !== confirmPass) { errorEl.textContent = 'كلمتا المرور غير متطابقتين'; errorEl.style.display = 'block'; return; }
+      if (pass.length < 6) { errorEl.textContent = 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'; errorEl.style.display = 'block'; return; }
 
       btn.disabled = true;
       btn.textContent = 'جاري التحقق...';
       errorEl.style.display = 'none';
 
       try {
-        const res = await fetch(`${BACKEND_URL}/api/verify-otp`, {
+        const res = await fetch(`${BACKEND_URL}/api/register`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ verificationId: currentVerificationId, code: code })
+          body: JSON.stringify({ 
+            phone: formatPhoneNumber(phone), 
+            verificationId: currentVerificationId, 
+            code: code,
+            password: pass 
+          })
         });
-
         const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'فشل إنشاء الحساب');
 
-        if (!res.ok || !data.verified) throw new Error(data.error || 'رمز التحقق غير صحيح');
-
-        // نجاح التحقق
-        successEl.textContent = 'تم التحقق بنجاح! جاري الدخول...';
-        successEl.style.display = 'block';
-        
-        setTimeout(() => {
-          closeAuthModal();
-          // إظهار واجهة المستخدم المسجل
-          document.getElementById('loginBtn').style.display = 'none';
-          document.getElementById('userProfile').classList.add('show');
-          document.getElementById('userPhone').textContent = document.getElementById('phoneInput').value;
-          
-          // حفظ حالة الدخول في LocalStorage
-          localStorage.setItem('aqari_user', document.getElementById('phoneInput').value);
-        }, 1500);
+        closeAuthModal();
+        showUserProfile(formatPhoneNumber(phone));
+        alert('تم إنشاء حسابك وتسجيل دخولك بنجاح!');
 
       } catch (err) {
         errorEl.textContent = err.message;
         errorEl.style.display = 'block';
       } finally {
         btn.disabled = false;
-        btn.textContent = 'تحقق ودخول';
+        btn.textContent = 'إنشاء الحساب';
       }
+    }
+
+    // 4. نسيت كلمة السر
+    async function handleForgotPassword() {
+      const phone = document.getElementById('forgotPhone').value;
+      const code = document.getElementById('forgotOtp').value;
+      const newPass = document.getElementById('forgotPassword').value;
+      const errorEl = document.getElementById('forgotError');
+      const btn = document.getElementById('forgotSubmitBtn');
+
+      if (code.length !== 6) { errorEl.textContent = 'الرمز يجب أن يكون 6 أرقام'; errorEl.style.display = 'block'; return; }
+      if (newPass.length < 6) { errorEl.textContent = 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'; errorEl.style.display = 'block'; return; }
+
+      btn.disabled = true;
+      btn.textContent = 'جاري الحفظ...';
+      errorEl.style.display = 'none';
+
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/reset-password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            phone: formatPhoneNumber(phone), 
+            verificationId: currentVerificationId, 
+            code: code,
+            newPassword: newPass 
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'فشل تغيير كلمة المرور');
+
+        alert('تم تغيير كلمة المرور بنجاح! يمكنك الآن تسجيل الدخول.');
+        switchAuthView('login');
+
+      } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'حفظ كلمة المرور';
+      }
+    }
+
+    // دالة مساعدة لعرض معلومات المستخدم بعد الدخول
+    function showUserProfile(phone) {
+      document.getElementById('loginBtn').style.display = 'none';
+      document.getElementById('userProfile').classList.add('show');
+      document.getElementById('userPhone').textContent = phone;
+      localStorage.setItem('aqari_user', phone);
     }
 
     function logout() {
       localStorage.removeItem('aqari_user');
       document.getElementById('loginBtn').style.display = 'block';
       document.getElementById('userProfile').classList.remove('show');
-      document.getElementById('phoneInput').value = '';
-      document.getElementById('otpInput').value = '';
+      // مسح الحقول
+      document.querySelectorAll('input').forEach(input => input.value = '');
     }
   </script>
   <script data-goatcounter="https://aqari-ai-sy.goatcounter.com/count"
