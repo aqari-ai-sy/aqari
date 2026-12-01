@@ -43,9 +43,9 @@
     .logo-icon { width: 35px; height: 35px; background: linear-gradient(135deg, var(--gold), var(--emerald)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
     .menu-btn { background: none; border: 1px solid var(--border-glass); color: white; padding: 8px 12px; border-radius: 8px; font-size: 1.2rem; cursor: pointer; }
 
-    /* Sidebar */
-    .sidebar { position: fixed; top: 0; right: -280px; width: 280px; height: 100%; background: rgba(11,15,14,0.98); backdrop-filter: blur(20px); border-left: 1px solid var(--border-glass); z-index: 2000; transition: right 0.3s ease; display: flex; flex-direction: column; }
-    .sidebar.open { right: 0; }
+    /* Sidebar (Now from Left) */
+    .sidebar { position: fixed; top: 0; left: -280px; right: auto; width: 280px; height: 100%; background: rgba(11,15,14,0.98); backdrop-filter: blur(20px); border-right: 1px solid var(--border-glass); border-left: none; z-index: 2000; transition: left 0.3s ease; display: flex; flex-direction: column; }
+    .sidebar.open { left: 0; }
     .sidebar-inner { padding: 20px; display: flex; flex-direction: column; gap: 10px; height: 100%; overflow-y: auto; }
     .sidebar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid var(--border-glass); }
     .sidebar-close { background: none; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; }
@@ -1006,8 +1006,6 @@
       
       const userName = user.name ? ` ${user.name}` : '';
       addMessage('assistant', `مرحباً${userName} في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟`);
-      
-      toggleMenu();
     }
 
     async function saveChatHistory() {
@@ -1047,3 +1045,4 @@
   <script data-goatcounter="https://aqari-ai-sy.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
+
