@@ -111,7 +111,7 @@
 
     /* Rate Box */
     .rate-box { text-align: center; margin: 20px 0; }
-    .rate-value { font-size: 3rem; font-family: var(--font-display); color: var(--emerald); }
+    .rate-value { font-size: 1.5rem; font-family: var(--font-display); color: var(--emerald); line-height: 1.8; }
     .rate-note { font-size: 0.8rem; color: var(--text-muted); margin-top: 10px; }
 
     /* Floating WhatsApp Button */
@@ -183,16 +183,16 @@
         <span style="font-family: var(--font-display); color: var(--gold); font-weight: 800;">القائمة</span>
         <button class="sidebar-close" onclick="toggleMenu()">×</button>
       </div>
-      
+
       <button class="tab-btn active" onclick="switchTab('ai', this)">عقاري AI</button>
       <button class="tab-btn" onclick="switchTab('cladding', this)">حاسبة الإكساء</button>
       <button class="tab-btn" onclick="switchTab('rate', this)">سعر الصرف</button>
       <button class="tab-btn" onclick="switchTab('contact', this)">تواصل معنا</button>
       <button class="tab-btn" onclick="switchTab('ads', this)">للإعلانات</button>
-      
+
       <!-- زر حسابي -->
       <button class="tab-btn" id="myAccountSidebarBtn" style="display: none; border-color: var(--emerald); color: var(--emerald);" onclick="openAccountModal()">👤 حسابي</button>
-      
+
       <!-- زر محادثة جديدة -->
       <button class="tab-btn" id="newChatSidebarBtn" onclick="startNewChat()" style="display: none; background: rgba(201,162,39,0.15); color: var(--gold); border-color: var(--gold); margin-top: 10px;">➕ محادثة جديدة</button>
 
@@ -434,7 +434,7 @@
       document.getElementById('sidebar').classList.toggle('open');
       document.getElementById('overlay').classList.toggle('show');
     }
-    
+
     function switchTab(tabId, btn) {
       document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
       document.getElementById('tab-' + tabId).classList.add('active');
@@ -584,7 +584,7 @@
     async function sendMessage() {
       const text = chatInput.value.trim();
       if (!text && !base64Image) return;
-      
+
       if (!currentSessionId) {
         currentSessionId = 'session_' + Date.now();
       }
@@ -624,20 +624,53 @@
       const rateEl = document.getElementById('dollarRate');
       const timeEl = document.getElementById('rateTime');
       const sourceEl = document.getElementById('rateSource');
+      
       rateEl.textContent = 'جاري التحديث...';
+      
       try {
-        const res = await fetch('https://lirascope.syria-cloud.sy/api/v1/rates?source=market');
-        if (!res.ok) throw new Error('فشل الاتصال');
-        const data = await res.json();
-        const usd = data.USD || data.usd;
-        if (usd && usd.sell) {
-          rateEl.textContent = parseInt(usd.sell).toLocaleString() + ' ل.س';
-          sourceEl.textContent = 'المصدر: LiraScope (سعر السوق)';
-        } else { throw new Error('بيانات غير متوقعة'); }
+        // جلب سعر السوق السوداء
+        const resMarket = await fetch('https://lirascope.syria-cloud.sy/api/v1/rates?source=market');
+        // جلب السعر الرسمي
+        const resCentral = await fetch('https://lirascope.syria-cloud.sy/api/v1/rates?source=central');
+        
+        if (!resMarket.ok || !resCentral.ok) throw new Error('فشل الاتصال');
+        
+        const dataMarket = await resMarket.json();
+        const dataCentral = await resCentral.json();
+        
+        const usdMarket = dataMarket.USD || dataMarket.usd;
+        const usdCentral = dataCentral.USD || dataCentral.usd;
+        
+        let marketPrice = null;
+        let centralPrice = null;
+        
+        if (usdMarket) {
+          marketPrice = usdMarket.sell || usdMarket.mid || usdMarket.buy;
+        }
+        if (usdCentral) {
+          centralPrice = usdCentral.sell || usdCentral.mid || usdCentral.buy;
+        }
+        
+        if (marketPrice && centralPrice) {
+          // عرض السعرين بشكل مرتب
+          rateEl.innerHTML = `
+            <div style="margin-bottom: 5px;">السوق السوداء: <span style="color: var(--emerald); font-weight: bold;">${parseInt(marketPrice).toLocaleString()} ل.س</span></div>
+            <div>المصرف المركزي: <span style="color: var(--gold); font-weight: bold;">${parseInt(centralPrice).toLocaleString()} ل.س</span></div>
+          `;
+          sourceEl.textContent = 'المصدر: LiraScope (سوق سوداء + رسمي)';
+        } else if (marketPrice) {
+          rateEl.textContent = 'السوق السوداء: ' + parseInt(marketPrice).toLocaleString() + ' ل.س';
+          sourceEl.textContent = 'المصدر: LiraScope (تعذر جلب السعر الرسمي)';
+        } else {
+          throw new Error('لا يوجد سعر متاح');
+        }
+        
         timeEl.textContent = new Date().toLocaleTimeString('ar-SY');
+        
       } catch (e) {
-        rateEl.textContent = '15,000 ل.س (تقريبي)';
-        sourceEl.textContent = 'تعذر الجلب التلقائي - يرجى التحديث لاحقاً';
+        console.error('LiraScope Error:', e);
+        rateEl.textContent = 'تعذر الجلب';
+        sourceEl.textContent = 'حاول التحديث لاحقاً';
         timeEl.textContent = new Date().toLocaleTimeString('ar-SY');
       }
     }
@@ -910,9 +943,9 @@
       document.getElementById('myAccountSidebarBtn').style.display = 'block';
       document.getElementById('newChatSidebarBtn').style.display = 'block';
       document.getElementById('logoutSidebarBtn').style.display = 'block';
-      
+
       localStorage.setItem('aqari_user', JSON.stringify({ phone, name }));
-      
+
       loadSessionsList();
       startNewChat();
     }
@@ -925,13 +958,13 @@
       document.getElementById('newChatSidebarBtn').style.display = 'none';
       document.getElementById('logoutSidebarBtn').style.display = 'none';
       document.getElementById('chatSessionsList').style.display = 'none';
-      
+
       currentSessionId = null;
       chatHistory = [];
       chatMessages.innerHTML = '';
       aiReplyCount = 0;
       addMessage('assistant', 'مرحباً بك في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟');
-      
+
       toggleMenu();
     }
 
@@ -944,10 +977,10 @@
         });
         const data = await res.json();
         if (!data.success) return;
-        
+
         const container = document.getElementById('sessionsContainer');
         container.innerHTML = '';
-        
+
         if (data.sessions.length === 0) {
           container.innerHTML = '<div style="color:var(--text-muted); font-size:0.8rem; text-align:center;">لا توجد محادثات سابقة</div>';
         } else {
@@ -955,7 +988,7 @@
             const dateObj = new Date(session.date);
             const timeStr = dateObj.toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' });
             const dateStr = dateObj.toLocaleDateString('ar-SY');
-            
+
             const btn = document.createElement('button');
             btn.className = 'tab-btn';
             btn.style.cssText = 'font-size: 0.85rem; text-align: right; width: 100%; padding: 8px 10px; margin-bottom: 5px; display: block; border: 1px solid transparent;';
@@ -973,19 +1006,19 @@
       const user = getCurrentUser();
       if (!user) return;
       currentSessionId = sessionId;
-      
+
       toggleMenu();
-      
+
       try {
         const res = await fetch(`${BACKEND_URL}/api/get-chat`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone, sessionId: sessionId })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);
-        
+
         chatMessages.innerHTML = '';
         chatHistory = [];
-        
+
         if (data.history && data.history.length > 0) {
           data.history.forEach(msg => {
             addMessage(msg.role, msg.text, true);
@@ -999,11 +1032,11 @@
     function startNewChat() {
       const user = getCurrentUser();
       if (!user) return;
-      
+
       currentSessionId = 'session_' + Date.now();
       chatHistory = [];
       chatMessages.innerHTML = '';
-      
+
       const userName = user.name ? ` ${user.name}` : '';
       addMessage('assistant', `مرحباً${userName} في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟`);
     }
@@ -1045,4 +1078,3 @@
   <script data-goatcounter="https://aqari-ai-sy.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
-
