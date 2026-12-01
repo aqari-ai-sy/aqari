@@ -138,6 +138,27 @@
     .site-footer { text-align: center; padding: 20px 20px 30px; margin-top: 20px; border-top: 1px solid var(--border-glass); font-size: 0.85rem; color: var(--text-secondary); font-family: var(--font-body); background: rgba(11, 15, 14, 0.55); }
     .site-footer .dev-name { color: var(--gold); font-weight: 700; }
 
+    /* --- تصميم زر تسجيل الدخول والنافذة المنبثقة --- */
+    .login-btn { background: transparent; border: 1px solid var(--gold); color: var(--gold); padding: 8px 16px; border-radius: 8px; font-family: var(--font-body); font-weight: 700; cursor: pointer; transition: 0.3s; font-size: 0.9rem; }
+    .login-btn:hover { background: var(--gold); color: #000; }
+
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(5px); z-index: 3000; display: none; align-items: center; justify-content: center; padding: 20px; }
+    .modal-overlay.show { display: flex; }
+    .auth-modal { background: var(--bg-deep); border: 1px solid var(--border-glass); border-radius: 20px; padding: 30px; width: 100%; max-width: 400px; position: relative; box-shadow: 0 10px 40px rgba(0,0,0,0.5); text-align: center; }
+    .auth-modal .close-modal { position: absolute; top: 15px; left: 15px; background: none; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; }
+    .auth-modal h3 { color: var(--gold); font-family: var(--font-display); margin-bottom: 10px; font-size: 1.4rem; }
+    .auth-modal p { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 20px; }
+    
+    .auth-input { width: 100%; padding: 14px; border-radius: 10px; border: 1px solid var(--border-glass); background: rgba(255,255,255,0.05); color: white; font-family: var(--font-body); font-size: 1rem; text-align: center; margin-bottom: 15px; direction: ltr; }
+    .auth-btn { width: 100%; padding: 14px; background: var(--emerald); border: none; border-radius: 10px; font-weight: bold; font-size: 1rem; cursor: pointer; color: white; transition: 0.3s; }
+    .auth-btn:hover { background: #0d9668; }
+    .auth-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .auth-error { color: #ef4444; font-size: 0.85rem; margin-top: 10px; display: none; }
+    .auth-success { color: var(--emerald); font-size: 0.85rem; margin-top: 10px; display: none; }
+    
+    .user-profile-badge { display: none; align-items: center; gap: 8px; color: var(--emerald); font-weight: bold; font-size: 0.9rem; background: rgba(16,185,129,0.1); padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(16,185,129,0.3); }
+    .user-profile-badge.show { display: flex; }
+
     @media (max-width: 768px) { .section { padding-top: 85px; } }
   </style>
 </head>
@@ -170,7 +191,14 @@
       <div class="logo-icon">⚖️</div>
       <span>عقاري AI</span>
     </div>
-    <button class="menu-btn" onclick="toggleMenu()">☰</button>
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <button class="login-btn" id="loginBtn" onclick="openAuthModal()">دخول</button>
+      <div class="user-profile-badge" id="userProfile">
+        <span>👤</span> <span id="userPhone">مستخدم</span>
+        <button onclick="logout()" style="background:none; border:none; color:#ef4444; cursor:pointer; font-size:0.8rem; margin-right:5px;">خروج</button>
+      </div>
+      <button class="menu-btn" onclick="toggleMenu()">☰</button>
+    </div>
   </nav>
 
   <!-- AI -->
@@ -258,6 +286,32 @@
     </div>
   </section>
 
+  <!-- Auth Modal -->
+  <div class="modal-overlay" id="authModal">
+    <div class="auth-modal">
+      <button class="close-modal" onclick="closeAuthModal()">×</button>
+      
+      <!-- خطوة إدخال الرقم -->
+      <div id="stepPhone">
+        <h3>تسجيل الدخول</h3>
+        <p>أدخل رقم هاتفك للتحقق عبر الواتساب</p>
+        <input type="tel" id="phoneInput" class="auth-input" placeholder="مثال: 0950509594" dir="ltr">
+        <button class="auth-btn" id="sendOtpBtn" onclick="requestOTP()">إرسال رمز التحقق</button>
+        <div class="auth-error" id="phoneError"></div>
+      </div>
+
+      <!-- خطوة إدخال رمز OTP -->
+      <div id="stepOtp" style="display: none;">
+        <h3>رمز التحقق</h3>
+        <p>أدخل الرمز المكون من 6 أرقام المرسل إلى واتساب</p>
+        <input type="text" id="otpInput" class="auth-input" placeholder="123456" maxlength="6" dir="ltr" style="letter-spacing: 5px; font-size: 1.5rem;">
+        <button class="auth-btn" id="verifyOtpBtn" onclick="verifyOTP()">تحقق ودخول</button>
+        <div class="auth-error" id="otpError"></div>
+        <div class="auth-success" id="otpSuccess"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Floating WhatsApp Button -->
   <a href="https://wa.me/963950509594" target="_blank" class="whatsapp-float" aria-label="تواصل عبر واتساب">💬</a>
 
@@ -344,9 +398,17 @@
       };
     }
 
+    // دالة التحقق من وجود مستخدم عند التحميل
     window.addEventListener('load', () => {
       addMessage('assistant', 'مرحباً بك في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟');
       fetchLiraScopeRate();
+      
+      const savedUser = localStorage.getItem('aqari_user');
+      if (savedUser) {
+        document.getElementById('loginBtn').style.display = 'none';
+        document.getElementById('userProfile').classList.add('show');
+        document.getElementById('userPhone').textContent = savedUser;
+      }
     });
 
     async function askAI(question, image) {
@@ -455,9 +517,138 @@
         timeEl.textContent = new Date().toLocaleTimeString('ar-SY');
       }
     }
+
+    // ==========================================
+    // --- منطق تسجيل الدخول و OTP ---
+    // ==========================================
+    
+    // ضع رابط خادمك على Render هنا (نفس الرابط المستخدم في askAI)
+    const BACKEND_URL = 'https://aqari-xx5p.onrender.com'; 
+    let currentVerificationId = null;
+
+    function openAuthModal() {
+      document.getElementById('authModal').classList.add('show');
+      document.getElementById('stepPhone').style.display = 'block';
+      document.getElementById('stepOtp').style.display = 'none';
+      document.getElementById('phoneError').style.display = 'none';
+      document.getElementById('otpError').style.display = 'none';
+      document.getElementById('otpSuccess').style.display = 'none';
+    }
+
+    function closeAuthModal() {
+      document.getElementById('authModal').classList.remove('show');
+    }
+
+    async function requestOTP() {
+      const phone = document.getElementById('phoneInput').value.trim();
+      const errorEl = document.getElementById('phoneError');
+      const btn = document.getElementById('sendOtpBtn');
+      
+      if (!phone || phone.length < 9) {
+        errorEl.textContent = 'الرجاء إدخال رقم هاتف صحيح';
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      // تنسيق الرقم ليصبح بصيغة دولية (+963...)
+      let formattedPhone = phone;
+      if (phone.startsWith('09')) {
+        formattedPhone = '+963' + phone.substring(1);
+      } else if (phone.startsWith('9')) {
+        formattedPhone = '+963' + phone;
+      } else if (!phone.startsWith('+')) {
+        formattedPhone = '+963' + phone;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'جاري الإرسال...';
+      errorEl.style.display = 'none';
+
+      try {
+        // استدعاء الخادم على Render (الذي سنكتبه لاحقاً)
+        const res = await fetch(`${BACKEND_URL}/api/send-otp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: formattedPhone })
+        });
+        
+        const data = await res.json();
+        
+        if (!res.ok) throw new Error(data.error || 'فشل إرسال الرمز');
+
+        currentVerificationId = data.verificationId; // تخزين معرف التحقق
+        document.getElementById('stepPhone').style.display = 'none';
+        document.getElementById('stepOtp').style.display = 'block';
+        
+      } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'إرسال رمز التحقق';
+      }
+    }
+
+    async function verifyOTP() {
+      const code = document.getElementById('otpInput').value.trim();
+      const errorEl = document.getElementById('otpError');
+      const successEl = document.getElementById('otpSuccess');
+      const btn = document.getElementById('verifyOtpBtn');
+
+      if (code.length !== 6) {
+        errorEl.textContent = 'الرمز يجب أن يكون 6 أرقام';
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'جاري التحقق...';
+      errorEl.style.display = 'none';
+
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/verify-otp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ verificationId: currentVerificationId, code: code })
+        });
+
+        const data = await res.json();
+
+        if (!res.ok || !data.verified) throw new Error(data.error || 'رمز التحقق غير صحيح');
+
+        // نجاح التحقق
+        successEl.textContent = 'تم التحقق بنجاح! جاري الدخول...';
+        successEl.style.display = 'block';
+        
+        setTimeout(() => {
+          closeAuthModal();
+          // إظهار واجهة المستخدم المسجل
+          document.getElementById('loginBtn').style.display = 'none';
+          document.getElementById('userProfile').classList.add('show');
+          document.getElementById('userPhone').textContent = document.getElementById('phoneInput').value;
+          
+          // حفظ حالة الدخول في LocalStorage
+          localStorage.setItem('aqari_user', document.getElementById('phoneInput').value);
+        }, 1500);
+
+      } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'تحقق ودخول';
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('aqari_user');
+      document.getElementById('loginBtn').style.display = 'block';
+      document.getElementById('userProfile').classList.remove('show');
+      document.getElementById('phoneInput').value = '';
+      document.getElementById('otpInput').value = '';
+    }
   </script>
   <script data-goatcounter="https://aqari-ai-sy.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
-
