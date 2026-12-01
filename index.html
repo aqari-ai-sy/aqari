@@ -23,7 +23,6 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
-    /* الخلفية العامة للصفحة */
     body {
       font-family: var(--font-body);
       background-color: var(--bg-deep);
@@ -63,22 +62,13 @@
     .card h2 { font-family: var(--font-display); color: var(--gold); font-size: 1.5rem; margin-bottom: 10px; text-align: center; }
     .card p { color: var(--text-secondary); text-align: center; margin-bottom: 20px; }
 
-    /* Chat مع خلفية البوستر */
+    /* Chat */
     .chat-messages {
-      height: 400px;
-      overflow-y: auto;
-      padding: 15px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      border: 1px solid var(--border-glass);
-      border-radius: 15px;
-      margin-bottom: 15px;
+      height: 400px; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 12px;
+      border: 1px solid var(--border-glass); border-radius: 15px; margin-bottom: 15px;
       background-color: rgba(11, 15, 14, 0.45);
       background-image: linear-gradient(rgba(11, 15, 14, 0.35), rgba(11, 15, 14, 0.45)), url('./poster.png?v=5');
-      background-size: cover;
-      background-position: center center;
-      background-repeat: no-repeat;
+      background-size: cover; background-position: center center; background-repeat: no-repeat;
     }
     .message { display: flex; gap: 10px; max-width: 90%; animation: fadeIn 0.3s; }
     .message.user { align-self: flex-start; flex-direction: row-reverse; }
@@ -138,7 +128,7 @@
     .site-footer { text-align: center; padding: 20px 20px 30px; margin-top: 20px; border-top: 1px solid var(--border-glass); font-size: 0.85rem; color: var(--text-secondary); font-family: var(--font-body); background: rgba(11, 15, 14, 0.55); }
     .site-footer .dev-name { color: var(--gold); font-weight: 700; }
 
-    /* --- تصميم زر تسجيل الدخول والنوافذ المنبثقة --- */
+    /* Auth & Account */
     .login-btn { background: transparent; border: 1px solid var(--gold); color: var(--gold); padding: 8px 16px; border-radius: 8px; font-family: var(--font-body); font-weight: 700; cursor: pointer; transition: 0.3s; font-size: 0.9rem; }
     .login-btn:hover { background: var(--gold); color: #000; }
 
@@ -148,21 +138,28 @@
     .auth-modal .close-modal { position: absolute; top: 15px; left: 15px; background: none; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; }
     .auth-modal h3 { color: var(--gold); font-family: var(--font-display); margin-bottom: 10px; font-size: 1.4rem; }
     .auth-modal p { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 20px; }
-    
+
     .auth-input { width: 100%; padding: 14px; border-radius: 10px; border: 1px solid var(--border-glass); background: rgba(255,255,255,0.05); color: white; font-family: var(--font-body); font-size: 1rem; text-align: center; margin-bottom: 15px; direction: ltr; }
     .auth-btn { width: 100%; padding: 14px; background: var(--emerald); border: none; border-radius: 10px; font-weight: bold; font-size: 1rem; cursor: pointer; color: white; transition: 0.3s; }
     .auth-btn:hover { background: #0d9668; }
     .auth-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .auth-btn-outline { width: 100%; padding: 14px; background: transparent; border: 1px solid var(--border-glass); border-radius: 10px; font-weight: bold; font-size: 1rem; cursor: pointer; color: var(--text-secondary); transition: 0.3s; margin-top: 10px; }
     .auth-btn-outline:hover { background: var(--bg-glass); color: white; }
-    
+
     .auth-error { color: #ef4444; font-size: 0.85rem; margin-top: 10px; display: none; }
     .auth-success { color: var(--emerald); font-size: 0.85rem; margin-top: 10px; display: none; }
     .auth-hint { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 15px; }
     .auth-link { color: var(--gold); font-size: 0.85rem; cursor: pointer; text-decoration: underline; margin-top: 15px; display: inline-block; }
-    
+
     .user-profile-badge { display: none; align-items: center; gap: 8px; color: var(--emerald); font-weight: bold; font-size: 0.9rem; background: rgba(16,185,129,0.1); padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(16,185,129,0.3); }
     .user-profile-badge.show { display: flex; }
+
+    /* Password Eye */
+    .password-wrapper { position: relative; margin-bottom: 15px; }
+    .password-wrapper .auth-input { padding-left: 45px; margin-bottom: 0; }
+    .eye-btn { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-muted); font-size: 1.1rem; cursor: pointer; padding: 5px 8px; border-radius: 5px; transition: 0.2s; }
+    .eye-btn:hover { color: var(--gold); background: rgba(255,255,255,0.05); }
+    .eye-btn.active { color: var(--gold); }
 
     @media (max-width: 768px) { .section { padding-top: 85px; } }
   </style>
@@ -189,6 +186,7 @@
     <button class="tab-btn" onclick="switchTab('rate', this)">سعر الصرف</button>
     <button class="tab-btn" onclick="switchTab('contact', this)">تواصل معنا</button>
     <button class="tab-btn" onclick="switchTab('ads', this)">للإعلانات</button>
+    <button class="tab-btn" id="myAccountSidebarBtn" style="display: none; border-color: var(--emerald); color: var(--emerald);" onclick="openAccountModal()">👤 حسابي</button>
   </div>
 
   <nav class="navbar">
@@ -209,8 +207,13 @@
   <!-- AI -->
   <section id="tab-ai" class="section active">
     <div class="card">
-      <h2>المستشار العقاري الذكي</h2>
-      <p>اسأل عن أي قانون عقاري سوري وسأجيبك فوراً.</p>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+        <div style="flex: 1;">
+          <h2 style="margin-bottom: 5px;">المستشار العقاري الذكي</h2>
+          <p style="margin-bottom: 0;">اسأل عن أي قانون عقاري سوري وسأجيبك فوراً.</p>
+        </div>
+        <button id="clearChatBtn" onclick="clearChatHistory()" title="مسح المحادثة" style="display: none; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #ef4444; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-family: var(--font-body); margin-right: 10px;">🗑 مسح</button>
+      </div>
       <div class="chat-messages" id="chatMessages"></div>
 
       <div id="whatsappAd" style="display: none; padding: 12px; margin-bottom: 15px; background: rgba(37,211,102,0.1); border: 1px solid #25D366; border-radius: 10px; text-align: center;">
@@ -295,65 +298,111 @@
   <div class="modal-overlay" id="authModal">
     <div class="auth-modal">
       <button class="close-modal" onclick="closeAuthModal()">×</button>
-      
-      <!-- 1. شاشة تسجيل الدخول -->
+
+      <!-- 1. تسجيل الدخول -->
       <div id="viewLogin">
         <h3>تسجيل الدخول</h3>
         <p>أهلاً بك مجدداً في عقاري AI</p>
         <input type="tel" id="loginPhone" class="auth-input" placeholder="رقم الهاتف (مثال: 0950509594)" dir="ltr">
-        <input type="password" id="loginPassword" class="auth-input" placeholder="كلمة المرور" dir="ltr">
+        <div class="password-wrapper">
+          <input type="password" id="loginPassword" class="auth-input" placeholder="كلمة المرور" dir="ltr">
+          <button type="button" class="eye-btn" onclick="togglePassword('loginPassword', this)">👁</button>
+        </div>
         <button class="auth-btn" id="loginSubmitBtn" onclick="handleLogin()">دخول</button>
         <div class="auth-error" id="loginError"></div>
-        
+
         <span class="auth-link" onclick="switchAuthView('forgot')">هل نسيت كلمة السر؟</span>
         <button class="auth-btn-outline" onclick="switchAuthView('register')">إنشاء حساب جديد</button>
       </div>
 
-      <!-- 2. شاشة إنشاء حساب جديد -->
+      <!-- 2. إنشاء حساب -->
       <div id="viewRegister" style="display: none;">
         <h3>حساب جديد</h3>
         <p>انضم إلينا للاستفادة من خدماتنا</p>
-        
+
         <div class="auth-hint" id="registerHint">سيصلك رمز التحقق على الواتساب</div>
-        
+
         <input type="tel" id="regPhone" class="auth-input" placeholder="رقم الهاتف (مثال: 0944332211)" dir="ltr">
         <button class="auth-btn-outline" id="sendOtpBtn" onclick="requestOTP('register')">إرسال رمز التحقق</button>
-        
+
         <div id="regOtpSection" style="display: none; margin-top: 15px;">
+          <input type="text" id="regName" class="auth-input" placeholder="اسمك الكامل (مثال: أحمد محمد)" dir="rtl" style="margin-bottom: 15px;">
           <input type="text" id="regOtp" class="auth-input" placeholder="رمز التحقق (6 أرقام)" maxlength="6" dir="ltr" style="letter-spacing: 5px; font-size: 1.2rem;">
-          <input type="password" id="regPassword" class="auth-input" placeholder="كلمة المرور الجديدة" dir="ltr">
-          <input type="password" id="regConfirmPassword" class="auth-input" placeholder="تأكيد كلمة المرور" dir="ltr">
-          <button class="auth-btn" id="regSubmitBtn" onclick="handleRegister()">إنشاء الحساب</button>
+          <div class="password-wrapper">
+            <input type="password" id="regPassword" class="auth-input" placeholder="كلمة المرور الجديدة" dir="ltr">
+            <button type="button" class="eye-btn" onclick="togglePassword('regPassword', this)">👁</button>
+          </div>
+          <div class="password-wrapper">
+            <input type="password" id="regConfirmPassword" class="auth-input" placeholder="تأكيد كلمة المرور" dir="ltr">
+            <button type="button" class="eye-btn" onclick="togglePassword('regConfirmPassword', this)">👁</button>
+          </div>
+          <button class="auth-btn" id="regSubmitBtn" onclick="handleRegister()" style="margin-top: 5px;">إنشاء الحساب</button>
         </div>
-        
+
         <div class="auth-error" id="regError"></div>
         <div class="auth-success" id="regSuccess"></div>
-        
+
         <button class="auth-btn-outline" style="margin-top: 15px;" onclick="switchAuthView('login')">لدي حساب بالفعل</button>
       </div>
 
-      <!-- 3. شاشة نسيت كلمة السر -->
+      <!-- 3. نسيت كلمة السر -->
       <div id="viewForgot" style="display: none;">
         <h3>استعادة الحساب</h3>
         <p>أدخل رقمك لاستعادة كلمة المرور</p>
-        
+
         <div class="auth-hint">سيصلك رمز التحقق على الواتساب</div>
-        
+
         <input type="tel" id="forgotPhone" class="auth-input" placeholder="رقم الهاتف" dir="ltr">
         <button class="auth-btn-outline" id="forgotSendOtpBtn" onclick="requestOTP('forgot')">إرسال رمز التحقق</button>
-        
+
         <div id="forgotOtpSection" style="display: none; margin-top: 15px;">
           <input type="text" id="forgotOtp" class="auth-input" placeholder="رمز التحقق (6 أرقام)" maxlength="6" dir="ltr" style="letter-spacing: 5px; font-size: 1.2rem;">
-          <input type="password" id="forgotPassword" class="auth-input" placeholder="كلمة المرور الجديدة" dir="ltr">
+          <div class="password-wrapper">
+            <input type="password" id="forgotPassword" class="auth-input" placeholder="كلمة المرور الجديدة" dir="ltr">
+            <button type="button" class="eye-btn" onclick="togglePassword('forgotPassword', this)">👁</button>
+          </div>
           <button class="auth-btn" id="forgotSubmitBtn" onclick="handleForgotPassword()">حفظ كلمة المرور</button>
         </div>
-        
+
         <div class="auth-error" id="forgotError"></div>
         <div class="auth-success" id="forgotSuccess"></div>
-        
+
         <button class="auth-btn-outline" style="margin-top: 15px;" onclick="switchAuthView('login')">العودة لتسجيل الدخول</button>
       </div>
+    </div>
+  </div>
 
+  <!-- Account Modal -->
+  <div class="modal-overlay" id="accountModal">
+    <div class="auth-modal">
+      <button class="close-modal" onclick="closeAccountModal()">×</button>
+      <h3>👤 حسابي</h3>
+      <p>معلومات حسابك الشخصي</p>
+
+      <div style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-glass); border-radius: 12px; padding: 15px; margin-bottom: 20px; text-align: right;">
+        <div style="margin-bottom: 10px; color: var(--text-muted); font-size: 0.85rem;">رقم الهاتف</div>
+        <div id="accountPhoneDisplay" style="color: var(--emerald); font-weight: bold; direction: ltr; text-align: left; font-size: 1rem;">-</div>
+      </div>
+
+      <div style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-glass); border-radius: 12px; padding: 15px; margin-bottom: 20px; text-align: right;">
+        <div style="margin-bottom: 10px; color: var(--text-muted); font-size: 0.85rem;">الاسم الحالي</div>
+        <div id="accountNameDisplay" style="color: var(--gold); font-weight: bold; font-size: 1rem;">-</div>
+      </div>
+
+      <div style="border-top: 1px solid var(--border-glass); padding-top: 20px; margin-top: 10px;">
+        <label class="form-label" style="color: var(--text-secondary); margin-bottom: 8px;">تغيير الاسم</label>
+        <input type="text" id="newNameInput" class="auth-input" placeholder="الاسم الجديد" dir="rtl">
+
+        <label class="form-label" style="color: var(--text-secondary); margin-bottom: 8px; margin-top: 10px;">كلمة المرور للتأكيد</label>
+        <div class="password-wrapper">
+          <input type="password" id="confirmPasswordInput" class="auth-input" placeholder="كلمة المرور" dir="ltr">
+          <button type="button" class="eye-btn" onclick="togglePassword('confirmPasswordInput', this)">👁</button>
+        </div>
+
+        <button class="auth-btn" id="updateNameBtn" onclick="handleUpdateName()" style="margin-top: 15px;">حفظ التغييرات</button>
+        <div class="auth-error" id="accountError"></div>
+        <div class="auth-success" id="accountSuccess"></div>
+      </div>
     </div>
   </div>
 
@@ -369,14 +418,18 @@
     const chatMessages = document.getElementById('chatMessages');
     const chatInput = document.getElementById('chatInput');
     const sendBtn = document.getElementById('sendBtn');
+    const BACKEND_URL = 'https://aqari-backend-b6sk.onrender.com';
     let aiReplyCount = 0;
     let base64Image = null;
     let chatHistory = [];
+    let currentVerificationId = null;
+    let currentOtpContext = '';
 
     function toggleMenu() {
       document.getElementById('sidebar').classList.toggle('open');
       document.getElementById('overlay').classList.toggle('show');
     }
+    
     function switchTab(tabId, btn) {
       document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
       document.getElementById('tab-' + tabId).classList.add('active');
@@ -444,24 +497,41 @@
     }
 
     window.addEventListener('load', () => {
-      addMessage('assistant', 'مرحباً بك في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟');
       fetchLiraScopeRate();
-      
+
       const savedUser = localStorage.getItem('aqari_user');
       if (savedUser) {
-        document.getElementById('loginBtn').style.display = 'none';
-        document.getElementById('userProfile').classList.add('show');
-        document.getElementById('userPhone').textContent = savedUser;
+        try {
+          const user = JSON.parse(savedUser);
+          document.getElementById('loginBtn').style.display = 'none';
+          document.getElementById('userProfile').classList.add('show');
+          document.getElementById('userPhone').textContent = user.name || user.phone;
+          document.getElementById('myAccountSidebarBtn').style.display = 'block';
+          loadChatHistory();
+        } catch (e) {
+          document.getElementById('loginBtn').style.display = 'none';
+          document.getElementById('userProfile').classList.add('show');
+          document.getElementById('userPhone').textContent = savedUser;
+          document.getElementById('myAccountSidebarBtn').style.display = 'block';
+          loadChatHistory();
+        }
+      } else {
+        addMessage('assistant', 'مرحباً بك في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟');
       }
     });
 
     async function askAI(question, image) {
       try {
-        // تأكد أن هذا الرابط يطابق رابط الخادم الخاص بك على Render
-        const res = await fetch('https://aqari-backend-b6sk.onrender.com/api/chat', {
+        let userPhone = null;
+        const savedUser = localStorage.getItem('aqari_user');
+        if (savedUser) {
+          try { userPhone = JSON.parse(savedUser).phone; } catch (e) { userPhone = savedUser; }
+        }
+
+        const res = await fetch(`${BACKEND_URL}/api/chat`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: question, image: image, history: chatHistory })
+          body: JSON.stringify({ message: question, image: image, history: chatHistory, phone: userPhone })
         });
         const data = await res.json();
         if (data.error) throw new Error(data.error);
@@ -471,14 +541,12 @@
       }
     }
 
-    function addMessage(role, text) {
+    function addMessage(role, text, isLoadingHistory = false) {
       const msg = document.createElement('div');
       msg.className = `message ${role}`;
-      if (role === 'assistant' && !text.includes('مرحباً بك في')) {
+      if (role === 'assistant' && !isLoadingHistory && !text.includes('مرحباً بك في') && !text.includes('مرحباً في')) {
         aiReplyCount++;
-        if (aiReplyCount === 2) {
-          showFullAd();
-        }
+        if (aiReplyCount === 2) showFullAd();
       }
       const avatar = document.createElement('div');
       avatar.className = 'avatar';
@@ -520,6 +588,7 @@
       addMessage('assistant', reply);
       chatHistory.push({ role: 'assistant', text: reply });
       sendBtn.disabled = false;
+      saveChatHistory();
     }
 
     chatInput.addEventListener('keydown', (e) => {
@@ -530,11 +599,9 @@
       const area = parseFloat(document.getElementById('calcArea').value) || 0;
       const multiplier = parseFloat(document.getElementById('calcType').value);
       if (area <= 0) { alert('أدخل مساحة صحيحة'); return; }
-      const basePrice = 100;
-      const perMeter = basePrice * multiplier;
-      const total = area * perMeter;
+      const perMeter = 100 * multiplier;
       document.getElementById('costPerMeter').textContent = '$' + perMeter.toFixed(0);
-      document.getElementById('totalCost').textContent = '$' + total.toFixed(0);
+      document.getElementById('totalCost').textContent = '$' + (area * perMeter).toFixed(0);
       document.getElementById('claddingResult').classList.add('show');
     }
 
@@ -551,12 +618,9 @@
         if (usd && usd.sell) {
           rateEl.textContent = parseInt(usd.sell).toLocaleString() + ' ل.س';
           sourceEl.textContent = 'المصدر: LiraScope (سعر السوق)';
-        } else {
-          throw new Error('بيانات غير متوقعة');
-        }
+        } else { throw new Error('بيانات غير متوقعة'); }
         timeEl.textContent = new Date().toLocaleTimeString('ar-SY');
       } catch (e) {
-        console.error(e);
         rateEl.textContent = '15,000 ل.س (تقريبي)';
         sourceEl.textContent = 'تعذر الجلب التلقائي - يرجى التحديث لاحقاً';
         timeEl.textContent = new Date().toLocaleTimeString('ar-SY');
@@ -566,10 +630,87 @@
     // ==========================================
     // --- منطق تسجيل الدخول وإنشاء الحساب (Auth) ---
     // ==========================================
-    // تم تحديث الرابط هنا ليطابق اسم خدمتك على Render
-    const BACKEND_URL = 'https://aqari-backend-b6sk.onrender.com'; 
-    let currentVerificationId = null;
-    let currentOtpContext = '';
+    
+    function togglePassword(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = '🙈';
+        btn.classList.add('active');
+      } else {
+        input.type = 'password';
+        btn.textContent = '👁';
+        btn.classList.remove('active');
+      }
+    }
+
+    function getCurrentUser() {
+      const saved = localStorage.getItem('aqari_user');
+      if (!saved) return null;
+      try { return JSON.parse(saved); } catch (e) { return { phone: saved, name: null }; }
+    }
+
+    function openAccountModal() {
+      const user = getCurrentUser();
+      if (!user) return;
+      document.getElementById('accountPhoneDisplay').textContent = user.phone || '-';
+      document.getElementById('accountNameDisplay').textContent = user.name || '(لم يتم تعيين اسم)';
+      document.getElementById('newNameInput').value = user.name || '';
+      document.getElementById('confirmPasswordInput').value = '';
+      document.getElementById('accountError').style.display = 'none';
+      document.getElementById('accountSuccess').style.display = 'none';
+      document.getElementById('accountModal').classList.add('show');
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('overlay').classList.remove('show');
+    }
+
+    function closeAccountModal() {
+      document.getElementById('accountModal').classList.remove('show');
+    }
+
+    async function handleUpdateName() {
+      const user = getCurrentUser();
+      if (!user) return;
+      const newName = document.getElementById('newNameInput').value.trim();
+      const password = document.getElementById('confirmPasswordInput').value;
+      const errorEl = document.getElementById('accountError');
+      const successEl = document.getElementById('accountSuccess');
+      const btn = document.getElementById('updateNameBtn');
+
+      errorEl.style.display = 'none';
+      successEl.style.display = 'none';
+
+      if (!newName || newName.length < 2) { errorEl.textContent = 'الرجاء إدخال اسم صحيح'; errorEl.style.display = 'block'; return; }
+      if (!password) { errorEl.textContent = 'الرجاء إدخال كلمة المرور للتأكيد'; errorEl.style.display = 'block'; return; }
+
+      btn.disabled = true;
+      btn.textContent = 'جاري الحفظ...';
+
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/update-name`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: user.phone, password: password, newName: newName })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'فشل تغيير الاسم');
+
+        user.name = data.name;
+        localStorage.setItem('aqari_user', JSON.stringify(user));
+        document.getElementById('userPhone').textContent = data.name;
+        document.getElementById('accountNameDisplay').textContent = data.name;
+        successEl.textContent = '✅ تم تغيير الاسم بنجاح';
+        successEl.style.display = 'block';
+        document.getElementById('confirmPasswordInput').value = '';
+      } catch (err) {
+        errorEl.textContent = err.message;
+        errorEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'حفظ التغييرات';
+      }
+    }
 
     function openAuthModal(view = 'login') {
       document.getElementById('authModal').classList.add('show');
@@ -578,7 +719,6 @@
 
     function closeAuthModal() {
       document.getElementById('authModal').classList.remove('show');
-      // إعادة تعيين الحقول
       document.querySelectorAll('.auth-error, .auth-success').forEach(el => el.style.display = 'none');
       document.getElementById('regOtpSection').style.display = 'none';
       document.getElementById('forgotOtpSection').style.display = 'none';
@@ -588,9 +728,7 @@
       document.getElementById('viewLogin').style.display = 'none';
       document.getElementById('viewRegister').style.display = 'none';
       document.getElementById('viewForgot').style.display = 'none';
-      
       document.querySelectorAll('.auth-error, .auth-success').forEach(el => el.style.display = 'none');
-      
       if (view === 'login') document.getElementById('viewLogin').style.display = 'block';
       if (view === 'register') document.getElementById('viewRegister').style.display = 'block';
       if (view === 'forgot') document.getElementById('viewForgot').style.display = 'block';
@@ -598,28 +736,19 @@
 
     function formatPhoneNumber(phone) {
       let formatted = phone.trim();
-      if (formatted.startsWith('09')) {
-        formatted = '+963' + formatted.substring(1);
-      } else if (formatted.startsWith('9')) {
-        formatted = '+963' + formatted;
-      } else if (!formatted.startsWith('+')) {
-        formatted = '+963' + formatted;
-      }
+      if (formatted.startsWith('09')) formatted = '+963' + formatted.substring(1);
+      else if (formatted.startsWith('9')) formatted = '+963' + formatted;
+      else if (!formatted.startsWith('+')) formatted = '+963' + formatted;
       return formatted;
     }
 
-    // 1. تسجيل الدخول العادي
     async function handleLogin() {
       const phone = document.getElementById('loginPhone').value;
       const password = document.getElementById('loginPassword').value;
       const errorEl = document.getElementById('loginError');
       const btn = document.getElementById('loginSubmitBtn');
 
-      if (!phone || !password) {
-        errorEl.textContent = 'الرجاء إدخال الرقم وكلمة المرور';
-        errorEl.style.display = 'block';
-        return;
-      }
+      if (!phone || !password) { errorEl.textContent = 'الرجاء إدخال الرقم وكلمة المرور'; errorEl.style.display = 'block'; return; }
 
       btn.disabled = true;
       btn.textContent = 'جاري الدخول...';
@@ -632,11 +761,9 @@
           body: JSON.stringify({ phone: formatPhoneNumber(phone), password: password })
         });
         const data = await res.json();
-        
         if (!res.ok) throw new Error(data.error || 'رقم الهاتف أو كلمة المرور غير صحيحة');
-        
         closeAuthModal();
-        showUserProfile(data.phone);
+        showUserProfile(data.phone, data.name);
       } catch (err) {
         errorEl.textContent = err.message;
         errorEl.style.display = 'block';
@@ -646,11 +773,9 @@
       }
     }
 
-    // 2. طلب إرسال OTP (يستخدم للإنشاء والنسيان)
     async function requestOTP(context) {
       currentOtpContext = context;
       let phone, btn, section;
-      
       if (context === 'register') {
         phone = document.getElementById('regPhone').value;
         btn = document.getElementById('sendOtpBtn');
@@ -661,10 +786,7 @@
         section = document.getElementById('forgotOtpSection');
       }
 
-      if (!phone || phone.length < 9) {
-        alert('الرجاء إدخال رقم هاتف صحيح');
-        return;
-      }
+      if (!phone || phone.length < 9) { alert('الرجاء إدخال رقم هاتف صحيح'); return; }
 
       btn.disabled = true;
       btn.textContent = 'جاري الإرسال...';
@@ -677,11 +799,9 @@
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'فشل إرسال الرمز');
-
         currentVerificationId = data.verificationId;
         section.style.display = 'block';
-        btn.style.display = 'none'; // إخفاء زر الإرسال بعد النجاح
-        
+        btn.style.display = 'none';
       } catch (err) {
         alert(err.message);
         btn.disabled = false;
@@ -689,16 +809,17 @@
       }
     }
 
-    // 3. إنشاء حساب جديد
     async function handleRegister() {
       const phone = document.getElementById('regPhone').value;
       const code = document.getElementById('regOtp').value;
+      const name = document.getElementById('regName').value.trim();
       const pass = document.getElementById('regPassword').value;
       const confirmPass = document.getElementById('regConfirmPassword').value;
       const errorEl = document.getElementById('regError');
       const btn = document.getElementById('regSubmitBtn');
 
       if (code.length !== 6) { errorEl.textContent = 'الرمز يجب أن يكون 6 أرقام'; errorEl.style.display = 'block'; return; }
+      if (!name || name.length < 2) { errorEl.textContent = 'الرجاء إدخال اسمك الكامل'; errorEl.style.display = 'block'; return; }
       if (pass !== confirmPass) { errorEl.textContent = 'كلمتا المرور غير متطابقتين'; errorEl.style.display = 'block'; return; }
       if (pass.length < 6) { errorEl.textContent = 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'; errorEl.style.display = 'block'; return; }
 
@@ -710,20 +831,20 @@
         const res = await fetch(`${BACKEND_URL}/api/register`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            phone: formatPhoneNumber(phone), 
-            verificationId: currentVerificationId, 
+          body: JSON.stringify({
+            phone: formatPhoneNumber(phone),
+            verificationId: currentVerificationId,
             code: code,
-            password: pass 
+            password: pass,
+            name: name
           })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'فشل إنشاء الحساب');
 
         closeAuthModal();
-        showUserProfile(formatPhoneNumber(phone));
-        alert('تم إنشاء حسابك وتسجيل دخولك بنجاح!');
-
+        showUserProfile(data.phone, data.name);
+        alert(`أهلاً ${data.name}! تم إنشاء حسابك بنجاح 🎉`);
       } catch (err) {
         errorEl.textContent = err.message;
         errorEl.style.display = 'block';
@@ -733,7 +854,6 @@
       }
     }
 
-    // 4. نسيت كلمة السر
     async function handleForgotPassword() {
       const phone = document.getElementById('forgotPhone').value;
       const code = document.getElementById('forgotOtp').value;
@@ -752,19 +872,17 @@
         const res = await fetch(`${BACKEND_URL}/api/reset-password`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
-            phone: formatPhoneNumber(phone), 
-            verificationId: currentVerificationId, 
+          body: JSON.stringify({
+            phone: formatPhoneNumber(phone),
+            verificationId: currentVerificationId,
             code: code,
-            newPassword: newPass 
+            newPassword: newPass
           })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'فشل تغيير كلمة المرور');
-
         alert('تم تغيير كلمة المرور بنجاح! يمكنك الآن تسجيل الدخول.');
         switchAuthView('login');
-
       } catch (err) {
         errorEl.textContent = err.message;
         errorEl.style.display = 'block';
@@ -774,23 +892,87 @@
       }
     }
 
-    // دالة مساعدة لعرض معلومات المستخدم بعد الدخول
-    function showUserProfile(phone) {
+    function showUserProfile(phone, name) {
       document.getElementById('loginBtn').style.display = 'none';
       document.getElementById('userProfile').classList.add('show');
-      document.getElementById('userPhone').textContent = phone;
-      localStorage.setItem('aqari_user', phone);
+      document.getElementById('userPhone').textContent = name || phone;
+      document.getElementById('myAccountSidebarBtn').style.display = 'block';
+      localStorage.setItem('aqari_user', JSON.stringify({ phone, name }));
+      loadChatHistory();
     }
 
     function logout() {
       localStorage.removeItem('aqari_user');
       document.getElementById('loginBtn').style.display = 'block';
       document.getElementById('userProfile').classList.remove('show');
-      // مسح الحقول
+      document.getElementById('myAccountSidebarBtn').style.display = 'none';
+      document.getElementById('clearChatBtn').style.display = 'none';
       document.querySelectorAll('input').forEach(input => input.value = '');
+      chatHistory = [];
+      chatMessages.innerHTML = '';
+      aiReplyCount = 0;
+      addMessage('assistant', 'مرحباً بك في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟');
     }
-  </script>
-  <script data-goatcounter="https://aqari-ai-sy.goatcounter.com/count"
-        async src="//gc.zgo.at/count.js"></script>
-</body>
-</html>
+
+    // ==========================================
+    // --- إدارة سجل المحادثات ---
+    // ==========================================
+    async function loadChatHistory() {
+      const user = getCurrentUser();
+      if (!user || !user.phone) return;
+
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/get-chat-history`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: user.phone })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'فشل تحميل السجل');
+
+        chatMessages.innerHTML = '';
+        chatHistory = [];
+
+        if (data.history && data.history.length > 0) {
+          data.history.forEach(msg => {
+            addMessage(msg.role, msg.text, true);
+            chatHistory.push({ role: msg.role, text: msg.text });
+          });
+          chatMessages.scrollTop = chatMessages.scrollHeight;
+        } else {
+          const userName = user.name ? ` ${user.name}` : '';
+          addMessage('assistant', `مرحباً${userName} في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟`);
+        }
+        document.getElementById('clearChatBtn').style.display = 'block';
+      } catch (e) {
+        console.error('Load History Error:', e);
+        chatMessages.innerHTML = '';
+        chatHistory = [];
+        const userName = user.name ? ` ${user.name}` : '';
+        addMessage('assistant', `مرحباً${userName} في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟`);
+      }
+    }
+
+    async function saveChatHistory() {
+      const user = getCurrentUser();
+      if (!user || !user.phone) return;
+      try {
+        await fetch(`${BACKEND_URL}/api/save-chat-history`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: user.phone, history: chatHistory })
+        });
+      } catch (e) {
+        console.error('Save History Error:', e);
+      }
+    }
+
+    async function clearChatHistory() {
+      if (!confirm('هل أنت متأكد من مسح كل المحادثة؟ لا يمكن التراجع.')) return;
+      const user = getCurrentUser();
+      if (!user || !user.phone) return;
+
+      try {
+        await fetch(`${BACKEND_URL}/api/clear-chat-history`, {
+          method: 'POST',
+          headers: { 
