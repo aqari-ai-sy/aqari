@@ -91,7 +91,7 @@ app.post('/api/send-otp', async (req, res) => {
 
   try {
     const response = await axios.post('https://otprun.com/v1/verifications', {
-      phone_number: phone
+      to: phone
     }, {
       headers: {
         'Authorization': `Bearer ${process.env.OTP_RUN_API_KEY}`,
