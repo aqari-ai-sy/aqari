@@ -300,7 +300,7 @@
       <div id="viewLogin">
         <h3>تسجيل الدخول</h3>
         <p>أهلاً بك مجدداً في عقاري AI</p>
-        <input type="tel" id="loginPhone" class="auth-input" placeholder="رقم الهاتف (مثال: 0944332211)" dir="ltr">
+        <input type="tel" id="loginPhone" class="auth-input" placeholder="رقم الهاتف (مثال: 0950509594)" dir="ltr">
         <input type="password" id="loginPassword" class="auth-input" placeholder="كلمة المرور" dir="ltr">
         <button class="auth-btn" id="loginSubmitBtn" onclick="handleLogin()">دخول</button>
         <div class="auth-error" id="loginError"></div>
@@ -457,7 +457,8 @@
 
     async function askAI(question, image) {
       try {
-        const res = await fetch('https://aqari-xx5p.onrender.com/api/chat', {
+        // تأكد أن هذا الرابط يطابق رابط الخادم الخاص بك على Render
+        const res = await fetch('https://aqari-backend-b6sk.onrender.com/api/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ message: question, image: image, history: chatHistory })
@@ -565,7 +566,8 @@
     // ==========================================
     // --- منطق تسجيل الدخول وإنشاء الحساب (Auth) ---
     // ==========================================
-    const BACKEND_URL = 'https://aqari-xx5p.onrender.com'; 
+    // تم تحديث الرابط هنا ليطابق اسم خدمتك على Render
+    const BACKEND_URL = 'https://aqari-backend-b6sk.onrender.com'; 
     let currentVerificationId = null;
     let currentOtpContext = '';
 
