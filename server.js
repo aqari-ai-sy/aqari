@@ -123,7 +123,8 @@ app.post('/api/register', async (req, res) => {
     if (users.find(u => u.phone === phone)) return res.status(400).json({ error: 'هذا الرقم مسجل مسبقاً' });
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    users.push({ phone, name: name.trim(), password: hashedPassword, chatHistory: [], createdAt: new Date() });
+    // أضفنا chatSessions بدل chatHistory
+    users.push({ phone, name: name.trim(), password: hashedPassword, chatSessions: [], createdAt: new Date() });
     saveUsers(users);
 
     res.json({ success: true, message: 'تم إنشاء الحساب بنجاح', phone: phone, name: name.trim() });
@@ -192,49 +193,98 @@ app.post('/api/reset-password', async (req, res) => {
 });
 
 // ==========================================
-// --- إدارة سجل المحادثات ---
+// --- إدارة سجل المحادثات (جلسات متعددة) ---
 // ==========================================
-app.post('/api/get-chat-history', async (req, res) => {
+
+// 5. جلب كل المحادثات (للسايدبار)
+app.post('/api/get-sessions', (req, res) => {
   const { phone } = req.body;
   if (!phone) return res.status(400).json({ error: 'رقم الهاتف مطلوب' });
   try {
     const users = getUsers();
     const user = users.find(u => u.phone === phone);
     if (!user) return res.status(400).json({ error: 'المستخدم غير موجود' });
-    res.json({ success: true, history: user.chatHistory || [] });
+    
+    // نرجع بس معلومات المحادثات (بدون الرسائل عشان ما نثقل)
+    const sessions = (user.chatSessions || []).map(s => ({
+      id: s.id,
+      title: s.title || 'محادثة جديدة',
+      date: s.date
+    })).reverse(); // الأحدث أولاً
+    
+    res.json({ success: true, sessions });
   } catch (error) {
-    res.status(500).json({ error: 'حدث خطأ أثناء جلب السجل' });
+    res.status(500).json({ error: 'حدث خطأ' });
   }
 });
 
-app.post('/api/save-chat-history', async (req, res) => {
-  const { phone, history } = req.body;
-  if (!phone) return res.status(400).json({ error: 'رقم الهاتف مطلوب' });
-  if (!Array.isArray(history)) return res.status(400).json({ error: 'السجل غير صالح' });
+// 6. جلب رسائل محادثة محددة
+app.post('/api/get-chat', (req, res) => {
+  const { phone, sessionId } = req.body;
+  if (!phone || !sessionId) return res.status(400).json({ error: 'بيانات ناقصة' });
+  try {
+    const users = getUsers();
+    const user = users.find(u => u.phone === phone);
+    if (!user) return res.status(400).json({ error: 'المستخدم غير موجود' });
+    
+    const session = (user.chatSessions || []).find(s => s.id === sessionId);
+    if (!session) return res.status(404).json({ error: 'المحادثة غير موجودة' });
+    
+    res.json({ success: true, history: session.history || [] });
+  } catch (error) {
+    res.status(500).json({ error: 'حدث خطأ' });
+  }
+});
+
+// 7. حفظ رسائل محادثة
+app.post('/api/save-chat', (req, res) => {
+  const { phone, sessionId, history, title } = req.body;
+  if (!phone || !sessionId || !Array.isArray(history)) return res.status(400).json({ error: 'بيانات ناقصة' });
   try {
     const users = getUsers();
     const userIndex = users.findIndex(u => u.phone === phone);
     if (userIndex === -1) return res.status(400).json({ error: 'المستخدم غير موجود' });
-    users[userIndex].chatHistory = history.slice(-200);
+    
+    if (!users[userIndex].chatSessions) users[userIndex].chatSessions = [];
+    
+    const sessionIndex = users[userIndex].chatSessions.findIndex(s => s.id === sessionId);
+    const sessionData = {
+      id: sessionId,
+      title: title || 'محادثة جديدة',
+      date: new Date().toISOString(),
+      history: history.slice(-200)
+    };
+    
+    if (sessionIndex !== -1) {
+      users[userIndex].chatSessions[sessionIndex] = sessionData;
+    } else {
+      users[userIndex].chatSessions.push(sessionData);
+    }
+    
     saveUsers(users);
-    res.json({ success: true, count: users[userIndex].chatHistory.length });
+    res.json({ success: true });
   } catch (error) {
-    res.status(500).json({ error: 'حدث خطأ أثناء حفظ السجل' });
+    res.status(500).json({ error: 'حدث خطأ' });
   }
 });
 
-app.post('/api/clear-chat-history', async (req, res) => {
-  const { phone } = req.body;
-  if (!phone) return res.status(400).json({ error: 'رقم الهاتف مطلوب' });
+// 8. مسح محادثة
+app.post('/api/clear-chat', (req, res) => {
+  const { phone, sessionId } = req.body;
+  if (!phone || !sessionId) return res.status(400).json({ error: 'بيانات ناقصة' });
   try {
     const users = getUsers();
     const userIndex = users.findIndex(u => u.phone === phone);
     if (userIndex === -1) return res.status(400).json({ error: 'المستخدم غير موجود' });
-    users[userIndex].chatHistory = [];
+    
+    if (users[userIndex].chatSessions) {
+      users[userIndex].chatSessions = users[userIndex].chatSessions.filter(s => s.id !== sessionId);
+    }
+    
     saveUsers(users);
-    res.json({ success: true, message: 'تم مسح السجل' });
+    res.json({ success: true });
   } catch (error) {
-    res.status(500).json({ error: 'حدث خطأ أثناء مسح السجل' });
+    res.status(500).json({ error: 'حدث خطأ' });
   }
 });
 

@@ -44,7 +44,7 @@
     .menu-btn { background: none; border: 1px solid var(--border-glass); color: white; padding: 8px 12px; border-radius: 8px; font-size: 1.2rem; cursor: pointer; }
 
     /* Sidebar */
-    .sidebar { position: fixed; top: 0; right: -280px; width: 280px; height: 100%; background: rgba(11,15,14,0.98); backdrop-filter: blur(20px); border-left: 1px solid var(--border-glass); z-index: 2000; transition: 0.3s; padding: 20px; display: flex; flex-direction: column; gap: 10px; }
+    .sidebar { position: fixed; top: 0; right: -280px; width: 280px; height: 100%; background: rgba(11,15,14,0.98); backdrop-filter: blur(20px); border-left: 1px solid var(--border-glass); z-index: 2000; transition: 0.3s; padding: 20px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
     .sidebar.open { right: 0; }
     .sidebar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid var(--border-glass); }
     .sidebar-close { background: none; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; }
@@ -181,12 +181,29 @@
       <span style="font-family: var(--font-display); color: var(--gold); font-weight: 800;">القائمة</span>
       <button class="sidebar-close" onclick="toggleMenu()">×</button>
     </div>
+    
     <button class="tab-btn active" onclick="switchTab('ai', this)">عقاري AI</button>
     <button class="tab-btn" onclick="switchTab('cladding', this)">حاسبة الإكساء</button>
     <button class="tab-btn" onclick="switchTab('rate', this)">سعر الصرف</button>
     <button class="tab-btn" onclick="switchTab('contact', this)">تواصل معنا</button>
     <button class="tab-btn" onclick="switchTab('ads', this)">للإعلانات</button>
+    
+    <!-- زر حسابي -->
     <button class="tab-btn" id="myAccountSidebarBtn" style="display: none; border-color: var(--emerald); color: var(--emerald);" onclick="openAccountModal()">👤 حسابي</button>
+    
+    <!-- زر محادثة جديدة -->
+    <button class="tab-btn" id="newChatSidebarBtn" onclick="startNewChat()" style="display: none; background: rgba(201,162,39,0.15); color: var(--gold); border-color: var(--gold); margin-top: 10px;">➕ محادثة جديدة</button>
+
+    <!-- قائمة المحادثات القديمة -->
+    <div id="chatSessionsList" style="display: none; margin-top: 15px;">
+      <div style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 10px; padding-right: 5px; border-bottom: 1px solid var(--border-glass); padding-bottom: 5px;">المحادثات السابقة</div>
+      <div id="sessionsContainer"></div>
+    </div>
+
+    <!-- زر تسجيل الخروج (أسفل السايدبار) -->
+    <div style="margin-top: auto; padding-top: 20px; border-top: 1px solid var(--border-glass);">
+      <button class="tab-btn" id="logoutSidebarBtn" onclick="logout()" style="display: none; color: #ef4444; border-color: rgba(239,68,68,0.3); width: 100%;">🚪 تسجيل الخروج</button>
+    </div>
   </div>
 
   <nav class="navbar">
@@ -198,7 +215,6 @@
       <button class="login-btn" id="loginBtn" onclick="openAuthModal('login')">دخول</button>
       <div class="user-profile-badge" id="userProfile">
         <span>👤</span> <span id="userPhone">مستخدم</span>
-        <button onclick="logout()" style="background:none; border:none; color:#ef4444; cursor:pointer; font-size:0.8rem; margin-right:5px;">خروج</button>
       </div>
       <button class="menu-btn" onclick="toggleMenu()">☰</button>
     </div>
@@ -298,7 +314,6 @@
     <div class="auth-modal">
       <button class="close-modal" onclick="closeAuthModal()">×</button>
 
-      <!-- 1. تسجيل الدخول -->
       <div id="viewLogin">
         <h3>تسجيل الدخول</h3>
         <p>أهلاً بك مجدداً في عقاري AI</p>
@@ -309,21 +324,16 @@
         </div>
         <button class="auth-btn" id="loginSubmitBtn" onclick="handleLogin()">دخول</button>
         <div class="auth-error" id="loginError"></div>
-
         <span class="auth-link" onclick="switchAuthView('forgot')">هل نسيت كلمة السر؟</span>
         <button class="auth-btn-outline" onclick="switchAuthView('register')">إنشاء حساب جديد</button>
       </div>
 
-      <!-- 2. إنشاء حساب -->
       <div id="viewRegister" style="display: none;">
         <h3>حساب جديد</h3>
         <p>انضم إلينا للاستفادة من خدماتنا</p>
-
         <div class="auth-hint" id="registerHint">سيصلك رمز التحقق على الواتساب</div>
-
         <input type="tel" id="regPhone" class="auth-input" placeholder="رقم الهاتف (مثال: 0944332211)" dir="ltr">
         <button class="auth-btn-outline" id="sendOtpBtn" onclick="requestOTP('register')">إرسال رمز التحقق</button>
-
         <div id="regOtpSection" style="display: none; margin-top: 15px;">
           <input type="text" id="regName" class="auth-input" placeholder="اسمك الكامل (مثال: أحمد محمد)" dir="rtl" style="margin-bottom: 15px;">
           <input type="text" id="regOtp" class="auth-input" placeholder="رمز التحقق (6 أرقام)" maxlength="6" dir="ltr" style="letter-spacing: 5px; font-size: 1.2rem;">
@@ -337,23 +347,17 @@
           </div>
           <button class="auth-btn" id="regSubmitBtn" onclick="handleRegister()" style="margin-top: 5px;">إنشاء الحساب</button>
         </div>
-
         <div class="auth-error" id="regError"></div>
         <div class="auth-success" id="regSuccess"></div>
-
         <button class="auth-btn-outline" style="margin-top: 15px;" onclick="switchAuthView('login')">لدي حساب بالفعل</button>
       </div>
 
-      <!-- 3. نسيت كلمة السر -->
       <div id="viewForgot" style="display: none;">
         <h3>استعادة الحساب</h3>
         <p>أدخل رقمك لاستعادة كلمة المرور</p>
-
         <div class="auth-hint">سيصلك رمز التحقق على الواتساب</div>
-
         <input type="tel" id="forgotPhone" class="auth-input" placeholder="رقم الهاتف" dir="ltr">
         <button class="auth-btn-outline" id="forgotSendOtpBtn" onclick="requestOTP('forgot')">إرسال رمز التحقق</button>
-
         <div id="forgotOtpSection" style="display: none; margin-top: 15px;">
           <input type="text" id="forgotOtp" class="auth-input" placeholder="رمز التحقق (6 أرقام)" maxlength="6" dir="ltr" style="letter-spacing: 5px; font-size: 1.2rem;">
           <div class="password-wrapper">
@@ -362,10 +366,8 @@
           </div>
           <button class="auth-btn" id="forgotSubmitBtn" onclick="handleForgotPassword()">حفظ كلمة المرور</button>
         </div>
-
         <div class="auth-error" id="forgotError"></div>
         <div class="auth-success" id="forgotSuccess"></div>
-
         <button class="auth-btn-outline" style="margin-top: 15px;" onclick="switchAuthView('login')">العودة لتسجيل الدخول</button>
       </div>
     </div>
@@ -423,6 +425,7 @@
     let chatHistory = [];
     let currentVerificationId = null;
     let currentOtpContext = '';
+    let currentSessionId = null;
 
     function toggleMenu() {
       document.getElementById('sidebar').classList.toggle('open');
@@ -497,7 +500,6 @@
 
     window.addEventListener('load', () => {
       fetchLiraScopeRate();
-
       const savedUser = localStorage.getItem('aqari_user');
       if (savedUser) {
         try {
@@ -506,13 +508,19 @@
           document.getElementById('userProfile').classList.add('show');
           document.getElementById('userPhone').textContent = user.name || user.phone;
           document.getElementById('myAccountSidebarBtn').style.display = 'block';
-          loadChatHistory();
+          document.getElementById('newChatSidebarBtn').style.display = 'block';
+          document.getElementById('logoutSidebarBtn').style.display = 'block';
+          loadSessionsList();
+          startNewChat();
         } catch (e) {
           document.getElementById('loginBtn').style.display = 'none';
           document.getElementById('userProfile').classList.add('show');
           document.getElementById('userPhone').textContent = savedUser;
           document.getElementById('myAccountSidebarBtn').style.display = 'block';
-          loadChatHistory();
+          document.getElementById('newChatSidebarBtn').style.display = 'block';
+          document.getElementById('logoutSidebarBtn').style.display = 'block';
+          loadSessionsList();
+          startNewChat();
         }
       } else {
         addMessage('assistant', 'مرحباً بك في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟');
@@ -536,7 +544,7 @@
         if (data.error) throw new Error(data.error);
         return data.reply;
       } catch (error) {
-        return '⚠️ حدثت مشكلة، جرب مرة أخرى. وفي حال استمرار المشكلة يرجى التواصل مع المطور من قسم "تواصل معنا".';
+        return '⚠️ حدثت مشكلة، جرب مرة أخرى.';
       }
     }
 
@@ -573,6 +581,11 @@
     async function sendMessage() {
       const text = chatInput.value.trim();
       if (!text && !base64Image) return;
+      
+      if (!currentSessionId) {
+        currentSessionId = 'session_' + Date.now();
+      }
+
       addMessage('user', text || "📷 صورة مرفقة");
       chatHistory.push({ role: 'user', text: text });
       chatInput.value = '';
@@ -626,10 +639,6 @@
       }
     }
 
-    // ==========================================
-    // --- منطق تسجيل الدخول وإنشاء الحساب (Auth) ---
-    // ==========================================
-    
     function togglePassword(inputId, btn) {
       const input = document.getElementById(inputId);
       if (!input) return;
@@ -896,8 +905,13 @@
       document.getElementById('userProfile').classList.add('show');
       document.getElementById('userPhone').textContent = name || phone;
       document.getElementById('myAccountSidebarBtn').style.display = 'block';
+      document.getElementById('newChatSidebarBtn').style.display = 'block';
+      document.getElementById('logoutSidebarBtn').style.display = 'block';
+      
       localStorage.setItem('aqari_user', JSON.stringify({ phone, name }));
-      loadChatHistory();
+      
+      loadSessionsList();
+      startNewChat();
     }
 
     function logout() {
@@ -905,87 +919,126 @@
       document.getElementById('loginBtn').style.display = 'block';
       document.getElementById('userProfile').classList.remove('show');
       document.getElementById('myAccountSidebarBtn').style.display = 'none';
-      const clearBtn = document.getElementById('clearChatBtn');
-      if (clearBtn) clearBtn.style.display = 'none';
-      document.querySelectorAll('input').forEach(input => input.value = '');
+      document.getElementById('newChatSidebarBtn').style.display = 'none';
+      document.getElementById('logoutSidebarBtn').style.display = 'none';
+      document.getElementById('chatSessionsList').style.display = 'none';
+      
+      currentSessionId = null;
       chatHistory = [];
       chatMessages.innerHTML = '';
       aiReplyCount = 0;
       addMessage('assistant', 'مرحباً بك في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟');
+      
+      toggleMenu();
     }
 
-    // ==========================================
-    // --- إدارة سجل المحادثات ---
-    // ==========================================
-    async function loadChatHistory() {
+    async function loadSessionsList() {
       const user = getCurrentUser();
       if (!user || !user.phone) return;
-
       try {
-        const res = await fetch(`${BACKEND_URL}/api/get-chat-history`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone: user.phone })
+        const res = await fetch(`${BACKEND_URL}/api/get-sessions`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone })
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'فشل تحميل السجل');
+        if (!data.success) return;
+        
+        const container = document.getElementById('sessionsContainer');
+        container.innerHTML = '';
+        
+        if (data.sessions.length === 0) {
+          container.innerHTML = '<div style="color:var(--text-muted); font-size:0.8rem; text-align:center;">لا توجد محادثات سابقة</div>';
+        } else {
+          data.sessions.forEach(session => {
+            const dateObj = new Date(session.date);
+            const timeStr = dateObj.toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' });
+            const dateStr = dateObj.toLocaleDateString('ar-SY');
+            
+            const btn = document.createElement('button');
+            btn.className = 'tab-btn';
+            btn.style.cssText = 'font-size: 0.85rem; text-align: right; width: 100%; padding: 8px 10px; margin-bottom: 5px; display: block; border: 1px solid transparent;';
+            btn.innerHTML = `<div style="font-weight: bold; margin-bottom: 3px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">${session.title}</div>
+                             <div style="font-size: 0.75rem; color: var(--text-muted);">${dateStr} - ${timeStr}</div>`;
+            btn.onclick = () => openSession(session.id);
+            container.appendChild(btn);
+          });
+        }
+        document.getElementById('chatSessionsList').style.display = 'block';
+      } catch (e) { console.error(e); }
+    }
 
+    async function openSession(sessionId) {
+      const user = getCurrentUser();
+      if (!user) return;
+      currentSessionId = sessionId;
+      
+      toggleMenu();
+      
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/get-chat`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone, sessionId: sessionId })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        
         chatMessages.innerHTML = '';
         chatHistory = [];
-
+        
         if (data.history && data.history.length > 0) {
           data.history.forEach(msg => {
             addMessage(msg.role, msg.text, true);
             chatHistory.push({ role: msg.role, text: msg.text });
           });
-          chatMessages.scrollTop = chatMessages.scrollHeight;
-        } else {
-          const userName = user.name ? ` ${user.name}` : '';
-          addMessage('assistant', `مرحباً${userName} في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟`);
         }
-        document.getElementById('clearChatBtn').style.display = 'block';
-      } catch (e) {
-        console.error('Load History Error:', e);
-        chatMessages.innerHTML = '';
-        chatHistory = [];
-        const userName = user.name ? ` ${user.name}` : '';
-        addMessage('assistant', `مرحباً${userName} في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟`);
-      }
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      } catch (e) { console.error(e); }
+    }
+
+    function startNewChat() {
+      const user = getCurrentUser();
+      if (!user) return;
+      
+      currentSessionId = 'session_' + Date.now();
+      chatHistory = [];
+      chatMessages.innerHTML = '';
+      
+      const userName = user.name ? ` ${user.name}` : '';
+      addMessage('assistant', `مرحباً${userName} في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟`);
+      
+      toggleMenu();
     }
 
     async function saveChatHistory() {
       const user = getCurrentUser();
-      if (!user || !user.phone) return;
-      try {
-        await fetch(`${BACKEND_URL}/api/save-chat-history`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone: user.phone, history: chatHistory })
-        });
-      } catch (e) {
-        console.error('Save History Error:', e);
+      if (!user || !user.phone || !currentSessionId) return;
+      if (chatHistory.length === 0) return;
+
+      let title = 'محادثة جديدة';
+      const firstUserMsg = chatHistory.find(msg => msg.role === 'user');
+      if (firstUserMsg && firstUserMsg.text) {
+        title = firstUserMsg.text.substring(0, 30) + (firstUserMsg.text.length > 30 ? '...' : '');
       }
+
+      try {
+        await fetch(`${BACKEND_URL}/api/save-chat`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: user.phone, sessionId: currentSessionId, history: chatHistory, title })
+        });
+        loadSessionsList();
+      } catch (e) { console.error(e); }
     }
 
     async function clearChatHistory() {
-      if (!confirm('هل أنت متأكد من مسح كل المحادثة؟ لا يمكن التراجع.')) return;
+      if (!confirm('هل أنت متأكد من مسح هذه المحادثة؟')) return;
       const user = getCurrentUser();
-      if (!user || !user.phone) return;
+      if (!user || !user.phone || !currentSessionId) return;
 
       try {
-        await fetch(`${BACKEND_URL}/api/clear-chat-history`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone: user.phone })
+        await fetch(`${BACKEND_URL}/api/clear-chat`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone, sessionId: currentSessionId })
         });
-        chatHistory = [];
-        chatMessages.innerHTML = '';
-        const userName = user.name ? ` ${user.name}` : '';
-        addMessage('assistant', `مرحباً${userName} في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟`);
-      } catch (e) {
-        console.error('Clear History Error:', e);
-        alert('حدث خطأ أثناء مسح المحادثة');
-      }
+        startNewChat();
+        loadSessionsList();
+      } catch (e) { console.error(e); }
     }
   </script>
   <script data-goatcounter="https://aqari-ai-sy.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
