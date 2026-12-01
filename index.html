@@ -906,7 +906,8 @@
       document.getElementById('loginBtn').style.display = 'block';
       document.getElementById('userProfile').classList.remove('show');
       document.getElementById('myAccountSidebarBtn').style.display = 'none';
-      document.getElementById('clearChatBtn').style.display = 'none';
+      const clearBtn = document.getElementById('clearChatBtn');
+      if (clearBtn) clearBtn.style.display = 'none';
       document.querySelectorAll('input').forEach(input => input.value = '');
       chatHistory = [];
       chatMessages.innerHTML = '';
@@ -974,5 +975,4 @@
 
       try {
         await fetch(`${BACKEND_URL}/api/clear-chat-history`, {
-          method: 'POST',
-          headers: { 
+
