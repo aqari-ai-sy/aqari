@@ -1,6 +1,10 @@
 const express = require('express');
 const cors = require('cors');
 const Groq = require('groq-sdk');
+const bcrypt = require('bcryptjs');
+const axios = require('axios');
+const fs = require('fs');
+const path = require('path');
 require('dotenv').config();
 
 const app = express();
@@ -9,6 +13,24 @@ app.use(express.json({ limit: '10mb' }));
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
+// ==========================================
+// --- إعدادات حفظ المستخدمين ---
+// ==========================================
+const usersFilePath = path.join(__dirname, 'users.json');
+
+function getUsers() {
+  if (!fs.existsSync(usersFilePath)) return [];
+  const data = fs.readFileSync(usersFilePath, 'utf8');
+  return JSON.parse(data || '[]');
+}
+
+function saveUsers(users) {
+  fs.writeFileSync(usersFilePath, JSON.stringify(users, null, 2));
+}
+
+// ==========================================
+// --- مسار الذكاء الاصطناعي (الكود الأصلي) ---
+// ==========================================
 app.post('/api/chat', async (req, res) => {
   try {
     const { message, image, history } = req.body;
@@ -23,12 +45,11 @@ app.post('/api/chat', async (req, res) => {
       ];
     }
 
-    // تجهيز الرسائل: أمر النظام + الذاكرة + الرسالة الجديدة
     const messages = [
       {
         role: "system",
         content: `أنت مستشار عقاري سوري خبير وممثل لمكتب رضى تمام الكيلاني. تجيب بلهجة سورية واضحة ومختصرة، وتركز على القوانين العقارية السورية.
-        
+
 معلوماتك الثابتة (جاوب عليها فوراً إذا سُئلت):
 1. إذا سألك أحد "شو اسمك؟" أو "من أنت؟"، يجب أن تجيب: "أنا المستشار العقاري القانوني الذكي".
 2. إذا سألك أحد "إيمت تم إطلاقك؟" أو "متى انطلق الموقع؟"، يجب أن تجيب: "تم إطلاقي بتاريخ 27/11/2026 الساعة 6:00AM بتوقيت سوريا".
@@ -39,20 +60,17 @@ app.post('/api/chat', async (req, res) => {
       }
     ];
 
-    // إضافة الذاكرة (إذا موجودة)
     if (history && Array.isArray(history)) {
       history.forEach(msg => {
         messages.push({ role: msg.role, content: msg.text });
       });
     }
 
-    // إضافة الرسالة الجديدة
     messages.push({ role: "user", content: userContent });
 
-    // استخدام النماذج
     const chatCompletion = await groq.chat.completions.create({
       messages: messages,
-      model: image ? "qwen/qwen3.8-27b" : "openai/gpt-oss-120b", // إذا في مشكلة بهالنماذج، جرب "llama-3.3-70b-versatile" للشات العادي
+      model: image ? "qwen/qwen3.8-27b" : "openai/gpt-oss-120b",
     });
 
     res.json({ reply: chatCompletion.choices[0]?.message?.content || 'ما وصلني جواب' });
@@ -62,6 +80,117 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
+// ==========================================
+// --- مسارات OTP وتسجيل الدخول ---
+// ==========================================
+
+// 1. إرسال OTP
+app.post('/api/send-otp', async (req, res) => {
+  const { phone } = req.body;
+  if (!phone) return res.status(400).json({ error: 'رقم الهاتف مطلوب' });
+
+  try {
+    const response = await axios.post('https://api.otprun.com/v1/verifications', {
+      phone_number: phone
+    }, {
+      headers: {
+        'Authorization': `Bearer ${process.env.OTP_RUN_API_KEY}`,
+        'Content-Type': 'application/json'
+      }
+    });
+    res.json({ success: true, verificationId: response.data.id });
+  } catch (error) {
+    console.error('OTP Send Error:', error.response?.data || error.message);
+    res.status(500).json({ error: 'فشل إرسال رمز التحقق. تأكد من الرقم.' });
+  }
+});
+
+// 2. إنشاء حساب
+app.post('/api/register', async (req, res) => {
+  const { phone, verificationId, code, password } = req.body;
+  if (!phone || !code || !password) return res.status(400).json({ error: 'البيانات ناقصة' });
+
+  try {
+    const otpVerify = await axios.post(`https://api.otprun.com/v1/verifications/${verificationId}/check`, {
+      code: code
+    }, {
+      headers: {
+        'Authorization': `Bearer ${process.env.OTP_RUN_API_KEY}`,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    if (otpVerify.data.status !== 'verified') {
+      return res.status(400).json({ error: 'رمز التحقق غير صحيح أو منتهي الصلاحية' });
+    }
+
+    const users = getUsers();
+    if (users.find(u => u.phone === phone)) {
+      return res.status(400).json({ error: 'هذا الرقم مسجل مسبقاً' });
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+    users.push({ phone, password: hashedPassword, createdAt: new Date() });
+    saveUsers(users);
+
+    res.json({ success: true, message: 'تم إنشاء الحساب بنجاح', phone: phone });
+  } catch (error) {
+    console.error('Register Error:', error.response?.data || error.message);
+    res.status(500).json({ error: 'حدث خطأ أثناء إنشاء الحساب. قد يكون الرمز خاطئاً.' });
+  }
+});
+
+// 3. تسجيل الدخول
+app.post('/api/login', async (req, res) => {
+  const { phone, password } = req.body;
+  const users = getUsers();
+  const user = users.find(u => u.phone === phone);
+
+  if (!user) return res.status(400).json({ error: 'رقم الهاتف أو كلمة المرور غير صحيحة' });
+
+  const match = await bcrypt.compare(password, user.password);
+  if (!match) return res.status(400).json({ error: 'رقم الهاتف أو كلمة المرور غير صحيحة' });
+
+  res.json({ success: true, message: 'تم تسجيل الدخول', phone: user.phone });
+});
+
+// 4. نسيت كلمة السر
+app.post('/api/reset-password', async (req, res) => {
+  const { phone, verificationId, code, newPassword } = req.body;
+
+  try {
+    const otpVerify = await axios.post(`https://api.otprun.com/v1/verifications/${verificationId}/check`, {
+      code: code
+    }, {
+      headers: {
+        'Authorization': `Bearer ${process.env.OTP_RUN_API_KEY}`,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    if (otpVerify.data.status !== 'verified') {
+      return res.status(400).json({ error: 'رمز التحقق غير صحيح' });
+    }
+
+    let users = getUsers();
+    const userIndex = users.findIndex(u => u.phone === phone);
+    
+    if (userIndex === -1) return res.status(400).json({ error: 'هذا الرقم غير مسجل لدينا' });
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    users[userIndex].password = hashedPassword;
+    saveUsers(users);
+
+    res.json({ success: true, message: 'تم تغيير كلمة المرور بنجاح' });
+  } catch (error) {
+    console.error('Reset Password Error:', error.response?.data || error.message);
+    res.status(500).json({ error: 'حدث خطأ أثناء تغيير كلمة المرور.' });
+  }
+});
+
+// ==========================================
+// --- تشغيل السيرفر ---
+// ==========================================
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`✅ السيرفر شغال على المنفذ ${PORT}`);
