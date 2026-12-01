@@ -205,12 +205,11 @@ app.post('/api/get-sessions', (req, res) => {
     const user = users.find(u => u.phone === phone);
     if (!user) return res.status(400).json({ error: 'المستخدم غير موجود' });
     
-    // نرجع بس معلومات المحادثات (بدون الرسائل عشان ما نثقل)
     const sessions = (user.chatSessions || []).map(s => ({
       id: s.id,
       title: s.title || 'محادثة جديدة',
       date: s.date
-    })).reverse(); // الأحدث أولاً
+    })).reverse();
     
     res.json({ success: true, sessions });
   } catch (error) {
@@ -291,10 +290,9 @@ app.post('/api/clear-chat', (req, res) => {
 // ==========================================
 // --- مسار النسخ الاحتياطي ---
 // ==========================================
-// افتح هذا الرابط من المتصفح عشان تنزل نسخة من بيانات المستخدمين
 app.get('/api/backup', (req, res) => {
   const secret = req.query.key;
-  if (secret !== 'RidaBackup2026') { // حط أي كلمة سر بدك ياها هون
+  if (secret !== 'RidaBackup2026') {
     return res.status(403).send('غير مصرح لك بالدخول');
   }
   if (fs.existsSync(usersFilePath)) {
