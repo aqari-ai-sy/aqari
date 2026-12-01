@@ -29,21 +29,31 @@ function saveUsers(users) {
 }
 
 // ==========================================
-// --- مسار الذكاء الاصطناعي (الكود الأصلي) ---
+// --- مسار الذكاء الاصطناعي ---
 // ==========================================
 app.post('/api/chat', async (req, res) => {
   try {
-    const { message, image, history } = req.body;
+    const { message, image, history, phone } = req.body;
     if (!message && !image) return res.status(400).json({ error: 'الرسالة فاضية' });
 
-    let userContent = message || "شو مكتوب بهالصورة؟ حلللي ياها.";
+    let userName = null;
+    if (phone) {
+      const users = getUsers();
+      const user = users.find(u => u.phone === phone);
+      if (user && user.name) userName = user.name;
+    }
 
+    let userContent = message || "شو مكتوب بهالصورة؟ حلللي ياها.";
     if (image) {
       userContent = [
         { type: "text", text: message || "اقرأ هذه الصورة وحللها." },
         { type: "image_url", image_url: { url: image } }
       ];
     }
+
+    const userNameLine = userName
+      ? `\n\nمعلومة مهمة: اسم المستخدم الذي يتحدث معك الآن هو "${userName}". خاطبه باسمه بشكل طبيعي وودود.`
+      : `\n\nمعلومة: المستخدم يتحدث معك بدون تسجيل دخول، فلا تعرف اسمه.`;
 
     const messages = [
       {
@@ -56,16 +66,13 @@ app.post('/api/chat', async (req, res) => {
 3. إذا سألك أي شخص عن من قام ببرمجة أو تصميم هذا الموقع أو التطبيق، يجب أن تجيب فوراً: "تم تطوير وتصميم هذا الموقع بواسطة المبرمج رضى تمام الكيلاني". ولا تذكر أي شركة أخرى.
 4. مهم جداً: لا تذكر أرقام القوانين أو سنوات إصدارها نهائياً.
 5. إذا سألك أحد عن أسعار الشقق أو العقارات، أعطهِ أسعاراً تقديرية بناءً على معرفتك بالسوق السوري. إلزامي جداً: في نهاية أي إجابة تخص الأسعار، يجب أن تكتب هذه الجملة بالحرف الواحد: "للحصول على أسعار دقيقة أو استشارة مجانية، يرجى التواصل معنا عبر الواتساب على الرقم +963980284744 أو الانضمام لقناتنا: https://whatsapp.com/channel/0029VbE5gYMG3R3qbeGbhy3V".
-6. إذا وصلك صورة، اقرأ النص اللي فيها وحلله قانونياً.`
+6. إذا وصلك صورة، اقرأ النص اللي فيها وحلله قانونياً.${userNameLine}`
       }
     ];
 
     if (history && Array.isArray(history)) {
-      history.forEach(msg => {
-        messages.push({ role: msg.role, content: msg.text });
-      });
+      history.forEach(msg => messages.push({ role: msg.role, content: msg.text }));
     }
-
     messages.push({ role: "user", content: userContent });
 
     const chatCompletion = await groq.chat.completions.create({
@@ -88,15 +95,9 @@ app.post('/api/chat', async (req, res) => {
 app.post('/api/send-otp', async (req, res) => {
   const { phone } = req.body;
   if (!phone) return res.status(400).json({ error: 'رقم الهاتف مطلوب' });
-
   try {
-    const response = await axios.post('https://otprun.com/v1/verifications', {
-      to: phone
-    }, {
-      headers: {
-        'Authorization': `Bearer ${process.env.OTP_RUN_API_KEY}`,
-        'Content-Type': 'application/json'
-      }
+    const response = await axios.post('https://otprun.com/v1/verifications', { to: phone }, {
+      headers: { 'Authorization': `Bearer ${process.env.OTP_RUN_API_KEY}`, 'Content-Type': 'application/json' }
     });
     res.json({ success: true, verificationId: response.data.id });
   } catch (error) {
@@ -105,35 +106,27 @@ app.post('/api/send-otp', async (req, res) => {
   }
 });
 
-// 2. إنشاء حساب
+// 2. إنشاء حساب (مع الاسم)
 app.post('/api/register', async (req, res) => {
-  const { phone, verificationId, code, password } = req.body;
+  const { phone, verificationId, code, password, name } = req.body;
   if (!phone || !code || !password) return res.status(400).json({ error: 'البيانات ناقصة' });
+  if (!name || !name.trim()) return res.status(400).json({ error: 'الاسم مطلوب' });
 
   try {
-    const otpVerify = await axios.post(`https://otprun.com/v1/verifications/${verificationId}/check`, {
-      code: code
-    }, {
-      headers: {
-        'Authorization': `Bearer ${process.env.OTP_RUN_API_KEY}`,
-        'Content-Type': 'application/json'
-      }
+    const otpVerify = await axios.post(`https://otprun.com/v1/verifications/${verificationId}/check`, { code: code }, {
+      headers: { 'Authorization': `Bearer ${process.env.OTP_RUN_API_KEY}`, 'Content-Type': 'application/json' }
     });
 
-    if (otpVerify.data.status !== 'verified') {
-      return res.status(400).json({ error: 'رمز التحقق غير صحيح أو منتهي الصلاحية' });
-    }
+    if (otpVerify.data.status !== 'verified') return res.status(400).json({ error: 'رمز التحقق غير صحيح أو منتهي الصلاحية' });
 
     const users = getUsers();
-    if (users.find(u => u.phone === phone)) {
-      return res.status(400).json({ error: 'هذا الرقم مسجل مسبقاً' });
-    }
+    if (users.find(u => u.phone === phone)) return res.status(400).json({ error: 'هذا الرقم مسجل مسبقاً' });
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    users.push({ phone, password: hashedPassword, createdAt: new Date() });
+    users.push({ phone, name: name.trim(), password: hashedPassword, chatHistory: [], createdAt: new Date() });
     saveUsers(users);
 
-    res.json({ success: true, message: 'تم إنشاء الحساب بنجاح', phone: phone });
+    res.json({ success: true, message: 'تم إنشاء الحساب بنجاح', phone: phone, name: name.trim() });
   } catch (error) {
     console.error('Register Error:', error.response?.data || error.message);
     res.status(500).json({ error: 'حدث خطأ أثناء إنشاء الحساب. قد يكون الرمز خاطئاً.' });
@@ -147,44 +140,117 @@ app.post('/api/login', async (req, res) => {
   const user = users.find(u => u.phone === phone);
 
   if (!user) return res.status(400).json({ error: 'رقم الهاتف أو كلمة المرور غير صحيحة' });
-
   const match = await bcrypt.compare(password, user.password);
   if (!match) return res.status(400).json({ error: 'رقم الهاتف أو كلمة المرور غير صحيحة' });
 
-  res.json({ success: true, message: 'تم تسجيل الدخول', phone: user.phone });
+  res.json({ success: true, message: 'تم تسجيل الدخول', phone: user.phone, name: user.name || null });
+});
+
+// 3.5. تغيير الاسم
+app.post('/api/update-name', async (req, res) => {
+  const { phone, password, newName } = req.body;
+  if (!phone || !password || !newName || !newName.trim()) return res.status(400).json({ error: 'البيانات ناقصة' });
+
+  try {
+    const users = getUsers();
+    const userIndex = users.findIndex(u => u.phone === phone);
+    if (userIndex === -1) return res.status(400).json({ error: 'المستخدم غير موجود' });
+
+    const match = await bcrypt.compare(password, users[userIndex].password);
+    if (!match) return res.status(400).json({ error: 'كلمة المرور غير صحيحة' });
+
+    users[userIndex].name = newName.trim();
+    saveUsers(users);
+    res.json({ success: true, message: 'تم تغيير الاسم بنجاح', name: newName.trim() });
+  } catch (error) {
+    console.error('Update Name Error:', error);
+    res.status(500).json({ error: 'حدث خطأ أثناء تغيير الاسم' });
+  }
 });
 
 // 4. نسيت كلمة السر
 app.post('/api/reset-password', async (req, res) => {
   const { phone, verificationId, code, newPassword } = req.body;
-
   try {
-    const otpVerify = await axios.post(`https://otprun.com/v1/verifications/${verificationId}/check`, {
-      code: code
-    }, {
-      headers: {
-        'Authorization': `Bearer ${process.env.OTP_RUN_API_KEY}`,
-        'Content-Type': 'application/json'
-      }
+    const otpVerify = await axios.post(`https://otprun.com/v1/verifications/${verificationId}/check`, { code: code }, {
+      headers: { 'Authorization': `Bearer ${process.env.OTP_RUN_API_KEY}`, 'Content-Type': 'application/json' }
     });
-
-    if (otpVerify.data.status !== 'verified') {
-      return res.status(400).json({ error: 'رمز التحقق غير صحيح' });
-    }
+    if (otpVerify.data.status !== 'verified') return res.status(400).json({ error: 'رمز التحقق غير صحيح' });
 
     let users = getUsers();
     const userIndex = users.findIndex(u => u.phone === phone);
-    
     if (userIndex === -1) return res.status(400).json({ error: 'هذا الرقم غير مسجل لدينا' });
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     users[userIndex].password = hashedPassword;
     saveUsers(users);
-
     res.json({ success: true, message: 'تم تغيير كلمة المرور بنجاح' });
   } catch (error) {
     console.error('Reset Password Error:', error.response?.data || error.message);
     res.status(500).json({ error: 'حدث خطأ أثناء تغيير كلمة المرور.' });
+  }
+});
+
+// ==========================================
+// --- إدارة سجل المحادثات ---
+// ==========================================
+app.post('/api/get-chat-history', async (req, res) => {
+  const { phone } = req.body;
+  if (!phone) return res.status(400).json({ error: 'رقم الهاتف مطلوب' });
+  try {
+    const users = getUsers();
+    const user = users.find(u => u.phone === phone);
+    if (!user) return res.status(400).json({ error: 'المستخدم غير موجود' });
+    res.json({ success: true, history: user.chatHistory || [] });
+  } catch (error) {
+    res.status(500).json({ error: 'حدث خطأ أثناء جلب السجل' });
+  }
+});
+
+app.post('/api/save-chat-history', async (req, res) => {
+  const { phone, history } = req.body;
+  if (!phone) return res.status(400).json({ error: 'رقم الهاتف مطلوب' });
+  if (!Array.isArray(history)) return res.status(400).json({ error: 'السجل غير صالح' });
+  try {
+    const users = getUsers();
+    const userIndex = users.findIndex(u => u.phone === phone);
+    if (userIndex === -1) return res.status(400).json({ error: 'المستخدم غير موجود' });
+    users[userIndex].chatHistory = history.slice(-200);
+    saveUsers(users);
+    res.json({ success: true, count: users[userIndex].chatHistory.length });
+  } catch (error) {
+    res.status(500).json({ error: 'حدث خطأ أثناء حفظ السجل' });
+  }
+});
+
+app.post('/api/clear-chat-history', async (req, res) => {
+  const { phone } = req.body;
+  if (!phone) return res.status(400).json({ error: 'رقم الهاتف مطلوب' });
+  try {
+    const users = getUsers();
+    const userIndex = users.findIndex(u => u.phone === phone);
+    if (userIndex === -1) return res.status(400).json({ error: 'المستخدم غير موجود' });
+    users[userIndex].chatHistory = [];
+    saveUsers(users);
+    res.json({ success: true, message: 'تم مسح السجل' });
+  } catch (error) {
+    res.status(500).json({ error: 'حدث خطأ أثناء مسح السجل' });
+  }
+});
+
+// ==========================================
+// --- مسار النسخ الاحتياطي ---
+// ==========================================
+// افتح هذا الرابط من المتصفح عشان تنزل نسخة من بيانات المستخدمين
+app.get('/api/backup', (req, res) => {
+  const secret = req.query.key;
+  if (secret !== 'RidaBackup2026') { // حط أي كلمة سر بدك ياها هون
+    return res.status(403).send('غير مصرح لك بالدخول');
+  }
+  if (fs.existsSync(usersFilePath)) {
+    res.download(usersFilePath, 'users_backup.json');
+  } else {
+    res.status(404).send('لا يوجد ملف بيانات بعد');
   }
 });
 
