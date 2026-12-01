@@ -203,7 +203,6 @@
       <button class="menu-btn" onclick="toggleMenu()">☰</button>
     </div>
   </nav>
-
   <!-- AI -->
   <section id="tab-ai" class="section active">
     <div class="card">
@@ -975,4 +974,20 @@
 
       try {
         await fetch(`${BACKEND_URL}/api/clear-chat-history`, {
-
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ phone: user.phone })
+        });
+        chatHistory = [];
+        chatMessages.innerHTML = '';
+        const userName = user.name ? ` ${user.name}` : '';
+        addMessage('assistant', `مرحباً${userName} في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟`);
+      } catch (e) {
+        console.error('Clear History Error:', e);
+        alert('حدث خطأ أثناء مسح المحادثة');
+      }
+    }
+  </script>
+  <script data-goatcounter="https://aqari-ai-sy.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
