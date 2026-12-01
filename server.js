@@ -90,7 +90,7 @@ app.post('/api/send-otp', async (req, res) => {
   if (!phone) return res.status(400).json({ error: 'رقم الهاتف مطلوب' });
 
   try {
-    const response = await axios.post('https://api.otprun.com/v1/verifications', {
+    const response = await axios.post('https://otprun.com/v1/verifications', {
       phone_number: phone
     }, {
       headers: {
@@ -111,7 +111,7 @@ app.post('/api/register', async (req, res) => {
   if (!phone || !code || !password) return res.status(400).json({ error: 'البيانات ناقصة' });
 
   try {
-    const otpVerify = await axios.post(`https://api.otprun.com/v1/verifications/${verificationId}/check`, {
+    const otpVerify = await axios.post(`https://otprun.com/v1/verifications/${verificationId}/check`, {
       code: code
     }, {
       headers: {
@@ -159,7 +159,7 @@ app.post('/api/reset-password', async (req, res) => {
   const { phone, verificationId, code, newPassword } = req.body;
 
   try {
-    const otpVerify = await axios.post(`https://api.otprun.com/v1/verifications/${verificationId}/check`, {
+    const otpVerify = await axios.post(`https://otprun.com/v1/verifications/${verificationId}/check`, {
       code: code
     }, {
       headers: {
