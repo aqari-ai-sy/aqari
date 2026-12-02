@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -335,7 +334,7 @@
       <div class="auth-error" id="loginError"></div>
       <span class="auth-link" onclick="switchAuthView('forgot')">هل نسيت كلمة السر؟</span>
       <button class="auth-btn-outline" onclick="switchAuthView('register')">إنشاء حساب جديد</button>
-      
+
       <!-- رابط التواصل مع الدعم -->
       <a href="https://wa.me/963950509594?text=واجهت%20مشكلة%20في%20تسجيل%20الدخول" target="_blank" class="support-link">واجهت مشكلة؟ تواصل معنا</a>
     </div>
@@ -629,7 +628,7 @@
       document.getElementById('claddingResult').classList.add('show');
     }
 
-    // الدالة المعدلة لجلب السعر من سيرفر Render الخاص بك
+    // ✅ الدالة المعدلة: تجيب سعر المبيع والشراء للسوق السوداء والمصرف المركزي
     async function fetchLiraScopeRate() {
       const rateEl = document.getElementById('dollarRate');
       const timeEl = document.getElementById('rateTime');
@@ -639,23 +638,55 @@
 
       try {
         const res = await fetch(`${BACKEND_URL}/api/get-rate`);
-        
         if (!res.ok) throw new Error('فشل الاتصال');
 
         const data = await res.json();
-        
+
         const marketUSD = data.marketRates?.find(r => r.currency === 'USD');
         const cbsUSD = data.cbsRates?.find(r => r.currency === 'USD');
 
-        if (marketUSD && cbsUSD) {
-          rateEl.innerHTML = `
-            <div style="margin-bottom: 5px;">السوق السوداء: <span style="color: var(--emerald); font-weight: bold;">${parseInt(marketUSD.sell).toLocaleString()} ل.س</span></div>
-            <div>المصرف المركزي: <span style="color: var(--gold); font-weight: bold;">${parseInt(cbsUSD.sell).toLocaleString()} ل.س</span></div>
-          `;
+        // دالة مساعدة للتعامل مع أسماء الحقول المحتملة
+        const num = (v) => (v !== undefined && v !== null && v !== '') ? parseInt(v).toLocaleString() : '-';
+        const buyVal = (o) => num(o.buy ?? o.buyPrice ?? o.buyRate);
+        const sellVal = (o) => num(o.sell ?? o.sellPrice ?? o.sellRate);
+
+        if (marketUSD || cbsUSD) {
+          let html = '';
+
+          if (marketUSD) {
+            html += `
+              <div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px dashed var(--border-glass);">
+                <div style="color: var(--gold); font-size: 0.95rem; margin-bottom: 6px; font-weight: bold;">💵 السوق السوداء</div>
+                <div style="display: flex; justify-content: space-between; font-size: 1.15rem; padding: 3px 0;">
+                  <span style="color: var(--text-secondary);">شراء:</span>
+                  <span style="color: var(--emerald); font-weight: bold;">${buyVal(marketUSD)} ل.س</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 1.15rem; padding: 3px 0;">
+                  <span style="color: var(--text-secondary);">مبيع:</span>
+                  <span style="color: #ef4444; font-weight: bold;">${sellVal(marketUSD)} ل.س</span>
+                </div>
+              </div>
+            `;
+          }
+
+          if (cbsUSD) {
+            html += `
+              <div>
+                <div style="color: var(--gold); font-size: 0.95rem; margin-bottom: 6px; font-weight: bold;">🏛️ المصرف المركزي</div>
+                <div style="display: flex; justify-content: space-between; font-size: 1.15rem; padding: 3px 0;">
+                  <span style="color: var(--text-secondary);">شراء:</span>
+                  <span style="color: var(--emerald); font-weight: bold;">${buyVal(cbsUSD)} ل.س</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 1.15rem; padding: 3px 0;">
+                  <span style="color: var(--text-secondary);">مبيع:</span>
+                  <span style="color: #ef4444; font-weight: bold;">${sellVal(cbsUSD)} ل.س</span>
+                </div>
+              </div>
+            `;
+          }
+
+          rateEl.innerHTML = html;
           sourceEl.textContent = 'المصدر: LiraScope (سوق سوداء + رسمي)';
-        } else if (marketUSD) {
-          rateEl.textContent = 'السوق السوداء: ' + parseInt(marketUSD.sell).toLocaleString() + ' ل.س';
-          sourceEl.textContent = 'المصدر: LiraScope (تعذر جلب السعر الرسمي)';
         } else {
           throw new Error('لا يوجد سعر متاح');
         }
@@ -1073,4 +1104,3 @@
   <script data-goatcounter="https://aqari-ai-sy.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
-
