@@ -3,29 +3,22 @@ const cors = require('cors');
 const Groq = require('groq-sdk');
 const bcrypt = require('bcryptjs');
 const axios = require('axios');
-const fs = require('fs');
-const path = require('path');
+const { Pool } = require('pg'); // مكتبة قاعدة البيانات
 require('dotenv').config();
 
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
+
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
 // ==========================================
-// --- إعدادات حفظ المستخدمين ---
+// --- إعداد الاتصال بقاعدة بيانات Supabase ---
 // ==========================================
-const usersFilePath = path.join(__dirname, 'users.json');
-
-function getUsers() {
-  if (!fs.existsSync(usersFilePath)) return [];
-  const data = fs.readFileSync(usersFilePath, 'utf8');
-  return JSON.parse(data || '[]');
-}
-
-function saveUsers(users) {
-  fs.writeFileSync(usersFilePath, JSON.stringify(users, null, 2));
-}
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false }
+});
 
 // ==========================================
 // --- مسار الذكاء الاصطناعي ---
@@ -37,9 +30,8 @@ app.post('/api/chat', async (req, res) => {
 
     let userName = null;
     if (phone) {
-      const users = getUsers();
-      const user = users.find(u => u.phone === phone);
-      if (user && user.name) userName = user.name;
+      const result = await pool.query('SELECT name FROM users WHERE phone = $1', [phone]);
+      if (result.rows.length > 0 && result.rows[0].name) userName = result.rows[0].name;
     }
 
     let userContent = message || "شو مكتوب بهالصورة؟ حلللي ياها.";
@@ -71,7 +63,6 @@ app.post('/api/chat', async (req, res) => {
 6. إذا وصلك صورة، اقرأ النص اللي فيها وحلله.${userNameLine}`;
 
     const messages = [{ role: "system", content: systemPrompt }];
-
     if (history && Array.isArray(history)) {
       history.forEach(msg => messages.push({ role: msg.role, content: msg.text }));
     }
@@ -121,12 +112,15 @@ app.post('/api/register', async (req, res) => {
 
     if (otpVerify.data.status !== 'verified') return res.status(400).json({ error: 'رمز التحقق غير صحيح أو منتهي الصلاحية' });
 
-    const users = getUsers();
-    if (users.find(u => u.phone === phone)) return res.status(400).json({ error: 'هذا الرقم مسجل مسبقاً' });
+    const checkUser = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
+    if (checkUser.rows.length > 0) return res.status(400).json({ error: 'هذا الرقم مسجل مسبقاً' });
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    users.push({ phone, name: name.trim(), password: hashedPassword, chatSessions: [], createdAt: new Date() });
-    saveUsers(users);
+
+    await pool.query(
+      'INSERT INTO users (phone, name, password_hash) VALUES ($1, $2, $3)',
+      [phone, name.trim(), hashedPassword]
+    );
 
     res.json({ success: true, message: 'تم إنشاء الحساب بنجاح', phone: phone, name: name.trim() });
   } catch (error) {
@@ -138,31 +132,34 @@ app.post('/api/register', async (req, res) => {
 // 3. تسجيل الدخول
 app.post('/api/login', async (req, res) => {
   const { phone, password } = req.body;
-  const users = getUsers();
-  const user = users.find(u => u.phone === phone);
+  try {
+    const result = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
+    const user = result.rows[0];
 
-  if (!user) return res.status(400).json({ error: 'رقم الهاتف أو كلمة المرور غير صحيحة' });
-  const match = await bcrypt.compare(password, user.password);
-  if (!match) return res.status(400).json({ error: 'رقم الهاتف أو كلمة المرور غير صحيحة' });
+    if (!user) return res.status(400).json({ error: 'رقم الهاتف أو كلمة المرور غير صحيحة' });
+    const match = await bcrypt.compare(password, user.password_hash);
+    if (!match) return res.status(400).json({ error: 'رقم الهاتف أو كلمة المرور غير صحيحة' });
 
-  res.json({ success: true, message: 'تم تسجيل الدخول', phone: user.phone, name: user.name || null });
+    res.json({ success: true, message: 'تم تسجيل الدخول', phone: user.phone, name: user.name || null });
+  } catch (error) {
+    res.status(500).json({ error: 'حدث خطأ بالسيرفر' });
+  }
 });
 
-// 3.5. تغيير الاسم
+// 4. تغيير الاسم
 app.post('/api/update-name', async (req, res) => {
   const { phone, password, newName } = req.body;
   if (!phone || !password || !newName || !newName.trim()) return res.status(400).json({ error: 'البيانات ناقصة' });
 
   try {
-    const users = getUsers();
-    const userIndex = users.findIndex(u => u.phone === phone);
-    if (userIndex === -1) return res.status(400).json({ error: 'المستخدم غير موجود' });
+    const result = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
+    const user = result.rows[0];
+    if (!user) return res.status(400).json({ error: 'المستخدم غير موجود' });
 
-    const match = await bcrypt.compare(password, users[userIndex].password);
+    const match = await bcrypt.compare(password, user.password_hash);
     if (!match) return res.status(400).json({ error: 'كلمة المرور غير صحيحة' });
 
-    users[userIndex].name = newName.trim();
-    saveUsers(users);
+    await pool.query('UPDATE users SET name = $1 WHERE phone = $2', [newName.trim(), phone]);
     res.json({ success: true, message: 'تم تغيير الاسم بنجاح', name: newName.trim() });
   } catch (error) {
     console.error('Update Name Error:', error);
@@ -170,7 +167,7 @@ app.post('/api/update-name', async (req, res) => {
   }
 });
 
-// 4. نسيت كلمة السر
+// 5. نسيت كلمة السر
 app.post('/api/reset-password', async (req, res) => {
   const { phone, verificationId, code, newPassword } = req.body;
   try {
@@ -179,13 +176,12 @@ app.post('/api/reset-password', async (req, res) => {
     });
     if (otpVerify.data.status !== 'verified') return res.status(400).json({ error: 'رمز التحقق غير صحيح' });
 
-    let users = getUsers();
-    const userIndex = users.findIndex(u => u.phone === phone);
-    if (userIndex === -1) return res.status(400).json({ error: 'هذا الرقم غير مسجل لدينا' });
+    const checkUser = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
+    if (checkUser.rows.length === 0) return res.status(400).json({ error: 'هذا الرقم غير مسجل لدينا' });
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
-    users[userIndex].password = hashedPassword;
-    saveUsers(users);
+    await pool.query('UPDATE users SET password_hash = $1 WHERE phone = $2', [hashedPassword, phone]);
+
     res.json({ success: true, message: 'تم تغيير كلمة المرور بنجاح' });
   } catch (error) {
     console.error('Reset Password Error:', error.response?.data || error.message);
@@ -197,91 +193,76 @@ app.post('/api/reset-password', async (req, res) => {
 // --- إدارة سجل المحادثات (جلسات متعددة) ---
 // ==========================================
 
-// 5. جلب كل المحادثات (للسايدبار)
-app.post('/api/get-sessions', (req, res) => {
+// 6. جلب كل المحادثات (للسايدبار)
+app.post('/api/get-sessions', async (req, res) => {
   const { phone } = req.body;
   if (!phone) return res.status(400).json({ error: 'رقم الهاتف مطلوب' });
   try {
-    const users = getUsers();
-    const user = users.find(u => u.phone === phone);
-    if (!user) return res.status(400).json({ error: 'المستخدم غير موجود' });
-
-    const sessions = (user.chatSessions || []).map(s => ({
+    const result = await pool.query(
+      'SELECT id, title, updated_at FROM chat_sessions WHERE user_phone = $1 ORDER BY updated_at DESC',
+      [phone]
+    );
+    const sessions = result.rows.map(s => ({
       id: s.id,
       title: s.title || 'محادثة جديدة',
-      date: s.date
-    })).reverse();
-
+      date: s.updated_at
+    }));
     res.json({ success: true, sessions });
   } catch (error) {
     res.status(500).json({ error: 'حدث خطأ' });
   }
 });
 
-// 6. جلب رسائل محادثة محددة
-app.post('/api/get-chat', (req, res) => {
+// 7. جلب رسائل محادثة محددة
+app.post('/api/get-chat', async (req, res) => {
   const { phone, sessionId } = req.body;
   if (!phone || !sessionId) return res.status(400).json({ error: 'بيانات ناقصة' });
   try {
-    const users = getUsers();
-    const user = users.find(u => u.phone === phone);
-    if (!user) return res.status(400).json({ error: 'المستخدم غير موجود' });
+    const result = await pool.query(
+      'SELECT history FROM chat_sessions WHERE id = $1 AND user_phone = $2',
+      [sessionId, phone]
+    );
+    if (result.rows.length === 0) return res.status(404).json({ error: 'المحادثة غير موجودة' });
 
-    const session = (user.chatSessions || []).find(s => s.id === sessionId);
-    if (!session) return res.status(404).json({ error: 'المحادثة غير موجودة' });
-
-    res.json({ success: true, history: session.history || [] });
+    res.json({ success: true, history: result.rows[0].history || [] });
   } catch (error) {
     res.status(500).json({ error: 'حدث خطأ' });
   }
 });
 
-// 7. حفظ رسائل محادثة
-app.post('/api/save-chat', (req, res) => {
+// 8. حفظ رسائل محادثة
+app.post('/api/save-chat', async (req, res) => {
   const { phone, sessionId, history, title } = req.body;
   if (!phone || !sessionId || !Array.isArray(history)) return res.status(400).json({ error: 'بيانات ناقصة' });
   try {
-    const users = getUsers();
-    const userIndex = users.findIndex(u => u.phone === phone);
-    if (userIndex === -1) return res.status(400).json({ error: 'المستخدم غير موجود' });
-
-    if (!users[userIndex].chatSessions) users[userIndex].chatSessions = [];
-
-    const sessionIndex = users[userIndex].chatSessions.findIndex(s => s.id === sessionId);
     const sessionData = {
       id: sessionId,
+      user_phone: phone,
       title: title || 'محادثة جديدة',
-      date: new Date().toISOString(),
-      history: history.slice(-200)
+      history: JSON.stringify(history.slice(-200))
     };
 
-    if (sessionIndex !== -1) {
-      users[userIndex].chatSessions[sessionIndex] = sessionData;
-    } else {
-      users[userIndex].chatSessions.push(sessionData);
-    }
+    await pool.query(
+      `INSERT INTO chat_sessions (id, user_phone, title, history, updated_at)
+       VALUES ($1, $2, $3, $4, NOW())
+       ON CONFLICT (id) DO UPDATE
+       SET title = $3, history = $4, updated_at = NOW()`,
+      [sessionId, phone, sessionData.title, sessionData.history]
+    );
 
-    saveUsers(users);
     res.json({ success: true });
   } catch (error) {
+    console.error(error);
     res.status(500).json({ error: 'حدث خطأ' });
   }
 });
 
-// 8. مسح محادثة
-app.post('/api/clear-chat', (req, res) => {
+// 9. مسح محادثة
+app.post('/api/clear-chat', async (req, res) => {
   const { phone, sessionId } = req.body;
   if (!phone || !sessionId) return res.status(400).json({ error: 'بيانات ناقصة' });
   try {
-    const users = getUsers();
-    const userIndex = users.findIndex(u => u.phone === phone);
-    if (userIndex === -1) return res.status(400).json({ error: 'المستخدم غير موجود' });
-
-    if (users[userIndex].chatSessions) {
-      users[userIndex].chatSessions = users[userIndex].chatSessions.filter(s => s.id !== sessionId);
-    }
-
-    saveUsers(users);
+    await pool.query('DELETE FROM chat_sessions WHERE id = $1 AND user_phone = $2', [sessionId, phone]);
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ error: 'حدث خطأ' });
@@ -289,17 +270,31 @@ app.post('/api/clear-chat', (req, res) => {
 });
 
 // ==========================================
-// --- مسار النسخ الاحتياطي ---
+// --- مسار النسخ الاحتياطي (معدل) ---
 // ==========================================
-app.get('/api/backup', (req, res) => {
+app.get('/api/backup', async (req, res) => {
   const secret = req.query.key;
   if (secret !== 'RidaBackup2026') {
     return res.status(403).send('غير مصرح لك بالدخول');
   }
-  if (fs.existsSync(usersFilePath)) {
-    res.download(usersFilePath, 'users_backup.json');
-  } else {
-    res.status(404).send('لا يوجد ملف بيانات بعد');
+  try {
+    const users = await pool.query('SELECT * FROM users');
+    res.json(users.rows);
+  } catch (e) {
+    res.status(500).send('حدث خطأ في جلب البيانات');
+  }
+});
+
+// ==========================================
+// --- مسار جلب سعر الصرف (للموقع) ---
+// ==========================================
+app.get('/api/get-rate', async (req, res) => {
+  try {
+    const response = await axios.get('https://lirascope.syria-cloud.sy/api/v1/rates/latest');
+    res.json(response.data);
+  } catch (error) {
+    console.error('Rate fetch error:', error.message);
+    res.status(500).json({ error: 'فشل جلب السعر' });
   }
 });
 
