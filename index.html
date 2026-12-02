@@ -167,257 +167,257 @@
 </head>
 <body>
 
-  <!-- Full Screen Ad -->
-  <div class="full-ad" id="fullScreenAd">
-    <h2 style="color: var(--gold); font-family: var(--font-display); margin-bottom: 20px;">📢 انضم لقناتنا</h2>
-    <p style="margin-bottom: 25px; font-size: 1.1rem;">تابعنا على الواتساب لتصلك آخر الأخبار والأسعار أول بأول!</p>
-    <a href="https://whatsapp.com/channel/0029VbE5gYMG3R3qbeGbhy3V" target="_blank" style="display: inline-block; padding: 15px 40px; background: #25D366; color: #000; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 1.2rem; box-shadow: 0 4px 15px rgba(37,211,102,0.3);">متابعة الواتساب</a>
-    <div class="ad-timer" id="adTimer" style="margin-top: 30px;">يختفي بعد 5 ثواني...</div>
-  </div>
+<!-- Full Screen Ad -->
+<div class="full-ad" id="fullScreenAd">
+  <h2 style="color: var(--gold); font-family: var(--font-display); margin-bottom: 20px;">📢 انضم لقناتنا</h2>
+  <p style="margin-bottom: 25px; font-size: 1.1rem;">تابعنا على الواتساب لتصلك آخر الأخبار والأسعار أول بأول!</p>
+  <a href="https://whatsapp.com/channel/0029VbE5gYMG3R3qbeGbhy3V" target="_blank" style="display: inline-block; padding: 15px 40px; background: #25D366; color: #000; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 1.2rem; box-shadow: 0 4px 15px rgba(37,211,102,0.3);">متابعة الواتساب</a>
+  <div class="ad-timer" id="adTimer" style="margin-top: 30px;">يختفي بعد 5 ثواني...</div>
+</div>
 
-  <!-- Sidebar -->
-  <div class="overlay" id="overlay" onclick="toggleMenu()"></div>
-  <div class="sidebar" id="sidebar">
-    <div class="sidebar-inner">
-      <div class="sidebar-header">
-        <span style="font-family: var(--font-display); color: var(--gold); font-weight: 800;">القائمة</span>
-        <button class="sidebar-close" onclick="toggleMenu()">×</button>
-      </div>
+<!-- Sidebar -->
+<div class="overlay" id="overlay" onclick="toggleMenu()"></div>
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-inner">
+    <div class="sidebar-header">
+      <span style="font-family: var(--font-display); color: var(--gold); font-weight: 800;">القائمة</span>
+      <button class="sidebar-close" onclick="toggleMenu()">×</button>
+    </div>
 
-      <button class="tab-btn active" onclick="switchTab('ai', this)">عقاري AI</button>
-      <button class="tab-btn" onclick="switchTab('cladding', this)">حاسبة الإكساء</button>
-      <button class="tab-btn" onclick="switchTab('rate', this)">سعر الصرف</button>
-      <button class="tab-btn" onclick="switchTab('contact', this)">تواصل معنا</button>
-      <button class="tab-btn" onclick="switchTab('ads', this)">للإعلانات</button>
+    <button class="tab-btn active" onclick="switchTab('ai', this)">عقاري AI</button>
+    <button class="tab-btn" onclick="switchTab('cladding', this)">حاسبة الإكساء</button>
+    <button class="tab-btn" onclick="switchTab('rate', this)">سعر الصرف</button>
+    <button class="tab-btn" onclick="switchTab('contact', this)">تواصل معنا</button>
+    <button class="tab-btn" onclick="switchTab('ads', this)">للإعلانات</button>
 
-      <!-- زر حسابي -->
-      <button class="tab-btn" id="myAccountSidebarBtn" style="display: none; border-color: var(--emerald); color: var(--emerald);" onclick="openAccountModal()">👤 حسابي</button>
+    <!-- زر حسابي -->
+    <button class="tab-btn" id="myAccountSidebarBtn" style="display: none; border-color: var(--emerald); color: var(--emerald);" onclick="openAccountModal()">👤 حسابي</button>
 
-      <!-- زر محادثة جديدة -->
-      <button class="tab-btn" id="newChatSidebarBtn" onclick="startNewChat()" style="display: none; background: rgba(201,162,39,0.15); color: var(--gold); border-color: var(--gold); margin-top: 10px;">➕ محادثة جديدة</button>
+    <!-- زر محادثة جديدة -->
+    <button class="tab-btn" id="newChatSidebarBtn" onclick="startNewChat()" style="display: none; background: rgba(201,162,39,0.15); color: var(--gold); border-color: var(--gold); margin-top: 10px;">➕ محادثة جديدة</button>
 
-      <!-- قائمة المحادثات القديمة -->
-      <div id="chatSessionsList" style="display: none; margin-top: 15px;">
-        <div style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 10px; padding-right: 5px; border-bottom: 1px solid var(--border-glass); padding-bottom: 5px;">المحادثات السابقة</div>
-        <div id="sessionsContainer"></div>
-      </div>
+    <!-- قائمة المحادثات القديمة -->
+    <div id="chatSessionsList" style="display: none; margin-top: 15px;">
+      <div style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 10px; padding-right: 5px; border-bottom: 1px solid var(--border-glass); padding-bottom: 5px;">المحادثات السابقة</div>
+      <div id="sessionsContainer"></div>
+    </div>
 
-      <!-- زر تسجيل الخروج (أسفل السايدبار) -->
-      <div style="margin-top: auto; padding-top: 20px; border-top: 1px solid var(--border-glass);">
-        <button class="tab-btn" id="logoutSidebarBtn" onclick="logout()" style="display: none; color: #ef4444; border-color: rgba(239,68,68,0.3); width: 100%;">🚪 تسجيل الخروج</button>
-      </div>
+    <!-- زر تسجيل الخروج (أسفل السايدبار) -->
+    <div style="margin-top: auto; padding-top: 20px; border-top: 1px solid var(--border-glass);">
+      <button class="tab-btn" id="logoutSidebarBtn" onclick="logout()" style="display: none; color: #ef4444; border-color: rgba(239,68,68,0.3); width: 100%;">🚪 تسجيل الخروج</button>
     </div>
   </div>
+</div>
 
-  <nav class="navbar">
-    <div class="logo">
-      <div class="logo-icon">⚖️</div>
-      <span>عقاري AI</span>
+<nav class="navbar">
+  <div class="logo">
+    <div class="logo-icon">⚖️</div>
+    <span>عقاري AI</span>
+  </div>
+  <div style="display: flex; gap: 10px; align-items: center;">
+    <button class="login-btn" id="loginBtn" onclick="openAuthModal('login')">دخول</button>
+    <div class="user-profile-badge" id="userProfile">
+      <span>👤</span> <span id="userPhone">مستخدم</span>
     </div>
-    <div style="display: flex; gap: 10px; align-items: center;">
-      <button class="login-btn" id="loginBtn" onclick="openAuthModal('login')">دخول</button>
-      <div class="user-profile-badge" id="userProfile">
-        <span>👤</span> <span id="userPhone">مستخدم</span>
+    <button class="menu-btn" onclick="toggleMenu()">☰</button>
+  </div>
+</nav>
+
+<!-- AI -->
+<section id="tab-ai" class="section active">
+  <div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+      <div style="flex: 1;">
+        <h2 style="margin-bottom: 5px;">المستشار العقاري الذكي</h2>
+        <p style="margin-bottom: 0;">اسأل عن أي قانون عقاري سوري وسأجيبك فوراً.</p>
       </div>
-      <button class="menu-btn" onclick="toggleMenu()">☰</button>
+      <button id="clearChatBtn" onclick="clearChatHistory()" title="مسح المحادثة" style="display: none; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #ef4444; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-family: var(--font-body); margin-right: 10px;">🗑 مسح</button>
     </div>
-  </nav>
-  
-  <!-- AI -->
-  <section id="tab-ai" class="section active">
-    <div class="card">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-        <div style="flex: 1;">
-          <h2 style="margin-bottom: 5px;">المستشار العقاري الذكي</h2>
-          <p style="margin-bottom: 0;">اسأل عن أي قانون عقاري سوري وسأجيبك فوراً.</p>
-        </div>
-        <button id="clearChatBtn" onclick="clearChatHistory()" title="مسح المحادثة" style="display: none; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #ef4444; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-family: var(--font-body); margin-right: 10px;">🗑 مسح</button>
-      </div>
-      <div class="chat-messages" id="chatMessages"></div>
+    <div class="chat-messages" id="chatMessages"></div>
 
-      <div id="whatsappAd" style="display: none; padding: 12px; margin-bottom: 15px; background: rgba(37,211,102,0.1); border: 1px solid #25D366; border-radius: 10px; text-align: center;">
-        <h4 style="color: #25D366; margin-bottom: 5px;">📢 انضم لقناتنا</h4>
-        <a href="https://whatsapp.com/channel/0029VbE5gYMG3R3qbeGbhy3V" target="_blank" style="display: inline-block; padding: 8px 16px; background: #25D366; color: #000; text-decoration: none; border-radius: 5px; font-weight: bold;">متابعة الواتساب</a>
-      </div>
-
-      <img id="imagePreview" src="" alt="Preview">
-
-      <div class="chat-input-wrapper">
-        <input type="file" id="imageInput" accept="image/*" style="display: none;" onchange="handleImageUpload(event)">
-        <button class="attach-btn" onclick="document.getElementById('imageInput').click()">📎</button>
-        <button class="attach-btn" id="micBtn" onclick="startVoiceInput()">🎤</button>
-        <textarea id="chatInput" class="chat-input" rows="1" placeholder="اكتب سؤالك هنا..."></textarea>
-        <button class="send-btn" onclick="sendMessage()" id="sendBtn">➤</button>
-      </div>
+    <div id="whatsappAd" style="display: none; padding: 12px; margin-bottom: 15px; background: rgba(37,211,102,0.1); border: 1px solid #25D366; border-radius: 10px; text-align: center;">
+      <h4 style="color: #25D366; margin-bottom: 5px;">📢 انضم لقناتنا</h4>
+      <a href="https://whatsapp.com/channel/0029VbE5gYMG3R3qbeGbhy3V" target="_blank" style="display: inline-block; padding: 8px 16px; background: #25D366; color: #000; text-decoration: none; border-radius: 5px; font-weight: bold;">متابعة الواتساب</a>
     </div>
-  </section>
 
-  <!-- Cladding -->
-  <section id="tab-cladding" class="section">
-    <div class="card">
-      <h2>حاسبة تكلفة الإكساء</h2>
-      <p>تقدير تقريبي لتكلفة إكساء المنزل (الأسعار تقديرية بالدولار).</p>
-      <div class="form-group">
-        <label class="form-label">المساحة (متر مربع)</label>
-        <input type="number" id="calcArea" class="form-input" placeholder="مثال: 120">
-      </div>
-      <div class="form-group">
-        <label class="form-label">مستوى التشطيب</label>
-        <select id="calcType" class="form-select">
-          <option value="1">عادي (اقتصادي)</option>
-          <option value="1.5">جيد (متوسط)</option>
-          <option value="2.5">سوبر ديلوكس (فخم)</option>
-        </select>
-      </div>
-      <button class="calc-btn" onclick="calcCladding()">احسب التكلفة</button>
-      <div class="result-box" id="claddingResult">
-        <div class="result-row"><span>التكلفة التقديرية للمتر:</span> <span class="result-val" id="costPerMeter">-</span></div>
-        <div class="result-row" style="border-top: 1px solid var(--border-glass); padding-top: 10px;"><span>الإجمالي التقريبي:</span> <span class="result-val" id="totalCost">-</span></div>
-      </div>
+    <img id="imagePreview" src="" alt="Preview">
+
+    <div class="chat-input-wrapper">
+      <input type="file" id="imageInput" accept="image/*" style="display: none;" onchange="handleImageUpload(event)">
+      <button class="attach-btn" onclick="document.getElementById('imageInput').click()">📎</button>
+      <button class="attach-btn" id="micBtn" onclick="startVoiceInput()">🎤</button>
+      <textarea id="chatInput" class="chat-input" rows="1" placeholder="اكتب سؤالك هنا..."></textarea>
+      <button class="send-btn" onclick="sendMessage()" id="sendBtn">➤</button>
     </div>
-  </section>
+  </div>
+</section>
 
-  <!-- Rate -->
-  <section id="tab-rate" class="section">
-    <div class="card">
-      <h2>سعر صرف الدولار</h2>
-      <p>سعر الدولار مقابل الليرة السورية (تحديث تلقائي).</p>
-      <div class="rate-box">
-        <div class="rate-value" id="dollarRate">جاري التحميل...</div>
-        <div class="rate-note" id="rateSource">المصدر: LiraScope (سعر السوق)</div>
+<!-- Cladding -->
+<section id="tab-cladding" class="section">
+  <div class="card">
+    <h2>حاسبة تكلفة الإكساء</h2>
+    <p>تقدير تقريبي لتكلفة إكساء المنزل (الأسعار تقديرية بالدولار).</p>
+    <div class="form-group">
+      <label class="form-label">المساحة (متر مربع)</label>
+      <input type="number" id="calcArea" class="form-input" placeholder="مثال: 120">
+    </div>
+    <div class="form-group">
+      <label class="form-label">مستوى التشطيب</label>
+      <select id="calcType" class="form-select">
+        <option value="1">عادي (اقتصادي)</option>
+        <option value="1.5">جيد (متوسط)</option>
+        <option value="2.5">سوبر ديلوكس (فخم)</option>
+      </select>
+    </div>
+    <button class="calc-btn" onclick="calcCladding()">احسب التكلفة</button>
+    <div class="result-box" id="claddingResult">
+      <div class="result-row"><span>التكلفة التقديرية للمتر:</span> <span class="result-val" id="costPerMeter">-</span></div>
+      <div class="result-row" style="border-top: 1px solid var(--border-glass); padding-top: 10px;"><span>الإجمالي التقريبي:</span> <span class="result-val" id="totalCost">-</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- Rate -->
+<section id="tab-rate" class="section">
+  <div class="card">
+    <h2>سعر صرف الدولار</h2>
+    <p>سعر الدولار مقابل الليرة السورية (تحديث تلقائي).</p>
+    <div class="rate-box">
+      <div class="rate-value" id="dollarRate">جاري التحميل...</div>
+      <div class="rate-note" id="rateSource">المصدر: LiraScope (سعر السوق)</div>
+    </div>
+    <button class="calc-btn" onclick="fetchLiraScopeRate()">تحديث السعر</button>
+    <p style="font-size: 0.8rem; margin-top: 15px; color: var(--text-muted); text-align: center;">آخر تحديث: <span id="rateTime">-</span></p>
+  </div>
+</section>
+
+<!-- Contact -->
+<section id="tab-contact" class="section">
+  <div class="card">
+    <div class="contact-icon">✉️</div>
+    <h2>تواصل معنا</h2>
+    <p>للاستفسارات العامة أو طلب استشارة:</p>
+    <a href="mailto:alkilanirealestate@gmail.com" class="email-link">📧 alkilanirealestate@gmail.com</a>
+    <a href="https://wa.me/963950509594" target="_blank" class="wa-link">💬 تواصل عبر الواتساب</a>
+  </div>
+</section>
+
+<!-- Ads -->
+<section id="tab-ads" class="section">
+  <div class="card">
+    <div class="contact-icon">📢</div>
+    <h2>للإعلانات</h2>
+    <p>إذا كنت ترغب بالإعلان على المنصة أو التعاون التجاري، تواصل معنا عبر:</p>
+    <a href="mailto:alkilanirealestate@gmail.com" class="email-link">📧 alkilanirealestate@gmail.com</a>
+    <a href="https://wa.me/963950509594" target="_blank" class="wa-link">💬 تواصل عبر الواتساب</a>
+  </div>
+</section>
+
+<!-- Auth Modal -->
+<div class="modal-overlay" id="authModal">
+  <div class="auth-modal">
+    <button class="close-modal" onclick="closeAuthModal()">×</button>
+
+    <div id="viewLogin">
+      <h3>تسجيل الدخول</h3>
+      <p>أهلاً بك مجدداً في عقاري AI</p>
+      <input type="tel" id="loginPhone" class="auth-input" placeholder="رقم الهاتف (مثال: 0950509594)" dir="ltr">
+      <div class="password-wrapper">
+        <input type="password" id="loginPassword" class="auth-input" placeholder="كلمة المرور" dir="ltr">
+        <button type="button" class="eye-btn" onclick="togglePassword('loginPassword', this)">👁</button>
       </div>
-      <button class="calc-btn" onclick="fetchLiraScopeRate()">تحديث السعر</button>
-      <p style="font-size: 0.8rem; margin-top: 15px; color: var(--text-muted); text-align: center;">آخر تحديث: <span id="rateTime">-</span></p>
+      <button class="auth-btn" id="loginSubmitBtn" onclick="handleLogin()">دخول</button>
+      <div class="auth-error" id="loginError"></div>
+      <span class="auth-link" onclick="switchAuthView('forgot')">هل نسيت كلمة السر؟</span>
+      <button class="auth-btn-outline" onclick="switchAuthView('register')">إنشاء حساب جديد</button>
     </div>
-  </section>
 
-  <!-- Contact -->
-  <section id="tab-contact" class="section">
-    <div class="card">
-      <div class="contact-icon">✉️</div>
-      <h2>تواصل معنا</h2>
-      <p>للاستفسارات العامة أو طلب استشارة:</p>
-      <a href="mailto:alkilanirealestate@gmail.com" class="email-link">📧 alkilanirealestate@gmail.com</a>
-      <a href="https://wa.me/963950509594" target="_blank" class="wa-link">💬 تواصل عبر الواتساب</a>
-    </div>
-  </section>
-
-  <!-- Ads -->
-  <section id="tab-ads" class="section">
-    <div class="card">
-      <div class="contact-icon">📢</div>
-      <h2>للإعلانات</h2>
-      <p>إذا كنت ترغب بالإعلان على المنصة أو التعاون التجاري، تواصل معنا عبر:</p>
-      <a href="mailto:alkilanirealestate@gmail.com" class="email-link">📧 alkilanirealestate@gmail.com</a>
-      <a href="https://wa.me/963950509594" target="_blank" class="wa-link">💬 تواصل عبر الواتساب</a>
-    </div>
-  </section>
-
-  <!-- Auth Modal -->
-  <div class="modal-overlay" id="authModal">
-    <div class="auth-modal">
-      <button class="close-modal" onclick="closeAuthModal()">×</button>
-
-      <div id="viewLogin">
-        <h3>تسجيل الدخول</h3>
-        <p>أهلاً بك مجدداً في عقاري AI</p>
-        <input type="tel" id="loginPhone" class="auth-input" placeholder="رقم الهاتف (مثال: 0950509594)" dir="ltr">
+    <div id="viewRegister" style="display: none;">
+      <h3>حساب جديد</h3>
+      <p>انضم إلينا للاستفادة من خدماتنا</p>
+      <div class="auth-hint" id="registerHint">سيصلك رمز التحقق على الواتساب</div>
+      <input type="tel" id="regPhone" class="auth-input" placeholder="رقم الهاتف (مثال: 0944332211)" dir="ltr">
+      <button class="auth-btn-outline" id="sendOtpBtn" onclick="requestOTP('register')">إرسال رمز التحقق</button>
+      <div id="regOtpSection" style="display: none; margin-top: 15px;">
+        <input type="text" id="regName" class="auth-input" placeholder="اسمك الكامل (مثال: أحمد محمد)" dir="rtl" style="margin-bottom: 15px;">
+        <input type="text" id="regOtp" class="auth-input" placeholder="رمز التحقق (6 أرقام)" maxlength="6" dir="ltr" style="letter-spacing: 5px; font-size: 1.2rem;">
         <div class="password-wrapper">
-          <input type="password" id="loginPassword" class="auth-input" placeholder="كلمة المرور" dir="ltr">
-          <button type="button" class="eye-btn" onclick="togglePassword('loginPassword', this)">👁</button>
+          <input type="password" id="regPassword" class="auth-input" placeholder="كلمة المرور الجديدة" dir="ltr">
+          <button type="button" class="eye-btn" onclick="togglePassword('regPassword', this)">👁</button>
         </div>
-        <button class="auth-btn" id="loginSubmitBtn" onclick="handleLogin()">دخول</button>
-        <div class="auth-error" id="loginError"></div>
-        <span class="auth-link" onclick="switchAuthView('forgot')">هل نسيت كلمة السر؟</span>
-        <button class="auth-btn-outline" onclick="switchAuthView('register')">إنشاء حساب جديد</button>
-      </div>
-
-      <div id="viewRegister" style="display: none;">
-        <h3>حساب جديد</h3>
-        <p>انضم إلينا للاستفادة من خدماتنا</p>
-        <div class="auth-hint" id="registerHint">سيصلك رمز التحقق على الواتساب</div>
-        <input type="tel" id="regPhone" class="auth-input" placeholder="رقم الهاتف (مثال: 0944332211)" dir="ltr">
-        <button class="auth-btn-outline" id="sendOtpBtn" onclick="requestOTP('register')">إرسال رمز التحقق</button>
-        <div id="regOtpSection" style="display: none; margin-top: 15px;">
-          <input type="text" id="regName" class="auth-input" placeholder="اسمك الكامل (مثال: أحمد محمد)" dir="rtl" style="margin-bottom: 15px;">
-          <input type="text" id="regOtp" class="auth-input" placeholder="رمز التحقق (6 أرقام)" maxlength="6" dir="ltr" style="letter-spacing: 5px; font-size: 1.2rem;">
-          <div class="password-wrapper">
-            <input type="password" id="regPassword" class="auth-input" placeholder="كلمة المرور الجديدة" dir="ltr">
-            <button type="button" class="eye-btn" onclick="togglePassword('regPassword', this)">👁</button>
-          </div>
-          <div class="password-wrapper">
-            <input type="password" id="regConfirmPassword" class="auth-input" placeholder="تأكيد كلمة المرور" dir="ltr">
-            <button type="button" class="eye-btn" onclick="togglePassword('regConfirmPassword', this)">👁</button>
-          </div>
-          <button class="auth-btn" id="regSubmitBtn" onclick="handleRegister()" style="margin-top: 5px;">إنشاء الحساب</button>
-        </div>
-        <div class="auth-error" id="regError"></div>
-        <div class="auth-success" id="regSuccess"></div>
-        <button class="auth-btn-outline" style="margin-top: 15px;" onclick="switchAuthView('login')">لدي حساب بالفعل</button>
-      </div>
-
-      <div id="viewForgot" style="display: none;">
-        <h3>استعادة الحساب</h3>
-        <p>أدخل رقمك لاستعادة كلمة المرور</p>
-        <div class="auth-hint">سيصلك رمز التحقق على الواتساب</div>
-        <input type="tel" id="forgotPhone" class="auth-input" placeholder="رقم الهاتف" dir="ltr">
-        <button class="auth-btn-outline" id="forgotSendOtpBtn" onclick="requestOTP('forgot')">إرسال رمز التحقق</button>
-        <div id="forgotOtpSection" style="display: none; margin-top: 15px;">
-          <input type="text" id="forgotOtp" class="auth-input" placeholder="رمز التحقق (6 أرقام)" maxlength="6" dir="ltr" style="letter-spacing: 5px; font-size: 1.2rem;">
-          <div class="password-wrapper">
-            <input type="password" id="forgotPassword" class="auth-input" placeholder="كلمة المرور الجديدة" dir="ltr">
-            <button type="button" class="eye-btn" onclick="togglePassword('forgotPassword', this)">👁</button>
-          </div>
-          <button class="auth-btn" id="forgotSubmitBtn" onclick="handleForgotPassword()">حفظ كلمة المرور</button>
-        </div>
-        <div class="auth-error" id="forgotError"></div>
-        <div class="auth-success" id="forgotSuccess"></div>
-        <button class="auth-btn-outline" style="margin-top: 15px;" onclick="switchAuthView('login')">العودة لتسجيل الدخول</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Account Modal -->
-  <div class="modal-overlay" id="accountModal">
-    <div class="auth-modal">
-      <button class="close-modal" onclick="closeAccountModal()">×</button>
-      <h3>👤 حسابي</h3>
-      <p>معلومات حسابك الشخصي</p>
-
-      <div style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-glass); border-radius: 12px; padding: 15px; margin-bottom: 20px; text-align: right;">
-        <div style="margin-bottom: 10px; color: var(--text-muted); font-size: 0.85rem;">رقم الهاتف</div>
-        <div id="accountPhoneDisplay" style="color: var(--emerald); font-weight: bold; direction: ltr; text-align: left; font-size: 1rem;">-</div>
-      </div>
-
-      <div style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-glass); border-radius: 12px; padding: 15px; margin-bottom: 20px; text-align: right;">
-        <div style="margin-bottom: 10px; color: var(--text-muted); font-size: 0.85rem;">الاسم الحالي</div>
-        <div id="accountNameDisplay" style="color: var(--gold); font-weight: bold; font-size: 1rem;">-</div>
-      </div>
-
-      <div style="border-top: 1px solid var(--border-glass); padding-top: 20px; margin-top: 10px;">
-        <label class="form-label" style="color: var(--text-secondary); margin-bottom: 8px;">تغيير الاسم</label>
-        <input type="text" id="newNameInput" class="auth-input" placeholder="الاسم الجديد" dir="rtl">
-
-        <label class="form-label" style="color: var(--text-secondary); margin-bottom: 8px; margin-top: 10px;">كلمة المرور للتأكيد</label>
         <div class="password-wrapper">
-          <input type="password" id="confirmPasswordInput" class="auth-input" placeholder="كلمة المرور" dir="ltr">
-          <button type="button" class="eye-btn" onclick="togglePassword('confirmPasswordInput', this)">👁</button>
+          <input type="password" id="regConfirmPassword" class="auth-input" placeholder="تأكيد كلمة المرور" dir="ltr">
+          <button type="button" class="eye-btn" onclick="togglePassword('regConfirmPassword', this)">👁</button>
         </div>
-
-        <button class="auth-btn" id="updateNameBtn" onclick="handleUpdateName()" style="margin-top: 15px;">حفظ التغييرات</button>
-        <div class="auth-error" id="accountError"></div>
-        <div class="auth-success" id="accountSuccess"></div>
+        <button class="auth-btn" id="regSubmitBtn" onclick="handleRegister()" style="margin-top: 5px;">إنشاء الحساب</button>
       </div>
+      <div class="auth-error" id="regError"></div>
+      <div class="auth-success" id="regSuccess"></div>
+      <button class="auth-btn-outline" style="margin-top: 15px;" onclick="switchAuthView('login')">لدي حساب بالفعل</button>
+    </div>
+
+    <div id="viewForgot" style="display: none;">
+      <h3>استعادة الحساب</h3>
+      <p>أدخل رقمك لاستعادة كلمة المرور</p>
+      <div class="auth-hint">سيصلك رمز التحقق على الواتساب</div>
+      <input type="tel" id="forgotPhone" class="auth-input" placeholder="رقم الهاتف" dir="ltr">
+      <button class="auth-btn-outline" id="forgotSendOtpBtn" onclick="requestOTP('forgot')">إرسال رمز التحقق</button>
+      <div id="forgotOtpSection" style="display: none; margin-top: 15px;">
+        <input type="text" id="forgotOtp" class="auth-input" placeholder="رمز التحقق (6 أرقام)" maxlength="6" dir="ltr" style="letter-spacing: 5px; font-size: 1.2rem;">
+        <div class="password-wrapper">
+          <input type="password" id="forgotPassword" class="auth-input" placeholder="كلمة المرور الجديدة" dir="ltr">
+          <button type="button" class="eye-btn" onclick="togglePassword('forgotPassword', this)">👁</button>
+        </div>
+        <button class="auth-btn" id="forgotSubmitBtn" onclick="handleForgotPassword()">حفظ كلمة المرور</button>
+      </div>
+      <div class="auth-error" id="forgotError"></div>
+      <div class="auth-success" id="forgotSuccess"></div>
+      <button class="auth-btn-outline" style="margin-top: 15px;" onclick="switchAuthView('login')">العودة لتسجيل الدخول</button>
     </div>
   </div>
+</div>
 
-  <!-- Floating WhatsApp Button -->
-  <a href="https://wa.me/963950509594" target="_blank" class="whatsapp-float" aria-label="تواصل عبر واتساب">💬</a>
+<!-- Account Modal -->
+<div class="modal-overlay" id="accountModal">
+  <div class="auth-modal">
+    <button class="close-modal" onclick="closeAccountModal()">×</button>
+    <h3>👤 حسابي</h3>
+    <p>معلومات حسابك الشخصي</p>
 
-  <!-- Footer -->
-  <footer class="site-footer">
-    صُمّم وطُوّر بواسطة <span class="dev-name">رضى تمام الكيلاني</span>
-  </footer>
+    <div style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-glass); border-radius: 12px; padding: 15px; margin-bottom: 20px; text-align: right;">
+      <div style="margin-bottom: 10px; color: var(--text-muted); font-size: 0.85rem;">رقم الهاتف</div>
+      <div id="accountPhoneDisplay" style="color: var(--emerald); font-weight: bold; direction: ltr; text-align: left; font-size: 1rem;">-</div>
+    </div>
+
+    <div style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-glass); border-radius: 12px; padding: 15px; margin-bottom: 20px; text-align: right;">
+      <div style="margin-bottom: 10px; color: var(--text-muted); font-size: 0.85rem;">الاسم الحالي</div>
+      <div id="accountNameDisplay" style="color: var(--gold); font-weight: bold; font-size: 1rem;">-</div>
+    </div>
+
+    <div style="border-top: 1px solid var(--border-glass); padding-top: 20px; margin-top: 10px;">
+      <label class="form-label" style="color: var(--text-secondary); margin-bottom: 8px;">تغيير الاسم</label>
+      <input type="text" id="newNameInput" class="auth-input" placeholder="الاسم الجديد" dir="rtl">
+
+      <label class="form-label" style="color: var(--text-secondary); margin-bottom: 8px; margin-top: 10px;">كلمة المرور للتأكيد</label>
+      <div class="password-wrapper">
+        <input type="password" id="confirmPasswordInput" class="auth-input" placeholder="كلمة المرور" dir="ltr">
+        <button type="button" class="eye-btn" onclick="togglePassword('confirmPasswordInput', this)">👁</button>
+      </div>
+
+      <button class="auth-btn" id="updateNameBtn" onclick="handleUpdateName()" style="margin-top: 15px;">حفظ التغييرات</button>
+      <div class="auth-error" id="accountError"></div>
+      <div class="auth-success" id="accountSuccess"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Floating WhatsApp Button -->
+<a href="https://wa.me/963950509594" target="_blank" class="whatsapp-float" aria-label="تواصل عبر واتساب">💬</a>
+
+<!-- Footer -->
+<footer class="site-footer">
+  صُمّم وطُوّر بواسطة <span class="dev-name">رضى تمام الكيلاني</span>
+</footer>
 
   <script>
     const chatMessages = document.getElementById('chatMessages');
@@ -621,7 +621,7 @@
       document.getElementById('claddingResult').classList.add('show');
     }
 
-    // الدالة المعدلة بناءً على التوثيق الجديد لـ LiraScope باستخدام البروكسي
+    // الدالة المعدلة لجلب السعر من سيرفر Render الخاص بك
     async function fetchLiraScopeRate() {
       const rateEl = document.getElementById('dollarRate');
       const timeEl = document.getElementById('rateTime');
@@ -630,9 +630,8 @@
       rateEl.textContent = 'جاري التحديث...';
 
       try {
-        const proxyUrl = 'https://api.allorigins.win/raw?url=';
-        const targetUrl = encodeURIComponent('https://lirascope.syria-cloud.sy/api/v1/rates/latest');
-        const res = await fetch(proxyUrl + targetUrl);
+        // تم تغيير الرابط ليشير إلى سيرفرك على Render
+        const res = await fetch(`${BACKEND_URL}/api/get-rate`);
         
         if (!res.ok) throw new Error('فشل الاتصال');
 
@@ -1068,3 +1067,4 @@
   <script data-goatcounter="https://aqari-ai-sy.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
+
