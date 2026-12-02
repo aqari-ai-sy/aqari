@@ -10,8 +10,7 @@ require('dotenv').config();
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
-
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+                                                                       const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
 // ==========================================
 // --- إعدادات حفظ المستخدمين ---
@@ -65,8 +64,9 @@ app.post('/api/chat', async (req, res) => {
 2. إذا سألك أحد "إيمت تم إطلاقك؟" أو "متى انطلق الموقع؟"، يجب أن تجيب: "تم إطلاقي بتاريخ 27/11/2026 الساعة 6:00AM بتوقيت سوريا".
 3. إذا سألك أي شخص عن من قام ببرمجة أو تصميم هذا الموقع أو التطبيق، يجب أن تجيب فوراً: "تم تطوير وتصميم هذا الموقع بواسطة المبرمج رضى تمام الكيلاني". ولا تذكر أي شركة أخرى.
 4. مهم جداً: لا تذكر أرقام القوانين أو سنوات إصدارها نهائياً.
-5. إذا سألك أحد عن أسعار الشقق أو العقارات، أعطهِ أسعاراً تقديرية بناءً على معرفتك بالسوق السوري. إلزامي جداً: في نهاية أي إجابة تخص الأسعار، يجب أن تكتب هذه الجملة بالحرف الواحد: "للحصول على أسعار دقيقة أو استشارة مجانية، يرجى التواصل معنا عبر الواتساب على الرقم +963980284744 أو الانضمام لقناتنا: https://whatsapp.com/channel/0029VbE5gYMG3R3qbeGbhy3V".
-6. إذا وصلك صورة، اقرأ النص اللي فيها وحلله قانونياً.${userNameLine}`
+5. **تنبيه: إذا سألك المستخدم عن رقم الدعم، أو عن كيفية التواصل مع الفريق، أو عن كيفية الإعلان على المنصة، يجب أن تعطيه رقم الدعم فوراً: +963980284744. أما في الحالات العادية (مثل السلام أو الأسئلة العامة)، فلا تذكر الرقم من تلقاء نفسك.**
+6. إذا سألك أحد عن أسعار الشقق أو العقارات، أعطهِ أسعاراً تقديرية بناءً على معرفتك بالسوق السوري. إلزامي جداً: في نهاية أي إجابة تخص الأسعار، يجب أن تكتب هذه الجملة بالحرف الواحد: "للحصول على أسعار دقيقة أو استشارة مجانية، يرجى التواصل معنا عبر الواتساب على الرقم +963980284744 أو الانضمام لقناتنا: https://whatsapp.com/channel/0029VbE5gYMG3R3qbeGbhy3V".
+7. إذا وصلك صورة، اقرأ النص اللي فيها وحلله قانونياً.${userNameLine}`
       }
     ];
 
@@ -123,7 +123,6 @@ app.post('/api/register', async (req, res) => {
     if (users.find(u => u.phone === phone)) return res.status(400).json({ error: 'هذا الرقم مسجل مسبقاً' });
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    // أضفنا chatSessions بدل chatHistory
     users.push({ phone, name: name.trim(), password: hashedPassword, chatSessions: [], createdAt: new Date() });
     saveUsers(users);
 
@@ -204,13 +203,13 @@ app.post('/api/get-sessions', (req, res) => {
     const users = getUsers();
     const user = users.find(u => u.phone === phone);
     if (!user) return res.status(400).json({ error: 'المستخدم غير موجود' });
-    
+
     const sessions = (user.chatSessions || []).map(s => ({
       id: s.id,
       title: s.title || 'محادثة جديدة',
       date: s.date
     })).reverse();
-    
+
     res.json({ success: true, sessions });
   } catch (error) {
     res.status(500).json({ error: 'حدث خطأ' });
@@ -225,10 +224,10 @@ app.post('/api/get-chat', (req, res) => {
     const users = getUsers();
     const user = users.find(u => u.phone === phone);
     if (!user) return res.status(400).json({ error: 'المستخدم غير موجود' });
-    
+
     const session = (user.chatSessions || []).find(s => s.id === sessionId);
     if (!session) return res.status(404).json({ error: 'المحادثة غير موجودة' });
-    
+
     res.json({ success: true, history: session.history || [] });
   } catch (error) {
     res.status(500).json({ error: 'حدث خطأ' });
@@ -243,9 +242,9 @@ app.post('/api/save-chat', (req, res) => {
     const users = getUsers();
     const userIndex = users.findIndex(u => u.phone === phone);
     if (userIndex === -1) return res.status(400).json({ error: 'المستخدم غير موجود' });
-    
+
     if (!users[userIndex].chatSessions) users[userIndex].chatSessions = [];
-    
+
     const sessionIndex = users[userIndex].chatSessions.findIndex(s => s.id === sessionId);
     const sessionData = {
       id: sessionId,
@@ -253,13 +252,13 @@ app.post('/api/save-chat', (req, res) => {
       date: new Date().toISOString(),
       history: history.slice(-200)
     };
-    
+
     if (sessionIndex !== -1) {
       users[userIndex].chatSessions[sessionIndex] = sessionData;
     } else {
       users[userIndex].chatSessions.push(sessionData);
     }
-    
+
     saveUsers(users);
     res.json({ success: true });
   } catch (error) {
@@ -275,11 +274,11 @@ app.post('/api/clear-chat', (req, res) => {
     const users = getUsers();
     const userIndex = users.findIndex(u => u.phone === phone);
     if (userIndex === -1) return res.status(400).json({ error: 'المستخدم غير موجود' });
-    
+
     if (users[userIndex].chatSessions) {
       users[userIndex].chatSessions = users[userIndex].chatSessions.filter(s => s.id !== sessionId);
     }
-    
+
     saveUsers(users);
     res.json({ success: true });
   } catch (error) {
