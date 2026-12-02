@@ -3,7 +3,7 @@ const cors = require('cors');
 const Groq = require('groq-sdk');
 const bcrypt = require('bcryptjs');
 const axios = require('axios');
-const { Pool } = require('pg'); // مكتبة قاعدة البيانات
+const { Pool } = require('pg');
 require('dotenv').config();
 
 const app = express();
