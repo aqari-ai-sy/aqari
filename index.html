@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -152,6 +153,10 @@
     .auth-hint { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 15px; }
     .auth-link { color: var(--gold); font-size: 0.85rem; cursor: pointer; text-decoration: underline; margin-top: 15px; display: inline-block; }
 
+    /* رابط مشكلة الدعم */
+    .support-link { display: block; text-align: center; font-size: 0.85rem; color: #ef4444; text-decoration: none; margin-top: 20px; font-weight: bold; opacity: 0.8; transition: 0.3s; }
+    .support-link:hover { opacity: 1; text-decoration: underline; }
+
     .user-profile-badge { display: none; align-items: center; gap: 8px; color: var(--emerald); font-weight: bold; font-size: 0.9rem; background: rgba(16,185,129,0.1); padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(16,185,129,0.3); }
     .user-profile-badge.show { display: flex; }
 
@@ -297,7 +302,7 @@
     <div class="contact-icon">✉️</div>
     <h2>تواصل معنا</h2>
     <p>للاستفسارات العامة أو طلب استشارة:</p>
-    <a href="mailto:alkilanirealestate@gmail.com" class="email-link">📧 alkilanirealestate@gmail.com</a>
+    <a href="mailto:aqariaisy@gmail.com" class="email-link">📧 aqariaisy@gmail.com</a>
     <a href="https://wa.me/963950509594" target="_blank" class="wa-link">💬 تواصل عبر الواتساب</a>
   </div>
 </section>
@@ -308,7 +313,7 @@
     <div class="contact-icon">📢</div>
     <h2>للإعلانات</h2>
     <p>إذا كنت ترغب بالإعلان على المنصة أو التعاون التجاري، تواصل معنا عبر:</p>
-    <a href="mailto:alkilanirealestate@gmail.com" class="email-link">📧 alkilanirealestate@gmail.com</a>
+    <a href="mailto:aqariaisy@gmail.com" class="email-link">📧 aqariaisy@gmail.com</a>
     <a href="https://wa.me/963950509594" target="_blank" class="wa-link">💬 تواصل عبر الواتساب</a>
   </div>
 </section>
@@ -330,6 +335,9 @@
       <div class="auth-error" id="loginError"></div>
       <span class="auth-link" onclick="switchAuthView('forgot')">هل نسيت كلمة السر؟</span>
       <button class="auth-btn-outline" onclick="switchAuthView('register')">إنشاء حساب جديد</button>
+      
+      <!-- رابط التواصل مع الدعم -->
+      <a href="https://wa.me/963950509594?text=واجهت%20مشكلة%20في%20تسجيل%20الدخول" target="_blank" class="support-link">واجهت مشكلة؟ تواصل معنا</a>
     </div>
 
     <div id="viewRegister" style="display: none;">
@@ -630,14 +638,12 @@
       rateEl.textContent = 'جاري التحديث...';
 
       try {
-        // تم تغيير الرابط ليشير إلى سيرفرك على Render
         const res = await fetch(`${BACKEND_URL}/api/get-rate`);
         
         if (!res.ok) throw new Error('فشل الاتصال');
 
         const data = await res.json();
         
-        // جلب سعر السوق السوداء (Market) وسعر المصرف المركزي (CBS)
         const marketUSD = data.marketRates?.find(r => r.currency === 'USD');
         const cbsUSD = data.cbsRates?.find(r => r.currency === 'USD');
 
