@@ -114,7 +114,7 @@ app.post('/api/register', async (req, res) => {
     if (checkUser.rows.length > 0) return res.status(400).json({ error: 'هذا الرقم مسجل مسبقاً' });
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    
+
     await pool.query(
       'INSERT INTO users (phone, name, password_hash) VALUES ($1, $2, $3)',
       [phone, name.trim(), hashedPassword]
@@ -243,7 +243,7 @@ app.post('/api/save-chat', async (req, res) => {
     await pool.query(
       `INSERT INTO chat_sessions (id, user_phone, title, history, updated_at)
        VALUES ($1, $2, $3, $4, NOW())
-       ON CONFLICT (id) DO UPDATE 
+       ON CONFLICT (id) DO UPDATE
        SET title = $3, history = $4, updated_at = NOW()`,
       [sessionId, phone, sessionData.title, sessionData.history]
     );
@@ -280,6 +280,19 @@ app.get('/api/backup', async (req, res) => {
     res.json(users.rows);
   } catch (e) {
     res.status(500).send('حدث خطأ في جلب البيانات');
+  }
+});
+
+// ==========================================
+// --- مسار جلب سعر الصرف (للموقع) ---
+// ==========================================
+app.get('/api/get-rate', async (req, res) => {
+  try {
+    const response = await axios.get('https://lirascope.syria-cloud.sy/api/v1/rates/latest');
+    res.json(response.data);
+  } catch (error) {
+    console.error('Rate fetch error:', error.message);
+    res.status(500).json({ error: 'فشل جلب السعر' });
   }
 });
 
