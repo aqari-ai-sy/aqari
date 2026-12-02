@@ -222,6 +222,7 @@
       <button class="menu-btn" onclick="toggleMenu()">☰</button>
     </div>
   </nav>
+  
   <!-- AI -->
   <section id="tab-ai" class="section active">
     <div class="card">
@@ -620,53 +621,40 @@
       document.getElementById('claddingResult').classList.add('show');
     }
 
+    // الدالة المعدلة بناءً على التوثيق الجديد لـ LiraScope
     async function fetchLiraScopeRate() {
       const rateEl = document.getElementById('dollarRate');
       const timeEl = document.getElementById('rateTime');
       const sourceEl = document.getElementById('rateSource');
-      
+
       rateEl.textContent = 'جاري التحديث...';
-      
+
       try {
-        // جلب سعر السوق السوداء
-        const resMarket = await fetch('https://lirascope.syria-cloud.sy/api/v1/rates?source=market');
-        // جلب السعر الرسمي
-        const resCentral = await fetch('https://lirascope.syria-cloud.sy/api/v1/rates?source=central');
+        const res = await fetch('https://lirascope.syria-cloud.sy/api/v1/rates/latest');
         
-        if (!resMarket.ok || !resCentral.ok) throw new Error('فشل الاتصال');
+        if (!res.ok) throw new Error('فشل الاتصال');
+
+        const data = await res.json();
         
-        const dataMarket = await resMarket.json();
-        const dataCentral = await resCentral.json();
-        
-        const usdMarket = dataMarket.USD || dataMarket.usd;
-        const usdCentral = dataCentral.USD || dataCentral.usd;
-        
-        let marketPrice = null;
-        let centralPrice = null;
-        
-        if (usdMarket) {
-          marketPrice = usdMarket.sell || usdMarket.mid || usdMarket.buy;
-        }
-        if (usdCentral) {
-          centralPrice = usdCentral.sell || usdCentral.mid || usdCentral.buy;
-        }
-        
-        if (marketPrice && centralPrice) {
-          // عرض السعرين بشكل مرتب
+        // جلب سعر السوق السوداء (Market) وسعر المصرف المركزي (CBS)
+        const marketUSD = data.marketRates?.find(r => r.currency === 'USD');
+        const cbsUSD = data.cbsRates?.find(r => r.currency === 'USD');
+
+        if (marketUSD && cbsUSD) {
           rateEl.innerHTML = `
-            <div style="margin-bottom: 5px;">السوق السوداء: <span style="color: var(--emerald); font-weight: bold;">${parseInt(marketPrice).toLocaleString()} ل.س</span></div>
-            <div>المصرف المركزي: <span style="color: var(--gold); font-weight: bold;">${parseInt(centralPrice).toLocaleString()} ل.س</span></div>
+            <div style="margin-bottom: 5px;">السوق السوداء: <span style="color: var(--emerald); font-weight: bold;">${parseInt(marketUSD.sell).toLocaleString()} ل.س</span></div>
+            <div>المصرف المركزي: <span style="color: var(--gold); font-weight: bold;">${parseInt(cbsUSD.sell).toLocaleString()} ل.س</span></div>
           `;
           sourceEl.textContent = 'المصدر: LiraScope (سوق سوداء + رسمي)';
-        } else if (marketPrice) {
-          rateEl.textContent = 'السوق السوداء: ' + parseInt(marketPrice).toLocaleString() + ' ل.س';
+        } else if (marketUSD) {
+          rateEl.textContent = 'السوق السوداء: ' + parseInt(marketUSD.sell).toLocaleString() + ' ل.س';
           sourceEl.textContent = 'المصدر: LiraScope (تعذر جلب السعر الرسمي)';
         } else {
           throw new Error('لا يوجد سعر متاح');
         }
-        
+
         timeEl.textContent = new Date().toLocaleTimeString('ar-SY');
-        
+
       } catch (e) {
         console.error('LiraScope Error:', e);
         rateEl.textContent = 'تعذر الجلب';
