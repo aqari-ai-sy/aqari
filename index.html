@@ -621,7 +621,7 @@
       document.getElementById('claddingResult').classList.add('show');
     }
 
-    // الدالة المعدلة بناءً على التوثيق الجديد لـ LiraScope
+    // الدالة المعدلة بناءً على التوثيق الجديد لـ LiraScope باستخدام البروكسي
     async function fetchLiraScopeRate() {
       const rateEl = document.getElementById('dollarRate');
       const timeEl = document.getElementById('rateTime');
@@ -630,7 +630,9 @@
       rateEl.textContent = 'جاري التحديث...';
 
       try {
-        const res = await fetch('https://lirascope.syria-cloud.sy/api/v1/rates/latest');
+        const proxyUrl = 'https://api.allorigins.win/raw?url=';
+        const targetUrl = encodeURIComponent('https://lirascope.syria-cloud.sy/api/v1/rates/latest');
+        const res = await fetch(proxyUrl + targetUrl);
         
         if (!res.ok) throw new Error('فشل الاتصال');
 
