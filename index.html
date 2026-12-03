@@ -170,7 +170,6 @@
   </style>
 </head>
 <body>
-
 <!-- Full Screen Ad -->
 <div class="full-ad" id="fullScreenAd">
   <h2 style="color: var(--gold); font-family: var(--font-display); margin-bottom: 20px;">📢 انضم لقناتنا</h2>
@@ -190,23 +189,19 @@
 
     <button class="tab-btn active" onclick="switchTab('ai', this)">عقاري AI</button>
     <button class="tab-btn" onclick="switchTab('cladding', this)">حاسبة الإكساء</button>
+    <button class="tab-btn" onclick="switchTab('stocks', this)">حاسبة الأسهم</button> <!-- ✅ تم إضافة زر حاسبة الأسهم هنا -->
     <button class="tab-btn" onclick="switchTab('rate', this)">سعر الصرف</button>
     <button class="tab-btn" onclick="switchTab('contact', this)">تواصل معنا</button>
     <button class="tab-btn" onclick="switchTab('ads', this)">للإعلانات</button>
 
-    <!-- زر حسابي -->
     <button class="tab-btn" id="myAccountSidebarBtn" style="display: none; border-color: var(--emerald); color: var(--emerald);" onclick="openAccountModal()">👤 حسابي</button>
-
-    <!-- زر محادثة جديدة -->
     <button class="tab-btn" id="newChatSidebarBtn" onclick="startNewChat()" style="display: none; background: rgba(201,162,39,0.15); color: var(--gold); border-color: var(--gold); margin-top: 10px;">➕ محادثة جديدة</button>
 
-    <!-- قائمة المحادثات القديمة -->
     <div id="chatSessionsList" style="display: none; margin-top: 15px;">
       <div style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 10px; padding-right: 5px; border-bottom: 1px solid var(--border-glass); padding-bottom: 5px;">المحادثات السابقة</div>
       <div id="sessionsContainer"></div>
     </div>
 
-    <!-- زر تسجيل الخروج (أسفل السايدبار) -->
     <div style="margin-top: auto; padding-top: 20px; border-top: 1px solid var(--border-glass);">
       <button class="tab-btn" id="logoutSidebarBtn" onclick="logout()" style="display: none; color: #ef4444; border-color: rgba(239,68,68,0.3); width: 100%;">🚪 تسجيل الخروج</button>
     </div>
@@ -277,10 +272,52 @@
     <div class="result-box" id="claddingResult">
       <div class="result-row"><span>التكلفة التقديرية للمتر:</span> <span class="result-val" id="costPerMeter">-</span></div>
       <div class="result-row" style="border-top: 1px solid var(--border-glass); padding-top: 10px;"><span>الإجمالي التقريبي:</span> <span class="result-val" id="totalCost">-</span></div>
+      <!-- ✅ تم إضافة التنويه هنا -->
+      <p style="font-size: 12px; color: #ff9800; margin-top: 15px; text-align: center; font-weight: bold;">
+        ⚠️ ملاحظة: السعر المعروض تقريبي وقد يختلف حسب أسعار السوق والمواد.
+      </p>
     </div>
   </div>
 </section>
 
+<!-- Stocks Calculator -->
+<section id="tab-stocks" class="section">
+  <div class="card">
+    <h2>حاسبة الأسهم</h2>
+    <p>تقدير تقريبي للربح أو الخسارة بناءً على سعر الشراء والبيع.</p>
+    
+    <div class="form-group">
+      <label class="form-label">عدد الأسهم</label>
+      <input type="number" id="stockQty" class="form-input" placeholder="مثال: 100" min="1">
+    </div>
+    
+    <div class="form-group">
+      <label class="form-label">سعر الشراء (للسهم الواحد)</label>
+      <input type="number" id="stockBuyPrice" class="form-input" placeholder="مثال: 50" step="0.01">
+    </div>
+    
+    <div class="form-group">
+      <label class="form-label">سعر البيع الحالي (للسهم الواحد)</label>
+      <input type="number" id="stockSellPrice" class="form-input" placeholder="مثال: 60" step="0.01">
+    </div>
+
+    <button class="calc-btn" onclick="calcStocks()">احسب النتيجة</button>
+    
+    <div class="result-box" id="stocksResult">
+      <div class="result-row"><span>التكلفة الإجمالية للشراء:</span> <span class="result-val" id="totalBuyCost">-</span></div>
+      <div class="result-row" style="border-top: 1px solid var(--border-glass); padding-top: 10px;"><span>القيمة الحالية للبيع:</span> <span class="result-val" id="totalSellValue">-</span></div>
+      <div class="result-row" style="border-top: 1px dashed var(--gold); padding-top: 10px; font-size: 1.2rem;">
+        <span>الربح / الخسارة:</span> 
+        <span class="result-val" id="profitLoss">-</span>
+      </div>
+      <div class="result-row"><span>النسبة المئوية:</span> <span class="result-val" id="profitPercent">-</span></div>
+      
+      <p style="font-size: 12px; color: #ff9800; margin-top: 15px; text-align: center; font-weight: bold;">
+        ⚠️ ملاحظة: هذا الحساب تقديري ولا يشمل العمولات أو الرسوم.
+      </p>
+    </div>
+  </div>
+</section>
 <!-- Rate -->
 <section id="tab-rate" class="section">
   <div class="card">
@@ -335,7 +372,6 @@
       <span class="auth-link" onclick="switchAuthView('forgot')">هل نسيت كلمة السر؟</span>
       <button class="auth-btn-outline" onclick="switchAuthView('register')">إنشاء حساب جديد</button>
 
-      <!-- رابط التواصل مع الدعم -->
       <a href="https://wa.me/963950509594?text=واجهت%20مشكلة%20في%20تسجيل%20الدخول" target="_blank" class="support-link">واجهت مشكلة؟ تواصل معنا</a>
     </div>
 
@@ -628,7 +664,48 @@
       document.getElementById('claddingResult').classList.add('show');
     }
 
-    // ✅ الدالة المعدلة: تجيب سعر المبيع والشراء للسوق السوداء والمصرف المركزي
+    // ✅ الدالة الجديدة: حاسبة الأسهم
+    function calcStocks() {
+      const qty = parseFloat(document.getElementById('stockQty').value) || 0;
+      const buyPrice = parseFloat(document.getElementById('stockBuyPrice').value) || 0;
+      const sellPrice = parseFloat(document.getElementById('stockSellPrice').value) || 0;
+
+      if (qty <= 0 || buyPrice <= 0 || sellPrice <= 0) {
+        alert('الرجاء إدخال أرقام صحيحة لجميع الحقول');
+        return;
+      }
+
+      const totalBuy = qty * buyPrice;
+      const totalSell = qty * sellPrice;
+      const profitLoss = totalSell - totalBuy;
+      const percent = (profitLoss / totalBuy) * 100;
+
+      document.getElementById('totalBuyCost').textContent = '$' + totalBuy.toFixed(2);
+      document.getElementById('totalSellValue').textContent = '$' + totalSell.toFixed(2);
+
+      const plEl = document.getElementById('profitLoss');
+      const pctEl = document.getElementById('profitPercent');
+
+      if (profitLoss > 0) {
+        plEl.textContent = 'ربح: +$' + profitLoss.toFixed(2);
+        plEl.style.color = 'var(--emerald)';
+        pctEl.textContent = '+' + percent.toFixed(2) + '%';
+        pctEl.style.color = 'var(--emerald)';
+      } else if (profitLoss < 0) {
+        plEl.textContent = 'خسارة: -$' + Math.abs(profitLoss).toFixed(2);
+        plEl.style.color = '#ef4444';
+        pctEl.textContent = percent.toFixed(2) + '%';
+        pctEl.style.color = '#ef4444';
+      } else {
+        plEl.textContent = 'لا ربح ولا خسارة';
+        plEl.style.color = 'var(--text-secondary)';
+        pctEl.textContent = '0%';
+        pctEl.style.color = 'var(--text-secondary)';
+      }
+
+      document.getElementById('stocksResult').classList.add('show');
+    }
+
     async function fetchLiraScopeRate() {
       const rateEl = document.getElementById('dollarRate');
       const timeEl = document.getElementById('rateTime');
@@ -645,7 +722,6 @@
         const marketUSD = data.marketRates?.find(r => r.currency === 'USD');
         const cbsUSD = data.cbsRates?.find(r => r.currency === 'USD');
 
-        // دالة مساعدة للتعامل مع أسماء الحقول المحتملة
         const num = (v) => (v !== undefined && v !== null && v !== '') ? parseInt(v).toLocaleString() : '-';
         const buyVal = (o) => num(o.buy ?? o.buyPrice ?? o.buyRate);
         const sellVal = (o) => num(o.sell ?? o.sellPrice ?? o.sellRate);
