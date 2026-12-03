@@ -30,7 +30,7 @@ pool.query('SELECT NOW()')
 pool.on('error', (err) => console.error('❌ خطأ في اتصال قاعدة البيانات:', err));
 
 // ==========================================
-// --- مسار الذكاء الاصطناعي ---
+// --- مسار الذكاء الاصطناعي (تم تصحيحه) ---
 // ==========================================
 app.post('/api/chat', async (req, res) => {
   try {
@@ -44,10 +44,25 @@ app.post('/api/chat', async (req, res) => {
     }
 
     let userContent = message || "شو مكتوب بهالصورة؟ حلللي ياها.";
+
+    // ✅ التصحيح: التعامل مع الصورة بالشكل الذي يتطلبه Groq
     if (image) {
+      // التأكد من أن الصورة هي Base64 Data URL
+      // الكود الأمامي يجب أن يرسل الصورة بصيغة "data:image/jpeg;base64,....."
+      // إذا كانت الصورة مجرد Base64 بدون البادئة، سنضيفها هنا
+      let imageUrl = image;
+      if (!image.startsWith('data:image')) {
+        imageUrl = `data:image/jpeg;base64,${image}`;
+      }
+
       userContent = [
         { type: "text", text: message || "اقرأ هذه الصورة وحللها." },
-        { type: "image_url", image_url: { url: image } }
+        { 
+          type: "image_url", 
+          image_url: { 
+            url: imageUrl 
+          } 
+        }
       ];
     }
 
@@ -83,8 +98,8 @@ app.post('/api/chat', async (req, res) => {
 
     const chatCompletion = await groq.chat.completions.create({
       messages: messages,
-      // تم تعديل موديل الصور فقط، والنص متل ما هو
-      model: image ? "meta-llama/llama-4-scout-17b-16e-instruct" : "openai/gpt-oss-120b",
+      // ✅ التصحيح: العودة للموديل الوحيد المتاح للصور
+      model: image ? "qwen/qwen3.8-27b" : "openai/gpt-oss-120b",
     });
 
     res.json({ reply: chatCompletion.choices[0]?.message?.content || 'ما وصلني جواب' });
