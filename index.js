@@ -83,6 +83,7 @@ app.post('/api/chat', async (req, res) => {
 
     const chatCompletion = await groq.chat.completions.create({
       messages: messages,
+      // تم تعديل موديل الصور فقط، والنص متل ما هو
       model: image ? "meta-llama/llama-4-scout-17b-16e-instruct" : "openai/gpt-oss-120b",
     });
 
@@ -92,7 +93,6 @@ app.post('/api/chat', async (req, res) => {
     res.status(500).json({ error: 'حدث خطأ بالسيرفر' });
   }
 });
-
 // ==========================================
 // --- مسارات OTP وتسجيل الدخول ---
 // ==========================================
@@ -112,7 +112,7 @@ app.post('/api/send-otp', async (req, res) => {
   }
 });
 
-// 2. إنشاء حساب (مع الاسم)
+// 2. إنشاء حساب
 app.post('/api/register', async (req, res) => {
   const { phone, verificationId, code, password, name } = req.body;
   if (!phone || !code || !password) return res.status(400).json({ error: 'البيانات ناقصة' });
@@ -202,7 +202,6 @@ app.post('/api/reset-password', async (req, res) => {
     res.status(500).json({ error: 'حدث خطأ أثناء تغيير كلمة المرور.' });
   }
 });
-
 // ==========================================
 // --- إدارة سجل المحادثات (جلسات متعددة) ---
 // ==========================================
@@ -285,7 +284,7 @@ app.post('/api/clear-chat', async (req, res) => {
 });
 
 // ==========================================
-// --- مسار النسخ الاحتياطي (معدل) ---
+// --- مسار النسخ الاحتياطي ---
 // ==========================================
 app.get('/api/backup', async (req, res) => {
   const secret = req.query.key;
@@ -320,3 +319,4 @@ const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`✅ السيرفر شغال على المنفذ ${PORT}`);
 });
+
