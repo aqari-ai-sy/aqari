@@ -103,6 +103,7 @@
     .result-box.show { display: block; }
     .result-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-weight: bold; font-size: 1.1rem; }
     .result-val { color: var(--emerald); }
+    input[type="radio"] { accent-color: var(--gold); transform: scale(1.2); }
 
     /* Contact */
     .contact-icon { font-size: 3rem; text-align: center; margin-bottom: 15px; }
@@ -189,7 +190,7 @@
 
     <button class="tab-btn active" onclick="switchTab('ai', this)">عقاري AI</button>
     <button class="tab-btn" onclick="switchTab('cladding', this)">حاسبة الإكساء</button>
-    <button class="tab-btn" onclick="switchTab('stocks', this)">حاسبة الأسهم</button> <!-- ✅ تم إضافة زر حاسبة الأسهم هنا -->
+    <button class="tab-btn" onclick="switchTab('stocks', this)">حاسبة الأسهم</button>
     <button class="tab-btn" onclick="switchTab('rate', this)">سعر الصرف</button>
     <button class="tab-btn" onclick="switchTab('contact', this)">تواصل معنا</button>
     <button class="tab-btn" onclick="switchTab('ads', this)">للإعلانات</button>
@@ -272,52 +273,64 @@
     <div class="result-box" id="claddingResult">
       <div class="result-row"><span>التكلفة التقديرية للمتر:</span> <span class="result-val" id="costPerMeter">-</span></div>
       <div class="result-row" style="border-top: 1px solid var(--border-glass); padding-top: 10px;"><span>الإجمالي التقريبي:</span> <span class="result-val" id="totalCost">-</span></div>
-      <!-- ✅ تم إضافة التنويه هنا -->
       <p style="font-size: 12px; color: #ff9800; margin-top: 15px; text-align: center; font-weight: bold;">
         ⚠️ ملاحظة: السعر المعروض تقريبي وقد يختلف حسب أسعار السوق والمواد.
       </p>
     </div>
   </div>
 </section>
-
-<!-- Stocks Calculator -->
+<!-- Shares Calculator -->
 <section id="tab-stocks" class="section">
   <div class="card">
-    <h2>حاسبة الأسهم</h2>
-    <p>تقدير تقريبي للربح أو الخسارة بناءً على سعر الشراء والبيع.</p>
+    <h2>حاسبة الأسهم العقارية</h2>
+    <p>احسب حصتك من العقار بالمتر أو بالأسهم.</p>
     
+    <!-- الخانات الثابتة -->
     <div class="form-group">
-      <label class="form-label">عدد الأسهم</label>
-      <input type="number" id="stockQty" class="form-input" placeholder="مثال: 100" min="1">
+      <label class="form-label">المساحة الإجمالية للعقار (متر مربع)</label>
+      <input type="number" id="totalPropertyArea" class="form-input" placeholder="مثال: 2400" oninput="toggleStocksInput()">
     </div>
     
     <div class="form-group">
-      <label class="form-label">سعر الشراء (للسهم الواحد)</label>
-      <input type="number" id="stockBuyPrice" class="form-input" placeholder="مثال: 50" step="0.01">
-    </div>
-    
-    <div class="form-group">
-      <label class="form-label">سعر البيع الحالي (للسهم الواحد)</label>
-      <input type="number" id="stockSellPrice" class="form-input" placeholder="مثال: 60" step="0.01">
+      <label class="form-label">عدد الأسهم الكاملة للعقار</label>
+      <input type="number" id="totalPropertyShares" class="form-input" placeholder="مثال: 3" oninput="toggleStocksInput()">
     </div>
 
-    <button class="calc-btn" onclick="calcStocks()">احسب النتيجة</button>
+    <!-- خيارات وضع الحساب -->
+    <div class="form-group" style="display: flex; gap: 15px; justify-content: center; margin: 20px 0; flex-wrap: wrap;">
+      <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text-secondary);">
+        <input type="radio" name="stockMode" value="metersToShares" checked onchange="toggleStocksInput()"> 
+        عندي متر وبدي أعرف أسهمي
+      </label>
+      <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text-secondary);">
+        <input type="radio" name="stockMode" value="sharesToMeters" onchange="toggleStocksInput()"> 
+        عندي أسهم وبدي أعرف أمتاري
+      </label>
+    </div>
+
+    <!-- خانة الإدخال المتغيرة -->
+    <div class="form-group">
+      <label class="form-label" id="dynamicInputLabel">مساحتك (متر مربع)</label>
+      <input type="number" id="userDynamicInput" class="form-input" placeholder="أدخل الرقم هنا..." step="any">
+    </div>
+
+    <button class="calc-btn" onclick="calcShares()">احسب الحصة</button>
     
     <div class="result-box" id="stocksResult">
-      <div class="result-row"><span>التكلفة الإجمالية للشراء:</span> <span class="result-val" id="totalBuyCost">-</span></div>
-      <div class="result-row" style="border-top: 1px solid var(--border-glass); padding-top: 10px;"><span>القيمة الحالية للبيع:</span> <span class="result-val" id="totalSellValue">-</span></div>
-      <div class="result-row" style="border-top: 1px dashed var(--gold); padding-top: 10px; font-size: 1.2rem;">
-        <span>الربح / الخسارة:</span> 
-        <span class="result-val" id="profitLoss">-</span>
+      <div class="result-row"><span>مساحة السهم الواحد:</span> <span class="result-val" id="oneShareArea">-</span></div>
+      <div class="result-row" style="border-top: 1px solid var(--border-glass); padding-top: 10px;">
+        <span id="resultLabel">عدد أسهمك:</span> 
+        <span class="result-val" id="finalResult">-</span>
       </div>
-      <div class="result-row"><span>النسبة المئوية:</span> <span class="result-val" id="profitPercent">-</span></div>
+      <div class="result-row"><span>نسبة حصتك من العقار:</span> <span class="result-val" id="sharePercentage">-</span></div>
       
       <p style="font-size: 12px; color: #ff9800; margin-top: 15px; text-align: center; font-weight: bold;">
-        ⚠️ ملاحظة: هذا الحساب تقديري ولا يشمل العمولات أو الرسوم.
+        ⚠️ ملاحظة: هذا الحساب تقديري بناءً على المعطيات المدخلة.
       </p>
     </div>
   </div>
 </section>
+
 <!-- Rate -->
 <section id="tab-rate" class="section">
   <div class="card">
@@ -461,7 +474,6 @@
 <footer class="site-footer">
   صُمّم وطُوّر بواسطة <span class="dev-name">رضى تمام الكيلاني</span>
 </footer>
-
   <script>
     const chatMessages = document.getElementById('chatMessages');
     const chatInput = document.getElementById('chatInput');
@@ -654,6 +666,7 @@
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
     });
 
+    // ====== حاسبة الإكساء ======
     function calcCladding() {
       const area = parseFloat(document.getElementById('calcArea').value) || 0;
       const multiplier = parseFloat(document.getElementById('calcType').value);
@@ -664,48 +677,62 @@
       document.getElementById('claddingResult').classList.add('show');
     }
 
-    // ✅ الدالة الجديدة: حاسبة الأسهم
-    function calcStocks() {
-      const qty = parseFloat(document.getElementById('stockQty').value) || 0;
-      const buyPrice = parseFloat(document.getElementById('stockBuyPrice').value) || 0;
-      const sellPrice = parseFloat(document.getElementById('stockSellPrice').value) || 0;
+    // ====== حاسبة الأسهم العقارية ======
+    function toggleStocksInput() {
+      const mode = document.querySelector('input[name="stockMode"]:checked').value;
+      const label = document.getElementById('dynamicInputLabel');
+      const input = document.getElementById('userDynamicInput');
+      
+      if (mode === 'metersToShares') {
+        label.textContent = 'مساحتك (متر مربع)';
+        input.placeholder = 'مثال: 50';
+      } else {
+        label.textContent = 'عدد أسهمك';
+        input.placeholder = 'مثال: 2';
+      }
+      document.getElementById('stocksResult').classList.remove('show');
+    }
 
-      if (qty <= 0 || buyPrice <= 0 || sellPrice <= 0) {
-        alert('الرجاء إدخال أرقام صحيحة لجميع الحقول');
+    function calcShares() {
+      const totalArea = parseFloat(document.getElementById('totalPropertyArea').value) || 0;
+      const totalShares = parseFloat(document.getElementById('totalPropertyShares').value) || 0;
+      const userInput = parseFloat(document.getElementById('userDynamicInput').value) || 0;
+      const mode = document.querySelector('input[name="stockMode"]:checked').value;
+
+      if (totalArea <= 0 || totalShares <= 0 || userInput <= 0) {
+        alert('الرجاء إدخال جميع الأرقام المطلوبة بشكل صحيح');
         return;
       }
 
-      const totalBuy = qty * buyPrice;
-      const totalSell = qty * sellPrice;
-      const profitLoss = totalSell - totalBuy;
-      const percent = (profitLoss / totalBuy) * 100;
+      const oneShareArea = totalArea / totalShares;
+      
+      let finalResultText = '';
+      let userAreaForPercent = 0;
+      const resultLabel = document.getElementById('resultLabel');
+      const finalResultEl = document.getElementById('finalResult');
 
-      document.getElementById('totalBuyCost').textContent = '$' + totalBuy.toFixed(2);
-      document.getElementById('totalSellValue').textContent = '$' + totalSell.toFixed(2);
-
-      const plEl = document.getElementById('profitLoss');
-      const pctEl = document.getElementById('profitPercent');
-
-      if (profitLoss > 0) {
-        plEl.textContent = 'ربح: +$' + profitLoss.toFixed(2);
-        plEl.style.color = 'var(--emerald)';
-        pctEl.textContent = '+' + percent.toFixed(2) + '%';
-        pctEl.style.color = 'var(--emerald)';
-      } else if (profitLoss < 0) {
-        plEl.textContent = 'خسارة: -$' + Math.abs(profitLoss).toFixed(2);
-        plEl.style.color = '#ef4444';
-        pctEl.textContent = percent.toFixed(2) + '%';
-        pctEl.style.color = '#ef4444';
+      if (mode === 'metersToShares') {
+        const userShares = userInput / oneShareArea;
+        finalResultText = userShares.toFixed(4) + ' سهم';
+        userAreaForPercent = userInput;
+        resultLabel.textContent = 'عدد أسهمك:';
       } else {
-        plEl.textContent = 'لا ربح ولا خسارة';
-        plEl.style.color = 'var(--text-secondary)';
-        pctEl.textContent = '0%';
-        pctEl.style.color = 'var(--text-secondary)';
+        const userArea = userInput * oneShareArea;
+        finalResultText = userArea.toFixed(2) + ' متر مربع';
+        userAreaForPercent = userArea;
+        resultLabel.textContent = 'مساحتك:';
       }
 
+      const percent = (userAreaForPercent / totalArea) * 100;
+
+      document.getElementById('oneShareArea').textContent = oneShareArea.toFixed(2) + ' متر';
+      finalResultEl.textContent = finalResultText;
+      document.getElementById('sharePercentage').textContent = percent.toFixed(2) + ' %';
+      
       document.getElementById('stocksResult').classList.add('show');
     }
 
+    // ====== سعر الصرف ======
     async function fetchLiraScopeRate() {
       const rateEl = document.getElementById('dollarRate');
       const timeEl = document.getElementById('rateTime');
@@ -1180,3 +1207,4 @@
   <script data-goatcounter="https://aqari-ai-sy.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
+
