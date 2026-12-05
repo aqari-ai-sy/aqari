@@ -132,7 +132,56 @@
     .ad-btn { background: #25D366; color: #000; text-decoration: none; text-align: center; padding: 8px; border-radius: 8px; font-weight: bold; font-size: 0.85rem; transition: 0.3s; }
     .ad-btn:hover { background: #1eb958; }
 
-    @media (max-width: 768px) { .section { padding-top: 85px; } }
+    /* ================= Card Styles ================= */
+    .card-builder-layout { display: flex; flex-direction: column; gap: 20px; }
+    @media(min-width: 768px) { .card-builder-layout { flex-direction: row; align-items: flex-start; } }
+    .card-inputs { flex: 1; min-width: 300px; }
+    .card-preview-area { flex: 1; min-width: 300px; display: flex; justify-content: center; }
+
+    #propertyCardElement {
+      width: 540px; height: 960px; background: #0B0F0E; border-radius: 20px; overflow: hidden; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 4px solid #C9A227; display: flex; flex-direction: column;
+      transform-origin: top center;
+    }
+    #propertyCardElement .bg-img-container { position: absolute; inset: 0; z-index: 1; }
+    #propertyCardElement .bg-img-container img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.3) blur(2px); }
+    #propertyCardElement .overlay-gradient { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(11,15,14,0.85) 0%, rgba(11,15,14,0.5) 40%, rgba(11,15,14,0.95) 100%); z-index: 2; }
+    
+    #propertyCardElement .card-top-bar { position: relative; z-index: 3; padding: 20px 25px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(201,162,39,0.3); }
+    #propertyCardElement .logo-container { display: flex; align-items: center; gap: 10px; }
+    #propertyCardElement .logo-container img { width: 65px; height: 65px; border-radius: 50%; border: 3px solid #C9A227; object-fit: cover; background: #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+    #propertyCardElement .logo-container span { font-family: 'Cairo', sans-serif; font-weight: 800; color: #C9A227; font-size: 26px; text-shadow: 0 2px 5px rgba(0,0,0,0.8); }
+    #propertyCardElement .location-badge { background: rgba(201,162,39,0.2); color: #C9A227; border: 1px solid #C9A227; padding: 6px 18px; border-radius: 20px; font-size: 20px; font-weight: bold; backdrop-filter: blur(5px); }
+
+    #propertyCardElement .card-main-content { position: relative; z-index: 3; padding: 30px; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 20px; }
+    #propertyCardElement .main-title { font-size: 42px; font-weight: 800; color: var(--card-title-color, #fff); line-height: 1.3; text-align: center; text-shadow: 0 2px 10px rgba(0,0,0,0.8); margin-bottom: 5px; }
+    #propertyCardElement .property-type-label { font-size: 26px; font-weight: 700; color: var(--card-title-color, #C9A227); text-align: center; margin-bottom: 15px; letter-spacing: 1px; text-shadow: 0 2px 8px rgba(0,0,0,0.9); }
+    #propertyCardElement .price-tag { background: linear-gradient(135deg, #C9A227, #b08d1d); color: #000; font-size: 40px; font-weight: 900; text-align: center; padding: 15px; border-radius: 15px; box-shadow: 0 5px 20px rgba(201,162,39,0.4); font-family: 'Cairo', sans-serif; margin-bottom: 15px; }
+
+    #propertyCardElement .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    #propertyCardElement .info-item { background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); padding: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); text-align: center; }
+    #propertyCardElement .info-label { font-size: 15px; color: #9CA3AF; margin-bottom: 5px; }
+    #propertyCardElement .info-value { font-size: 20px; color: #10B981; font-weight: bold; }
+    #propertyCardElement .info-item.full-width { grid-column: span 2; }
+
+    /* ✅ شريط التواصل + QR المكتب */
+    #propertyCardElement .card-bottom-bar { position: relative; z-index: 3; padding: 20px 25px; background: rgba(11,15,14,0.95); border-top: 1px solid rgba(201,162,39,0.3); display: flex; align-items: center; justify-content: space-between; gap: 15px; }
+    #propertyCardElement .contact-info { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+    #propertyCardElement .contact-phone { font-size: 26px; font-weight: bold; color: #fff; direction: ltr; text-align: right; word-break: break-all; }
+    #propertyCardElement .contact-label { font-size: 15px; color: #C9A227; margin-bottom: 5px; }
+    #propertyCardElement .qr-code { width: 95px; height: 95px; border-radius: 10px; border: 3px solid #fff; background: #fff; padding: 3px; flex-shrink: 0; }
+
+    /* ✅ فوتر المنصة: النص + QR عقاري AI */
+    #propertyCardElement .platform-footer { position: relative; z-index: 3; background: #050706; padding: 14px 25px; display: flex; justify-content: space-between; align-items: center; gap: 15px; border-top: 1px solid rgba(201,162,39,0.2); }
+    #propertyCardElement .platform-text { color: #9CA3AF; font-size: 15px; font-family: 'Cairo', sans-serif; font-weight: bold; text-align: right; flex: 1; }
+    #propertyCardElement .platform-text span { color: #C9A227; }
+    #propertyCardElement .platform-qr { width: 55px; height: 55px; border-radius: 6px; background: #fff; padding: 2px; flex-shrink: 0; }
+
+    .hidden-file-input { display: none; }
+
+    @media (max-width: 768px) { 
+      .section { padding-top: 85px; } 
+      #propertyCardElement { transform: scale(0.7); margin-bottom: -250px; }
+    }
   </style>
 </head>
 <body>
@@ -166,12 +215,10 @@
     <button class="tab-btn" onclick="switchTab('rate', this)">سعر الصرف</button>
     <button class="tab-btn" onclick="switchTab('checklist', this)">فحص الإشارات</button>
     <button class="tab-btn" onclick="switchTab('compare', this)">مقارنة عقارين</button>
-
     <button class="tab-btn" onclick="switchTab('adgen', this)">مولّد الإعلانات</button>
     <button class="tab-btn" onclick="switchTab('contract', this)">مولّد العقود</button>
     <button class="tab-btn" onclick="switchTab('card', this)">بطاقة العقار</button>
     <button class="tab-btn" onclick="switchTab('agencies', this)">دليل المكاتب</button>
-
     <button class="tab-btn" onclick="switchTab('contact', this)">تواصل معنا</button>
     <button class="tab-btn" onclick="switchTab('ads', this)">للإعلانات</button>
 
@@ -224,6 +271,155 @@
   </div>
 </section>
 
+<!-- قسم صانع البطاقات -->
+<section id="tab-card" class="section">
+  <div class="card">
+    <h2>صانع البطاقات الذكية</h2>
+    <p>صمّم بطاقة عقارية فخمة مع خلفية ولوغو خاص بك.</p>
+    
+    <div class="card-builder-layout">
+      <div class="card-inputs">
+        
+        <!-- قسم اللوجو والخلفية -->
+        <div style="background: rgba(201,162,39,0.1); padding: 15px; border-radius: 10px; border: 1px dashed var(--gold); margin-bottom: 20px;">
+          <label class="form-label" style="color: var(--gold);">شعار المكتب (اللوجو = خلفية):</label>
+          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <input type="file" id="logoInput" accept="image/*" class="hidden-file-input" onchange="handleLogoUpload(event)">
+            <button class="auth-btn-outline" onclick="document.getElementById('logoInput').click()" style="margin: 0; padding: 10px; font-size: 0.9rem;">📁 اختر ملف (Add Files)</button>
+            <button id="changeLogoBtn" onclick="document.getElementById('logoInput').click()" style="display: none; background: #ef4444; color: white; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer;">تغيير الشعار</button>
+          </div>
+          <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 5px;" id="logoStatus">سيتم حفظ الشعار واستخدامه كخلفية دائماً.</div>
+          
+          <div style="margin-top: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <label class="form-label" style="margin: 0; color: var(--gold); font-size: 0.9rem;">🎨 لون الكتابة (العنوان ونوع العقار):</label>
+            <input type="color" id="textColorInput" value="#ffffff" oninput="updateTextColor()" style="width: 50px; height: 40px; border: 2px solid var(--gold); border-radius: 8px; cursor: pointer; background: transparent;">
+            <button onclick="resetTextColor()" style="background: none; border: 1px solid var(--border-glass); color: var(--text-muted); padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 0.8rem;">إعادة تعيين</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">نوع العقار</label>
+          <select id="cardPropertyType" class="form-input" onchange="toggleCardFields()">
+            <option value="شقة">شقة</option>
+            <option value="محل">محل</option>
+            <option value="أرض زراعية">أرض زراعية</option>
+          </select>
+        </div>
+
+        <div class="form-group"><label class="form-label">عنوان العقار</label><input type="text" id="cardTitle" class="form-input" placeholder="مثال: شقة فاخرة في المزة" oninput="updateCardPreview()"></div>
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div class="form-group">
+            <label class="form-label">بيع / إجار</label>
+            <select id="cardType" class="form-input" onchange="toggleCardFields()">
+              <option value="للبيع">للبيع</option>
+              <option value="للإيجار">للإيجار</option>
+            </select>
+          </div>
+          <div class="form-group"><label class="form-label">المساحة (م²)</label><input type="text" id="cardArea" class="form-input" placeholder="مثال: 120" oninput="updateCardPreview()"></div>
+        </div>
+
+        <!-- حقول الشقة والمحل -->
+        <div id="fieldsRooms" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div class="form-group"><label class="form-label">عدد الغرف</label><input type="text" id="cardRooms" class="form-input" placeholder="مثال: 3" oninput="updateCardPreview()"></div>
+          <div class="form-group"><label class="form-label">الطابق</label><input type="text" id="cardFloor" class="form-input" placeholder="مثال: 3" oninput="updateCardPreview()"></div>
+        </div>
+
+        <!-- حقل الإكساء -->
+        <div class="form-group" id="fieldsFinishing">
+          <label class="form-label">الإكساء</label>
+          <input type="text" id="cardFinishing" class="form-input" placeholder="مثال: سوبر ديلوكس" oninput="updateCardPreview()">
+        </div>
+
+        <!-- حقل الوصف (للأرض الزراعية فقط) -->
+        <div class="form-group" id="fieldsDescription" style="display: none;">
+          <label class="form-label">الوصف</label>
+          <input type="text" id="cardDescription" class="form-input" placeholder="مثال: أرض مزروعة زيتون" oninput="updateCardPreview()">
+        </div>
+
+        <!-- حقل الطابو -->
+        <div class="form-group" id="fieldsTabu">
+          <label class="form-label">الطابو</label>
+          <input type="text" id="cardTabu" class="form-input" placeholder="مثال: طابو أخضر" oninput="updateCardPreview()">
+        </div>
+
+        <div class="form-group"><label class="form-label">السعر</label><input type="text" id="cardPrice" class="form-input" placeholder="مثال: 150,000$" oninput="updateCardPreview()"></div>
+        <div class="form-group"><label class="form-label">رقم تواصل المكتب</label><input type="tel" id="cardPhone" class="form-input" placeholder="مثال: +963950509594" dir="ltr" oninput="updateCardPreview()"></div>
+
+        <button class="calc-btn" onclick="generatePropertyCard()" style="font-size: 1.1rem; padding: 15px;">📸 توليد وتحميل الصورة</button>
+        <div id="cardPreview" style="margin-top:20px; text-align:center;"></div>
+      </div>
+
+      <!-- المعاينة -->
+      <div class="card-preview-area">
+        <div id="propertyCardElement">
+          <div class="bg-img-container">
+            <img id="previewBgImage" src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80" alt="Background">
+          </div>
+          <div class="overlay-gradient"></div>
+          
+          <div class="card-top-bar">
+            <div class="logo-container">
+              <img id="previewLogo" src="https://cdn-icons-png.flaticon.com/512/609/609803.png" alt="Logo">
+              <span>عقاري AI</span>
+            </div>
+            <div class="location-badge" id="previewType">للبيع</div>
+          </div>
+
+          <div class="card-main-content">
+            <div class="main-title" id="previewTitle">عنوان العقار هنا</div>
+            <div class="property-type-label" id="previewPropertyTypeLabel">شقة</div>
+            
+            <div class="info-grid" id="previewInfoGrid">
+              <div class="info-item" id="itemArea">
+                <div class="info-label">المساحة</div>
+                <div class="info-value" id="previewArea">-</div>
+              </div>
+              <div class="info-item" id="itemRooms">
+                <div class="info-label">الغرف</div>
+                <div class="info-value" id="previewRooms">-</div>
+              </div>
+              <div class="info-item" id="itemFloor">
+                <div class="info-label">الطابق</div>
+                <div class="info-value" id="previewFloor">-</div>
+              </div>
+              <div class="info-item" id="itemFinishing">
+                <div class="info-label">الإكساء</div>
+                <div class="info-value" id="previewFinishing">-</div>
+              </div>
+              <div class="info-item full-width" id="itemDescription" style="display: none;">
+                <div class="info-label">الوصف</div>
+                <div class="info-value" id="previewDescription">-</div>
+              </div>
+              <div class="info-item full-width" id="itemTabu">
+                <div class="info-label">الطابو</div>
+                <div class="info-value" id="previewTabu">-</div>
+              </div>
+            </div>
+
+            <div class="price-tag" id="previewPrice" style="margin-top: 15px;">السعر</div>
+          </div>
+
+          <div class="card-bottom-bar">
+            <div class="contact-info">
+              <div class="contact-label">للتواصل مع المكتب</div>
+              <div class="contact-phone" id="previewPhone">-</div>
+            </div>
+            <img id="previewQr" class="qr-code" src="" alt="QR Code">
+          </div>
+
+          <div class="platform-footer">
+            <div class="platform-text">تم الإنشاء بواسطة منصة <span>عقاري AI</span></div>
+            <img class="platform-qr" src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=https://aqari-ai-sy.github.io/aqari" alt="Platform QR">
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- باقي الأقسام -->
 <section id="tab-cladding" class="section">
   <div class="card">
     <h2>حاسبة تكلفة الإكساء</h2>
@@ -378,19 +574,6 @@
   </div>
 </section>
 
-<section id="tab-card" class="section">
-  <div class="card">
-    <h2>البطاقة الذكية للعقار</h2>
-    <p>صمّم بطاقة أنيقة جاهزة للستوري مع QR للتواصل.</p>
-    <div class="form-group"><label class="form-label">عنوان العقار</label><input type="text" id="cardTitle" class="form-input" placeholder="شقة فاخرة في المزة"></div>
-    <div class="form-group"><label class="form-label">المنطقة</label><input type="text" id="cardArea" class="form-input" placeholder="دمشق - المزة"></div>
-    <div class="form-group"><label class="form-label">السعر</label><input type="text" id="cardPrice" class="form-input" placeholder="150,000$"></div>
-    <div class="form-group"><label class="form-label">رقم الواتساب</label><input type="tel" id="cardPhone" class="form-input" placeholder="+963950509594" dir="ltr"></div>
-    <button class="calc-btn" onclick="generatePropertyCard()">🎨 توليد البطاقة وتحميلها</button>
-    <div id="cardPreview" style="margin-top:20px; text-align:center;"></div>
-  </div>
-</section>
-
 <section id="tab-agencies" class="section">
   <div class="card">
     <h2>دليل المكاتب المعتمدة</h2>
@@ -401,6 +584,7 @@
   </div>
 </section>
 
+<!-- Modals -->
 <div class="modal-overlay" id="authModal">
   <div class="auth-modal">
     <button class="close-modal" onclick="closeAuthModal()">×</button>
@@ -496,7 +680,7 @@
   صُمّم وطُوّر بواسطة <span class="dev-name">رضى تمام الكيلاني</span>
 </footer>
 
-<!-- ================= تحميل المكتبات الأساسية فقط ================= -->
+<!-- ================= تحميل المكتبات الأساسية ================= -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
@@ -511,6 +695,192 @@
     let chatHistory = [];
     let currentVerificationId = null;
     let currentSessionId = null;
+
+    // --- متغيرات بطاقة العقار ---
+    let savedLogoBase64 = localStorage.getItem('aqari_saved_logo') || null;
+    
+    // ✅ استعادة الشعار ولون الكتابة عند تحميل الصفحة
+    window.addEventListener('load', () => {
+        if(savedLogoBase64) {
+            document.getElementById('previewLogo').src = savedLogoBase64;
+            document.getElementById('previewBgImage').src = savedLogoBase64;
+            document.getElementById('logoStatus').textContent = '✅ تم تحميل الشعار المحفوظ بنجاح.';
+            document.getElementById('changeLogoBtn').style.display = 'inline-block';
+            const logoNameSpan = document.querySelector('#propertyCardElement .logo-container span');
+            if (logoNameSpan) logoNameSpan.style.display = 'none';
+        }
+        const savedTextColor = localStorage.getItem('aqari_text_color');
+        if (savedTextColor) {
+            document.getElementById('textColorInput').value = savedTextColor;
+            document.getElementById('propertyCardElement').style.setProperty('--card-title-color', savedTextColor);
+        }
+        toggleCardFields();
+    });
+
+    // دالة رفع اللوجو وحفظه واستخدامه كخلفية + شعار
+    function handleLogoUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            savedLogoBase64 = e.target.result;
+            localStorage.setItem('aqari_saved_logo', savedLogoBase64);
+            document.getElementById('previewLogo').src = savedLogoBase64;
+            document.getElementById('previewBgImage').src = savedLogoBase64;
+            document.getElementById('logoStatus').textContent = '✅ تم حفظ الشعار بنجاح (يُستخدم كشعار وخلفية).';
+            document.getElementById('changeLogoBtn').style.display = 'inline-block';
+            const logoNameSpan = document.querySelector('#propertyCardElement .logo-container span');
+            if (logoNameSpan) logoNameSpan.style.display = 'none';
+        };
+        reader.readAsDataURL(file);
+    }
+
+    // ✅ تغيير لون الكتابة
+    function updateTextColor() {
+        const color = document.getElementById('textColorInput').value;
+        document.getElementById('propertyCardElement').style.setProperty('--card-title-color', color);
+        localStorage.setItem('aqari_text_color', color);
+    }
+    function resetTextColor() {
+        document.getElementById('textColorInput').value = '#ffffff';
+        updateTextColor();
+        localStorage.removeItem('aqari_text_color');
+    }
+
+    // ✅ دالة إخفاء وإظهار الحقول حسب النوع والبيع/الإيجار
+    function toggleCardFields() {
+        const propertyType = document.getElementById('cardPropertyType').value;
+        const saleType = document.getElementById('cardType').value;
+
+        // إخفاء جميع الحقول الديناميكية أولاً
+        document.getElementById('fieldsRooms').style.display = 'none';
+        document.getElementById('fieldsFinishing').style.display = 'none';
+        document.getElementById('fieldsDescription').style.display = 'none';
+        document.getElementById('fieldsTabu').style.display = 'none';
+
+        // إظهار الحقول المناسبة حسب نوع العقار
+        if (propertyType === 'شقة') {
+            document.getElementById('fieldsRooms').style.display = 'grid';
+            document.getElementById('fieldsFinishing').style.display = 'block';
+        } else if (propertyType === 'محل') {
+            document.getElementById('fieldsFinishing').style.display = 'block';
+        } else if (propertyType === 'أرض زراعية') {
+            document.getElementById('fieldsDescription').style.display = 'block';
+        }
+
+        // الطابو يظهر فقط عند البيع (لأي نوع عقار)
+        if (saleType === 'للبيع') {
+            document.getElementById('fieldsTabu').style.display = 'block';
+        }
+
+        updateCardPreview();
+    }
+
+    // ✅ دالة تحديث المعاينة الحية
+    function updateCardPreview() {
+        const propertyType = document.getElementById('cardPropertyType').value;
+        const saleType = document.getElementById('cardType').value;
+
+        // تحديث البيانات الأساسية
+        document.getElementById('previewTitle').textContent = document.getElementById('cardTitle').value || 'عنوان العقار هنا';
+        document.getElementById('previewType').textContent = saleType;
+        document.getElementById('previewArea').textContent = document.getElementById('cardArea').value ? document.getElementById('cardArea').value + ' م²' : '-';
+        document.getElementById('previewPrice').textContent = document.getElementById('cardPrice').value || 'السعر';
+        document.getElementById('previewPhone').textContent = document.getElementById('cardPhone').value || '-';
+
+        // ✅ نوع العقار يظهر داخل الصورة
+        let typeText = '';
+        if (propertyType === 'شقة') typeText = 'شقة';
+        else if (propertyType === 'محل') typeText = 'محل';
+        else if (propertyType === 'أرض زراعية') typeText = 'أرض زراعية';
+        document.getElementById('previewPropertyTypeLabel').textContent = typeText;
+
+        // تحديث الحقول الديناميكية
+        document.getElementById('previewRooms').textContent = document.getElementById('cardRooms').value || '-';
+        document.getElementById('previewFloor').textContent = document.getElementById('cardFloor').value || '-';
+        document.getElementById('previewFinishing').textContent = document.getElementById('cardFinishing').value || '-';
+        document.getElementById('previewDescription').textContent = document.getElementById('cardDescription').value || '-';
+        document.getElementById('previewTabu').textContent = document.getElementById('cardTabu').value || '-';
+
+        // ✅ التحكم بظهور المربعات داخل البطاقة حسب نوع العقار
+        document.getElementById('itemArea').style.display = 'block';
+        
+        if (propertyType === 'شقة') {
+            document.getElementById('itemRooms').style.display = 'block';
+            document.getElementById('itemFloor').style.display = 'block';
+            document.getElementById('itemFinishing').style.display = 'block';
+            document.getElementById('itemDescription').style.display = 'none';
+        } else if (propertyType === 'محل') {
+            document.getElementById('itemRooms').style.display = 'none';
+            document.getElementById('itemFloor').style.display = 'none';
+            document.getElementById('itemFinishing').style.display = 'block';
+            document.getElementById('itemDescription').style.display = 'none';
+        } else if (propertyType === 'أرض زراعية') {
+            document.getElementById('itemRooms').style.display = 'none';
+            document.getElementById('itemFloor').style.display = 'none';
+            document.getElementById('itemFinishing').style.display = 'none';
+            document.getElementById('itemDescription').style.display = 'block';
+        }
+
+        // ✅ الطابو يظهر فقط عند البيع
+        document.getElementById('itemTabu').style.display = (saleType === 'للبيع') ? 'block' : 'none';
+
+        // ✅ توليد QR تلقائياً
+        const phone = document.getElementById('cardPhone').value.trim();
+        if (phone) {
+            const cleanPhone = phone.replace(/[^0-9]/g, '');
+            document.getElementById('previewQr').src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https://wa.me/${cleanPhone}`;
+        }
+    }
+
+    // تصدير البطاقة كصورة
+    async function generatePropertyCard() {
+        const phone = document.getElementById('cardPhone').value.trim();
+        if (!phone) return alert('الرجاء إدخال رقم تواصل المكتب أولاً');
+
+        const cardElement = document.getElementById('propertyCardElement');
+        const downloadBtn = document.querySelector('button[onclick="generatePropertyCard()"]');
+        
+        const originalText = downloadBtn.textContent;
+        downloadBtn.textContent = '⏳ جاري التصدير...';
+        downloadBtn.disabled = true;
+
+        try {
+            const canvas = await html2canvas(cardElement, { 
+                scale: 2, 
+                useCORS: true,
+                allowTaint: true,
+                backgroundColor: '#0B0F0E',
+                logging: false
+            });
+            
+            const imgData = canvas.toDataURL('image/png');
+            
+            const preview = document.getElementById('cardPreview');
+            preview.innerHTML = `<img src="${imgData}" style="max-width:100%; border-radius:12px; margin-bottom:10px;">`;
+
+            const btn = document.createElement('a');
+            btn.href = imgData;
+            btn.download = 'بطاقة-عقار.png';
+            btn.className = 'auth-btn';
+            btn.textContent = '⬇️ تحميل البطاقة';
+            btn.style.display = 'inline-block';
+            btn.style.textDecoration = 'none';
+            preview.appendChild(btn);
+            
+            alert("تم توليد البطاقة بنجاح!");
+        } catch (error) {
+            console.error(error);
+            alert('حدث خطأ أثناء توليد البطاقة: ' + error.message);
+        } finally {
+            downloadBtn.textContent = originalText;
+            downloadBtn.disabled = false;
+        }
+    }
+
+    // ==========================================
+    // ====== دوال الموقع الأساسية ======
+    // ==========================================
 
     function toggleMenu() {
       document.getElementById('sidebar').classList.toggle('open');
@@ -565,31 +935,6 @@
       };
     }
 
-    window.addEventListener('load', () => {
-      fetchLiraScopeRate();
-      const savedUser = localStorage.getItem('aqari_user');
-      if (savedUser) {
-        try {
-          const user = JSON.parse(savedUser);
-          document.getElementById('loginBtn').style.display = 'none';
-          document.getElementById('userProfile').classList.add('show');
-          document.getElementById('userPhone').textContent = user.name || user.phone;
-          document.getElementById('myAccountSidebarBtn').style.display = 'block';
-          document.getElementById('newChatSidebarBtn').style.display = 'block';
-          document.getElementById('logoutSidebarBtn').style.display = 'block';
-          loadSessionsList(); startNewChat();
-        } catch (e) {
-          document.getElementById('loginBtn').style.display = 'none';
-          document.getElementById('userProfile').classList.add('show');
-          document.getElementById('userPhone').textContent = savedUser;
-          document.getElementById('myAccountSidebarBtn').style.display = 'block';
-          document.getElementById('newChatSidebarBtn').style.display = 'block';
-          document.getElementById('logoutSidebarBtn').style.display = 'block';
-          loadSessionsList(); startNewChat();
-        }
-      } else { addMessage('assistant', 'مرحباً بك في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟'); }
-    });
-
     async function askAI(question, image) {
       try {
         let userPhone = null;
@@ -603,7 +948,7 @@
       } catch (error) { return '⚠️ حدثت مشكلة، جرب مرة أخرى.'; }
     }
 
-    function addMessage(role, text, isLoadingHistory = false) {
+    function addMessage(role, text) {
       const msg = document.createElement('div');
       msg.className = `message ${role}`;
       const avatar = document.createElement('div');
@@ -648,6 +993,31 @@
 
     chatInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
 
+    window.addEventListener('load', () => {
+      fetchLiraScopeRate();
+      const savedUser = localStorage.getItem('aqari_user');
+      if (savedUser) {
+        try {
+          const user = JSON.parse(savedUser);
+          document.getElementById('loginBtn').style.display = 'none';
+          document.getElementById('userProfile').classList.add('show');
+          document.getElementById('userPhone').textContent = user.name || user.phone;
+          document.getElementById('myAccountSidebarBtn').style.display = 'block';
+          document.getElementById('newChatSidebarBtn').style.display = 'block';
+          document.getElementById('logoutSidebarBtn').style.display = 'block';
+          loadSessionsList(); startNewChat();
+        } catch (e) {
+          document.getElementById('loginBtn').style.display = 'none';
+          document.getElementById('userProfile').classList.add('show');
+          document.getElementById('userPhone').textContent = savedUser;
+          document.getElementById('myAccountSidebarBtn').style.display = 'block';
+          document.getElementById('newChatSidebarBtn').style.display = 'block';
+          document.getElementById('logoutSidebarBtn').style.display = 'block';
+          loadSessionsList(); startNewChat();
+        }
+      } else { addMessage('assistant', 'مرحباً بك في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟'); }
+    });
+    
     function calcCladding() {
       const area = parseFloat(document.getElementById('calcArea').value) || 0;
       const multiplier = parseFloat(document.getElementById('calcType').value);
@@ -1028,7 +1398,6 @@
       } catch (e) { console.error(e); }
     }
 
-    // ===================== مولّد الإعلانات =====================
     async function generateAd() {
       const area = document.getElementById('adArea').value.trim();
       const specs = document.getElementById('adSpecs').value.trim();
@@ -1050,7 +1419,6 @@
       } catch (e) { el.innerHTML = `<div style="color:#ef4444;">${e.message}</div>`; }
     }
 
-    // ===================== مولّد العقود =====================
     async function generateContract() {
       const type = document.getElementById('contractType').value;
       const details = document.getElementById('contractDetails').value.trim();
@@ -1073,109 +1441,6 @@
       } catch (e) { el.innerHTML = `<div style="color:#ef4444;">${e.message}</div>`; }
     }
 
-    // ===================== بطاقة العقار =====================
-    async function generatePropertyCard() {
-      try {
-        const title = document.getElementById('cardTitle').value.trim();
-        const area = document.getElementById('cardArea').value.trim();
-        const price = document.getElementById('cardPrice').value.trim();
-        const phone = document.getElementById('cardPhone').value.trim();
-
-        if (!title || !phone) return alert('املأ العنوان ورقم الواتساب');
-
-        const cleanPhone = phone.replace(/[^0-9]/g, '');
-        const waLink = `https://wa.me/${cleanPhone}?text=${encodeURIComponent('استفسار عن العقار: ' + title)}`;
-
-        // استخدام API خارجي لتوليد صورة الـ QR بدون أي مكتبات
-        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=440x440&data=${encodeURIComponent(waLink)}`;
-
-        const qrImg = new Image();
-        qrImg.crossOrigin = "Anonymous"; // ضروري عشان نرسمها على الكانفاس
-        qrImg.src = qrUrl;
-
-        await new Promise((resolve, reject) => {
-          qrImg.onload = resolve;
-          qrImg.onerror = reject;
-        });
-
-        const canvas = document.createElement('canvas');
-        canvas.width = 1080;
-        canvas.height = 1920;
-        const ctx = canvas.getContext('2d');
-
-        // الخلفية
-        ctx.fillStyle = '#0B0F0E';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // الإطار
-        const grad = ctx.createLinearGradient(0, 0, canvas.width, 0);
-        grad.addColorStop(0, '#C9A227');
-        grad.addColorStop(1, '#10B981');
-        ctx.strokeStyle = grad;
-        ctx.lineWidth = 14;
-        ctx.strokeRect(40, 40, canvas.width - 80, canvas.height - 80);
-
-        // اسم المنصة
-        ctx.fillStyle = '#C9A227';
-        ctx.font = 'bold 90px Arial, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('عقاري AI', canvas.width / 2, 220);
-
-        // العنوان
-        ctx.fillStyle = '#fff';
-        ctx.font = 'bold 70px Arial, sans-serif';
-        wrapText(ctx, title, canvas.width / 2, 480, canvas.width - 160, 90);
-
-        // المنطقة
-        ctx.font = '55px Arial, sans-serif';
-        ctx.fillStyle = '#10B981';
-        if (area) ctx.fillText(area, canvas.width / 2, 720);
-
-        // السعر
-        ctx.fillStyle = '#C9A227';
-        ctx.font = 'bold 70px Arial, sans-serif';
-        if (price) ctx.fillText(price, canvas.width / 2, 860);
-
-        // رسم الـ QR
-        ctx.drawImage(qrImg, canvas.width / 2 - 220, 1050, 440, 440);
-
-        // النص السفلي
-        ctx.fillStyle = '#9CA3AF';
-        ctx.font = '45px Arial, sans-serif';
-        ctx.fillText('امسح الرمز للتواصل', canvas.width / 2, 1620);
-        ctx.fillText('أو احسب تكلفة الإكساء على المنصة', canvas.width / 2, 1700);
-
-        // العرض والتحميل
-        const preview = document.getElementById('cardPreview');
-        preview.innerHTML = `<img src="${canvas.toDataURL('image/png')}" style="max-width:100%; border-radius:12px; margin-bottom:10px;">`;
-
-        const btn = document.createElement('a');
-        btn.href = canvas.toDataURL('image/png');
-        btn.download = 'بطاقة-عقار.png';
-        btn.className = 'auth-btn';
-        btn.textContent = '⬇️ تحميل البطاقة';
-        btn.style.display = 'inline-block';
-        btn.style.textDecoration = 'none';
-        preview.appendChild(btn);
-        
-        alert("تم توليد البطاقة بنجاح!");
-      } catch (error) {
-        console.error(error);
-        alert('حدث خطأ أثناء توليد البطاقة: ' + error.message);
-      }
-    }
-
-    function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
-      const words = text.split(' '); let line = ''; let currentY = y;
-      for (let n = 0; n < words.length; n++) {
-        const testLine = line + words[n] + ' ';
-        if (ctx.measureText(testLine).width > maxWidth && n > 0) { ctx.fillText(line.trim(), x, currentY); line = words[n] + ' '; currentY += lineHeight; }
-        else { line = testLine; }
-      }
-      ctx.fillText(line.trim(), x, currentY);
-    }
-
-    // ===================== دليل المكاتب =====================
     async function loadAgencies() {
       const region = document.getElementById('agencySearchRegion').value.trim();
       const el = document.getElementById('agenciesResult');
@@ -1200,7 +1465,6 @@
       } catch (e) { el.innerHTML = `<div style="color:#ef4444;">${e.message}</div>`; }
     }
 
-    // ===================== تصدير PDF =====================
     async function exportToPDF(elementId, filename = 'نتيجة.pdf') {
       const el = document.getElementById(elementId);
       if (!el) return alert('ما في محتوى');
