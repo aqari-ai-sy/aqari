@@ -496,10 +496,9 @@
   صُمّم وطُوّر بواسطة <span class="dev-name">رضى تمام الكيلاني</span>
 </footer>
 
-<!-- ================= تحميل المكتبات أولاً ================= -->
+<!-- ================= تحميل المكتبات الأساسية فقط ================= -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="qrcode.min.js"></script>
 
 <!-- ================= كود الصفحة الرئيسي ================= -->
 <script>
@@ -1084,26 +1083,20 @@
 
         if (!title || !phone) return alert('املأ العنوان ورقم الواتساب');
 
-        if (typeof QRCode === 'undefined') {
-          return alert('مكتبة QRCode لم يتم تحميلها بعد. يرجى تحديث الصفحة والمحاولة مرة أخرى.');
-        }
-
         const cleanPhone = phone.replace(/[^0-9]/g, '');
         const waLink = `https://wa.me/${cleanPhone}?text=${encodeURIComponent('استفسار عن العقار: ' + title)}`;
 
-        // إنشاء حاوية مؤقتة للـ QR لاستخدامها مع المكتبة القديمة
-        const qrContainer = document.createElement('div');
-        new QRCode(qrContainer, {
-            text: waLink,
-            width: 440,
-            height: 440,
-            colorDark : "#0B0F0E",
-            colorLight : "#FFFFFF",
-            correctLevel : QRCode.CorrectLevel.H
-        });
+        // استخدام API خارجي لتوليد صورة الـ QR بدون أي مكتبات
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=440x440&data=${encodeURIComponent(waLink)}`;
 
-        // استخراج الـ canvas من الحاوية
-        const qrCanvas = qrContainer.querySelector('canvas');
+        const qrImg = new Image();
+        qrImg.crossOrigin = "Anonymous"; // ضروري عشان نرسمها على الكانفاس
+        qrImg.src = qrUrl;
+
+        await new Promise((resolve, reject) => {
+          qrImg.onload = resolve;
+          qrImg.onerror = reject;
+        });
 
         const canvas = document.createElement('canvas');
         canvas.width = 1080;
@@ -1143,8 +1136,8 @@
         ctx.font = 'bold 70px Arial, sans-serif';
         if (price) ctx.fillText(price, canvas.width / 2, 860);
 
-        // رسم الـ QR من الـ Canvas الخاص بالمكتبة
-        ctx.drawImage(qrCanvas, canvas.width / 2 - 220, 1050, 440, 440);
+        // رسم الـ QR
+        ctx.drawImage(qrImg, canvas.width / 2 - 220, 1050, 440, 440);
 
         // النص السفلي
         ctx.fillStyle = '#9CA3AF';
