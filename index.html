@@ -136,7 +136,6 @@
   </style>
 </head>
 <body>
-<!-- الإعلانات العائمة -->
 <div class="ad-toast" id="ad1">
   <div class="ad-header">
     <span>🏢 Alkilani Real-Estate</span>
@@ -154,7 +153,6 @@
   <a href="https://whatsapp.com/channel/0029VbDlA6yJUM2Shu3hiw1I" target="_blank" class="ad-btn">متابعة القناة</a>
 </div>
 
-<!-- Sidebar -->
 <div class="overlay" id="overlay" onclick="toggleMenu()"></div>
 <div class="sidebar" id="sidebar">
   <div class="sidebar-inner">
@@ -168,10 +166,13 @@
     <button class="tab-btn" onclick="switchTab('rate', this)">سعر الصرف</button>
     <button class="tab-btn" onclick="switchTab('checklist', this)">فحص الإشارات</button>
     <button class="tab-btn" onclick="switchTab('compare', this)">مقارنة عقارين</button>
-    <button class="tab-btn" onclick="switchTab('adgen', this)">📝 مولّد الإعلانات</button>
-    <button class="tab-btn" onclick="switchTab('contract', this)">📜 مولّد العقود</button>
-    <button class="tab-btn" onclick="switchTab('card', this)">🎴 بطاقة العقار</button>
-    <button class="tab-btn" onclick="switchTab('agencies', this)">🏢 دليل المكاتب</button>
+    
+    <!-- الأزرار الجديدة بدون ستيكرات -->
+    <button class="tab-btn" onclick="switchTab('adgen', this)">مولّد الإعلانات</button>
+    <button class="tab-btn" onclick="switchTab('contract', this)">مولّد العقود</button>
+    <button class="tab-btn" onclick="switchTab('card', this)">بطاقة العقار</button>
+    <button class="tab-btn" onclick="switchTab('agencies', this)">دليل المكاتب</button>
+
     <button class="tab-btn" onclick="switchTab('contact', this)">تواصل معنا</button>
     <button class="tab-btn" onclick="switchTab('ads', this)">للإعلانات</button>
 
@@ -203,7 +204,6 @@
   </div>
 </nav>
 
-<!-- AI -->
 <section id="tab-ai" class="section active">
   <div class="card">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
@@ -225,7 +225,6 @@
   </div>
 </section>
 
-<!-- Cladding -->
 <section id="tab-cladding" class="section">
   <div class="card">
     <h2>حاسبة تكلفة الإكساء</h2>
@@ -248,7 +247,6 @@
   </div>
 </section>
 
-<!-- Stocks -->
 <section id="tab-stocks" class="section">
   <div class="card">
     <h2>حاسبة الأسهم العقارية</h2>
@@ -270,7 +268,6 @@
   </div>
 </section>
 
-<!-- Checklist -->
 <section id="tab-checklist" class="section">
   <div class="card">
     <h2>فحص الإشارات العقارية</h2>
@@ -292,7 +289,6 @@
   </div>
 </section>
 
-<!-- Compare -->
 <section id="tab-compare" class="section">
   <div class="card">
     <h2>المفاضلة بين عقارين</h2>
@@ -318,7 +314,6 @@
   </div>
 </section>
 
-<!-- Rate -->
 <section id="tab-rate" class="section">
   <div class="card">
     <h2>سعر صرف الدولار</h2>
@@ -332,7 +327,6 @@
   </div>
 </section>
 
-<!-- Contact -->
 <section id="tab-contact" class="section">
   <div class="card">
     <div class="contact-icon">✉️</div>
@@ -343,7 +337,6 @@
   </div>
 </section>
 
-<!-- Ads -->
 <section id="tab-ads" class="section">
   <div class="card">
     <div class="contact-icon">📢</div>
@@ -354,10 +347,10 @@
   </div>
 </section>
 
-<!-- الأقسام الجديدة (المولّدات والمكاتب) -->
+<!-- الأقسام الجديدة (بدون ستيكرات بالعناوين) -->
 <section id="tab-adgen" class="section">
   <div class="card">
-    <h2>📝 مولّد وصف الإعلان</h2>
+    <h2>مولّد وصف الإعلان</h2>
     <p>أدخل مواصفات العقار، واحصل على 3 نسخ إعلانية جاهزة للنشر.</p>
     <div class="form-group"><label class="form-label">المنطقة</label><input type="text" id="adArea" class="form-input" placeholder="مثال: المزة - دمشق"></div>
     <div class="form-group"><label class="form-label">المواصفات</label><textarea id="adSpecs" class="form-input" rows="3" placeholder="طابق 3، 120م، سوبر ديلوكس..."></textarea></div>
@@ -369,7 +362,7 @@
 
 <section id="tab-contract" class="section">
   <div class="card">
-    <h2>📜 مولّد العقود والوكالات</h2>
+    <h2>مولّد العقود والوكالات</h2>
     <p>مسودة قانونية سورية استرشادية جاهزة للطباعة.</p>
     <div class="form-group">
       <label class="form-label">نوع العقد</label>
@@ -389,7 +382,7 @@
 
 <section id="tab-card" class="section">
   <div class="card">
-    <h2>🎴 البطاقة الذكية للعقار</h2>
+    <h2>البطاقة الذكية للعقار</h2>
     <p>صمّم بطاقة أنيقة جاهزة للستوري مع QR للتواصل.</p>
     <div class="form-group"><label class="form-label">عنوان العقار</label><input type="text" id="cardTitle" class="form-input" placeholder="شقة فاخرة في المزة"></div>
     <div class="form-group"><label class="form-label">المنطقة</label><input type="text" id="cardArea" class="form-input" placeholder="دمشق - المزة"></div>
@@ -402,7 +395,7 @@
 
 <section id="tab-agencies" class="section">
   <div class="card">
-    <h2>🏢 دليل المكاتب المعتمدة</h2>
+    <h2>دليل المكاتب المعتمدة</h2>
     <p>ابحث عن مكتب عقاري موثوق في منطقتك.</p>
     <div class="form-group"><label class="form-label">المنطقة (اختياري)</label><input type="text" id="agencySearchRegion" class="form-input" placeholder="مثال: المزة"></div>
     <button class="calc-btn" onclick="loadAgencies()">🔍 بحث</button>
@@ -504,6 +497,7 @@
 <footer class="site-footer">
   صُمّم وطُوّر بواسطة <span class="dev-name">رضى تمام الكيلاني</span>
 </footer>
+
 <script>
     const chatMessages = document.getElementById('chatMessages');
     const chatInput = document.getElementById('chatInput');
@@ -1081,37 +1075,75 @@
       const area = document.getElementById('cardArea').value.trim();
       const price = document.getElementById('cardPrice').value.trim();
       const phone = document.getElementById('cardPhone').value.trim();
+      
       if (!title || !phone) return alert('املأ العنوان ورقم الواتساب');
+      
       const cleanPhone = phone.replace(/[^0-9]/g, '');
       const waLink = `https://wa.me/${cleanPhone}?text=${encodeURIComponent('استفسار عن العقار: ' + title)}`;
+      
       const qrDataUrl = await QRCode.toDataURL(waLink, { width: 300, margin: 1, color: { dark: '#0B0F0E', light: '#FFFFFF' } });
+
       const canvas = document.createElement('canvas');
-      canvas.width = 1080; canvas.height = 1920;
+      canvas.width = 1080; 
+      canvas.height = 1920;
       const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#0B0F0E'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // الخلفية
+      ctx.fillStyle = '#0B0F0E'; 
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // الإطار
       const grad = ctx.createLinearGradient(0, 0, canvas.width, 0);
-      grad.addColorStop(0, '#C9A227'); grad.addColorStop(1, '#10B981');
-      ctx.strokeStyle = grad; ctx.lineWidth = 14; ctx.strokeRect(40, 40, canvas.width - 80, canvas.height - 80);
-      ctx.fillStyle = '#C9A227'; ctx.font = 'bold 90px Cairo, sans-serif'; ctx.textAlign = 'center';
+      grad.addColorStop(0, '#C9A227'); 
+      grad.addColorStop(1, '#10B981');
+      ctx.strokeStyle = grad; 
+      ctx.lineWidth = 14; 
+      ctx.strokeRect(40, 40, canvas.width - 80, canvas.height - 80);
+
+      // اسم المنصة
+      ctx.fillStyle = '#C9A227'; 
+      ctx.font = 'bold 90px Cairo, sans-serif'; 
+      ctx.textAlign = 'center';
       ctx.fillText('عقاري AI', canvas.width / 2, 220);
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 70px Cairo, sans-serif';
+
+      // العنوان
+      ctx.fillStyle = '#fff'; 
+      ctx.font = 'bold 70px Cairo, sans-serif';
       wrapText(ctx, title, canvas.width / 2, 480, canvas.width - 160, 90);
-      ctx.font = '55px Cairo, sans-serif'; ctx.fillStyle = '#10B981';
+
+      // المنطقة
+      ctx.font = '55px Cairo, sans-serif'; 
+      ctx.fillStyle = '#10B981';
       if (area) ctx.fillText(area, canvas.width / 2, 720);
-      ctx.fillStyle = '#C9A227'; ctx.font = 'bold 70px Cairo, sans-serif';
+
+      // السعر
+      ctx.fillStyle = '#C9A227'; 
+      ctx.font = 'bold 70px Cairo, sans-serif';
       if (price) ctx.fillText(price, canvas.width / 2, 860);
-      const qrImg = new Image(); qrImg.src = qrDataUrl;
+
+      // الـ QR
+      const qrImg = new Image(); 
+      qrImg.src = qrDataUrl;
       await new Promise(r => qrImg.onload = r);
       ctx.drawImage(qrImg, canvas.width / 2 - 220, 1050, 440, 440);
-      ctx.fillStyle = '#9CA3AF'; ctx.font = '45px Cairo, sans-serif';
+
+      // النص السفلي
+      ctx.fillStyle = '#9CA3AF'; 
+      ctx.font = '45px Cairo, sans-serif';
       ctx.fillText('امسح الرمز للتواصل', canvas.width / 2, 1620);
       ctx.fillText('أو احسب تكلفة الإكساء على المنصة', canvas.width / 2, 1700);
+
+      // العرض والتحميل
       const preview = document.getElementById('cardPreview');
       preview.innerHTML = `<img src="${canvas.toDataURL('image/png')}" style="max-width:100%; border-radius:12px; margin-bottom:10px;">`;
+      
       const btn = document.createElement('a');
-      btn.href = canvas.toDataURL('image/png'); btn.download = 'بطاقة-عقار.png';
-      btn.className = 'auth-btn'; btn.textContent = '⬇️ تحميل البطاقة';
-      btn.style.display = 'inline-block'; btn.style.textDecoration = 'none';
+      btn.href = canvas.toDataURL('image/png'); 
+      btn.download = 'بطاقة-عقار.png';
+      btn.className = 'auth-btn'; 
+      btn.textContent = '⬇️ تحميل البطاقة';
+      btn.style.display = 'inline-block'; 
+      btn.style.textDecoration = 'none';
       preview.appendChild(btn);
     }
 
