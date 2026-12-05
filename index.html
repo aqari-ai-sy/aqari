@@ -166,7 +166,7 @@
     <button class="tab-btn" onclick="switchTab('rate', this)">سعر الصرف</button>
     <button class="tab-btn" onclick="switchTab('checklist', this)">فحص الإشارات</button>
     <button class="tab-btn" onclick="switchTab('compare', this)">مقارنة عقارين</button>
-    
+
     <!-- الأزرار الجديدة بدون ستيكرات -->
     <button class="tab-btn" onclick="switchTab('adgen', this)">مولّد الإعلانات</button>
     <button class="tab-btn" onclick="switchTab('contract', this)">مولّد العقود</button>
@@ -498,6 +498,12 @@
   صُمّم وطُوّر بواسطة <span class="dev-name">رضى تمام الكيلاني</span>
 </footer>
 
+<!-- ================= تحميل المكتبات أولاً ================= -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+
+<!-- ================= كود الصفحة الرئيسي ================= -->
 <script>
     const chatMessages = document.getElementById('chatMessages');
     const chatInput = document.getElementById('chatInput');
@@ -593,6 +599,7 @@
         const savedUser = localStorage.getItem('aqari_user');
         if (savedUser) { try { userPhone = JSON.parse(savedUser).phone; } catch (e) { userPhone = savedUser; } }
         const res = await fetch(`${BACKEND_URL}/api/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: question, image: image, history: chatHistory, phone: userPhone }) });
+        if (!res.ok) throw new Error('فشل الاتصال بالخادم');
         const data = await res.json();
         if (data.error) throw new Error(data.error);
         return data.reply;
@@ -1075,60 +1082,60 @@
       const area = document.getElementById('cardArea').value.trim();
       const price = document.getElementById('cardPrice').value.trim();
       const phone = document.getElementById('cardPhone').value.trim();
-      
+
       if (!title || !phone) return alert('املأ العنوان ورقم الواتساب');
-      
+
       const cleanPhone = phone.replace(/[^0-9]/g, '');
       const waLink = `https://wa.me/${cleanPhone}?text=${encodeURIComponent('استفسار عن العقار: ' + title)}`;
-      
+
       const qrDataUrl = await QRCode.toDataURL(waLink, { width: 300, margin: 1, color: { dark: '#0B0F0E', light: '#FFFFFF' } });
 
       const canvas = document.createElement('canvas');
-      canvas.width = 1080; 
+      canvas.width = 1080;
       canvas.height = 1920;
       const ctx = canvas.getContext('2d');
 
       // الخلفية
-      ctx.fillStyle = '#0B0F0E'; 
+      ctx.fillStyle = '#0B0F0E';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      
+
       // الإطار
       const grad = ctx.createLinearGradient(0, 0, canvas.width, 0);
-      grad.addColorStop(0, '#C9A227'); 
+      grad.addColorStop(0, '#C9A227');
       grad.addColorStop(1, '#10B981');
-      ctx.strokeStyle = grad; 
-      ctx.lineWidth = 14; 
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = 14;
       ctx.strokeRect(40, 40, canvas.width - 80, canvas.height - 80);
 
       // اسم المنصة
-      ctx.fillStyle = '#C9A227'; 
-      ctx.font = 'bold 90px Cairo, sans-serif'; 
+      ctx.fillStyle = '#C9A227';
+      ctx.font = 'bold 90px Cairo, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('عقاري AI', canvas.width / 2, 220);
 
       // العنوان
-      ctx.fillStyle = '#fff'; 
+      ctx.fillStyle = '#fff';
       ctx.font = 'bold 70px Cairo, sans-serif';
       wrapText(ctx, title, canvas.width / 2, 480, canvas.width - 160, 90);
 
       // المنطقة
-      ctx.font = '55px Cairo, sans-serif'; 
+      ctx.font = '55px Cairo, sans-serif';
       ctx.fillStyle = '#10B981';
       if (area) ctx.fillText(area, canvas.width / 2, 720);
 
       // السعر
-      ctx.fillStyle = '#C9A227'; 
+      ctx.fillStyle = '#C9A227';
       ctx.font = 'bold 70px Cairo, sans-serif';
       if (price) ctx.fillText(price, canvas.width / 2, 860);
 
       // الـ QR
-      const qrImg = new Image(); 
+      const qrImg = new Image();
       qrImg.src = qrDataUrl;
       await new Promise(r => qrImg.onload = r);
       ctx.drawImage(qrImg, canvas.width / 2 - 220, 1050, 440, 440);
 
       // النص السفلي
-      ctx.fillStyle = '#9CA3AF'; 
+      ctx.fillStyle = '#9CA3AF';
       ctx.font = '45px Cairo, sans-serif';
       ctx.fillText('امسح الرمز للتواصل', canvas.width / 2, 1620);
       ctx.fillText('أو احسب تكلفة الإكساء على المنصة', canvas.width / 2, 1700);
@@ -1136,13 +1143,13 @@
       // العرض والتحميل
       const preview = document.getElementById('cardPreview');
       preview.innerHTML = `<img src="${canvas.toDataURL('image/png')}" style="max-width:100%; border-radius:12px; margin-bottom:10px;">`;
-      
+
       const btn = document.createElement('a');
-      btn.href = canvas.toDataURL('image/png'); 
+      btn.href = canvas.toDataURL('image/png');
       btn.download = 'بطاقة-عقار.png';
-      btn.className = 'auth-btn'; 
+      btn.className = 'auth-btn';
       btn.textContent = '⬇️ تحميل البطاقة';
-      btn.style.display = 'inline-block'; 
+      btn.style.display = 'inline-block';
       btn.style.textDecoration = 'none';
       preview.appendChild(btn);
 alert("تم توليد البطاقة بنجاح!");
@@ -1226,9 +1233,6 @@ alert("تم توليد البطاقة بنجاح!");
       });
     }
   </script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script data-goatcounter="https://aqari-ai-sy.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
