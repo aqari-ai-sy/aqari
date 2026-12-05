@@ -23,13 +23,11 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: var(--font-body); background-color: var(--bg-deep); background-image: linear-gradient(rgba(11, 15, 14, 0.18), rgba(11, 15, 14, 0.22)), url('./poster.png?v=5'); background-size: cover; background-position: center center; background-repeat: no-repeat; min-height: 100vh; color: var(--text-primary); line-height: 1.7; overflow-x: hidden; position: relative; }
 
-    /* Navbar */
     .navbar { position: fixed; top: 0; width: 100%; z-index: 1000; background: rgba(11,15,14,0.82); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-glass); padding: 15px 20px; display: flex; align-items: center; justify-content: space-between; }
     .logo { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 1.3rem; font-weight: 800; color: var(--gold); }
     .logo-icon { width: 35px; height: 35px; background: linear-gradient(135deg, var(--gold), var(--emerald)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
     .menu-btn { background: none; border: 1px solid var(--border-glass); color: white; padding: 8px 12px; border-radius: 8px; font-size: 1.2rem; cursor: pointer; }
 
-    /* Sidebar */
     .sidebar { position: fixed; top: 0; left: -280px; right: auto; width: 280px; height: 100%; background: rgba(11,15,14,0.98); backdrop-filter: blur(20px); border-right: 1px solid var(--border-glass); border-left: none; z-index: 2000; transition: left 0.3s ease; display: flex; flex-direction: column; }
     .sidebar.open { left: 0; }
     .sidebar-inner { padding: 20px; display: flex; flex-direction: column; gap: 10px; height: 100%; overflow-y: auto; }
@@ -40,7 +38,6 @@
     .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 1500; display: none; }
     .overlay.show { display: block; }
 
-    /* Sections */
     .section { display: none; padding: 100px 20px 40px; max-width: 1000px; margin: 0 auto; animation: fadeIn 0.4s; }
     .section.active { display: block; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
@@ -48,7 +45,6 @@
     .card h2 { font-family: var(--font-display); color: var(--gold); font-size: 1.5rem; margin-bottom: 10px; text-align: center; }
     .card p { color: var(--text-secondary); text-align: center; margin-bottom: 20px; }
 
-    /* Chat */
     .chat-messages { height: 400px; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--border-glass); border-radius: 15px; margin-bottom: 15px; background-color: rgba(11, 15, 14, 0.45); background-image: linear-gradient(rgba(11, 15, 14, 0.35), rgba(11, 15, 14, 0.45)), url('./poster.png?v=5'); background-size: cover; background-position: center center; background-repeat: no-repeat; }
     .message { display: flex; gap: 10px; max-width: 90%; animation: fadeIn 0.3s; }
     .message.user { align-self: flex-start; flex-direction: row-reverse; }
@@ -68,7 +64,6 @@
     .send-btn { width: 45px; height: 45px; border-radius: 10px; border: none; background: var(--gold); cursor: pointer; font-size: 1.2rem; color: black; flex-shrink: 0; }
     #imagePreview { max-width: 100px; border-radius: 8px; display: none; margin-bottom: 5px; }
 
-    /* Forms */
     .form-group { margin-bottom: 15px; text-align: right; }
     .form-label { display: block; color: var(--text-secondary); margin-bottom: 5px; font-weight: 600; }
     .form-input, .form-select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border-glass); background: rgba(11, 15, 14, 0.65); color: white; font-family: var(--font-body); }
@@ -79,26 +74,21 @@
     .result-val { color: var(--emerald); }
     input[type="radio"] { accent-color: var(--gold); transform: scale(1.2); }
 
-    /* Contact */
     .contact-icon { font-size: 3rem; text-align: center; margin-bottom: 15px; }
     .email-link { display: block; text-align: center; font-size: 1.2rem; color: var(--gold); text-decoration: none; margin-top: 10px; padding: 10px; border: 1px dashed var(--gold); border-radius: 10px; background: rgba(201,162,39,0.12); font-weight: bold; }
     .wa-link { display: block; text-align: center; font-size: 1.2rem; color: black; text-decoration: none; margin-top: 15px; padding: 12px; border-radius: 10px; background: #25D366; font-weight: bold; }
 
-    /* Rate Box */
     .rate-box { text-align: center; margin: 20px 0; }
     .rate-value { font-size: 1.5rem; font-family: var(--font-display); color: var(--emerald); line-height: 1.8; }
     .rate-note { font-size: 0.8rem; color: var(--text-muted); margin-top: 10px; }
 
-    /* Floating WhatsApp Button */
     .whatsapp-float { position: fixed; bottom: 25px; left: 25px; width: 60px; height: 60px; background: #25D366; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; color: white; text-decoration: none; box-shadow: 0 4px 15px rgba(37,211,102,0.4); z-index: 999; transition: all 0.3s ease; animation: pulse 2s infinite; }
     .whatsapp-float:hover { transform: scale(1.1); box-shadow: 0 6px 20px rgba(37,211,102,0.6); }
     @keyframes pulse { 0% { box-shadow: 0 4px 15px rgba(37,211,102,0.4); } 50% { box-shadow: 0 4px 15px rgba(37,211,102,0.7), 0 0 0 10px rgba(37,211,102,0.1); } 100% { box-shadow: 0 4px 15px rgba(37,211,102,0.4); } }
 
-    /* Footer */
     .site-footer { text-align: center; padding: 20px 20px 30px; margin-top: 20px; border-top: 1px solid var(--border-glass); font-size: 0.85rem; color: var(--text-secondary); font-family: var(--font-body); background: rgba(11, 15, 14, 0.55); }
     .site-footer .dev-name { color: var(--gold); font-weight: 700; }
 
-    /* Auth & Account */
     .login-btn { background: transparent; border: 1px solid var(--gold); color: var(--gold); padding: 8px 16px; border-radius: 8px; font-family: var(--font-body); font-weight: 700; cursor: pointer; transition: 0.3s; font-size: 0.9rem; }
     .login-btn:hover { background: var(--gold); color: #000; }
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); z-index: 3000; display: none; align-items: center; justify-content: center; padding: 20px; }
@@ -127,7 +117,6 @@
     .eye-btn:hover { color: var(--gold); background: rgba(255,255,255,0.05); }
     .eye-btn.active { color: var(--gold); }
 
-    /* Session list */
     .session-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; margin-bottom: 5px; border-radius: 8px; background: rgba(255,255,255,0.03); border: 1px solid transparent; cursor: pointer; transition: 0.2s; }
     .session-item:hover { border-color: var(--border-glass); background: rgba(255,255,255,0.08); }
     .session-title { font-size: 0.85rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; text-align: right; }
@@ -135,7 +124,6 @@
     .session-delete { background: none; border: none; color: #ef4444; font-size: 1rem; cursor: pointer; padding: 5px; border-radius: 5px; opacity: 0.7; transition: 0.2s; }
     .session-delete:hover { opacity: 1; background: rgba(239,68,68,0.1); }
 
-    /* Floating Ads (Toasts) */
     .ad-toast { position: fixed; top: 80px; right: 20px; width: 280px; background: #1A1F1D; border: 1px solid var(--gold); border-radius: 12px; padding: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); z-index: 9999; transition: right 0.5s ease, opacity 0.5s ease; opacity: 0; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
     .ad-toast.show { right: 20px; opacity: 1; pointer-events: auto; }
     .ad-header { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-display); color: var(--gold); font-weight: bold; font-size: 0.95rem; }
@@ -148,18 +136,15 @@
   </style>
 </head>
 <body>
-<!-- ========================================== -->
-<!-- الإعلانات العائمة (Toasts) -->
-<!-- ========================================== -->
+<!-- الإعلانات العائمة -->
 <div class="ad-toast" id="ad1">
   <div class="ad-header">
     <span>🏢 Alkilani Real-Estate</span>
     <button class="ad-close" onclick="hideAd('ad1')">✖</button>
   </div>
   <div class="ad-body">تابع صفحتنا عالواتساب لتصلك آخر العروض العقارية والأسعار أول بأول!</div>
-  <a href="https://wa.me/963980284744" target="_blank" class="ad-btn">متابعة الصفحة</a> 
+  <a href="https://wa.me/963980284744" target="_blank" class="ad-btn">متابعة الصفحة</a>
 </div>
-
 <div class="ad-toast" id="ad2">
   <div class="ad-header">
     <span>🤖 تحديثات عقاري AI</span>
@@ -183,6 +168,10 @@
     <button class="tab-btn" onclick="switchTab('rate', this)">سعر الصرف</button>
     <button class="tab-btn" onclick="switchTab('checklist', this)">فحص الإشارات</button>
     <button class="tab-btn" onclick="switchTab('compare', this)">مقارنة عقارين</button>
+    <button class="tab-btn" onclick="switchTab('adgen', this)">📝 مولّد الإعلانات</button>
+    <button class="tab-btn" onclick="switchTab('contract', this)">📜 مولّد العقود</button>
+    <button class="tab-btn" onclick="switchTab('card', this)">🎴 بطاقة العقار</button>
+    <button class="tab-btn" onclick="switchTab('agencies', this)">🏢 دليل المكاتب</button>
     <button class="tab-btn" onclick="switchTab('contact', this)">تواصل معنا</button>
     <button class="tab-btn" onclick="switchTab('ads', this)">للإعلانات</button>
 
@@ -225,9 +214,7 @@
       <button id="clearChatBtn" onclick="clearChatHistory()" title="مسح المحادثة" style="display: none; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #ef4444; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-family: var(--font-body); margin-right: 10px;">🗑 مسح</button>
     </div>
     <div class="chat-messages" id="chatMessages"></div>
-
     <img id="imagePreview" src="" alt="Preview">
-
     <div class="chat-input-wrapper">
       <input type="file" id="imageInput" accept="image/*" style="display: none;" onchange="handleImageUpload(event)">
       <button class="attach-btn" onclick="document.getElementById('imageInput').click()">📎</button>
@@ -243,12 +230,8 @@
   <div class="card">
     <h2>حاسبة تكلفة الإكساء</h2>
     <p>تقدير تقريبي لتكلفة إكساء المنزل (الأسعار تقديرية بالدولار).</p>
-    <div class="form-group">
-      <label class="form-label">المساحة (متر مربع)</label>
-      <input type="number" id="calcArea" class="form-input" placeholder="مثال: 120">
-    </div>
-    <div class="form-group">
-      <label class="form-label">مستوى التشطيب</label>
+    <div class="form-group"><label class="form-label">المساحة (متر مربع)</label><input type="number" id="calcArea" class="form-input" placeholder="مثال: 120"></div>
+    <div class="form-group"><label class="form-label">مستوى التشطيب</label>
       <select id="calcType" class="form-select">
         <option value="1">عادي (اقتصادي)</option>
         <option value="1.5">جيد (متوسط)</option>
@@ -260,6 +243,7 @@
       <div class="result-row"><span>التكلفة التقديرية للمتر:</span> <span class="result-val" id="costPerMeter">-</span></div>
       <div class="result-row" style="border-top: 1px solid var(--border-glass); padding-top: 10px;"><span>الإجمالي التقريبي:</span> <span class="result-val" id="totalCost">-</span></div>
       <p style="font-size: 12px; color: #ff9800; margin-top: 15px; text-align: center; font-weight: bold;">"⚠️ تنويه هام: الأسعار المعروضة تقديرية لإكساء شقة (على العظم)، ولا تشمل تكاليف ترميم أو تعديل الشقق المكسية سابقاً.".</p>
+      <button class="auth-btn-outline" id="exportCladdingPdfBtn" style="margin-top:10px; display:none;" onclick="exportCladdingPDF()">📄 تصدير كـ PDF</button>
     </div>
   </div>
 </section>
@@ -269,26 +253,13 @@
   <div class="card">
     <h2>حاسبة الأسهم العقارية</h2>
     <p>احسب حصتك من العقار بالمتر أو بالأسهم.</p>
-    <div class="form-group">
-      <label class="form-label">المساحة الإجمالية للعقار (متر مربع)</label>
-      <input type="number" id="totalPropertyArea" class="form-input" placeholder="مثال: 2400" oninput="toggleStocksInput()">
-    </div>
-    <div class="form-group">
-      <label class="form-label">عدد الأسهم الكاملة للعقار</label>
-      <input type="number" id="totalPropertyShares" class="form-input" placeholder="مثال: 3" oninput="toggleStocksInput()">
-    </div>
+    <div class="form-group"><label class="form-label">المساحة الإجمالية للعقار (متر مربع)</label><input type="number" id="totalPropertyArea" class="form-input" placeholder="مثال: 2400" oninput="toggleStocksInput()"></div>
+    <div class="form-group"><label class="form-label">عدد الأسهم الكاملة للعقار</label><input type="number" id="totalPropertyShares" class="form-input" placeholder="مثال: 3" oninput="toggleStocksInput()"></div>
     <div class="form-group" style="display: flex; gap: 15px; justify-content: center; margin: 20px 0; flex-wrap: wrap;">
-      <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text-secondary);">
-        <input type="radio" name="stockMode" value="metersToShares" checked onchange="toggleStocksInput()"> عندي متر وبدي أعرف أسهمي
-      </label>
-      <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text-secondary);">
-        <input type="radio" name="stockMode" value="sharesToMeters" onchange="toggleStocksInput()"> عندي أسهم وبدي أعرف أمتاري
-      </label>
+      <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text-secondary);"><input type="radio" name="stockMode" value="metersToShares" checked onchange="toggleStocksInput()"> عندي متر وبدي أعرف أسهمي</label>
+      <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text-secondary);"><input type="radio" name="stockMode" value="sharesToMeters" onchange="toggleStocksInput()"> عندي أسهم وبدي أعرف أمتاري</label>
     </div>
-    <div class="form-group">
-      <label class="form-label" id="dynamicInputLabel">مساحتك (متر مربع)</label>
-      <input type="number" id="userDynamicInput" class="form-input" placeholder="أدخل الرقم هنا..." step="any">
-    </div>
+    <div class="form-group"><label class="form-label" id="dynamicInputLabel">مساحتك (متر مربع)</label><input type="number" id="userDynamicInput" class="form-input" placeholder="أدخل الرقم هنا..." step="any"></div>
     <button class="calc-btn" onclick="calcShares()">احسب الحصة</button>
     <div class="result-box" id="stocksResult">
       <div class="result-row"><span>مساحة السهم الواحد:</span> <span class="result-val" id="oneShareArea">-</span></div>
@@ -383,6 +354,61 @@
   </div>
 </section>
 
+<!-- الأقسام الجديدة (المولّدات والمكاتب) -->
+<section id="tab-adgen" class="section">
+  <div class="card">
+    <h2>📝 مولّد وصف الإعلان</h2>
+    <p>أدخل مواصفات العقار، واحصل على 3 نسخ إعلانية جاهزة للنشر.</p>
+    <div class="form-group"><label class="form-label">المنطقة</label><input type="text" id="adArea" class="form-input" placeholder="مثال: المزة - دمشق"></div>
+    <div class="form-group"><label class="form-label">المواصفات</label><textarea id="adSpecs" class="form-input" rows="3" placeholder="طابق 3، 120م، سوبر ديلوكس..."></textarea></div>
+    <div class="form-group"><label class="form-label">السعر</label><input type="text" id="adPrice" class="form-input" placeholder="مثال: 150,000$"></div>
+    <button class="calc-btn" onclick="generateAd()">✨ ولّد 3 إعلانات</button>
+    <div id="adResults" style="margin-top:20px;"></div>
+  </div>
+</section>
+
+<section id="tab-contract" class="section">
+  <div class="card">
+    <h2>📜 مولّد العقود والوكالات</h2>
+    <p>مسودة قانونية سورية استرشادية جاهزة للطباعة.</p>
+    <div class="form-group">
+      <label class="form-label">نوع العقد</label>
+      <select id="contractType" class="form-select">
+        <option value="عقد إيجار شقة">عقد إيجار شقة</option>
+        <option value="عقد إيجار محل تجاري">عقد إيجار محل تجاري</option>
+        <option value="عقد بيع عقار">عقد بيع عقار</option>
+        <option value="وكالة خاصة بالبيع">وكالة خاصة بالبيع</option>
+        <option value="وكالة عامة">وكالة عامة</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">التفاصيل</label><textarea id="contractDetails" class="form-input" rows="4" placeholder="مثال: شقة مفروشة في المزة، 120م..."></textarea></div>
+    <button class="calc-btn" onclick="generateContract()">📝 توليد المسودة</button>
+    <div id="contractResult" style="margin-top:20px;"></div>
+  </div>
+</section>
+
+<section id="tab-card" class="section">
+  <div class="card">
+    <h2>🎴 البطاقة الذكية للعقار</h2>
+    <p>صمّم بطاقة أنيقة جاهزة للستوري مع QR للتواصل.</p>
+    <div class="form-group"><label class="form-label">عنوان العقار</label><input type="text" id="cardTitle" class="form-input" placeholder="شقة فاخرة في المزة"></div>
+    <div class="form-group"><label class="form-label">المنطقة</label><input type="text" id="cardArea" class="form-input" placeholder="دمشق - المزة"></div>
+    <div class="form-group"><label class="form-label">السعر</label><input type="text" id="cardPrice" class="form-input" placeholder="150,000$"></div>
+    <div class="form-group"><label class="form-label">رقم الواتساب</label><input type="tel" id="cardPhone" class="form-input" placeholder="+963950509594" dir="ltr"></div>
+    <button class="calc-btn" onclick="generatePropertyCard()">🎨 توليد البطاقة وتحميلها</button>
+    <div id="cardPreview" style="margin-top:20px; text-align:center;"></div>
+  </div>
+</section>
+
+<section id="tab-agencies" class="section">
+  <div class="card">
+    <h2>🏢 دليل المكاتب المعتمدة</h2>
+    <p>ابحث عن مكتب عقاري موثوق في منطقتك.</p>
+    <div class="form-group"><label class="form-label">المنطقة (اختياري)</label><input type="text" id="agencySearchRegion" class="form-input" placeholder="مثال: المزة"></div>
+    <button class="calc-btn" onclick="loadAgencies()">🔍 بحث</button>
+    <div id="agenciesResult" style="margin-top:20px;"></div>
+  </div>
+</section>
 <!-- Auth Modal -->
 <div class="modal-overlay" id="authModal">
   <div class="auth-modal">
@@ -445,7 +471,6 @@
   </div>
 </div>
 
-<!-- Account Modal -->
 <div class="modal-overlay" id="accountModal">
   <div class="auth-modal">
     <button class="close-modal" onclick="closeAccountModal()">×</button>
@@ -474,18 +499,12 @@
   </div>
 </div>
 
-<!-- Floating WhatsApp Button -->
 <a href="https://wa.me/963950509594" target="_blank" class="whatsapp-float" aria-label="تواصل عبر واتساب">💬</a>
 
-<!-- Footer -->
 <footer class="site-footer">
   صُمّم وطُوّر بواسطة <span class="dev-name">رضى تمام الكيلاني</span>
 </footer>
-
 <script>
-    // ==========================================
-    // 1. الإعدادات الأساسية والمتغيرات
-    // ==========================================
     const chatMessages = document.getElementById('chatMessages');
     const chatInput = document.getElementById('chatInput');
     const sendBtn = document.getElementById('sendBtn');
@@ -496,14 +515,10 @@
     let currentVerificationId = null;
     let currentSessionId = null;
 
-    // ==========================================
-    // 2. إدارة القائمة والإعلانات
-    // ==========================================
     function toggleMenu() {
       document.getElementById('sidebar').classList.toggle('open');
       document.getElementById('overlay').classList.toggle('show');
     }
-
     function switchTab(tabId, btn) {
       document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
       document.getElementById('tab-' + tabId).classList.add('active');
@@ -512,41 +527,20 @@
       toggleMenu();
     }
 
-    // الإعلانات: كل إعلان 15 ثانية، بيختفي دقيقة، وبعدها بيطلع التاني
-    let currentAdIndex = 1; 
+    let currentAdIndex = 1;
     function showAd() {
       const adId = currentAdIndex === 1 ? 'ad1' : 'ad2';
       const ad = document.getElementById(adId);
-      
-      // إخفاء التاني إذا كان ظاهر
       document.getElementById('ad1').classList.remove('show');
       document.getElementById('ad2').classList.remove('show');
-      
-      // إظهار الإعلان الحالي
       ad.classList.add('show');
-      
-      // إخفاء بعد 15 ثانية (15000 مللي ثانية)
-      setTimeout(() => {
-        ad.classList.remove('show');
-      }, 15000);
-
-      // تبديل الإعلان
+      setTimeout(() => { ad.classList.remove('show'); }, 15000);
       currentAdIndex = currentAdIndex === 1 ? 2 : 1;
-
-      // الإعلان التالي بعد دقيقة (60000 مللي ثانية)
       setTimeout(showAd, 60000);
     }
-
-    function hideAd(id) {
-      document.getElementById(id).classList.remove('show');
-    }
-
-    // بدء الإعلانات بأول ما يفوت المستخدم
+    function hideAd(id) { document.getElementById(id).classList.remove('show'); }
     setTimeout(showAd, 1000);
 
-    // ==========================================
-    // 3. إدارة المحادثة والذكاء الاصطناعي
-    // ==========================================
     function handleImageUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -554,36 +548,22 @@
       reader.onload = function(e) {
         base64Image = e.target.result;
         const preview = document.getElementById('imagePreview');
-        preview.src = base64Image;
-        preview.style.display = 'block';
+        preview.src = base64Image; preview.style.display = 'block';
       };
       reader.readAsDataURL(file);
     }
-
     function startVoiceInput() {
-      if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
-        alert('عذراً، متصفحك لا يدعم الإدخال الصوتي. جرب استخدام جوجل كروم.');
-        return;
-      }
+      if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) { alert('عذراً، متصفحك لا يدعم الإدخال الصوتي. جرب استخدام جوجل كروم.'); return; }
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       const recognition = new SpeechRecognition();
-      recognition.lang = 'ar-SY';
-      recognition.interimResults = false;
+      recognition.lang = 'ar-SY'; recognition.interimResults = false;
       const micBtn = document.getElementById('micBtn');
-      micBtn.style.color = 'var(--gold)';
-      micBtn.textContent = '🔴';
+      micBtn.style.color = 'var(--gold)'; micBtn.textContent = '🔴';
       recognition.start();
-      recognition.onresult = function(event) {
-        chatInput.value = event.results[0][0].transcript;
-      };
-      recognition.onspeechend = function() {
-        recognition.stop();
-        micBtn.style.color = 'var(--text-secondary)';
-        micBtn.textContent = '🎤';
-      };
+      recognition.onresult = function(event) { chatInput.value = event.results[0][0].transcript; };
+      recognition.onspeechend = function() { recognition.stop(); micBtn.style.color = 'var(--text-secondary)'; micBtn.textContent = '🎤'; };
       recognition.onerror = function(event) {
-        micBtn.style.color = 'var(--text-secondary)';
-        micBtn.textContent = '🎤';
+        micBtn.style.color = 'var(--text-secondary)'; micBtn.textContent = '🎤';
         if (event.error === 'not-allowed') alert('لازم تسمح للموقع بالوصول للمايك عشان تكتب صوتياً.');
       };
     }
@@ -600,8 +580,7 @@
           document.getElementById('myAccountSidebarBtn').style.display = 'block';
           document.getElementById('newChatSidebarBtn').style.display = 'block';
           document.getElementById('logoutSidebarBtn').style.display = 'block';
-          loadSessionsList();
-          startNewChat();
+          loadSessionsList(); startNewChat();
         } catch (e) {
           document.getElementById('loginBtn').style.display = 'none';
           document.getElementById('userProfile').classList.add('show');
@@ -609,25 +588,17 @@
           document.getElementById('myAccountSidebarBtn').style.display = 'block';
           document.getElementById('newChatSidebarBtn').style.display = 'block';
           document.getElementById('logoutSidebarBtn').style.display = 'block';
-          loadSessionsList();
-          startNewChat();
+          loadSessionsList(); startNewChat();
         }
-      } else {
-        addMessage('assistant', 'مرحباً بك في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟');
-      }
+      } else { addMessage('assistant', 'مرحباً بك في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟'); }
     });
 
     async function askAI(question, image) {
       try {
         let userPhone = null;
         const savedUser = localStorage.getItem('aqari_user');
-        if (savedUser) {
-          try { userPhone = JSON.parse(savedUser).phone; } catch (e) { userPhone = savedUser; }
-        }
-        const res = await fetch(`${BACKEND_URL}/api/chat`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: question, image: image, history: chatHistory, phone: userPhone })
-        });
+        if (savedUser) { try { userPhone = JSON.parse(savedUser).phone; } catch (e) { userPhone = savedUser; } }
+        const res = await fetch(`${BACKEND_URL}/api/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: question, image: image, history: chatHistory, phone: userPhone }) });
         const data = await res.json();
         if (data.error) throw new Error(data.error);
         return data.reply;
@@ -638,17 +609,14 @@
       const msg = document.createElement('div');
       msg.className = `message ${role}`;
       const avatar = document.createElement('div');
-      avatar.className = 'avatar';
-      avatar.textContent = role === 'user' ? '👤' : '⚖️';
+      avatar.className = 'avatar'; avatar.textContent = role === 'user' ? '👤' : '⚖️';
       const content = document.createElement('div');
       content.className = 'message-content';
       let html = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
       content.innerHTML = html;
-      msg.appendChild(avatar);
-      msg.appendChild(content);
-      chatMessages.appendChild(msg);
-      chatMessages.scrollTop = chatMessages.scrollHeight;
+      msg.appendChild(avatar); msg.appendChild(content);
+      chatMessages.appendChild(msg); chatMessages.scrollTop = chatMessages.scrollHeight;
     }
 
     function showTyping() {
@@ -663,7 +631,6 @@
       const text = chatInput.value.trim();
       if (!text && !base64Image) return;
       if (!currentSessionId) currentSessionId = 'session_' + Date.now();
-
       addMessage('user', text || "📷 صورة مرفقة");
       chatHistory.push({ role: 'user', text: text });
       chatInput.value = '';
@@ -681,13 +648,8 @@
       saveChatHistory();
     }
 
-    chatInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
-    });
+    chatInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
 
-    // ==========================================
-    // 4. الحاسبات
-    // ==========================================
     function calcCladding() {
       const area = parseFloat(document.getElementById('calcArea').value) || 0;
       const multiplier = parseFloat(document.getElementById('calcType').value);
@@ -696,19 +658,15 @@
       document.getElementById('costPerMeter').textContent = '$' + perMeter.toFixed(0);
       document.getElementById('totalCost').textContent = '$' + (area * perMeter).toFixed(0);
       document.getElementById('claddingResult').classList.add('show');
+      document.getElementById('exportCladdingPdfBtn').style.display = 'block';
     }
 
     function toggleStocksInput() {
       const mode = document.querySelector('input[name="stockMode"]:checked').value;
       const label = document.getElementById('dynamicInputLabel');
       const input = document.getElementById('userDynamicInput');
-      if (mode === 'metersToShares') {
-        label.textContent = 'مساحتك (متر مربع)';
-        input.placeholder = 'مثال: 50';
-      } else {
-        label.textContent = 'عدد أسهمك';
-        input.placeholder = 'مثال: 2';
-      }
+      if (mode === 'metersToShares') { label.textContent = 'مساحتك (متر مربع)'; input.placeholder = 'مثال: 50'; }
+      else { label.textContent = 'عدد أسهمك'; input.placeholder = 'مثال: 2'; }
       document.getElementById('stocksResult').classList.remove('show');
     }
 
@@ -723,12 +681,10 @@
       const resultLabel = document.getElementById('resultLabel'), finalResultEl = document.getElementById('finalResult');
       if (mode === 'metersToShares') {
         finalResultText = (userInput / oneShareArea).toFixed(4) + ' سهم';
-        userAreaForPercent = userInput;
-        resultLabel.textContent = 'عدد أسهمك:';
+        userAreaForPercent = userInput; resultLabel.textContent = 'عدد أسهمك:';
       } else {
         finalResultText = (userInput * oneShareArea).toFixed(2) + ' متر مربع';
-        userAreaForPercent = userInput * oneShareArea;
-        resultLabel.textContent = 'مساحتك:';
+        userAreaForPercent = userInput * oneShareArea; resultLabel.textContent = 'مساحتك:';
       }
       const percent = (userAreaForPercent / totalArea) * 100;
       document.getElementById('oneShareArea').textContent = oneShareArea.toFixed(2) + ' متر';
@@ -790,9 +746,6 @@
       document.getElementById('compareResultBox').classList.add('show');
     }
 
-    // ==========================================
-    // 5. سعر الصرف
-    // ==========================================
     async function fetchLiraScopeRate() {
       const rateEl = document.getElementById('dollarRate');
       const timeEl = document.getElementById('rateTime');
@@ -828,27 +781,21 @@
         } else { throw new Error('لا يوجد سعر متاح'); }
         timeEl.textContent = new Date().toLocaleTimeString('ar-SY');
       } catch (e) {
-        rateEl.textContent = 'تعذر الجلب';
-        sourceEl.textContent = 'حاول التحديث لاحقاً';
+        rateEl.textContent = 'تعذر الجلب'; sourceEl.textContent = 'حاول التحديث لاحقاً';
         timeEl.textContent = new Date().toLocaleTimeString('ar-SY');
       }
     }
 
-    // ==========================================
-    // 6. المصادقة وإدارة الحساب
-    // ==========================================
     function togglePassword(inputId, btn) {
       const input = document.getElementById(inputId);
       if (input.type === 'password') { input.type = 'text'; btn.textContent = '🙈'; btn.classList.add('active'); }
       else { input.type = 'password'; btn.textContent = '👁'; btn.classList.remove('active'); }
     }
-
     function getCurrentUser() {
       const saved = localStorage.getItem('aqari_user');
       if (!saved) return null;
       try { return JSON.parse(saved); } catch (e) { return { phone: saved, name: null }; }
     }
-
     function openAccountModal() {
       const user = getCurrentUser();
       if (!user) return;
@@ -862,7 +809,6 @@
       document.getElementById('sidebar').classList.remove('open');
       document.getElementById('overlay').classList.remove('show');
     }
-
     function closeAccountModal() { document.getElementById('accountModal').classList.remove('show'); }
 
     async function handleUpdateName() {
@@ -875,14 +821,10 @@
       if (!password) { errorEl.textContent = 'الرجاء إدخال كلمة المرور للتأكيد'; errorEl.style.display = 'block'; return; }
       btn.disabled = true; btn.textContent = 'جاري الحفظ...';
       try {
-        const res = await fetch(`${BACKEND_URL}/api/update-name`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone: user.phone, password, newName })
-        });
+        const res = await fetch(`${BACKEND_URL}/api/update-name`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone, password, newName }) });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'فشل تغيير الاسم');
-        user.name = data.name;
-        localStorage.setItem('aqari_user', JSON.stringify(user));
+        user.name = data.name; localStorage.setItem('aqari_user', JSON.stringify(user));
         document.getElementById('userPhone').textContent = data.name;
         document.getElementById('accountNameDisplay').textContent = data.name;
         successEl.textContent = '✅ تم تغيير الاسم بنجاح'; successEl.style.display = 'block';
@@ -898,7 +840,6 @@
       document.getElementById('regOtpSection').style.display = 'none';
       document.getElementById('forgotOtpSection').style.display = 'none';
     }
-
     function switchAuthView(view) {
       document.getElementById('viewLogin').style.display = 'none';
       document.getElementById('viewRegister').style.display = 'none';
@@ -908,7 +849,6 @@
       if (view === 'register') document.getElementById('viewRegister').style.display = 'block';
       if (view === 'forgot') document.getElementById('viewForgot').style.display = 'block';
     }
-
     function formatPhoneNumber(phone) {
       let formatted = phone.trim();
       if (formatted.startsWith('09')) formatted = '+963' + formatted.substring(1);
@@ -924,10 +864,7 @@
       if (!phone || !password) { errorEl.textContent = 'الرجاء إدخال الرقم وكلمة المرور'; errorEl.style.display = 'block'; return; }
       btn.disabled = true; btn.textContent = 'جاري الدخول...'; errorEl.style.display = 'none';
       try {
-        const res = await fetch(`${BACKEND_URL}/api/login`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone: formatPhoneNumber(phone), password })
-        });
+        const res = await fetch(`${BACKEND_URL}/api/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: formatPhoneNumber(phone), password }) });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'رقم الهاتف أو كلمة المرور غير صحيحة');
         closeAuthModal(); showUserProfile(data.phone, data.name);
@@ -937,18 +874,12 @@
 
     async function requestOTP(context) {
       let phone, btn, section;
-      if (context === 'register') {
-        phone = document.getElementById('regPhone').value; btn = document.getElementById('sendOtpBtn'); section = document.getElementById('regOtpSection');
-      } else {
-        phone = document.getElementById('forgotPhone').value; btn = document.getElementById('forgotSendOtpBtn'); section = document.getElementById('forgotOtpSection');
-      }
+      if (context === 'register') { phone = document.getElementById('regPhone').value; btn = document.getElementById('sendOtpBtn'); section = document.getElementById('regOtpSection'); }
+      else { phone = document.getElementById('forgotPhone').value; btn = document.getElementById('forgotSendOtpBtn'); section = document.getElementById('forgotOtpSection'); }
       if (!phone || phone.length < 9) { alert('الرجاء إدخال رقم هاتف صحيح'); return; }
       btn.disabled = true; btn.textContent = 'جاري الإرسال...';
       try {
-        const res = await fetch(`${BACKEND_URL}/api/send-otp`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone: formatPhoneNumber(phone) })
-        });
+        const res = await fetch(`${BACKEND_URL}/api/send-otp`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: formatPhoneNumber(phone) }) });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'فشل إرسال الرمز');
         currentVerificationId = data.verificationId;
@@ -969,10 +900,7 @@
       if (pass.length < 6) { errorEl.textContent = 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'; errorEl.style.display = 'block'; return; }
       btn.disabled = true; btn.textContent = 'جاري التحقق...'; errorEl.style.display = 'none';
       try {
-        const res = await fetch(`${BACKEND_URL}/api/register`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone: formatPhoneNumber(phone), verificationId: currentVerificationId, code, password: pass, name })
-        });
+        const res = await fetch(`${BACKEND_URL}/api/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: formatPhoneNumber(phone), verificationId: currentVerificationId, code, password: pass, name }) });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'فشل إنشاء الحساب');
         closeAuthModal(); showUserProfile(data.phone, data.name);
@@ -990,10 +918,7 @@
       if (newPass.length < 6) { errorEl.textContent = 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'; errorEl.style.display = 'block'; return; }
       btn.disabled = true; btn.textContent = 'جاري الحفظ...'; errorEl.style.display = 'none';
       try {
-        const res = await fetch(`${BACKEND_URL}/api/reset-password`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone: formatPhoneNumber(phone), verificationId: currentVerificationId, code, newPassword: newPass })
-        });
+        const res = await fetch(`${BACKEND_URL}/api/reset-password`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: formatPhoneNumber(phone), verificationId: currentVerificationId, code, newPassword: newPass }) });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'فشل تغيير كلمة المرور');
         alert('تم تغيير كلمة المرور بنجاح! يمكنك الآن تسجيل الدخول.');
@@ -1010,8 +935,7 @@
       document.getElementById('newChatSidebarBtn').style.display = 'block';
       document.getElementById('logoutSidebarBtn').style.display = 'block';
       localStorage.setItem('aqari_user', JSON.stringify({ phone, name }));
-      loadSessionsList();
-      startNewChat();
+      loadSessionsList(); startNewChat();
     }
 
     function logout() {
@@ -1027,36 +951,24 @@
       toggleMenu();
     }
 
-    // ==========================================
-    // 7. إدارة المحادثات (السايدبار)
-    // ==========================================
     async function loadSessionsList() {
       const user = getCurrentUser();
       if (!user || !user.phone) return;
       try {
-        const res = await fetch(`${BACKEND_URL}/api/get-sessions`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone })
-        });
+        const res = await fetch(`${BACKEND_URL}/api/get-sessions`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone }) });
         const data = await res.json();
         if (!data.success) return;
         const container = document.getElementById('sessionsContainer');
         container.innerHTML = '';
-        if (data.sessions.length === 0) {
-          container.innerHTML = '<div style="color:var(--text-muted); font-size:0.8rem; text-align:center;">لا توجد محادثات سابقة</div>';
-        } else {
+        if (data.sessions.length === 0) { container.innerHTML = '<div style="color:var(--text-muted); font-size:0.8rem; text-align:center;">لا توجد محادثات سابقة</div>'; }
+        else {
           data.sessions.forEach(session => {
             const dateObj = new Date(session.date);
             const timeStr = dateObj.toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' });
             const dateStr = dateObj.toLocaleDateString('ar-SY');
             const item = document.createElement('div');
             item.className = 'session-item';
-            item.innerHTML = `
-              <div class="session-title" onclick="openSession('${session.id}')">
-                ${session.title}
-                <div class="session-date">${dateStr} - ${timeStr}</div>
-              </div>
-              <button class="session-delete" onclick="deleteSession(event, '${session.id}')" title="حذف">🗑</button>
-            `;
+            item.innerHTML = `<div class="session-title" onclick="openSession('${session.id}')">${session.title}<div class="session-date">${dateStr} - ${timeStr}</div></div><button class="session-delete" onclick="deleteSession(event, '${session.id}')" title="حذف">🗑</button>`;
             container.appendChild(item);
           });
         }
@@ -1065,81 +977,225 @@
     }
 
     async function openSession(sessionId) {
-      const user = getCurrentUser();
-      if (!user) return;
-      currentSessionId = sessionId;
-      toggleMenu();
+      const user = getCurrentUser(); if (!user) return;
+      currentSessionId = sessionId; toggleMenu();
       try {
-        const res = await fetch(`${BACKEND_URL}/api/get-chat`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone, sessionId })
-        });
+        const res = await fetch(`${BACKEND_URL}/api/get-chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone, sessionId }) });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error);
-        chatMessages.innerHTML = '';
-        chatHistory = [];
+        chatMessages.innerHTML = ''; chatHistory = [];
         if (data.history && data.history.length > 0) {
-          data.history.forEach(msg => {
-            addMessage(msg.role, msg.text, true);
-            chatHistory.push({ role: msg.role, text: msg.text });
-          });
+          data.history.forEach(msg => { addMessage(msg.role, msg.text, true); chatHistory.push({ role: msg.role, text: msg.text }); });
         }
         chatMessages.scrollTop = chatMessages.scrollHeight;
       } catch (e) { console.error(e); }
     }
 
     async function deleteSession(event, sessionId) {
-      event.stopPropagation(); // بيمنع فتح المحادثة لما تكبس على السلة
+      event.stopPropagation();
       if (!confirm('هل أنت متأكد من حذف هذه المحادثة؟')) return;
-      const user = getCurrentUser();
-      if (!user || !user.phone) return;
+      const user = getCurrentUser(); if (!user || !user.phone) return;
       try {
-        await fetch(`${BACKEND_URL}/api/clear-chat`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone, sessionId })
-        });
+        await fetch(`${BACKEND_URL}/api/clear-chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone, sessionId }) });
         if (currentSessionId === sessionId) startNewChat();
         loadSessionsList();
       } catch (e) { console.error(e); }
     }
 
     function startNewChat() {
-      const user = getCurrentUser();
-      if (!user) return;
-      currentSessionId = 'session_' + Date.now();
-      chatHistory = [];
-      chatMessages.innerHTML = '';
+      const user = getCurrentUser(); if (!user) return;
+      currentSessionId = 'session_' + Date.now(); chatHistory = []; chatMessages.innerHTML = '';
       const userName = user.name ? ` ${user.name}` : '';
       addMessage('assistant', `مرحباً${userName} في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟`);
     }
 
     async function saveChatHistory() {
       const user = getCurrentUser();
-      if (!user || !user.phone || !currentSessionId) return;
-      if (chatHistory.length === 0) return;
+      if (!user || !user.phone || !currentSessionId || chatHistory.length === 0) return;
       let title = 'محادثة جديدة';
       const firstUserMsg = chatHistory.find(msg => msg.role === 'user');
       if (firstUserMsg && firstUserMsg.text) title = firstUserMsg.text.substring(0, 30) + (firstUserMsg.text.length > 30 ? '...' : '');
       try {
-        await fetch(`${BACKEND_URL}/api/save-chat`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ phone: user.phone, sessionId: currentSessionId, history: chatHistory, title })
-        });
+        await fetch(`${BACKEND_URL}/api/save-chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone, sessionId: currentSessionId, history: chatHistory, title }) });
         loadSessionsList();
       } catch (e) { console.error(e); }
     }
 
     async function clearChatHistory() {
       if (!confirm('هل أنت متأكد من مسح هذه المحادثة؟')) return;
-      const user = getCurrentUser();
-      if (!user || !user.phone || !currentSessionId) return;
+      const user = getCurrentUser(); if (!user || !user.phone || !currentSessionId) return;
       try {
-        await fetch(`${BACKEND_URL}/api/clear-chat`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone, sessionId: currentSessionId })
-        });
-        startNewChat();
-        loadSessionsList();
+        await fetch(`${BACKEND_URL}/api/clear-chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone, sessionId: currentSessionId }) });
+        startNewChat(); loadSessionsList();
       } catch (e) { console.error(e); }
     }
+
+    // ===================== مولّد الإعلانات =====================
+    async function generateAd() {
+      const area = document.getElementById('adArea').value.trim();
+      const specs = document.getElementById('adSpecs').value.trim();
+      const price = document.getElementById('adPrice').value.trim();
+      if (!area || !specs) return alert('املأ المنطقة والمواصفات');
+      const el = document.getElementById('adResults');
+      el.innerHTML = '⏳ جاري التوليد...';
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/generate-ad`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ area, specs, price }) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        el.innerHTML = data.ads.map((ad, i) => `
+          <div class="card" style="margin-bottom:10px; background:rgba(255,255,255,0.05); padding:15px;">
+            <div style="color:var(--gold); font-weight:bold; margin-bottom:10px;">نسخة ${i + 1}</div>
+            <div style="white-space:pre-wrap; margin-bottom:12px; font-size:0.95rem;">${ad.replace(/</g,'&lt;')}</div>
+            <button class="auth-btn-outline" onclick="copyFromParent(this)">📋 نسخ</button>
+          </div>
+        `).join('');
+      } catch (e) { el.innerHTML = `<div style="color:#ef4444;">${e.message}</div>`; }
+    }
+
+    // ===================== مولّد العقود =====================
+    async function generateContract() {
+      const type = document.getElementById('contractType').value;
+      const details = document.getElementById('contractDetails').value.trim();
+      if (!details) return alert('املأ التفاصيل');
+      const el = document.getElementById('contractResult');
+      el.innerHTML = '⏳ جاري التوليد...';
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/generate-contract`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type, details }) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error);
+        el.innerHTML = `
+          <div class="card" style="background:rgba(255,255,255,0.05); padding:20px;" id="contractBody">
+            <div style="white-space:pre-wrap; line-height:1.9;">${data.contract.replace(/</g,'&lt;')}</div>
+          </div>
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <button class="auth-btn-outline" onclick="copyFromParent(this)" style="flex:1;">📋 نسخ</button>
+            <button class="auth-btn-outline" onclick="exportToPDF('contractBody','عقد.pdf')" style="flex:1;">📄 PDF</button>
+          </div>
+        `;
+      } catch (e) { el.innerHTML = `<div style="color:#ef4444;">${e.message}</div>`; }
+    }
+
+    // ===================== بطاقة العقار =====================
+    async function generatePropertyCard() {
+      const title = document.getElementById('cardTitle').value.trim();
+      const area = document.getElementById('cardArea').value.trim();
+      const price = document.getElementById('cardPrice').value.trim();
+      const phone = document.getElementById('cardPhone').value.trim();
+      if (!title || !phone) return alert('املأ العنوان ورقم الواتساب');
+      const cleanPhone = phone.replace(/[^0-9]/g, '');
+      const waLink = `https://wa.me/${cleanPhone}?text=${encodeURIComponent('استفسار عن العقار: ' + title)}`;
+      const qrDataUrl = await QRCode.toDataURL(waLink, { width: 300, margin: 1, color: { dark: '#0B0F0E', light: '#FFFFFF' } });
+      const canvas = document.createElement('canvas');
+      canvas.width = 1080; canvas.height = 1920;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#0B0F0E'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const grad = ctx.createLinearGradient(0, 0, canvas.width, 0);
+      grad.addColorStop(0, '#C9A227'); grad.addColorStop(1, '#10B981');
+      ctx.strokeStyle = grad; ctx.lineWidth = 14; ctx.strokeRect(40, 40, canvas.width - 80, canvas.height - 80);
+      ctx.fillStyle = '#C9A227'; ctx.font = 'bold 90px Cairo, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('عقاري AI', canvas.width / 2, 220);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 70px Cairo, sans-serif';
+      wrapText(ctx, title, canvas.width / 2, 480, canvas.width - 160, 90);
+      ctx.font = '55px Cairo, sans-serif'; ctx.fillStyle = '#10B981';
+      if (area) ctx.fillText(area, canvas.width / 2, 720);
+      ctx.fillStyle = '#C9A227'; ctx.font = 'bold 70px Cairo, sans-serif';
+      if (price) ctx.fillText(price, canvas.width / 2, 860);
+      const qrImg = new Image(); qrImg.src = qrDataUrl;
+      await new Promise(r => qrImg.onload = r);
+      ctx.drawImage(qrImg, canvas.width / 2 - 220, 1050, 440, 440);
+      ctx.fillStyle = '#9CA3AF'; ctx.font = '45px Cairo, sans-serif';
+      ctx.fillText('امسح الرمز للتواصل', canvas.width / 2, 1620);
+      ctx.fillText('أو احسب تكلفة الإكساء على المنصة', canvas.width / 2, 1700);
+      const preview = document.getElementById('cardPreview');
+      preview.innerHTML = `<img src="${canvas.toDataURL('image/png')}" style="max-width:100%; border-radius:12px; margin-bottom:10px;">`;
+      const btn = document.createElement('a');
+      btn.href = canvas.toDataURL('image/png'); btn.download = 'بطاقة-عقار.png';
+      btn.className = 'auth-btn'; btn.textContent = '⬇️ تحميل البطاقة';
+      btn.style.display = 'inline-block'; btn.style.textDecoration = 'none';
+      preview.appendChild(btn);
+    }
+
+    function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+      const words = text.split(' '); let line = ''; let currentY = y;
+      for (let n = 0; n < words.length; n++) {
+        const testLine = line + words[n] + ' ';
+        if (ctx.measureText(testLine).width > maxWidth && n > 0) { ctx.fillText(line.trim(), x, currentY); line = words[n] + ' '; currentY += lineHeight; }
+        else { line = testLine; }
+      }
+      ctx.fillText(line.trim(), x, currentY);
+    }
+
+    // ===================== دليل المكاتب =====================
+    async function loadAgencies() {
+      const region = document.getElementById('agencySearchRegion').value.trim();
+      const el = document.getElementById('agenciesResult');
+      el.innerHTML = '⏳ جاري البحث...';
+      try {
+        const url = new URL(`${BACKEND_URL}/api/agencies`);
+        if (region) url.searchParams.set('region', region);
+        const res = await fetch(url);
+        const data = await res.json();
+        if (!data.agencies || data.agencies.length === 0) {
+          el.innerHTML = '<div style="text-align:center; color:var(--text-muted);">لا توجد مكاتب معتمدة بهذه المنطقة حالياً.</div>';
+          return;
+        }
+        el.innerHTML = data.agencies.map(a => `
+          <div class="card" style="margin-bottom:10px; background:rgba(255,255,255,0.05); padding:15px;">
+            <div style="color:var(--gold); font-weight:bold; font-size:1.1rem; margin-bottom:5px;">${a.name}</div>
+            <div style="color:var(--text-muted); font-size:0.85rem; margin-bottom:8px;">📍 ${a.region}</div>
+            ${a.description ? `<div style="margin-bottom:10px;">${a.description}</div>` : ''}
+            <div style="color:var(--emerald); font-size:0.85rem;">✅ مكتب موثوق</div>
+          </div>
+        `).join('');
+      } catch (e) { el.innerHTML = `<div style="color:#ef4444;">${e.message}</div>`; }
+    }
+
+    // ===================== تصدير PDF =====================
+    async function exportToPDF(elementId, filename = 'نتيجة.pdf') {
+      const el = document.getElementById(elementId);
+      if (!el) return alert('ما في محتوى');
+      const canvas = await html2canvas(el, { backgroundColor: '#0B0F0E', scale: 2 });
+      const imgData = canvas.toDataURL('image/png');
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const pdfW = pdf.internal.pageSize.getWidth();
+      const imgH = (canvas.height * pdfW) / canvas.width;
+      pdf.addImage(imgData, 'PNG', 0, 0, pdfW, imgH);
+      pdf.save(filename);
+    }
+
+    function exportCladdingPDF() {
+      const el = document.getElementById('claddingResult');
+      if (!el) return alert('احسب أولاً');
+      const wrapper = document.createElement('div');
+      wrapper.style.cssText = 'background:#0B0F0E; padding:30px; color:#fff; font-family:Cairo,sans-serif;';
+      wrapper.innerHTML = `
+        <div style="text-align:center; margin-bottom:20px;">
+          <div style="color:#C9A227; font-size:24px; font-weight:bold;">عقاري AI</div>
+          <div style="color:#9CA3AF; font-size:14px;">حاسبة تكلفة الإكساء</div>
+        </div>
+        ${el.outerHTML}
+        <div style="text-align:center; margin-top:30px; color:#9CA3AF; font-size:12px;">aqari-ai-sy.goatcounter.com</div>
+      `;
+      document.body.appendChild(wrapper);
+      wrapper.id = 'pdfTempWrapper';
+      exportToPDF('pdfTempWrapper', 'حاسبة-الإكساء.pdf').then(() => wrapper.remove());
+    }
+
+    function copyFromParent(btn) {
+      const parent = btn.closest('.card') || btn.parentElement.parentElement;
+      const textDiv = parent.querySelector('div[style*="white-space"]') || parent.querySelector('div:nth-child(2)');
+      if (!textDiv) return;
+      navigator.clipboard.writeText(textDiv.innerText).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = '✅ تم النسخ';
+        setTimeout(() => btn.textContent = orig, 1500);
+      });
+    }
   </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
   <script data-goatcounter="https://aqari-ai-sy.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
