@@ -10,11 +10,11 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 
+if (!process.env.GROQ_API_KEY) { console.error('❌ GROQ_API_KEY مفقود'); process.exit(1); }
+if (!process.env.DATABASE_URL) { console.error('❌ DATABASE_URL مفقود'); process.exit(1); }
+
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
-// ==========================================
-// --- إعداد الاتصال بقاعدة بيانات Supabase ---
-// ==========================================
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false },
@@ -28,10 +28,6 @@ pool.query('SELECT NOW()')
   .catch(err => console.error('❌ فشل الاتصال بقاعدة البيانات:', err.message));
 
 pool.on('error', (err) => console.error('❌ خطأ في اتصال قاعدة البيانات:', err));
-
-// ==========================================
-// --- مسار الذكاء الاصطناعي ---
-// ==========================================
 app.post('/api/chat', async (req, res) => {
   try {
     const { message, image, history, phone } = req.body;
@@ -79,8 +75,9 @@ app.post('/api/chat', async (req, res) => {
     ];
 
     if (history && Array.isArray(history)) {
-      history.forEach(msg => messages.push({ role: msg.role, content: msg.text }));
+      history.slice(-20).forEach(msg => messages.push({ role: msg.role, content: msg.text }));
     }
+
     messages.push({ role: "user", content: userContent });
 
     const chatCompletion = await groq.chat.completions.create({
@@ -95,11 +92,71 @@ app.post('/api/chat', async (req, res) => {
   }
 });
 
-// ==========================================
-// --- مسارات OTP وتسجيل الدخول ---
-// ==========================================
+app.post('/api/generate-ad', async (req, res) => {
+  const { area, specs, price } = req.body;
+  if (!area || !specs) return res.status(400).json({ error: 'المنطقة والمواصفات مطلوبة' });
 
-// 1. إرسال OTP
+  try {
+    const prompt = `أنت خبير تسويق عقاري سوري. اكتب 3 نسخ إعلانية احترافية ومختلفة الأسلوب لعقار بالمواصفات التالية:
+- المنطقة: ${area}
+- المواصفات: ${specs}
+- السعر: ${price || 'غير محدد'}
+
+الشروط:
+- كل نسخة بين 40 و70 كلمة.
+- استخدم إيموجي مناسبة.
+- النسخة الأولى: رسمية احترافية.
+- النسخة الثانية: ودية جذابة.
+- النسخة الثالثة: مختصرة سريعة (مناسبة للستوري).
+- افصل بين النسخ بـ "====" فقط في سطر منفصل.
+- اكتب باللهجة السورية البيضاء الواضحة.
+- لا تذكر أرقام دعم أو روابط في النسخ.`;
+
+    const completion = await groq.chat.completions.create({
+      messages: [{ role: 'user', content: prompt }],
+      model: 'openai/gpt-oss-120b'
+    });
+
+    const text = completion.choices[0]?.message?.content || '';
+    const ads = text.split('====').map(a => a.trim()).filter(Boolean);
+    res.json({ success: true, ads });
+  } catch (e) {
+    console.error('Generate Ad Error:', e);
+    res.status(500).json({ error: 'فشل التوليد، جرب مرة تانية' });
+  }
+});
+
+app.post('/api/generate-contract', async (req, res) => {
+  const { type, details } = req.body;
+  if (!type || !details) return res.status(400).json({ error: 'نوع العقد والتفاصيل مطلوبة' });
+
+  try {
+    const prompt = `أنت محامٍ سوري متخصص في العقارات. اكتب مسودة "${type}" قانونية سورية بناءً على التفاصيل التالية:
+
+${details}
+
+الشروط:
+- ابدأ بعنوان واضح (مثال: عقد إيجار شقة مفروشة).
+- اذكر الأطراف كفراغات يملؤها المستخدم: ................
+- اذكر البنود الأساسية (المدة، السعر، الشرط الجزائي، التسليم، الالتزامات).
+- رقّم البنود.
+- اختم بتنويه واضح: "هذه مسودة استرشادية ولا تغني عن مراجعة محامٍ مختص".
+- لا تذكر أرقام قوانين أو سنوات إصدارها.
+- استخدم لغة قانونية عربية فصحى واضحة.
+- لا تذكر أرقام دعم أو روابط داخل العقد.`;
+
+    const completion = await groq.chat.completions.create({
+      messages: [{ role: 'user', content: prompt }],
+      model: 'openai/gpt-oss-120b'
+    });
+
+    const contract = completion.choices[0]?.message?.content || '';
+    res.json({ success: true, contract });
+  } catch (e) {
+    console.error('Generate Contract Error:', e);
+    res.status(500).json({ error: 'فشل التوليد، جرب مرة تانية' });
+  }
+});
 app.post('/api/send-otp', async (req, res) => {
   const { phone } = req.body;
   if (!phone) return res.status(400).json({ error: 'رقم الهاتف مطلوب' });
@@ -114,7 +171,6 @@ app.post('/api/send-otp', async (req, res) => {
   }
 });
 
-// 2. إنشاء حساب
 app.post('/api/register', async (req, res) => {
   const { phone, verificationId, code, password, name } = req.body;
   if (!phone || !code || !password) return res.status(400).json({ error: 'البيانات ناقصة' });
@@ -131,20 +187,18 @@ app.post('/api/register', async (req, res) => {
     if (checkUser.rows.length > 0) return res.status(400).json({ error: 'هذا الرقم مسجل مسبقاً' });
 
     const hashedPassword = await bcrypt.hash(password, 10);
-
     await pool.query(
       'INSERT INTO users (phone, name, password_hash) VALUES ($1, $2, $3)',
       [phone, name.trim(), hashedPassword]
     );
 
-    res.json({ success: true, message: 'تم إنشاء الحساب بنجاح', phone: phone, name: name.trim() });
+    res.json({ success: true, message: 'تم إنشاء الحساب بنجاح', phone, name: name.trim() });
   } catch (error) {
     console.error('Register Error:', error.response?.data || error.message);
     res.status(500).json({ error: 'حدث خطأ أثناء إنشاء الحساب. قد يكون الرمز خاطئاً.' });
   }
 });
 
-// 3. تسجيل الدخول
 app.post('/api/login', async (req, res) => {
   const { phone, password } = req.body;
   try {
@@ -162,7 +216,6 @@ app.post('/api/login', async (req, res) => {
   }
 });
 
-// 4. تغيير الاسم
 app.post('/api/update-name', async (req, res) => {
   const { phone, password, newName } = req.body;
   if (!phone || !password || !newName || !newName.trim()) return res.status(400).json({ error: 'البيانات ناقصة' });
@@ -183,7 +236,6 @@ app.post('/api/update-name', async (req, res) => {
   }
 });
 
-// 5. نسيت كلمة السر
 app.post('/api/reset-password', async (req, res) => {
   const { phone, verificationId, code, newPassword } = req.body;
   try {
@@ -205,11 +257,6 @@ app.post('/api/reset-password', async (req, res) => {
   }
 });
 
-// ==========================================
-// --- إدارة سجل المحادثات (جلسات متعددة) ---
-// ==========================================
-
-// 6. جلب كل المحادثات (للسايدبار)
 app.post('/api/get-sessions', async (req, res) => {
   const { phone } = req.body;
   if (!phone) return res.status(400).json({ error: 'رقم الهاتف مطلوب' });
@@ -230,7 +277,6 @@ app.post('/api/get-sessions', async (req, res) => {
   }
 });
 
-// 7. جلب رسائل محادثة محددة
 app.post('/api/get-chat', async (req, res) => {
   const { phone, sessionId } = req.body;
   if (!phone || !sessionId) return res.status(400).json({ error: 'بيانات ناقصة' });
@@ -253,7 +299,6 @@ app.post('/api/get-chat', async (req, res) => {
   }
 });
 
-// 8. حفظ رسائل محادثة
 app.post('/api/save-chat', async (req, res) => {
   const { phone, sessionId, history, title } = req.body;
   if (!phone || !sessionId || !Array.isArray(history)) return res.status(400).json({ error: 'بيانات ناقصة' });
@@ -273,7 +318,6 @@ app.post('/api/save-chat', async (req, res) => {
   }
 });
 
-// 9. مسح محادثة
 app.post('/api/clear-chat', async (req, res) => {
   const { phone, sessionId } = req.body;
   if (!phone || !sessionId) return res.status(400).json({ error: 'بيانات ناقصة' });
@@ -285,40 +329,58 @@ app.post('/api/clear-chat', async (req, res) => {
     res.status(500).json({ error: 'حدث خطأ' });
   }
 });
-
-// ==========================================
-// --- مسار النسخ الاحتياطي (معدل) ---
-// ==========================================
 app.get('/api/backup', async (req, res) => {
   const secret = req.query.key;
   if (secret !== 'RidaBackup2026') {
     return res.status(403).send('غير مصرح لك بالدخول');
   }
   try {
-    const users = await pool.query('SELECT * FROM users');
+    const users = await pool.query('SELECT id, phone, name, created_at FROM users');
     res.json(users.rows);
   } catch (e) {
     res.status(500).send('حدث خطأ في جلب البيانات');
   }
 });
 
-// ==========================================
-// --- مسار جلب سعر الصرف (للموقع) ---
-// ==========================================
+let rateCache = { data: null, ts: 0 };
 app.get('/api/get-rate', async (req, res) => {
+  const now = Date.now();
+  if (rateCache.data && now - rateCache.ts < 30000) {
+    return res.json(rateCache.data);
+  }
   try {
     const response = await axios.get('https://lirascope.syria-cloud.sy/api/v1/rates/latest', { timeout: 10000 });
+    rateCache = { data: response.data, ts: now };
     res.json(response.data);
   } catch (error) {
     console.error('Rate fetch error:', error.message);
+    if (rateCache.data) return res.json(rateCache.data);
     res.status(500).json({ error: 'فشل جلب السعر' });
   }
 });
 
-// ==========================================
-// --- تشغيل السيرفر ---
-// ==========================================
+app.get('/api/agencies', async (req, res) => {
+  const { region } = req.query;
+  try {
+    const result = await pool.query(
+      `SELECT id, name, region, description, logo_url, is_verified
+       FROM agencies
+       WHERE ($1 = '' OR region = $1) AND is_verified = true
+       ORDER BY is_featured DESC, name ASC`,
+      [region || '']
+    );
+    res.json({ success: true, agencies: result.rows });
+  } catch (e) {
+    console.error('Agencies Error:', e);
+    if (e.code === '42P01') {
+      return res.json({ success: true, agencies: [] });
+    }
+    res.status(500).json({ error: 'فشل جلب المكاتب' });
+  }
+});
+
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`✅ السيرفر شغال على المنفذ ${PORT}`);
 });
+
