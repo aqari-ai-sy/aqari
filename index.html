@@ -1078,81 +1078,95 @@
 
     // ===================== بطاقة العقار =====================
     async function generatePropertyCard() {
-      const title = document.getElementById('cardTitle').value.trim();
-      const area = document.getElementById('cardArea').value.trim();
-      const price = document.getElementById('cardPrice').value.trim();
-      const phone = document.getElementById('cardPhone').value.trim();
+      try {
+        const title = document.getElementById('cardTitle').value.trim();
+        const area = document.getElementById('cardArea').value.trim();
+        const price = document.getElementById('cardPrice').value.trim();
+        const phone = document.getElementById('cardPhone').value.trim();
 
-      if (!title || !phone) return alert('املأ العنوان ورقم الواتساب');
+        if (!title || !phone) return alert('املأ العنوان ورقم الواتساب');
 
-      const cleanPhone = phone.replace(/[^0-9]/g, '');
-      const waLink = `https://wa.me/${cleanPhone}?text=${encodeURIComponent('استفسار عن العقار: ' + title)}`;
+        if (typeof QRCode === 'undefined') {
+          return alert('مكتبة QRCode لم يتم تحميلها بعد. يرجى تحديث الصفحة والمحاولة مرة أخرى.');
+        }
 
-      const qrDataUrl = await QRCode.toDataURL(waLink, { width: 300, margin: 1, color: { dark: '#0B0F0E', light: '#FFFFFF' } });
+        const cleanPhone = phone.replace(/[^0-9]/g, '');
+        const waLink = `https://wa.me/${cleanPhone}?text=${encodeURIComponent('استفسار عن العقار: ' + title)}`;
 
-      const canvas = document.createElement('canvas');
-      canvas.width = 1080;
-      canvas.height = 1920;
-      const ctx = canvas.getContext('2d');
+        // استخدام كلمة Arial بدل Cairo لضمان الرسم على جميع الأجهزة
+        const qrDataUrl = await QRCode.toDataURL(waLink, { width: 300, margin: 1, color: { dark: '#0B0F0E', light: '#FFFFFF' } });
 
-      // الخلفية
-      ctx.fillStyle = '#0B0F0E';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const canvas = document.createElement('canvas');
+        canvas.width = 1080;
+        canvas.height = 1920;
+        const ctx = canvas.getContext('2d');
 
-      // الإطار
-      const grad = ctx.createLinearGradient(0, 0, canvas.width, 0);
-      grad.addColorStop(0, '#C9A227');
-      grad.addColorStop(1, '#10B981');
-      ctx.strokeStyle = grad;
-      ctx.lineWidth = 14;
-      ctx.strokeRect(40, 40, canvas.width - 80, canvas.height - 80);
+        // الخلفية
+        ctx.fillStyle = '#0B0F0E';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // اسم المنصة
-      ctx.fillStyle = '#C9A227';
-      ctx.font = 'bold 90px Cairo, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('عقاري AI', canvas.width / 2, 220);
+        // الإطار
+        const grad = ctx.createLinearGradient(0, 0, canvas.width, 0);
+        grad.addColorStop(0, '#C9A227');
+        grad.addColorStop(1, '#10B981');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 14;
+        ctx.strokeRect(40, 40, canvas.width - 80, canvas.height - 80);
 
-      // العنوان
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 70px Cairo, sans-serif';
-      wrapText(ctx, title, canvas.width / 2, 480, canvas.width - 160, 90);
+        // اسم المنصة
+        ctx.fillStyle = '#C9A227';
+        ctx.font = 'bold 90px Arial, sans-serif'; // تم التعديل هنا
+        ctx.textAlign = 'center';
+        ctx.fillText('عقاري AI', canvas.width / 2, 220);
 
-      // المنطقة
-      ctx.font = '55px Cairo, sans-serif';
-      ctx.fillStyle = '#10B981';
-      if (area) ctx.fillText(area, canvas.width / 2, 720);
+        // العنوان
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 70px Arial, sans-serif'; // تم التعديل هنا
+        wrapText(ctx, title, canvas.width / 2, 480, canvas.width - 160, 90);
 
-      // السعر
-      ctx.fillStyle = '#C9A227';
-      ctx.font = 'bold 70px Cairo, sans-serif';
-      if (price) ctx.fillText(price, canvas.width / 2, 860);
+        // المنطقة
+        ctx.font = '55px Arial, sans-serif'; // تم التعديل هنا
+        ctx.fillStyle = '#10B981';
+        if (area) ctx.fillText(area, canvas.width / 2, 720);
 
-      // الـ QR
-      const qrImg = new Image();
-      qrImg.src = qrDataUrl;
-      await new Promise(r => qrImg.onload = r);
-      ctx.drawImage(qrImg, canvas.width / 2 - 220, 1050, 440, 440);
+        // السعر
+        ctx.fillStyle = '#C9A227';
+        ctx.font = 'bold 70px Arial, sans-serif'; // تم التعديل هنا
+        if (price) ctx.fillText(price, canvas.width / 2, 860);
 
-      // النص السفلي
-      ctx.fillStyle = '#9CA3AF';
-      ctx.font = '45px Cairo, sans-serif';
-      ctx.fillText('امسح الرمز للتواصل', canvas.width / 2, 1620);
-      ctx.fillText('أو احسب تكلفة الإكساء على المنصة', canvas.width / 2, 1700);
+        // الـ QR
+        const qrImg = new Image();
+        qrImg.src = qrDataUrl;
+        await new Promise((resolve, reject) => {
+          qrImg.onload = resolve;
+          qrImg.onerror = reject;
+        });
+        ctx.drawImage(qrImg, canvas.width / 2 - 220, 1050, 440, 440);
 
-      // العرض والتحميل
-      const preview = document.getElementById('cardPreview');
-      preview.innerHTML = `<img src="${canvas.toDataURL('image/png')}" style="max-width:100%; border-radius:12px; margin-bottom:10px;">`;
+        // النص السفلي
+        ctx.fillStyle = '#9CA3AF';
+        ctx.font = '45px Arial, sans-serif'; // تم التعديل هنا
+        ctx.fillText('امسح الرمز للتواصل', canvas.width / 2, 1620);
+        ctx.fillText('أو احسب تكلفة الإكساء على المنصة', canvas.width / 2, 1700);
 
-      const btn = document.createElement('a');
-      btn.href = canvas.toDataURL('image/png');
-      btn.download = 'بطاقة-عقار.png';
-      btn.className = 'auth-btn';
-      btn.textContent = '⬇️ تحميل البطاقة';
-      btn.style.display = 'inline-block';
-      btn.style.textDecoration = 'none';
-      preview.appendChild(btn);
-alert("تم توليد البطاقة بنجاح!");
+        // العرض والتحميل
+        const preview = document.getElementById('cardPreview');
+        preview.innerHTML = `<img src="${canvas.toDataURL('image/png')}" style="max-width:100%; border-radius:12px; margin-bottom:10px;">`;
+
+        const btn = document.createElement('a');
+        btn.href = canvas.toDataURL('image/png');
+        btn.download = 'بطاقة-عقار.png';
+        btn.className = 'auth-btn';
+        btn.textContent = '⬇️ تحميل البطاقة';
+        btn.style.display = 'inline-block';
+        btn.style.textDecoration = 'none';
+        preview.appendChild(btn);
+        
+        alert("تم توليد البطاقة بنجاح!");
+      } catch (error) {
+        console.error(error);
+        alert('حدث خطأ أثناء توليد البطاقة: ' + error.message);
+      }
     }
 
     function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
