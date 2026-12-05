@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>عقاري AI — المستشار العقاري السوري</title>
-  <meta name="google-site-verification" content="EtQHCvDGiDWBHX6wwXQnx4cQa3FlX9X2CsB1ZfNQp2k" />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root { --bg-deep: #0B0F0E; --bg-card: rgba(11, 15, 14, 0.58); --bg-glass: rgba(255, 255, 255, 0.08); --border-glass: rgba(255, 255, 255, 0.14); --gold: #C9A227; --emerald: #10B981; --text-primary: #F3F4F6; --text-secondary: #E5E7EB; --text-muted: #9CA3AF; --font-display: 'Cairo', sans-serif; --font-body: 'IBM Plex Sans Arabic', sans-serif; }
@@ -110,13 +109,13 @@
     @media(min-width: 768px) { .card-builder-layout { flex-direction: row; align-items: flex-start; } }
     .card-inputs { flex: 1; min-width: 300px; }
     .card-preview-area { flex: 1; min-width: 300px; display: flex; justify-content: center; }
-    #propertyCardElement { width: 540px; height: 960px; background: #0B0F0E; border-radius: 20px; overflow: hidden; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 4px solid #C9A227; display: flex; flex-direction: column; transform-origin: top center; }
+    #propertyCardElement { width: 540px; min-height: 960px; background: #0B0F0E; border-radius: 20px; overflow: hidden; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 4px solid #C9A227; display: flex; flex-direction: column; transform-origin: top center; }
     #propertyCardElement .bg-img-container { position: absolute; inset: 0; z-index: 1; }
-    #propertyCardElement .bg-img-container img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.25) blur(2px); }
+    #propertyCardElement .bg-img-container img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.4) blur(2px); }
     #propertyCardElement .overlay-gradient { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(11,15,14,0.85) 0%, rgba(11,15,14,0.4) 40%, rgba(11,15,14,0.95) 100%); z-index: 2; }
     #propertyCardElement .card-top-bar { position: relative; z-index: 3; padding: 25px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(201,162,39,0.3); }
     #propertyCardElement .logo-container { display: flex; align-items: center; justify-content: center; }
-    #propertyCardElement .logo-container img { width: 80px; height: 80px; border-radius: 50%; border: 3px solid #C9A227; object-fit: cover; background: #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+    #propertyCardElement .logo-container img { width: 80px; height: 80px; border-radius: 50%; border: 3px solid #C9A227; object-fit: contain; background: #fff; padding: 5px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
     #propertyCardElement .location-badge { background: rgba(201,162,39,0.15); color: #C9A227; border: 1px solid #C9A227; padding: 8px 25px; border-radius: 20px; font-size: 22px; font-weight: bold; backdrop-filter: blur(5px); }
     #propertyCardElement .card-main-content { position: relative; z-index: 3; padding: 30px; flex: 1; display: flex; flex-direction: column; justify-content: flex-start; gap: 15px; }
     #propertyCardElement .property-type-text { font-size: 38px; font-weight: 800; text-align: center; margin-bottom: 5px; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
@@ -141,7 +140,6 @@
   </style>
 </head>
 <body>
-
 <div class="ad-toast" id="ad1">
   <div class="ad-header"><span>🏢 Alkilani Real-Estate</span><button class="ad-close" onclick="hideAd('ad1')">✖</button></div>
   <div class="ad-body">تابع صفحتنا عالواتساب لتصلك آخر العروض العقارية والأسعار أول بأول!</div>
@@ -152,7 +150,6 @@
   <div class="ad-body">انضم لقناة تحديثات منصة <strong>عقاري AI</strong> عالواتساب لتصلك آخر أخبار المنصة والميزات الجديدة!</div>
   <a href="https://whatsapp.com/channel/0029VbDlA6yJUM2Shu3hiw1I" target="_blank" class="ad-btn">متابعة القناة</a>
 </div>
-
 <div class="overlay" id="overlay" onclick="toggleMenu()"></div>
 <div class="sidebar" id="sidebar">
   <div class="sidebar-inner">
@@ -180,7 +177,6 @@
     </div>
   </div>
 </div>
-
 <nav class="navbar">
   <div class="logo"><div class="logo-icon">⚖️</div><span>عقاري AI</span></div>
   <div style="display: flex; gap: 10px; align-items: center;">
@@ -189,7 +185,6 @@
     <button class="menu-btn" onclick="toggleMenu()">☰</button>
   </div>
 </nav>
-
 <section id="tab-ai" class="section active">
   <div class="card">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
@@ -207,7 +202,6 @@
     </div>
   </div>
 </section>
-
 <section id="tab-card" class="section">
   <div class="card">
     <h2>صانع البطاقات الذكية</h2>
@@ -324,7 +318,6 @@
     </div>
   </div>
 </section>
-
 <section id="tab-stocks" class="section">
   <div class="card">
     <h2>حاسبة الأسهم العقارية</h2>
@@ -345,7 +338,6 @@
     </div>
   </div>
 </section>
-
 <section id="tab-checklist" class="section">
   <div class="card">
     <h2>فحص الإشارات العقارية</h2>
@@ -366,7 +358,6 @@
     </div>
   </div>
 </section>
-
 <section id="tab-compare" class="section">
   <div class="card">
     <h2>المفاضلة بين عقارين</h2>
@@ -391,7 +382,6 @@
     </div>
   </div>
 </section>
-
 <section id="tab-rate" class="section">
   <div class="card">
     <h2>سعر صرف الدولار</h2>
@@ -404,7 +394,6 @@
     <p style="font-size: 0.8rem; margin-top: 15px; color: var(--text-muted); text-align: center;">آخر تحديث: <span id="rateTime">-</span></p>
   </div>
 </section>
-
 <section id="tab-contact" class="section">
   <div class="card">
     <div class="contact-icon">✉️</div>
@@ -414,7 +403,6 @@
     <a href="https://wa.me/963950509594" target="_blank" class="wa-link">💬 تواصل عبر الواتساب</a>
   </div>
 </section>
-
 <section id="tab-ads" class="section">
   <div class="card">
     <div class="contact-icon">📢</div>
@@ -424,7 +412,6 @@
     <a href="https://wa.me/963950509594" target="_blank" class="wa-link">💬 تواصل عبر الواتساب</a>
   </div>
 </section>
-
 <section id="tab-adgen" class="section">
   <div class="card">
     <h2>مولّد وصف الإعلان</h2>
@@ -436,7 +423,6 @@
     <div id="adResults" style="margin-top:20px;"></div>
   </div>
 </section>
-
 <section id="tab-contract" class="section">
   <div class="card">
     <h2>مولّد العقود والوكالات</h2>
@@ -456,7 +442,6 @@
     <div id="contractResult" style="margin-top:20px;"></div>
   </div>
 </section>
-
 <section id="tab-agencies" class="section">
   <div class="card">
     <h2>دليل المكاتب المعتمدة</h2>
@@ -466,7 +451,6 @@
     <div id="agenciesResult" style="margin-top:20px;"></div>
   </div>
 </section>
-
 <div class="modal-overlay" id="authModal">
   <div class="auth-modal">
     <button class="close-modal" onclick="closeAuthModal()">×</button>
@@ -527,7 +511,6 @@
     </div>
   </div>
 </div>
-
 <div class="modal-overlay" id="accountModal">
   <div class="auth-modal">
     <button class="close-modal" onclick="closeAccountModal()">×</button>
@@ -555,28 +538,20 @@
     </div>
   </div>
 </div>
-
 <a href="https://wa.me/963950509594" target="_blank" class="whatsapp-float" aria-label="تواصل عبر واتساب">💬</a>
-
 <footer class="site-footer">
   صُمّم وطُوّر بواسطة <span class="dev-name">رضى تمام الكيلاني</span>
 </footer>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-
 <script>
     const chatMessages = document.getElementById('chatMessages');
     const chatInput = document.getElementById('chatInput');
     const sendBtn = document.getElementById('sendBtn');
     const BACKEND_URL = 'https://aqari-backend-b6sk.onrender.com';
-    let aiReplyCount = 0;
-    let base64Image = null;
-    let chatHistory = [];
-    let currentVerificationId = null;
-    let currentSessionId = null;
+    let aiReplyCount = 0, base64Image = null, chatHistory = [], currentVerificationId = null, currentSessionId = null;
     let savedLogoBase64 = localStorage.getItem('aqari_saved_logo') || null;
-
+    
     function toggleMenu() { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('overlay').classList.toggle('show'); }
     function switchTab(tabId, btn) {
         document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
@@ -585,7 +560,7 @@
         if(btn) btn.classList.add('active');
         toggleMenu();
     }
-
+    
     let currentAdIndex = 1;
     function showAd() {
         const adId = currentAdIndex === 1 ? 'ad1' : 'ad2';
@@ -651,8 +626,7 @@
       avatar.className = 'avatar'; avatar.textContent = role === 'user' ? '👤' : '⚖️';
       const content = document.createElement('div');
       content.className = 'message-content';
-      let html = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+      let html = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
       content.innerHTML = html;
       msg.appendChild(avatar); msg.appendChild(content);
       chatMessages.appendChild(msg); chatMessages.scrollTop = chatMessages.scrollHeight;
@@ -673,56 +647,40 @@
       addMessage('user', text || "📷 صورة مرفقة");
       chatHistory.push({ role: 'user', text: text });
       chatInput.value = '';
-      const imgToSend = base64Image;
-      base64Image = null;
-      document.getElementById('imagePreview').style.display = 'none';
-      document.getElementById('imageInput').value = '';
-      sendBtn.disabled = true;
-      showTyping();
+      const imgToSend = base64Image; base64Image = null;
+      document.getElementById('imagePreview').style.display = 'none'; document.getElementById('imageInput').value = '';
+      sendBtn.disabled = true; showTyping();
       const reply = await askAI(text, imgToSend);
-      hideTyping();
-      addMessage('assistant', reply);
+      hideTyping(); addMessage('assistant', reply);
       chatHistory.push({ role: 'assistant', text: reply });
-      sendBtn.disabled = false;
-      saveChatHistory();
+      sendBtn.disabled = false; saveChatHistory();
     }
 
     chatInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
 
     function handleImageUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
+      const file = event.target.files[0]; if (!file) return;
       const reader = new FileReader();
-      reader.onload = function(e) {
-        base64Image = e.target.result;
-        const preview = document.getElementById('imagePreview');
-        preview.src = base64Image; preview.style.display = 'block';
-      };
+      reader.onload = function(e) { base64Image = e.target.result; document.getElementById('imagePreview').src = base64Image; document.getElementById('imagePreview').style.display = 'block'; };
       reader.readAsDataURL(file);
     }
     function startVoiceInput() {
-      if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) { alert('عذراً، متصفحك لا يدعم الإدخال الصوتي. جرب استخدام جوجل كروم.'); return; }
+      if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) { alert('عذراً، متصفحك لا يدعم الإدخال الصوتي.'); return; }
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       const recognition = new SpeechRecognition();
       recognition.lang = 'ar-SY'; recognition.interimResults = false;
       const micBtn = document.getElementById('micBtn');
-      micBtn.style.color = 'var(--gold)'; micBtn.textContent = '🔴';
-      recognition.start();
+      micBtn.style.color = 'var(--gold)'; micBtn.textContent = '🔴'; recognition.start();
       recognition.onresult = function(event) { chatInput.value = event.results[0][0].transcript; };
       recognition.onspeechend = function() { recognition.stop(); micBtn.style.color = 'var(--text-secondary)'; micBtn.textContent = '🎤'; };
-      recognition.onerror = function(event) {
-        micBtn.style.color = 'var(--text-secondary)'; micBtn.textContent = '🎤';
-        if (event.error === 'not-allowed') alert('لازم تسمح للموقع بالوصول للمايك عشان تكتب صوتياً.');
-      };
+      recognition.onerror = function(event) { micBtn.style.color = 'var(--text-secondary)'; micBtn.textContent = '🎤'; if (event.error === 'not-allowed') alert('لازم تسمح للموقع بالوصول للمايك.'); };
     }
 
     function handleLogoUpload(event) {
-        const file = event.target.files[0];
-        if (!file) return;
+        const file = event.target.files[0]; if (!file) return;
         const reader = new FileReader();
         reader.onload = function(e) {
-            savedLogoBase64 = e.target.result;
-            localStorage.setItem('aqari_saved_logo', savedLogoBase64);
+            savedLogoBase64 = e.target.result; localStorage.setItem('aqari_saved_logo', savedLogoBase64);
             document.getElementById('previewLogo').src = savedLogoBase64;
             document.getElementById('previewBgImage').src = savedLogoBase64;
             document.getElementById('logoStatus').textContent = 'تم حفظ الشعار بنجاح، سيظهر دائماً.';
@@ -731,49 +689,42 @@
     }
 
     function toggleCardFields() {
-        const propertyType = document.getElementById('cardPropertyType').value;
-        const saleType = document.getElementById('cardType').value;
-
+        const type = document.getElementById('cardPropertyType').value;
+        const sale = document.getElementById('cardType').value;
         document.getElementById('fieldsRooms').style.display = 'none';
         document.getElementById('fieldsFinishing').style.display = 'none';
         document.getElementById('fieldsDescription').style.display = 'none';
         document.getElementById('fieldsTabu').style.display = 'none';
         document.getElementById('groupArea').style.display = 'block';
 
-        if (propertyType === 'شقة') {
+        if (type === 'شقة') {
             document.getElementById('fieldsRooms').style.display = 'grid';
             document.getElementById('fieldsFinishing').style.display = 'block';
-            if (saleType === 'للإيجار') {
-                document.getElementById('groupArea').style.display = 'none';
-                document.getElementById('fieldsTabu').style.display = 'none';
+            if (sale === 'للإيجار') {
+                document.getElementById('groupArea').style.display = 'none'; // NO AREA
             } else {
                 document.getElementById('fieldsTabu').style.display = 'block';
             }
-        } else if (propertyType === 'محل') {
+        } else if (type === 'محل') {
             document.getElementById('fieldsFinishing').style.display = 'block';
-            if (saleType === 'للبيع') {
-                document.getElementById('fieldsTabu').style.display = 'block';
-            }
-        } else if (propertyType === 'أرض زراعية') {
+            if (sale === 'للبيع') { document.getElementById('fieldsTabu').style.display = 'block'; }
+        } else if (type === 'أرض زراعية') {
             document.getElementById('fieldsDescription').style.display = 'block';
-            if (saleType === 'للبيع') {
-                document.getElementById('fieldsTabu').style.display = 'block';
-            }
+            if (sale === 'للبيع') { document.getElementById('fieldsTabu').style.display = 'block'; }
         }
         updateCardPreview();
     }
 
     function updateCardPreview() {
-        const propertyType = document.getElementById('cardPropertyType').value;
-        const saleType = document.getElementById('cardType').value;
-        const textColor = document.getElementById('cardTextColor').value;
+        const type = document.getElementById('cardPropertyType').value;
+        const sale = document.getElementById('cardType').value;
+        const color = document.getElementById('cardTextColor').value;
 
-        document.getElementById('previewPropertyType').textContent = propertyType;
-        document.getElementById('previewType').textContent = saleType;
+        document.getElementById('previewPropertyType').textContent = type;
+        document.getElementById('previewType').textContent = sale;
         document.getElementById('previewTitle').textContent = document.getElementById('cardTitle').value || 'عنوان العقار هنا';
         document.getElementById('previewPrice').textContent = document.getElementById('cardPrice').value || 'السعر';
         document.getElementById('previewPhone').textContent = document.getElementById('cardPhone').value || '-';
-
         document.getElementById('previewArea').textContent = document.getElementById('cardArea').value ? document.getElementById('cardArea').value + ' م²' : '-';
         document.getElementById('previewRooms').textContent = document.getElementById('cardRooms').value || '-';
         document.getElementById('previewFloor').textContent = document.getElementById('cardFloor').value || '-';
@@ -781,78 +732,49 @@
         document.getElementById('previewDescription').textContent = document.getElementById('cardDescription').value || '-';
         document.getElementById('previewTabu').textContent = document.getElementById('cardTabu').value || '-';
 
-        document.getElementById('previewPropertyType').style.color = textColor;
-        document.getElementById('previewTitle').style.color = textColor;
-        document.getElementById('previewArea').style.color = textColor;
-        document.getElementById('previewRooms').style.color = textColor;
-        document.getElementById('previewFloor').style.color = textColor;
-        document.getElementById('previewFinishing').style.color = textColor;
-        document.getElementById('previewDescription').style.color = textColor;
-        document.getElementById('previewTabu').style.color = textColor;
+        ['previewPropertyType', 'previewTitle', 'previewArea', 'previewRooms', 'previewFloor', 'previewFinishing', 'previewDescription', 'previewTabu'].forEach(id => {
+            document.getElementById(id).style.color = color;
+        });
 
-        document.getElementById('itemArea').style.display = (propertyType === 'شقة' && saleType === 'للإيجار') ? 'none' : 'block';
-        
-        if (propertyType === 'شقة') {
+        document.getElementById('itemArea').style.display = (type === 'شقة' && sale === 'للإيجار') ? 'none' : 'block';
+        if (type === 'شقة') {
             document.getElementById('itemRooms').style.display = 'block';
             document.getElementById('itemFloor').style.display = 'block';
             document.getElementById('itemFinishing').style.display = 'block';
             document.getElementById('itemDescription').style.display = 'none';
-        } else if (propertyType === 'محل') {
+        } else if (type === 'محل') {
             document.getElementById('itemRooms').style.display = 'none';
             document.getElementById('itemFloor').style.display = 'none';
             document.getElementById('itemFinishing').style.display = 'block';
             document.getElementById('itemDescription').style.display = 'none';
-        } else if (propertyType === 'أرض زراعية') {
+        } else if (type === 'أرض زراعية') {
             document.getElementById('itemRooms').style.display = 'none';
             document.getElementById('itemFloor').style.display = 'none';
             document.getElementById('itemFinishing').style.display = 'none';
             document.getElementById('itemDescription').style.display = 'block';
         }
-
-        document.getElementById('itemTabu').style.display = (saleType === 'للبيع') ? 'block' : 'none';
+        document.getElementById('itemTabu').style.display = (sale === 'للبيع') ? 'block' : 'none';
 
         const phone = document.getElementById('cardPhone').value.trim();
-        if(phone) {
-            const cleanPhone = phone.replace(/[^0-9]/g, '');
-            document.getElementById('previewQr').src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https://wa.me/${cleanPhone}`;
-        }
+        if(phone) { document.getElementById('previewQr').src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https://wa.me/${phone.replace(/[^0-9]/g, '')}`; }
     }
 
     async function generatePropertyCard() {
         const phone = document.getElementById('cardPhone').value.trim();
         if (!phone) return alert('الرجاء إدخال رقم تواصل المكتب أولاً');
-
         const cardElement = document.getElementById('propertyCardElement');
         const downloadBtn = document.querySelector('button[onclick="generatePropertyCard()"]');
-        
         const originalText = downloadBtn.textContent;
-        downloadBtn.textContent = '⏳ جاري التصدير...';
-        downloadBtn.disabled = true;
-
+        downloadBtn.textContent = '⏳ جاري التصدير...'; downloadBtn.disabled = true;
         try {
             const canvas = await html2canvas(cardElement, { scale: 2, useCORS: true, backgroundColor: '#0B0F0E' });
             const imgData = canvas.toDataURL('image/png');
-            
             const preview = document.getElementById('cardPreview');
             preview.innerHTML = `<img src="${imgData}" style="max-width:100%; border-radius:12px; margin-bottom:10px;">`;
-
-            const btn = document.createElement('a');
-            btn.href = imgData;
-            btn.download = 'بطاقة-عقار.png';
-            btn.className = 'calc-btn';
-            btn.textContent = '⬇️ تحميل البطاقة';
-            btn.style.display = 'inline-block';
-            btn.style.textDecoration = 'none';
-            preview.appendChild(btn);
-            
+            const btn = document.createElement('a'); btn.href = imgData; btn.download = 'بطاقة-عقار.png'; btn.className = 'calc-btn'; btn.textContent = '⬇️ تحميل البطاقة'; btn.style.display = 'inline-block'; btn.style.textDecoration = 'none'; preview.appendChild(btn);
             alert("تم توليد البطاقة بنجاح!");
-        } catch (error) {
-            console.error(error);
-            alert('حدث خطأ أثناء توليد البطاقة: ' + error.message);
-        } finally {
-            downloadBtn.textContent = originalText;
-            downloadBtn.disabled = false;
-        }
+        } catch (error) { alert('حدث خطأ أثناء توليد البطاقة: ' + error.message); }
+        finally { downloadBtn.textContent = originalText; downloadBtn.disabled = false; }
     }
 
     function calcCladding() {
@@ -865,16 +787,12 @@
       document.getElementById('claddingResult').classList.add('show');
       document.getElementById('exportCladdingPdfBtn').style.display = 'block';
     }
-
     function toggleStocksInput() {
       const mode = document.querySelector('input[name="stockMode"]:checked').value;
-      const label = document.getElementById('dynamicInputLabel');
-      const input = document.getElementById('userDynamicInput');
-      if (mode === 'metersToShares') { label.textContent = 'مساحتك (متر مربع)'; input.placeholder = 'مثال: 50'; }
-      else { label.textContent = 'عدد أسهمك'; input.placeholder = 'مثال: 2'; }
+      if (mode === 'metersToShares') { document.getElementById('dynamicInputLabel').textContent = 'مساحتك (متر مربع)'; document.getElementById('userDynamicInput').placeholder = 'مثال: 50'; }
+      else { document.getElementById('dynamicInputLabel').textContent = 'عدد أسهمك'; document.getElementById('userDynamicInput').placeholder = 'مثال: 2'; }
       document.getElementById('stocksResult').classList.remove('show');
     }
-
     function calcShares() {
       const totalArea = parseFloat(document.getElementById('totalPropertyArea').value) || 0;
       const totalShares = parseFloat(document.getElementById('totalPropertyShares').value) || 0;
@@ -883,143 +801,70 @@
       if (totalArea <= 0 || totalShares <= 0 || userInput <= 0) { alert('الرجاء إدخال جميع الأرقام المطلوبة بشكل صحيح'); return; }
       const oneShareArea = totalArea / totalShares;
       let finalResultText = '', userAreaForPercent = 0;
-      const resultLabel = document.getElementById('resultLabel'), finalResultEl = document.getElementById('finalResult');
-      if (mode === 'metersToShares') {
-        finalResultText = (userInput / oneShareArea).toFixed(4) + ' سهم';
-        userAreaForPercent = userInput; resultLabel.textContent = 'عدد أسهمك:';
-      } else {
-        finalResultText = (userInput * oneShareArea).toFixed(2) + ' متر مربع';
-        userAreaForPercent = userInput * oneShareArea; resultLabel.textContent = 'مساحتك:';
-      }
-      const percent = (userAreaForPercent / totalArea) * 100;
+      if (mode === 'metersToShares') { finalResultText = (userInput / oneShareArea).toFixed(4) + ' سهم'; userAreaForPercent = userInput; document.getElementById('resultLabel').textContent = 'عدد أسهمك:'; }
+      else { finalResultText = (userInput * oneShareArea).toFixed(2) + ' متر مربع'; userAreaForPercent = userInput * oneShareArea; document.getElementById('resultLabel').textContent = 'مساحتك:'; }
       document.getElementById('oneShareArea').textContent = oneShareArea.toFixed(2) + ' متر';
-      finalResultEl.textContent = finalResultText;
-      document.getElementById('sharePercentage').textContent = percent.toFixed(2) + ' %';
+      document.getElementById('finalResult').textContent = finalResultText;
+      document.getElementById('sharePercentage').textContent = ((userAreaForPercent / totalArea) * 100).toFixed(2) + ' %';
       document.getElementById('stocksResult').classList.add('show');
     }
-
     function updateChecklistResult() {
       const checkboxes = document.querySelectorAll('.check-item');
-      let checkedCount = 0;
-      checkboxes.forEach(cb => { if (cb.checked) checkedCount++; });
-      const total = checkboxes.length;
-      const percent = Math.round((checkedCount / total) * 100);
-      const percentEl = document.getElementById('checklistPercentage');
-      const statusEl = document.getElementById('checklistStatus');
-      const warningEl = document.getElementById('checklistWarning');
-      const resultBox = document.getElementById('checklistResultBox');
-      percentEl.textContent = percent + '%';
-      resultBox.classList.add('show');
-      if (percent === 100) {
-        statusEl.textContent = 'جاهز للشراء ✅'; statusEl.style.color = 'var(--emerald)';
-        warningEl.innerHTML = 'ما شاء الله، خلصت كل الفحوصات الأساسية! بس ضلك دقيق واتكل على الله.';
-        warningEl.style.background = 'rgba(16,185,129,0.15)'; warningEl.style.color = 'var(--emerald)';
-      } else if (percent >= 50) {
-        statusEl.textContent = 'ناقص شوية ⚠️'; statusEl.style.color = '#ff9800';
-        warningEl.innerHTML = 'لسا في نقاط ما تأكدت منها، لا تدفع أي مبلغ قبل ما تتأكد من كل شي!';
-        warningEl.style.background = 'rgba(255,152,0,0.15)'; warningEl.style.color = '#ff9800';
-      } else {
-        statusEl.textContent = 'خطر ⛔'; statusEl.style.color = '#ef4444';
-        warningEl.innerHTML = 'تحذير: ما تأكدت من النقاط الأساسية، فيك تتعرض للنصب. لا توقع أي عقد أو تدفع مبلغ!';
-        warningEl.style.background = 'rgba(239,68,68,0.15)'; warningEl.style.color = '#ef4444';
-      }
+      let checkedCount = 0; checkboxes.forEach(cb => { if (cb.checked) checkedCount++; });
+      const percent = Math.round((checkedCount / checkboxes.length) * 100);
+      const percentEl = document.getElementById('checklistPercentage'), statusEl = document.getElementById('checklistStatus'), warningEl = document.getElementById('checklistWarning');
+      percentEl.textContent = percent + '%'; document.getElementById('checklistResultBox').classList.add('show');
+      if (percent === 100) { statusEl.textContent = 'جاهز للشراء ✅'; statusEl.style.color = 'var(--emerald)'; warningEl.innerHTML = 'ما شاء الله، خلصت كل الفحوصات!'; warningEl.style.background = 'rgba(16,185,129,0.15)'; warningEl.style.color = 'var(--emerald)'; }
+      else if (percent >= 50) { statusEl.textContent = 'ناقص شوية ⚠️'; statusEl.style.color = '#ff9800'; warningEl.innerHTML = 'لسا في نقاط ما تأكدت منها!'; warningEl.style.background = 'rgba(255,152,0,0.15)'; warningEl.style.color = '#ff9800'; }
+      else { statusEl.textContent = 'خطر ⛔'; statusEl.style.color = '#ef4444'; warningEl.innerHTML = 'تحذير: فيك تتعرض للنصب!'; warningEl.style.background = 'rgba(239,68,68,0.15)'; warningEl.style.color = '#ef4444'; }
     }
-
     function compareProperties() {
-      const areaA = parseFloat(document.getElementById('areaA').value) || 0;
-      const priceA = parseFloat(document.getElementById('priceA').value) || 0;
-      const areaB = parseFloat(document.getElementById('areaB').value) || 0;
-      const priceB = parseFloat(document.getElementById('priceB').value) || 0;
+      const areaA = parseFloat(document.getElementById('areaA').value) || 0, priceA = parseFloat(document.getElementById('priceA').value) || 0;
+      const areaB = parseFloat(document.getElementById('areaB').value) || 0, priceB = parseFloat(document.getElementById('priceB').value) || 0;
       if (areaA <= 0 || priceA <= 0 || areaB <= 0 || priceB <= 0) { alert('الرجاء إدخال كل الأرقام للعقارين'); return; }
-      const pricePerMeterA = priceA / areaA;
-      const pricePerMeterB = priceB / areaB;
+      const pricePerMeterA = priceA / areaA, pricePerMeterB = priceB / areaB;
       document.getElementById('pricePerMeterA').textContent = '$' + pricePerMeterA.toFixed(2);
       document.getElementById('pricePerMeterB').textContent = '$' + pricePerMeterB.toFixed(2);
       const conclusionEl = document.getElementById('compareConclusion');
-      if (pricePerMeterA < pricePerMeterB) {
-        const diffPercent = ((pricePerMeterB - pricePerMeterA) / pricePerMeterB) * 100;
-        conclusionEl.innerHTML = `العقار الأول (A) أحسن! سعر متره أرخص بـ ${diffPercent.toFixed(1)}% من العقار التاني.`;
-        conclusionEl.style.background = 'rgba(16,185,129,0.15)'; conclusionEl.style.color = 'var(--emerald)';
-      } else if (pricePerMeterB < pricePerMeterA) {
-        const diffPercent = ((pricePerMeterA - pricePerMeterB) / pricePerMeterA) * 100;
-        conclusionEl.innerHTML = `العقار التاني (B) أحسن! سعر متره أرخص بـ ${diffPercent.toFixed(1)}% من العقار الأول.`;
-        conclusionEl.style.background = 'rgba(16,185,129,0.15)'; conclusionEl.style.color = 'var(--emerald)';
-      } else {
-        conclusionEl.innerHTML = 'العقارين بنفس سعر المتر بالزبط، شوف باقي الميزات.';
-        conclusionEl.style.background = 'rgba(255,152,0,0.15)'; conclusionEl.style.color = '#ff9800';
-      }
+      if (pricePerMeterA < pricePerMeterB) { conclusionEl.innerHTML = `العقار الأول (A) أحسن! سعر متره أرخص بـ ${(((pricePerMeterB - pricePerMeterA) / pricePerMeterB) * 100).toFixed(1)}%`; conclusionEl.style.background = 'rgba(16,185,129,0.15)'; conclusionEl.style.color = 'var(--emerald)'; }
+      else if (pricePerMeterB < pricePerMeterA) { conclusionEl.innerHTML = `العقار التاني (B) أحسن! سعر متره أرخص بـ ${(((pricePerMeterA - pricePerMeterB) / pricePerMeterA) * 100).toFixed(1)}%`; conclusionEl.style.background = 'rgba(16,185,129,0.15)'; conclusionEl.style.color = 'var(--emerald)'; }
+      else { conclusionEl.innerHTML = 'العقارين بنفس سعر المتر بالزبط.'; conclusionEl.style.background = 'rgba(255,152,0,0.15)'; conclusionEl.style.color = '#ff9800'; }
       document.getElementById('compareResultBox').classList.add('show');
     }
-
     async function fetchLiraScopeRate() {
-      const rateEl = document.getElementById('dollarRate');
-      const timeEl = document.getElementById('rateTime');
-      const sourceEl = document.getElementById('rateSource');
-      rateEl.textContent = 'جاري التحديث...';
+      const rateEl = document.getElementById('dollarRate'); rateEl.textContent = 'جاري التحديث...';
       try {
-        const res = await fetch(`${BACKEND_URL}/api/get-rate`);
-        if (!res.ok) throw new Error('فشل الاتصال');
+        const res = await fetch(`${BACKEND_URL}/api/get-rate`); if (!res.ok) throw new Error('فشل الاتصال');
         const data = await res.json();
-        const marketUSD = data.marketRates?.find(r => r.currency === 'USD');
-        const cbsUSD = data.cbsRates?.find(r => r.currency === 'USD');
+        const marketUSD = data.marketRates?.find(r => r.currency === 'USD'), cbsUSD = data.cbsRates?.find(r => r.currency === 'USD');
         const num = (v) => (v !== undefined && v !== null && v !== '') ? parseInt(v).toLocaleString() : '-';
-        const buyVal = (o) => num(o.buy ?? o.buyPrice ?? o.buyRate);
-        const sellVal = (o) => num(o.sell ?? o.sellPrice ?? o.sellRate);
+        const buyVal = (o) => num(o.buy ?? o.buyPrice ?? o.buyRate), sellVal = (o) => num(o.sell ?? o.sellPrice ?? o.sellRate);
         if (marketUSD || cbsUSD) {
           let html = '';
-          if (marketUSD) {
-            html += `<div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px dashed var(--border-glass);">
-              <div style="color: var(--gold); font-size: 0.95rem; margin-bottom: 6px; font-weight: bold;">💵 السوق السوداء</div>
-              <div style="display: flex; justify-content: space-between; font-size: 1.15rem; padding: 3px 0;"><span style="color: var(--text-secondary);">شراء:</span><span style="color: var(--emerald); font-weight: bold;">${buyVal(marketUSD)} ل.س</span></div>
-              <div style="display: flex; justify-content: space-between; font-size: 1.15rem; padding: 3px 0;"><span style="color: var(--text-secondary);">مبيع:</span><span style="color: #ef4444; font-weight: bold;">${sellVal(marketUSD)} ل.س</span></div>
-            </div>`;
-          }
-          if (cbsUSD) {
-            html += `<div>
-              <div style="color: var(--gold); font-size: 0.95rem; margin-bottom: 6px; font-weight: bold;">🏛️ المصرف المركزي</div>
-              <div style="display: flex; justify-content: space-between; font-size: 1.15rem; padding: 3px 0;"><span style="color: var(--text-secondary);">شراء:</span><span style="color: var(--emerald); font-weight: bold;">${buyVal(cbsUSD)} ل.س</span></div>
-              <div style="display: flex; justify-content: space-between; font-size: 1.15rem; padding: 3px 0;"><span style="color: var(--text-secondary);">مبيع:</span><span style="color: #ef4444; font-weight: bold;">${sellVal(cbsUSD)} ل.س</span></div>
-            </div>`;
-          }
-          rateEl.innerHTML = html;
-          sourceEl.textContent = 'المصدر: LiraScope (سوق سوداء + رسمي)';
+          if (marketUSD) html += `<div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px dashed var(--border-glass);"><div style="color: var(--gold); font-size: 0.95rem; margin-bottom: 6px; font-weight: bold;">💵 السوق السوداء</div><div style="display: flex; justify-content: space-between; font-size: 1.15rem; padding: 3px 0;"><span style="color: var(--text-secondary);">شراء:</span><span style="color: var(--emerald); font-weight: bold;">${buyVal(marketUSD)} ل.س</span></div><div style="display: flex; justify-content: space-between; font-size: 1.15rem; padding: 3px 0;"><span style="color: var(--text-secondary);">مبيع:</span><span style="color: #ef4444; font-weight: bold;">${sellVal(marketUSD)} ل.س</span></div></div>`;
+          if (cbsUSD) html += `<div><div style="color: var(--gold); font-size: 0.95rem; margin-bottom: 6px; font-weight: bold;">🏛️ المصرف المركزي</div><div style="display: flex; justify-content: space-between; font-size: 1.15rem; padding: 3px 0;"><span style="color: var(--text-secondary);">شراء:</span><span style="color: var(--emerald); font-weight: bold;">${buyVal(cbsUSD)} ل.س</span></div><div style="display: flex; justify-content: space-between; font-size: 1.15rem; padding: 3px 0;"><span style="color: var(--text-secondary);">مبيع:</span><span style="color: #ef4444; font-weight: bold;">${sellVal(cbsUSD)} ل.س</span></div></div>`;
+          rateEl.innerHTML = html; document.getElementById('rateSource').textContent = 'المصدر: LiraScope (سوق سوداء + رسمي)';
         } else { throw new Error('لا يوجد سعر متاح'); }
-        timeEl.textContent = new Date().toLocaleTimeString('ar-SY');
-      } catch (e) {
-        rateEl.textContent = 'تعذر الجلب'; sourceEl.textContent = 'حاول التحديث لاحقاً';
-        timeEl.textContent = new Date().toLocaleTimeString('ar-SY');
-      }
+        document.getElementById('rateTime').textContent = new Date().toLocaleTimeString('ar-SY');
+      } catch (e) { rateEl.textContent = 'تعذر الجلب'; document.getElementById('rateSource').textContent = 'حاول التحديث لاحقاً'; document.getElementById('rateTime').textContent = new Date().toLocaleTimeString('ar-SY'); }
     }
-
     function togglePassword(inputId, btn) {
       const input = document.getElementById(inputId);
       if (input.type === 'password') { input.type = 'text'; btn.textContent = '🙈'; btn.classList.add('active'); }
       else { input.type = 'password'; btn.textContent = '👁'; btn.classList.remove('active'); }
     }
     function getCurrentUser() {
-      const saved = localStorage.getItem('aqari_user');
-      if (!saved) return null;
+      const saved = localStorage.getItem('aqari_user'); if (!saved) return null;
       try { return JSON.parse(saved); } catch (e) { return { phone: saved, name: null }; }
     }
     function openAccountModal() {
-      const user = getCurrentUser();
-      if (!user) return;
-      document.getElementById('accountPhoneDisplay').textContent = user.phone || '-';
-      document.getElementById('accountNameDisplay').textContent = user.name || '(لم يتم تعيين اسم)';
-      document.getElementById('newNameInput').value = user.name || '';
-      document.getElementById('confirmPasswordInput').value = '';
-      document.getElementById('accountError').style.display = 'none';
-      document.getElementById('accountSuccess').style.display = 'none';
-      document.getElementById('accountModal').classList.add('show');
-      document.getElementById('sidebar').classList.remove('open');
-      document.getElementById('overlay').classList.remove('show');
+      const user = getCurrentUser(); if (!user) return;
+      document.getElementById('accountPhoneDisplay').textContent = user.phone || '-'; document.getElementById('accountNameDisplay').textContent = user.name || '(لم يتم تعيين اسم)'; document.getElementById('newNameInput').value = user.name || ''; document.getElementById('confirmPasswordInput').value = ''; document.getElementById('accountError').style.display = 'none'; document.getElementById('accountSuccess').style.display = 'none'; document.getElementById('accountModal').classList.add('show'); document.getElementById('sidebar').classList.remove('open'); document.getElementById('overlay').classList.remove('show');
     }
     function closeAccountModal() { document.getElementById('accountModal').classList.remove('show'); }
-
     async function handleUpdateName() {
       const user = getCurrentUser(); if (!user) return;
-      const newName = document.getElementById('newNameInput').value.trim();
-      const password = document.getElementById('confirmPasswordInput').value;
+      const newName = document.getElementById('newNameInput').value.trim(), password = document.getElementById('confirmPasswordInput').value;
       const errorEl = document.getElementById('accountError'), successEl = document.getElementById('accountSuccess'), btn = document.getElementById('updateNameBtn');
       errorEl.style.display = 'none'; successEl.style.display = 'none';
       if (!newName || newName.length < 2) { errorEl.textContent = 'الرجاء إدخال اسم صحيح'; errorEl.style.display = 'block'; return; }
@@ -1027,29 +872,17 @@
       btn.disabled = true; btn.textContent = 'جاري الحفظ...';
       try {
         const res = await fetch(`${BACKEND_URL}/api/update-name`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone, password, newName }) });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'فشل تغيير الاسم');
+        const data = await res.json(); if (!res.ok) throw new Error(data.error || 'فشل تغيير الاسم');
         user.name = data.name; localStorage.setItem('aqari_user', JSON.stringify(user));
-        document.getElementById('userPhone').textContent = data.name;
-        document.getElementById('accountNameDisplay').textContent = data.name;
-        successEl.textContent = '✅ تم تغيير الاسم بنجاح'; successEl.style.display = 'block';
-        document.getElementById('confirmPasswordInput').value = '';
+        document.getElementById('userPhone').textContent = data.name; document.getElementById('accountNameDisplay').textContent = data.name;
+        successEl.textContent = '✅ تم تغيير الاسم بنجاح'; successEl.style.display = 'block'; document.getElementById('confirmPasswordInput').value = '';
       } catch (err) { errorEl.textContent = err.message; errorEl.style.display = 'block'; }
       finally { btn.disabled = false; btn.textContent = 'حفظ التغييرات'; }
     }
-
     function openAuthModal(view = 'login') { document.getElementById('authModal').classList.add('show'); switchAuthView(view); }
-    function closeAuthModal() {
-      document.getElementById('authModal').classList.remove('show');
-      document.querySelectorAll('.auth-error, .auth-success').forEach(el => el.style.display = 'none');
-      document.getElementById('regOtpSection').style.display = 'none';
-      document.getElementById('forgotOtpSection').style.display = 'none';
-    }
+    function closeAuthModal() { document.getElementById('authModal').classList.remove('show'); document.querySelectorAll('.auth-error, .auth-success').forEach(el => el.style.display = 'none'); document.getElementById('regOtpSection').style.display = 'none'; document.getElementById('forgotOtpSection').style.display = 'none'; }
     function switchAuthView(view) {
-      document.getElementById('viewLogin').style.display = 'none';
-      document.getElementById('viewRegister').style.display = 'none';
-      document.getElementById('viewForgot').style.display = 'none';
-      document.querySelectorAll('.auth-error, .auth-success').forEach(el => el.style.display = 'none');
+      document.getElementById('viewLogin').style.display = 'none'; document.getElementById('viewRegister').style.display = 'none'; document.getElementById('viewForgot').style.display = 'none'; document.querySelectorAll('.auth-error, .auth-success').forEach(el => el.style.display = 'none');
       if (view === 'login') document.getElementById('viewLogin').style.display = 'block';
       if (view === 'register') document.getElementById('viewRegister').style.display = 'block';
       if (view === 'forgot') document.getElementById('viewForgot').style.display = 'block';
@@ -1061,22 +894,18 @@
       else if (!formatted.startsWith('+')) formatted = '+963' + formatted;
       return formatted;
     }
-
     async function handleLogin() {
-      const phone = document.getElementById('loginPhone').value;
-      const password = document.getElementById('loginPassword').value;
+      const phone = document.getElementById('loginPhone').value, password = document.getElementById('loginPassword').value;
       const errorEl = document.getElementById('loginError'), btn = document.getElementById('loginSubmitBtn');
       if (!phone || !password) { errorEl.textContent = 'الرجاء إدخال الرقم وكلمة المرور'; errorEl.style.display = 'block'; return; }
       btn.disabled = true; btn.textContent = 'جاري الدخول...'; errorEl.style.display = 'none';
       try {
         const res = await fetch(`${BACKEND_URL}/api/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: formatPhoneNumber(phone), password }) });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'رقم الهاتف أو كلمة المرور غير صحيحة');
+        const data = await res.json(); if (!res.ok) throw new Error(data.error || 'رقم الهاتف أو كلمة المرور غير صحيحة');
         closeAuthModal(); showUserProfile(data.phone, data.name);
       } catch (err) { errorEl.textContent = err.message; errorEl.style.display = 'block'; }
       finally { btn.disabled = false; btn.textContent = 'دخول'; }
     }
-
     async function requestOTP(context) {
       let phone, btn, section;
       if (context === 'register') { phone = document.getElementById('regPhone').value; btn = document.getElementById('sendOtpBtn'); section = document.getElementById('regOtpSection'); }
@@ -1085,19 +914,12 @@
       btn.disabled = true; btn.textContent = 'جاري الإرسال...';
       try {
         const res = await fetch(`${BACKEND_URL}/api/send-otp`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: formatPhoneNumber(phone) }) });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'فشل إرسال الرمز');
-        currentVerificationId = data.verificationId;
-        section.style.display = 'block'; btn.style.display = 'none';
+        const data = await res.json(); if (!res.ok) throw new Error(data.error || 'فشل إرسال الرمز');
+        currentVerificationId = data.verificationId; section.style.display = 'block'; btn.style.display = 'none';
       } catch (err) { alert(err.message); btn.disabled = false; btn.textContent = 'إرسال رمز التحقق'; }
     }
-
     async function handleRegister() {
-      const phone = document.getElementById('regPhone').value;
-      const code = document.getElementById('regOtp').value;
-      const name = document.getElementById('regName').value.trim();
-      const pass = document.getElementById('regPassword').value;
-      const confirmPass = document.getElementById('regConfirmPassword').value;
+      const phone = document.getElementById('regPhone').value, code = document.getElementById('regOtp').value, name = document.getElementById('regName').value.trim(), pass = document.getElementById('regPassword').value, confirmPass = document.getElementById('regConfirmPassword').value;
       const errorEl = document.getElementById('regError'), btn = document.getElementById('regSubmitBtn');
       if (code.length !== 6) { errorEl.textContent = 'الرمز يجب أن يكون 6 أرقام'; errorEl.style.display = 'block'; return; }
       if (!name || name.length < 2) { errorEl.textContent = 'الرجاء إدخال اسمك الكامل'; errorEl.style.display = 'block'; return; }
@@ -1106,73 +928,41 @@
       btn.disabled = true; btn.textContent = 'جاري التحقق...'; errorEl.style.display = 'none';
       try {
         const res = await fetch(`${BACKEND_URL}/api/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: formatPhoneNumber(phone), verificationId: currentVerificationId, code, password: pass, name }) });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'فشل إنشاء الحساب');
-        closeAuthModal(); showUserProfile(data.phone, data.name);
-        alert(`أهلاً ${data.name}! تم إنشاء حسابك بنجاح 🎉`);
+        const data = await res.json(); if (!res.ok) throw new Error(data.error || 'فشل إنشاء الحساب');
+        closeAuthModal(); showUserProfile(data.phone, data.name); alert(`أهلاً ${data.name}! تم إنشاء حسابك بنجاح 🎉`);
       } catch (err) { errorEl.textContent = err.message; errorEl.style.display = 'block'; }
       finally { btn.disabled = false; btn.textContent = 'إنشاء الحساب'; }
     }
-
     async function handleForgotPassword() {
-      const phone = document.getElementById('forgotPhone').value;
-      const code = document.getElementById('forgotOtp').value;
-      const newPass = document.getElementById('forgotPassword').value;
+      const phone = document.getElementById('forgotPhone').value, code = document.getElementById('forgotOtp').value, newPass = document.getElementById('forgotPassword').value;
       const errorEl = document.getElementById('forgotError'), btn = document.getElementById('forgotSubmitBtn');
       if (code.length !== 6) { errorEl.textContent = 'الرمز يجب أن يكون 6 أرقام'; errorEl.style.display = 'block'; return; }
       if (newPass.length < 6) { errorEl.textContent = 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'; errorEl.style.display = 'block'; return; }
       btn.disabled = true; btn.textContent = 'جاري الحفظ...'; errorEl.style.display = 'none';
       try {
         const res = await fetch(`${BACKEND_URL}/api/reset-password`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: formatPhoneNumber(phone), verificationId: currentVerificationId, code, newPassword: newPass }) });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'فشل تغيير كلمة المرور');
-        alert('تم تغيير كلمة المرور بنجاح! يمكنك الآن تسجيل الدخول.');
-        switchAuthView('login');
+        const data = await res.json(); if (!res.ok) throw new Error(data.error || 'فشل تغيير كلمة المرور');
+        alert('تم تغيير كلمة المرور بنجاح! يمكنك الآن تسجيل الدخول.'); switchAuthView('login');
       } catch (err) { errorEl.textContent = err.message; errorEl.style.display = 'block'; }
       finally { btn.disabled = false; btn.textContent = 'حفظ كلمة المرور'; }
     }
-
     function showUserProfile(phone, name) {
-      document.getElementById('loginBtn').style.display = 'none';
-      document.getElementById('userProfile').classList.add('show');
-      document.getElementById('userPhone').textContent = name || phone;
-      document.getElementById('myAccountSidebarBtn').style.display = 'block';
-      document.getElementById('newChatSidebarBtn').style.display = 'block';
-      document.getElementById('logoutSidebarBtn').style.display = 'block';
-      localStorage.setItem('aqari_user', JSON.stringify({ phone, name }));
-      loadSessionsList(); startNewChat();
+      document.getElementById('loginBtn').style.display = 'none'; document.getElementById('userProfile').classList.add('show'); document.getElementById('userPhone').textContent = name || phone; document.getElementById('myAccountSidebarBtn').style.display = 'block'; document.getElementById('newChatSidebarBtn').style.display = 'block'; document.getElementById('logoutSidebarBtn').style.display = 'block'; localStorage.setItem('aqari_user', JSON.stringify({ phone, name })); loadSessionsList(); startNewChat();
     }
-
     function logout() {
-      localStorage.removeItem('aqari_user');
-      document.getElementById('loginBtn').style.display = 'block';
-      document.getElementById('userProfile').classList.remove('show');
-      document.getElementById('myAccountSidebarBtn').style.display = 'none';
-      document.getElementById('newChatSidebarBtn').style.display = 'none';
-      document.getElementById('logoutSidebarBtn').style.display = 'none';
-      document.getElementById('chatSessionsList').style.display = 'none';
-      currentSessionId = null; chatHistory = []; chatMessages.innerHTML = ''; aiReplyCount = 0;
-      addMessage('assistant', 'مرحباً بك في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟');
-      toggleMenu();
+      localStorage.removeItem('aqari_user'); document.getElementById('loginBtn').style.display = 'block'; document.getElementById('userProfile').classList.remove('show'); document.getElementById('myAccountSidebarBtn').style.display = 'none'; document.getElementById('newChatSidebarBtn').style.display = 'none'; document.getElementById('logoutSidebarBtn').style.display = 'none'; document.getElementById('chatSessionsList').style.display = 'none'; currentSessionId = null; chatHistory = []; chatMessages.innerHTML = ''; aiReplyCount = 0; addMessage('assistant', 'مرحباً بك في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟'); toggleMenu();
     }
-
     async function loadSessionsList() {
-      const user = getCurrentUser();
-      if (!user || !user.phone) return;
+      const user = getCurrentUser(); if (!user || !user.phone) return;
       try {
         const res = await fetch(`${BACKEND_URL}/api/get-sessions`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone }) });
-        const data = await res.json();
-        if (!data.success) return;
-        const container = document.getElementById('sessionsContainer');
-        container.innerHTML = '';
+        const data = await res.json(); if (!data.success) return;
+        const container = document.getElementById('sessionsContainer'); container.innerHTML = '';
         if (data.sessions.length === 0) { container.innerHTML = '<div style="color:var(--text-muted); font-size:0.8rem; text-align:center;">لا توجد محادثات سابقة</div>'; }
         else {
           data.sessions.forEach(session => {
-            const dateObj = new Date(session.date);
-            const timeStr = dateObj.toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' });
-            const dateStr = dateObj.toLocaleDateString('ar-SY');
-            const item = document.createElement('div');
-            item.className = 'session-item';
+            const dateObj = new Date(session.date); const timeStr = dateObj.toLocaleTimeString('ar-SY', { hour: '2-digit', minute: '2-digit' }); const dateStr = dateObj.toLocaleDateString('ar-SY');
+            const item = document.createElement('div'); item.className = 'session-item';
             item.innerHTML = `<div class="session-title" onclick="openSession('${session.id}')">${session.title}<div class="session-date">${dateStr} - ${timeStr}</div></div><button class="session-delete" onclick="deleteSession(event, '${session.id}')" title="حذف">🗑</button>`;
             container.appendChild(item);
           });
@@ -1180,168 +970,79 @@
         document.getElementById('chatSessionsList').style.display = 'block';
       } catch (e) { console.error(e); }
     }
-
     async function openSession(sessionId) {
-      const user = getCurrentUser(); if (!user) return;
-      currentSessionId = sessionId; toggleMenu();
+      const user = getCurrentUser(); if (!user) return; currentSessionId = sessionId; toggleMenu();
       try {
         const res = await fetch(`${BACKEND_URL}/api/get-chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone, sessionId }) });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
-        chatMessages.innerHTML = ''; chatHistory = [];
-        if (data.history && data.history.length > 0) {
-          data.history.forEach(msg => { addMessage(msg.role, msg.text, true); chatHistory.push({ role: msg.role, text: msg.text }); });
-        }
+        const data = await res.json(); if (!res.ok) throw new Error(data.error); chatMessages.innerHTML = ''; chatHistory = [];
+        if (data.history && data.history.length > 0) { data.history.forEach(msg => { addMessage(msg.role, msg.text, true); chatHistory.push({ role: msg.role, text: msg.text }); }); }
         chatMessages.scrollTop = chatMessages.scrollHeight;
       } catch (e) { console.error(e); }
     }
-
     async function deleteSession(event, sessionId) {
-      event.stopPropagation();
-      if (!confirm('هل أنت متأكد من حذف هذه المحادثة؟')) return;
+      event.stopPropagation(); if (!confirm('هل أنت متأكد من حذف هذه المحادثة؟')) return;
       const user = getCurrentUser(); if (!user || !user.phone) return;
       try {
         await fetch(`${BACKEND_URL}/api/clear-chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone, sessionId }) });
-        if (currentSessionId === sessionId) startNewChat();
-        loadSessionsList();
+        if (currentSessionId === sessionId) startNewChat(); loadSessionsList();
       } catch (e) { console.error(e); }
     }
-
     function startNewChat() {
-      const user = getCurrentUser(); if (!user) return;
-      currentSessionId = 'session_' + Date.now(); chatHistory = []; chatMessages.innerHTML = '';
-      const userName = user.name ? ` ${user.name}` : '';
-      addMessage('assistant', `مرحباً${userName} في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟`);
+      const user = getCurrentUser(); if (!user) return; currentSessionId = 'session_' + Date.now(); chatHistory = []; chatMessages.innerHTML = ''; const userName = user.name ? ` ${user.name}` : ''; addMessage('assistant', `مرحباً${userName} في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟`);
     }
-
     async function saveChatHistory() {
-      const user = getCurrentUser();
-      if (!user || !user.phone || !currentSessionId || chatHistory.length === 0) return;
-      let title = 'محادثة جديدة';
-      const firstUserMsg = chatHistory.find(msg => msg.role === 'user');
+      const user = getCurrentUser(); if (!user || !user.phone || !currentSessionId || chatHistory.length === 0) return;
+      let title = 'محادثة جديدة'; const firstUserMsg = chatHistory.find(msg => msg.role === 'user');
       if (firstUserMsg && firstUserMsg.text) title = firstUserMsg.text.substring(0, 30) + (firstUserMsg.text.length > 30 ? '...' : '');
-      try {
-        await fetch(`${BACKEND_URL}/api/save-chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone, sessionId: currentSessionId, history: chatHistory, title }) });
-        loadSessionsList();
-      } catch (e) { console.error(e); }
+      try { await fetch(`${BACKEND_URL}/api/save-chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone, sessionId: currentSessionId, history: chatHistory, title }) }); loadSessionsList(); } catch (e) { console.error(e); }
     }
-
     async function clearChatHistory() {
       if (!confirm('هل أنت متأكد من مسح هذه المحادثة؟')) return;
       const user = getCurrentUser(); if (!user || !user.phone || !currentSessionId) return;
-      try {
-        await fetch(`${BACKEND_URL}/api/clear-chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone, sessionId: currentSessionId }) });
-        startNewChat(); loadSessionsList();
-      } catch (e) { console.error(e); }
+      try { await fetch(`${BACKEND_URL}/api/clear-chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone, sessionId: currentSessionId }) }); startNewChat(); loadSessionsList(); } catch (e) { console.error(e); }
     }
-
     async function generateAd() {
-      const area = document.getElementById('adArea').value.trim();
-      const specs = document.getElementById('adSpecs').value.trim();
-      const price = document.getElementById('adPrice').value.trim();
+      const area = document.getElementById('adArea').value.trim(), specs = document.getElementById('adSpecs').value.trim(), price = document.getElementById('adPrice').value.trim();
       if (!area || !specs) return alert('املأ المنطقة والمواصفات');
-      const el = document.getElementById('adResults');
-      el.innerHTML = '⏳ جاري التوليد...';
+      const el = document.getElementById('adResults'); el.innerHTML = '⏳ جاري التوليد...';
       try {
         const res = await fetch(`${BACKEND_URL}/api/generate-ad`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ area, specs, price }) });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
-        el.innerHTML = data.ads.map((ad, i) => `
-          <div class="card" style="margin-bottom:10px; background:rgba(255,255,255,0.05); padding:15px;">
-            <div style="color:var(--gold); font-weight:bold; margin-bottom:10px;">نسخة ${i + 1}</div>
-            <div style="white-space:pre-wrap; margin-bottom:12px; font-size:0.95rem;">${ad.replace(/</g,'&lt;')}</div>
-            <button class="auth-btn-outline" onclick="copyFromParent(this)">📋 نسخ</button>
-          </div>
-        `).join('');
+        const data = await res.json(); if (!res.ok) throw new Error(data.error);
+        el.innerHTML = data.ads.map((ad, i) => `<div class="card" style="margin-bottom:10px; background:rgba(255,255,255,0.05); padding:15px;"><div style="color:var(--gold); font-weight:bold; margin-bottom:10px;">نسخة ${i + 1}</div><div style="white-space:pre-wrap; margin-bottom:12px; font-size:0.95rem;">${ad.replace(/</g,'&lt;')}</div><button class="auth-btn-outline" onclick="copyFromParent(this)">📋 نسخ</button></div>`).join('');
       } catch (e) { el.innerHTML = `<div style="color:#ef4444;">${e.message}</div>`; }
     }
-
     async function generateContract() {
-      const type = document.getElementById('contractType').value;
-      const details = document.getElementById('contractDetails').value.trim();
+      const type = document.getElementById('contractType').value, details = document.getElementById('contractDetails').value.trim();
       if (!details) return alert('املأ التفاصيل');
-      const el = document.getElementById('contractResult');
-      el.innerHTML = '⏳ جاري التوليد...';
+      const el = document.getElementById('contractResult'); el.innerHTML = '⏳ جاري التوليد...';
       try {
         const res = await fetch(`${BACKEND_URL}/api/generate-contract`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type, details }) });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error);
-        el.innerHTML = `
-          <div class="card" style="background:rgba(255,255,255,0.05); padding:20px;" id="contractBody">
-            <div style="white-space:pre-wrap; line-height:1.9;">${data.contract.replace(/</g,'&lt;')}</div>
-          </div>
-          <div style="display:flex; gap:8px; margin-top:10px;">
-            <button class="auth-btn-outline" onclick="copyFromParent(this)" style="flex:1;">📋 نسخ</button>
-            <button class="auth-btn-outline" onclick="exportToPDF('contractBody','عقد.pdf')" style="flex:1;">📄 PDF</button>
-          </div>
-        `;
+        const data = await res.json(); if (!res.ok) throw new Error(data.error);
+        el.innerHTML = `<div class="card" style="background:rgba(255,255,255,0.05); padding:20px;" id="contractBody"><div style="white-space:pre-wrap; line-height:1.9;">${data.contract.replace(/</g,'&lt;')}</div></div><div style="display:flex; gap:8px; margin-top:10px;"><button class="auth-btn-outline" onclick="copyFromParent(this)" style="flex:1;">📋 نسخ</button><button class="auth-btn-outline" onclick="exportToPDF('contractBody','عقد.pdf')" style="flex:1;">📄 PDF</button></div>`;
       } catch (e) { el.innerHTML = `<div style="color:#ef4444;">${e.message}</div>`; }
     }
-
     async function loadAgencies() {
-      const region = document.getElementById('agencySearchRegion').value.trim();
-      const el = document.getElementById('agenciesResult');
-      el.innerHTML = '⏳ جاري البحث...';
+      const region = document.getElementById('agencySearchRegion').value.trim(), el = document.getElementById('agenciesResult'); el.innerHTML = '⏳ جاري البحث...';
       try {
-        const url = new URL(`${BACKEND_URL}/api/agencies`);
-        if (region) url.searchParams.set('region', region);
-        const res = await fetch(url);
-        const data = await res.json();
-        if (!data.agencies || data.agencies.length === 0) {
-          el.innerHTML = '<div style="text-align:center; color:var(--text-muted);">لا توجد مكاتب معتمدة بهذه المنطقة حالياً.</div>';
-          return;
-        }
-        el.innerHTML = data.agencies.map(a => `
-          <div class="card" style="margin-bottom:10px; background:rgba(255,255,255,0.05); padding:15px;">
-            <div style="color:var(--gold); font-weight:bold; font-size:1.1rem; margin-bottom:5px;">${a.name}</div>
-            <div style="color:var(--text-muted); font-size:0.85rem; margin-bottom:8px;">📍 ${a.region}</div>
-            ${a.description ? `<div style="margin-bottom:10px;">${a.description}</div>` : ''}
-            <div style="color:var(--emerald); font-size:0.85rem;">✅ مكتب موثوق</div>
-          </div>
-        `).join('');
+        const url = new URL(`${BACKEND_URL}/api/agencies`); if (region) url.searchParams.set('region', region);
+        const res = await fetch(url); const data = await res.json();
+        if (!data.agencies || data.agencies.length === 0) { el.innerHTML = '<div style="text-align:center; color:var(--text-muted);">لا توجد مكاتب معتمدة بهذه المنطقة حالياً.</div>'; return; }
+        el.innerHTML = data.agencies.map(a => `<div class="card" style="margin-bottom:10px; background:rgba(255,255,255,0.05); padding:15px;"><div style="color:var(--gold); font-weight:bold; font-size:1.1rem; margin-bottom:5px;">${a.name}</div><div style="color:var(--text-muted); font-size:0.85rem; margin-bottom:8px;">📍 ${a.region}</div>${a.description ? `<div style="margin-bottom:10px;">${a.description}</div>` : ''}<div style="color:var(--emerald); font-size:0.85rem;">✅ مكتب موثوق</div></div>`).join('');
       } catch (e) { el.innerHTML = `<div style="color:#ef4444;">${e.message}</div>`; }
     }
-
     async function exportToPDF(elementId, filename = 'نتيجة.pdf') {
-      const el = document.getElementById(elementId);
-      if (!el) return alert('ما في محتوى');
-      const canvas = await html2canvas(el, { backgroundColor: '#0B0F0E', scale: 2 });
-      const imgData = canvas.toDataURL('image/png');
-      const { jsPDF } = window.jspdf;
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      const pdfW = pdf.internal.pageSize.getWidth();
-      const imgH = (canvas.height * pdfW) / canvas.width;
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfW, imgH);
-      pdf.save(filename);
+      const el = document.getElementById(elementId); if (!el) return alert('ما في محتوى');
+      const canvas = await html2canvas(el, { backgroundColor: '#0B0F0E', scale: 2 }); const imgData = canvas.toDataURL('image/png'); const { jsPDF } = window.jspdf; const pdf = new jsPDF('p', 'mm', 'a4'); const pdfW = pdf.internal.pageSize.getWidth(); const imgH = (canvas.height * pdfW) / canvas.width; pdf.addImage(imgData, 'PNG', 0, 0, pdfW, imgH); pdf.save(filename);
     }
-
     function exportCladdingPDF() {
-      const el = document.getElementById('claddingResult');
-      if (!el) return alert('احسب أولاً');
-      const wrapper = document.createElement('div');
-      wrapper.style.cssText = 'background:#0B0F0E; padding:30px; color:#fff; font-family:Cairo,sans-serif;';
-      wrapper.innerHTML = `
-        <div style="text-align:center; margin-bottom:20px;">
-          <div style="color:#C9A227; font-size:24px; font-weight:bold;">عقاري AI</div>
-          <div style="color:#9CA3AF; font-size:14px;">حاسبة تكلفة الإكساء</div>
-        </div>
-        ${el.outerHTML}
-        <div style="text-align:center; margin-top:30px; color:#9CA3AF; font-size:12px;">aqari-ai-sy.goatcounter.com</div>
-      `;
-      document.body.appendChild(wrapper);
-      wrapper.id = 'pdfTempWrapper';
-      exportToPDF('pdfTempWrapper', 'حاسبة-الإكساء.pdf').then(() => wrapper.remove());
+      const el = document.getElementById('claddingResult'); if (!el) return alert('احسب أولاً');
+      const wrapper = document.createElement('div'); wrapper.style.cssText = 'background:#0B0F0E; padding:30px; color:#fff; font-family:Cairo,sans-serif;';
+      wrapper.innerHTML = `<div style="text-align:center; margin-bottom:20px;"><div style="color:#C9A227; font-size:24px; font-weight:bold;">عقاري AI</div><div style="color:#9CA3AF; font-size:14px;">حاسبة تكلفة الإكساء</div></div>${el.outerHTML}<div style="text-align:center; margin-top:30px; color:#9CA3AF; font-size:12px;">aqari-ai-sy.goatcounter.com</div>`;
+      document.body.appendChild(wrapper); wrapper.id = 'pdfTempWrapper'; exportToPDF('pdfTempWrapper', 'حاسبة-الإكساء.pdf').then(() => wrapper.remove());
     }
-
     function copyFromParent(btn) {
-      const parent = btn.closest('.card') || btn.parentElement.parentElement;
-      const textDiv = parent.querySelector('div[style*="white-space"]') || parent.querySelector('div:nth-child(2)');
-      if (!textDiv) return;
-      navigator.clipboard.writeText(textDiv.innerText).then(() => {
-        const orig = btn.textContent;
-        btn.textContent = '✅ تم النسخ';
-        setTimeout(() => btn.textContent = orig, 1500);
-      });
+      const parent = btn.closest('.card') || btn.parentElement.parentElement; const textDiv = parent.querySelector('div[style*="white-space"]') || parent.querySelector('div:nth-child(2)'); if (!textDiv) return;
+      navigator.clipboard.writeText(textDiv.innerText).then(() => { const orig = btn.textContent; btn.textContent = '✅ تم النسخ'; setTimeout(() => btn.textContent = orig, 1500); });
     }
 </script>
 <script data-goatcounter="https://aqari-ai-sy.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
