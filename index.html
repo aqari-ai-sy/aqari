@@ -499,7 +499,6 @@
 <!-- ================= تحميل المكتبات أولاً ================= -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<!-- تم تعديل هذا السطر ليقرأ الملف المحلي بدل الرابط الخارجي -->
 <script src="qrcode.min.js"></script>
 
 <!-- ================= كود الصفحة الرئيسي ================= -->
@@ -1092,7 +1091,19 @@
         const cleanPhone = phone.replace(/[^0-9]/g, '');
         const waLink = `https://wa.me/${cleanPhone}?text=${encodeURIComponent('استفسار عن العقار: ' + title)}`;
 
-        const qrDataUrl = await QRCode.toDataURL(waLink, { width: 300, margin: 1, color: { dark: '#0B0F0E', light: '#FFFFFF' } });
+        // إنشاء حاوية مؤقتة للـ QR لاستخدامها مع المكتبة القديمة
+        const qrContainer = document.createElement('div');
+        new QRCode(qrContainer, {
+            text: waLink,
+            width: 440,
+            height: 440,
+            colorDark : "#0B0F0E",
+            colorLight : "#FFFFFF",
+            correctLevel : QRCode.CorrectLevel.H
+        });
+
+        // استخراج الـ canvas من الحاوية
+        const qrCanvas = qrContainer.querySelector('canvas');
 
         const canvas = document.createElement('canvas');
         canvas.width = 1080;
@@ -1132,14 +1143,8 @@
         ctx.font = 'bold 70px Arial, sans-serif';
         if (price) ctx.fillText(price, canvas.width / 2, 860);
 
-        // الـ QR
-        const qrImg = new Image();
-        qrImg.src = qrDataUrl;
-        await new Promise((resolve, reject) => {
-          qrImg.onload = resolve;
-          qrImg.onerror = reject;
-        });
-        ctx.drawImage(qrImg, canvas.width / 2 - 220, 1050, 440, 440);
+        // رسم الـ QR من الـ Canvas الخاص بالمكتبة
+        ctx.drawImage(qrCanvas, canvas.width / 2 - 220, 1050, 440, 440);
 
         // النص السفلي
         ctx.fillStyle = '#9CA3AF';
