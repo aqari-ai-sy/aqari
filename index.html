@@ -1076,20 +1076,21 @@
         if (region) url.searchParams.set('region', region);
         const res = await fetch(url);
         const data = await res.json();
-        
+
         if (!data.agencies || data.agencies.length === 0) {
-          el.innerHTML = '<div style="text-align:center; color:var(--text-muted);">لا توجد مكاتب معتمدة بهذه المنطقة حالياً.</div>';
+          el.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding: 20px;">لا توجد مكاتب معتمدة بهذه المنطقة حالياً.</div>';
           return;
         }
-        
+
         el.innerHTML = data.agencies.map(a => {
             const cleanPhone = a.phone ? a.phone.replace(/[^0-9]/g, '') : '';
-            const waLink = cleanPhone ? `https://wa.me/${cleanPhone.startsWith('963') ? cleanPhone : '963' + cleanPhone.substring(1)}` : '#';
+            const waNumber = cleanPhone.startsWith('963') ? cleanPhone : '963' + cleanPhone.substring(1);
+            const waLink = cleanPhone ? `https://wa.me/${waNumber}` : '#';
             const callLink = cleanPhone ? `tel:${cleanPhone}` : '#';
-            
+
             const logoHtml = a.logo_url 
-                ? `<img src="${a.logo_url}" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold);">` 
-                : `<div style="width: 50px; height: 50px; border-radius: 50%; background: var(--gold); color: #000; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.2rem;">${a.name.charAt(0)}</div>`;
+                ? `<img src="${a.logo_url}" style="width: 55px; height: 55px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold);">` 
+                : `<div style="width: 55px; height: 55px; border-radius: 50%; background: var(--gold); color: #000; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.3rem;">${a.name.charAt(0)}</div>`;
 
             let descHtml = a.description || '';
             if (descHtml) {
@@ -1097,43 +1098,133 @@
             }
 
             return `
-              <div class="card" style="margin-bottom:10px; background:rgba(255,255,255,0.05); padding:15px; display: flex; gap: 15px; align-items: flex-start;">
-                <div>${logoHtml}</div>
-                <div style="flex: 1;">
-                    <div style="color:var(--gold); font-weight:bold; font-size:1.1rem; margin-bottom:5px;">${a.name}</div>
-                    <div style="color:var(--text-muted); font-size:0.85rem; margin-bottom:8px;">📍 ${a.region}</div>
-                    ${descHtml ? `<div style="margin-bottom:10px; font-size: 0.9rem;">${descHtml}</div>` : ''}
-                    
-                    ${a.phone ? `
-                    <div style="display: flex; gap: 10px; margin-top: 10px;">
-                        <a href="${callLink}" style="display: flex; align-items: center; gap: 5px; background: #3B82F6; color: #fff; padding: 5px 12px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 0.9rem;">
-                            📞 اتصال
-                        </a>
-                        <a href="${waLink}" target="_blank" style="display: flex; align-items: center; gap: 5px; background: #25D366; color: #000; padding: 5px 12px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 0.9rem;">
-                            💬 واتساب
-                        </a>
-                    </div>
-                    ` : ''}
+              <div class="card" style="margin-bottom:12px; background:rgba(255,255,255,0.05); padding:18px; border-radius:15px;">
+                <div style="display: flex; gap: 15px; align-items: flex-start;">
+                  <div>${logoHtml}</div>
+                  <div style="flex: 1;">
 
-                    <div style="color:var(--emerald); font-size:0.85rem; margin-top: 15px;">✅ مكتب موثوق</div>
+                    <!-- اسم المكتب -->
+                    <div style="color:var(--gold); font-weight:bold; font-size:1.15rem; margin-bottom:6px;">🏢 ${a.name}</div>
+
+                    <!-- العنوان -->
+                    <div style="color:var(--text-secondary); font-size:0.9rem; margin-bottom:10px; display:flex; align-items:center; gap:5px;">
+                      <span>📍</span>
+                      <span>${a.region || 'غير محدد'}</span>
+                    </div>
+
+                    <!-- الوصف إن وجد -->
+                    ${descHtml ? `<div style="color:var(--text-muted); font-size:0.85rem; margin-bottom:12px; line-height:1.6;">${descHtml}</div>` : ''}
+
+                    <!-- رقم التواصل مع أيقونات الاتصال والواتساب -->
+                    ${a.phone ? `
+                    <div style="background: rgba(11,15,14,0.5); border: 1px solid var(--border-glass); border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
+                      <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="color: var(--text-muted); font-size: 0.85rem;">📱</span>
+                        <span style="color: var(--text-primary); font-weight: bold; font-size: 0.95rem; direction: ltr;">${a.phone}</span>
+                      </div>
+                      <div style="display: flex; gap: 8px;">
+                        <!-- زر الاتصال -->
+                        <a href="${callLink}" title="اتصال مباشر" style="width: 40px; height: 40px; border-radius: 50%; background: #3B82F6; display: flex; align-items: center; justify-content: center; text-decoration: none; box-shadow: 0 3px 10px rgba(59,130,246,0.4); transition: transform 0.2s;">
+                          <span style="font-size: 1.1rem;">📞</span>
+                        </a>
+                        <!-- زر الواتساب -->
+                        <a href="${waLink}" target="_blank" title="محادثة واتساب" style="width: 40px; height: 40px; border-radius: 50%; background: #25D366; display: flex; align-items: center; justify-content: center; text-decoration: none; box-shadow: 0 3px 10px rgba(37,211,102,0.4); transition: transform 0.2s;">
+                          <span style="font-size: 1.1rem;">💬</span>
+                        </a>
+                      </div>
+                    </div>
+                    ` : '<div style="color:var(--text-muted); font-size:0.85rem;">لا يوجد رقم تواصل</div>'}
+
+                    <!-- شارة موثوق -->
+                    <div style="color:var(--emerald); font-size:0.8rem; margin-top: 12px; display:flex; align-items:center; gap:5px;">
+                      <span>✅</span>
+                      <span>مكتب موثوق</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             `;
         }).join('');
-      } catch (e) { el.innerHTML = `<div style="color:#ef4444;">${e.message}</div>`; }
+      } catch (e) { 
+        el.innerHTML = `<div style="color:#ef4444; text-align:center; padding:20px;">⚠️ ${e.message}</div>`; 
+      }
     }
 
     async function exportToPDF(elementId, filename = 'نتيجة.pdf') {
-      const el = document.getElementById(elementId); if (!el) return alert('ما في محتوى');
-      const canvas = await html2canvas(el, { backgroundColor: '#0B0F0E', scale: 2, windowWidth: el.scrollWidth, windowHeight: el.scrollHeight }); 
-      const imgData = canvas.toDataURL('image/png'); 
-      const { jsPDF } = window.jspdf; 
-      const pdf = new jsPDF('p', 'mm', 'a4'); 
-      const pdfW = pdf.internal.pageSize.getWidth(); 
-      const pdfH = (canvas.height * pdfW) / canvas.width; 
-      pdf.addImage(imgData, 'PNG', 0, 0, pdfW, pdfH); 
-      pdf.save(filename);
+      const el = document.getElementById(elementId); 
+      if (!el) return alert('ما في محتوى');
+
+      try {
+        const canvas = await html2canvas(el, { 
+          backgroundColor: '#0B0F0E', 
+          scale: 2, 
+          windowWidth: el.scrollWidth, 
+          windowHeight: el.scrollHeight,
+          logging: false
+        }); 
+
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p', 'mm', 'a4');
+
+        const pdfW = pdf.internal.pageSize.getWidth();   // 210mm
+        const pdfH = pdf.internal.pageSize.getHeight();  // 297mm
+
+        const imgW = pdfW;
+        const imgH = (canvas.height * imgW) / canvas.width;
+
+        // إذا كانت الصورة أقصر من صفحة واحدة، ضعها مباشرة
+        if (imgH <= pdfH) {
+          const imgData = canvas.toDataURL('image/png');
+          pdf.addImage(imgData, 'PNG', 0, 0, imgW, imgH);
+        } else {
+          // تقسيم الصورة لعدة صفحات
+          const pageCanvas = document.createElement('canvas');
+          const pageCtx = pageCanvas.getContext('2d');
+
+          const pageHeightPx = Math.floor((pdfH * canvas.width) / imgW); // ارتفاع كل صفحة بالبكسل
+
+          let renderedHeight = 0;
+          let pageNum = 0;
+
+          while (renderedHeight < canvas.height) {
+            // إنشاء صفحة جديدة (ما عدا الأولى)
+            if (pageNum > 0) {
+              pdf.addPage();
+            }
+
+            // حساب ارتفاع الجزء المتبقي
+            const remainingHeight = canvas.height - renderedHeight;
+            const currentPageHeight = Math.min(pageHeightPx, remainingHeight);
+
+            // إعداد canvas الصفحة
+            pageCanvas.width = canvas.width;
+            pageCanvas.height = currentPageHeight;
+
+            // رسم الجزء المطلوب من الصورة الأصلية
+            pageCtx.fillStyle = '#0B0F0E';
+            pageCtx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+            pageCtx.drawImage(
+              canvas,
+              0, renderedHeight, canvas.width, currentPageHeight,  // source
+              0, 0, pageCanvas.width, currentPageHeight             // destination
+            );
+
+            // إضافة الصفحة للـ PDF
+            const pageImgData = pageCanvas.toDataURL('image/png');
+            const pageImgH = (currentPageHeight * imgW) / canvas.width;
+            pdf.addImage(pageImgData, 'PNG', 0, 0, imgW, pageImgH);
+
+            renderedHeight += currentPageHeight;
+            pageNum++;
+          }
+        }
+
+        pdf.save(filename);
+      } catch (error) {
+        alert('حدث خطأ أثناء تصدير PDF: ' + error.message);
+      }
     }
+
     function exportCladdingPDF() {
       const el = document.getElementById('claddingResult'); if (!el) return alert('احسب أولاً');
       const wrapper = document.createElement('div'); wrapper.style.cssText = 'background:#0B0F0E; padding:30px; color:#fff; font-family:Cairo,sans-serif;';
