@@ -6,13 +6,20 @@
   <title>عقاري AI — المستشار العقاري السوري</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    :root { --bg-deep: #0B0F0E; --bg-card: rgba(11, 15, 14, 0.58); --bg-glass: rgba(255, 255, 255, 0.08); --border-glass: rgba(255, 255, 255, 0.14); --gold: #C9A227; --emerald: #10B981; --text-primary: #F3F4F6; --text-secondary: #E5E7EB; --text-muted: #9CA3AF; --font-display: 'Cairo', sans-serif; --font-body: 'IBM Plex Sans Arabic', sans-serif; }
+    :root {
+      --bg-deep: #0B0F0E; --bg-card: rgba(11, 15, 14, 0.58); --bg-glass: rgba(255, 255, 255, 0.08);
+      --border-glass: rgba(255, 255, 255, 0.14); --gold: #C9A227; --emerald: #10B981;
+      --text-primary: #F3F4F6; --text-secondary: #E5E7EB; --text-muted: #9CA3AF;
+      --font-display: 'Cairo', sans-serif; --font-body: 'IBM Plex Sans Arabic', sans-serif;
+    }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: var(--font-body); background-color: var(--bg-deep); background-image: linear-gradient(rgba(11, 15, 14, 0.18), rgba(11, 15, 14, 0.22)), url('./poster.png?v=5'); background-size: cover; background-position: center center; background-repeat: no-repeat; min-height: 100vh; color: var(--text-primary); line-height: 1.7; overflow-x: hidden; position: relative; }
+
     .navbar { position: fixed; top: 0; width: 100%; z-index: 1000; background: rgba(11,15,14,0.82); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-glass); padding: 15px 20px; display: flex; align-items: center; justify-content: space-between; }
     .logo { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 1.3rem; font-weight: 800; color: var(--gold); }
     .logo-icon { width: 35px; height: 35px; background: linear-gradient(135deg, var(--gold), var(--emerald)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
     .menu-btn { background: none; border: 1px solid var(--border-glass); color: white; padding: 8px 12px; border-radius: 8px; font-size: 1.2rem; cursor: pointer; }
+
     .sidebar { position: fixed; top: 0; left: -280px; right: auto; width: 280px; height: 100%; background: rgba(11,15,14,0.98); backdrop-filter: blur(20px); border-right: 1px solid var(--border-glass); border-left: none; z-index: 2000; transition: left 0.3s ease; display: flex; flex-direction: column; }
     .sidebar.open { left: 0; }
     .sidebar-inner { padding: 20px; display: flex; flex-direction: column; gap: 10px; height: 100%; overflow-y: auto; }
@@ -22,12 +29,14 @@
     .tab-btn:hover, .tab-btn.active { color: var(--gold); background: var(--bg-glass); border-color: var(--border-glass); }
     .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 1500; display: none; }
     .overlay.show { display: block; }
+
     .section { display: none; padding: 100px 20px 40px; max-width: 1000px; margin: 0 auto; animation: fadeIn 0.4s; }
     .section.active { display: block; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-    .card { background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 20px; padding: 25px; margin-bottom: 20px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35); }
+    .card { background: var(--bg-card); border: 1px solid var(--border-glass); border-radius: 20px; padding: 25px; margin-bottom: 20px; backdrop-filter: blur(8px); box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35); }
     .card h2 { font-family: var(--font-display); color: var(--gold); font-size: 1.5rem; margin-bottom: 10px; text-align: center; }
     .card p { color: var(--text-secondary); text-align: center; margin-bottom: 20px; }
+
     .chat-messages { height: 400px; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--border-glass); border-radius: 15px; margin-bottom: 15px; background-color: rgba(11, 15, 14, 0.45); background-image: linear-gradient(rgba(11, 15, 14, 0.35), rgba(11, 15, 14, 0.45)), url('./poster.png?v=5'); background-size: cover; background-position: center center; background-repeat: no-repeat; }
     .message { display: flex; gap: 10px; max-width: 90%; animation: fadeIn 0.3s; }
     .message.user { align-self: flex-start; flex-direction: row-reverse; }
@@ -39,12 +48,14 @@
     .message.user .message-content { background: rgba(16,185,129,0.28); border: 1px solid rgba(16,185,129,0.45); }
     .message.assistant .message-content { background: rgba(11, 15, 14, 0.78); border: 1px solid var(--border-glass); }
     .message-content strong { color: var(--gold); }
+
     .chat-input-wrapper { display: flex; gap: 8px; align-items: center; }
     .attach-btn { background: rgba(11, 15, 14, 0.65); border: 1px solid var(--border-glass); border-radius: 10px; width: 45px; height: 45px; font-size: 1.2rem; cursor: pointer; color: var(--text-secondary); display: flex; align-items: center; justify-content: center; transition: 0.3s; flex-shrink: 0; }
     .attach-btn:hover { color: var(--gold); border-color: var(--gold); }
     .chat-input { flex: 1; padding: 12px 15px; border-radius: 10px; border: 1px solid var(--border-glass); background: rgba(11, 15, 14, 0.65); color: white; font-family: var(--font-body); resize: none; }
     .send-btn { width: 45px; height: 45px; border-radius: 10px; border: none; background: var(--gold); cursor: pointer; font-size: 1.2rem; color: black; flex-shrink: 0; }
     #imagePreview { max-width: 100px; border-radius: 8px; display: none; margin-bottom: 5px; }
+
     .form-group { margin-bottom: 15px; text-align: right; }
     .form-label { display: block; color: var(--text-secondary); margin-bottom: 5px; font-weight: 600; }
     .form-input, .form-select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border-glass); background: rgba(11, 15, 14, 0.65); color: white; font-family: var(--font-body); }
@@ -54,17 +65,22 @@
     .result-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-weight: bold; font-size: 1.1rem; }
     .result-val { color: var(--emerald); }
     input[type="radio"] { accent-color: var(--gold); transform: scale(1.2); }
+
     .contact-icon { font-size: 3rem; text-align: center; margin-bottom: 15px; }
     .email-link { display: block; text-align: center; font-size: 1.2rem; color: var(--gold); text-decoration: none; margin-top: 10px; padding: 10px; border: 1px dashed var(--gold); border-radius: 10px; background: rgba(201,162,39,0.12); font-weight: bold; }
     .wa-link { display: block; text-align: center; font-size: 1.2rem; color: black; text-decoration: none; margin-top: 15px; padding: 12px; border-radius: 10px; background: #25D366; font-weight: bold; }
+
     .rate-box { text-align: center; margin: 20px 0; }
     .rate-value { font-size: 1.5rem; font-family: var(--font-display); color: var(--emerald); line-height: 1.8; }
     .rate-note { font-size: 0.8rem; color: var(--text-muted); margin-top: 10px; }
+
     .whatsapp-float { position: fixed; bottom: 25px; left: 25px; width: 60px; height: 60px; background: #25D366; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; color: white; text-decoration: none; box-shadow: 0 4px 15px rgba(37,211,102,0.4); z-index: 999; transition: all 0.3s ease; animation: pulse 2s infinite; }
     .whatsapp-float:hover { transform: scale(1.1); box-shadow: 0 6px 20px rgba(37,211,102,0.6); }
     @keyframes pulse { 0% { box-shadow: 0 4px 15px rgba(37,211,102,0.4); } 50% { box-shadow: 0 4px 15px rgba(37,211,102,0.7), 0 0 0 10px rgba(37,211,102,0.1); } 100% { box-shadow: 0 4px 15px rgba(37,211,102,0.4); } }
+
     .site-footer { text-align: center; padding: 20px 20px 30px; margin-top: 20px; border-top: 1px solid var(--border-glass); font-size: 0.85rem; color: var(--text-secondary); font-family: var(--font-body); background: rgba(11, 15, 14, 0.55); }
     .site-footer .dev-name { color: var(--gold); font-weight: 700; }
+
     .login-btn { background: transparent; border: 1px solid var(--gold); color: var(--gold); padding: 8px 16px; border-radius: 8px; font-family: var(--font-body); font-weight: 700; cursor: pointer; transition: 0.3s; font-size: 0.9rem; }
     .login-btn:hover { background: var(--gold); color: #000; }
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); z-index: 3000; display: none; align-items: center; justify-content: center; padding: 20px; }
@@ -92,12 +108,14 @@
     .eye-btn { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-muted); font-size: 1.1rem; cursor: pointer; padding: 5px 8px; border-radius: 5px; transition: 0.2s; }
     .eye-btn:hover { color: var(--gold); background: rgba(255,255,255,0.05); }
     .eye-btn.active { color: var(--gold); }
+
     .session-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; margin-bottom: 5px; border-radius: 8px; background: rgba(255,255,255,0.03); border: 1px solid transparent; cursor: pointer; transition: 0.2s; }
     .session-item:hover { border-color: var(--border-glass); background: rgba(255,255,255,0.08); }
     .session-title { font-size: 0.85rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; text-align: right; }
     .session-date { font-size: 0.7rem; color: var(--text-muted); margin-right: 8px; }
     .session-delete { background: none; border: none; color: #ef4444; font-size: 1rem; cursor: pointer; padding: 5px; border-radius: 5px; opacity: 0.7; transition: 0.2s; }
     .session-delete:hover { opacity: 1; background: rgba(239,68,68,0.1); }
+
     .ad-toast { position: fixed; top: 80px; right: 20px; width: 280px; background: #1A1F1D; border: 1px solid var(--gold); border-radius: 12px; padding: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); z-index: 9999; transition: right 0.5s ease, opacity 0.5s ease; opacity: 0; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
     .ad-toast.show { right: 20px; opacity: 1; pointer-events: auto; }
     .ad-header { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-display); color: var(--gold); font-weight: bold; font-size: 0.95rem; }
@@ -105,17 +123,23 @@
     .ad-body { font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5; text-align: right; }
     .ad-btn { background: #25D366; color: #000; text-decoration: none; text-align: center; padding: 8px; border-radius: 8px; font-weight: bold; font-size: 0.85rem; transition: 0.3s; }
     .ad-btn:hover { background: #1eb958; }
+
+    /* Card Styles */
     .card-builder-layout { display: flex; flex-direction: column; gap: 20px; }
     @media(min-width: 768px) { .card-builder-layout { flex-direction: row; align-items: flex-start; } }
     .card-inputs { flex: 1; min-width: 300px; }
     .card-preview-area { flex: 1; min-width: 300px; display: flex; justify-content: center; }
-    #propertyCardElement { width: 540px; min-height: 960px; background: #0B0F0E; border-radius: 20px; overflow: hidden; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 4px solid #C9A227; display: flex; flex-direction: column; transform-origin: top center; }
+
+    #propertyCardElement {
+      width: 540px; height: 960px; background: #0B0F0E; border-radius: 20px; overflow: hidden; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 4px solid #C9A227; display: flex; flex-direction: column;
+      transform-origin: top center;
+    }
     #propertyCardElement .bg-img-container { position: absolute; inset: 0; z-index: 1; }
-    #propertyCardElement .bg-img-container img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.4) blur(2px); }
+    #propertyCardElement .bg-img-container img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.25) blur(2px); }
     #propertyCardElement .overlay-gradient { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(11,15,14,0.85) 0%, rgba(11,15,14,0.4) 40%, rgba(11,15,14,0.95) 100%); z-index: 2; }
     #propertyCardElement .card-top-bar { position: relative; z-index: 3; padding: 25px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(201,162,39,0.3); }
     #propertyCardElement .logo-container { display: flex; align-items: center; justify-content: center; }
-    #propertyCardElement .logo-container img { width: 80px; height: 80px; border-radius: 50%; border: 3px solid #C9A227; object-fit: contain; background: #fff; padding: 5px; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
+    #propertyCardElement .logo-container img { width: 80px; height: 80px; border-radius: 50%; border: 3px solid #C9A227; object-fit: cover; background: #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.5); }
     #propertyCardElement .location-badge { background: rgba(201,162,39,0.15); color: #C9A227; border: 1px solid #C9A227; padding: 8px 25px; border-radius: 20px; font-size: 22px; font-weight: bold; backdrop-filter: blur(5px); }
     #propertyCardElement .card-main-content { position: relative; z-index: 3; padding: 30px; flex: 1; display: flex; flex-direction: column; justify-content: flex-start; gap: 15px; }
     #propertyCardElement .property-type-text { font-size: 38px; font-weight: 800; text-align: center; margin-bottom: 5px; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
@@ -135,11 +159,13 @@
     #propertyCardElement .platform-text { color: #9CA3AF; font-size: 15px; font-family: 'Cairo', sans-serif; font-weight: bold; }
     #propertyCardElement .platform-text span { color: #C9A227; }
     #propertyCardElement .platform-qr { width: 55px; height: 55px; border-radius: 5px; background: #fff; padding: 2px; }
+
     .hidden-file-input { display: none; }
     @media (max-width: 768px) { .section { padding-top: 85px; } #propertyCardElement { transform: scale(0.7); margin-bottom: -250px; } }
   </style>
 </head>
 <body>
+
 <div class="ad-toast" id="ad1">
   <div class="ad-header"><span>🏢 Alkilani Real-Estate</span><button class="ad-close" onclick="hideAd('ad1')">✖</button></div>
   <div class="ad-body">تابع صفحتنا عالواتساب لتصلك آخر العروض العقارية والأسعار أول بأول!</div>
@@ -150,6 +176,7 @@
   <div class="ad-body">انضم لقناة تحديثات منصة <strong>عقاري AI</strong> عالواتساب لتصلك آخر أخبار المنصة والميزات الجديدة!</div>
   <a href="https://whatsapp.com/channel/0029VbDlA6yJUM2Shu3hiw1I" target="_blank" class="ad-btn">متابعة القناة</a>
 </div>
+
 <div class="overlay" id="overlay" onclick="toggleMenu()"></div>
 <div class="sidebar" id="sidebar">
   <div class="sidebar-inner">
@@ -177,6 +204,7 @@
     </div>
   </div>
 </div>
+
 <nav class="navbar">
   <div class="logo"><div class="logo-icon">⚖️</div><span>عقاري AI</span></div>
   <div style="display: flex; gap: 10px; align-items: center;">
@@ -185,6 +213,7 @@
     <button class="menu-btn" onclick="toggleMenu()">☰</button>
   </div>
 </nav>
+
 <section id="tab-ai" class="section active">
   <div class="card">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
@@ -202,6 +231,7 @@
     </div>
   </div>
 </section>
+
 <section id="tab-card" class="section">
   <div class="card">
     <h2>صانع البطاقات الذكية</h2>
@@ -297,6 +327,7 @@
     </div>
   </div>
 </section>
+
 <section id="tab-cladding" class="section">
   <div class="card">
     <h2>حاسبة تكلفة الإكساء</h2>
@@ -318,6 +349,7 @@
     </div>
   </div>
 </section>
+
 <section id="tab-stocks" class="section">
   <div class="card">
     <h2>حاسبة الأسهم العقارية</h2>
@@ -338,6 +370,7 @@
     </div>
   </div>
 </section>
+
 <section id="tab-checklist" class="section">
   <div class="card">
     <h2>فحص الإشارات العقارية</h2>
@@ -358,6 +391,7 @@
     </div>
   </div>
 </section>
+
 <section id="tab-compare" class="section">
   <div class="card">
     <h2>المفاضلة بين عقارين</h2>
@@ -382,6 +416,7 @@
     </div>
   </div>
 </section>
+
 <section id="tab-rate" class="section">
   <div class="card">
     <h2>سعر صرف الدولار</h2>
@@ -394,6 +429,7 @@
     <p style="font-size: 0.8rem; margin-top: 15px; color: var(--text-muted); text-align: center;">آخر تحديث: <span id="rateTime">-</span></p>
   </div>
 </section>
+
 <section id="tab-contact" class="section">
   <div class="card">
     <div class="contact-icon">✉️</div>
@@ -403,6 +439,7 @@
     <a href="https://wa.me/963950509594" target="_blank" class="wa-link">💬 تواصل عبر الواتساب</a>
   </div>
 </section>
+
 <section id="tab-ads" class="section">
   <div class="card">
     <div class="contact-icon">📢</div>
@@ -412,6 +449,7 @@
     <a href="https://wa.me/963950509594" target="_blank" class="wa-link">💬 تواصل عبر الواتساب</a>
   </div>
 </section>
+
 <section id="tab-adgen" class="section">
   <div class="card">
     <h2>مولّد وصف الإعلان</h2>
@@ -423,6 +461,7 @@
     <div id="adResults" style="margin-top:20px;"></div>
   </div>
 </section>
+
 <section id="tab-contract" class="section">
   <div class="card">
     <h2>مولّد العقود والوكالات</h2>
@@ -442,6 +481,7 @@
     <div id="contractResult" style="margin-top:20px;"></div>
   </div>
 </section>
+
 <section id="tab-agencies" class="section">
   <div class="card">
     <h2>دليل المكاتب المعتمدة</h2>
@@ -451,6 +491,7 @@
     <div id="agenciesResult" style="margin-top:20px;"></div>
   </div>
 </section>
+
 <div class="modal-overlay" id="authModal">
   <div class="auth-modal">
     <button class="close-modal" onclick="closeAuthModal()">×</button>
@@ -511,6 +552,7 @@
     </div>
   </div>
 </div>
+
 <div class="modal-overlay" id="accountModal">
   <div class="auth-modal">
     <button class="close-modal" onclick="closeAccountModal()">×</button>
@@ -538,12 +580,16 @@
     </div>
   </div>
 </div>
+
 <a href="https://wa.me/963950509594" target="_blank" class="whatsapp-float" aria-label="تواصل عبر واتساب">💬</a>
+
 <footer class="site-footer">
   صُمّم وطُوّر بواسطة <span class="dev-name">رضى تمام الكيلاني</span>
 </footer>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
 <script>
     const chatMessages = document.getElementById('chatMessages');
     const chatInput = document.getElementById('chatInput');
@@ -551,7 +597,7 @@
     const BACKEND_URL = 'https://aqari-backend-b6sk.onrender.com';
     let aiReplyCount = 0, base64Image = null, chatHistory = [], currentVerificationId = null, currentSessionId = null;
     let savedLogoBase64 = localStorage.getItem('aqari_saved_logo') || null;
-    
+
     function toggleMenu() { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('overlay').classList.toggle('show'); }
     function switchTab(tabId, btn) {
         document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
@@ -560,7 +606,7 @@
         if(btn) btn.classList.add('active');
         toggleMenu();
     }
-    
+
     let currentAdIndex = 1;
     function showAd() {
         const adId = currentAdIndex === 1 ? 'ad1' : 'ad2';
@@ -665,7 +711,7 @@
       reader.readAsDataURL(file);
     }
     function startVoiceInput() {
-      if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) { alert('عذراً، متصفحك لا يدعم الإدخال الصوتي.'); return; }
+      if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) { alert('عذراً، متصفحك لا يدعم الإدخال الصوتي. جرب استخدام جوجل كروم.'); return; }
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       const recognition = new SpeechRecognition();
       recognition.lang = 'ar-SY'; recognition.interimResults = false;
@@ -701,7 +747,7 @@
             document.getElementById('fieldsRooms').style.display = 'grid';
             document.getElementById('fieldsFinishing').style.display = 'block';
             if (sale === 'للإيجار') {
-                document.getElementById('groupArea').style.display = 'none'; // NO AREA
+                document.getElementById('groupArea').style.display = 'none';
             } else {
                 document.getElementById('fieldsTabu').style.display = 'block';
             }
@@ -1021,15 +1067,52 @@
         el.innerHTML = `<div class="card" style="background:rgba(255,255,255,0.05); padding:20px;" id="contractBody"><div style="white-space:pre-wrap; line-height:1.9;">${data.contract.replace(/</g,'&lt;')}</div></div><div style="display:flex; gap:8px; margin-top:10px;"><button class="auth-btn-outline" onclick="copyFromParent(this)" style="flex:1;">📋 نسخ</button><button class="auth-btn-outline" onclick="exportToPDF('contractBody','عقد.pdf')" style="flex:1;">📄 PDF</button></div>`;
       } catch (e) { el.innerHTML = `<div style="color:#ef4444;">${e.message}</div>`; }
     }
+    
+    // دالة المكاتب المعدلة مع اللوجو والواتساب
     async function loadAgencies() {
-      const region = document.getElementById('agencySearchRegion').value.trim(), el = document.getElementById('agenciesResult'); el.innerHTML = '⏳ جاري البحث...';
+      const region = document.getElementById('agencySearchRegion').value.trim();
+      const el = document.getElementById('agenciesResult');
+      el.innerHTML = '⏳ جاري البحث...';
       try {
-        const url = new URL(`${BACKEND_URL}/api/agencies`); if (region) url.searchParams.set('region', region);
-        const res = await fetch(url); const data = await res.json();
-        if (!data.agencies || data.agencies.length === 0) { el.innerHTML = '<div style="text-align:center; color:var(--text-muted);">لا توجد مكاتب معتمدة بهذه المنطقة حالياً.</div>'; return; }
-        el.innerHTML = data.agencies.map(a => `<div class="card" style="margin-bottom:10px; background:rgba(255,255,255,0.05); padding:15px;"><div style="color:var(--gold); font-weight:bold; font-size:1.1rem; margin-bottom:5px;">${a.name}</div><div style="color:var(--text-muted); font-size:0.85rem; margin-bottom:8px;">📍 ${a.region}</div>${a.description ? `<div style="margin-bottom:10px;">${a.description}</div>` : ''}<div style="color:var(--emerald); font-size:0.85rem;">✅ مكتب موثوق</div></div>`).join('');
+        const url = new URL(`${BACKEND_URL}/api/agencies`);
+        if (region) url.searchParams.set('region', region);
+        const res = await fetch(url);
+        const data = await res.json();
+        
+        if (!data.agencies || data.agencies.length === 0) {
+          el.innerHTML = '<div style="text-align:center; color:var(--text-muted);">لا توجد مكاتب معتمدة بهذه المنطقة حالياً.</div>';
+          return;
+        }
+        
+        el.innerHTML = data.agencies.map(a => {
+            const cleanPhone = a.phone ? a.phone.replace(/[^0-9]/g, '') : '';
+            const waLink = cleanPhone ? `https://wa.me/${cleanPhone.startsWith('963') ? cleanPhone : '963' + cleanPhone.substring(1)}` : '#';
+            
+            const logoHtml = a.logo_url 
+                ? `<img src="${a.logo_url}" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold);">` 
+                : `<div style="width: 50px; height: 50px; border-radius: 50%; background: var(--gold); color: #000; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.2rem;">${a.name.charAt(0)}</div>`;
+
+            let descHtml = a.description || '';
+            if (descHtml) {
+                descHtml = descHtml.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" style="color:var(--emerald); text-decoration:underline;">اضغط هنا</a>');
+            }
+
+            return `
+              <div class="card" style="margin-bottom:10px; background:rgba(255,255,255,0.05); padding:15px; display: flex; gap: 15px; align-items: flex-start;">
+                <div>${logoHtml}</div>
+                <div style="flex: 1;">
+                    <div style="color:var(--gold); font-weight:bold; font-size:1.1rem; margin-bottom:5px;">${a.name}</div>
+                    <div style="color:var(--text-muted); font-size:0.85rem; margin-bottom:8px;">📍 ${a.region}</div>
+                    ${descHtml ? `<div style="margin-bottom:10px; font-size: 0.9rem;">${descHtml}</div>` : ''}
+                    ${a.phone ? `<a href="${waLink}" target="_blank" style="display: inline-block; background: #25D366; color: #000; padding: 5px 15px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 0.9rem;">📞 تواصل واتساب</a>` : ''}
+                    <div style="color:var(--emerald); font-size:0.85rem; margin-top: 10px;">✅ مكتب موثوق</div>
+                </div>
+              </div>
+            `;
+        }).join('');
       } catch (e) { el.innerHTML = `<div style="color:#ef4444;">${e.message}</div>`; }
     }
+
     async function exportToPDF(elementId, filename = 'نتيجة.pdf') {
       const el = document.getElementById(elementId); if (!el) return alert('ما في محتوى');
       const canvas = await html2canvas(el, { backgroundColor: '#0B0F0E', scale: 2 }); const imgData = canvas.toDataURL('image/png'); const { jsPDF } = window.jspdf; const pdf = new jsPDF('p', 'mm', 'a4'); const pdfW = pdf.internal.pageSize.getWidth(); const imgH = (canvas.height * pdfW) / canvas.width; pdf.addImage(imgData, 'PNG', 0, 0, pdfW, imgH); pdf.save(filename);
