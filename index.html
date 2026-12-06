@@ -20,7 +20,7 @@
     .logo-icon { width: 35px; height: 35px; background: linear-gradient(135deg, var(--gold), var(--emerald)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; }
     .menu-btn { background: none; border: 1px solid var(--border-glass); color: white; padding: 8px 12px; border-radius: 8px; font-size: 1.2rem; cursor: pointer; }
 
-    .sidebar { position: fixed; top: 0; left: -280px; right: auto; width: 280px; height: 100%; background: rgba(11,15,14,0.98); backdrop-filter: blur(20px); border-right: 1px solid var(--border-glass); border-left: none; z-index: 2000; transition: left 0.3s ease; display: flex; flex-direction: column; }
+    .sidebar { position: fixed; top: 0; left: -280px; right: auto; width: 280px; height: 100%; background: rgba(11,15,14,0.98); backdrop-filter: blur(20px); border-right: 1px solid var(--border-glass); z-index: 2000; transition: left 0.3s ease; display: flex; flex-direction: column; }
     .sidebar.open { left: 0; }
     .sidebar-inner { padding: 20px; display: flex; flex-direction: column; gap: 10px; height: 100%; overflow-y: auto; }
     .sidebar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid var(--border-glass); }
@@ -124,16 +124,11 @@
     .ad-btn { background: #25D366; color: #000; text-decoration: none; text-align: center; padding: 8px; border-radius: 8px; font-weight: bold; font-size: 0.85rem; transition: 0.3s; }
     .ad-btn:hover { background: #1eb958; }
 
-    /* Card Styles */
     .card-builder-layout { display: flex; flex-direction: column; gap: 20px; }
     @media(min-width: 768px) { .card-builder-layout { flex-direction: row; align-items: flex-start; } }
     .card-inputs { flex: 1; min-width: 300px; }
     .card-preview-area { flex: 1; min-width: 300px; display: flex; justify-content: center; }
-
-    #propertyCardElement {
-      width: 540px; height: 960px; background: #0B0F0E; border-radius: 20px; overflow: hidden; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 4px solid #C9A227; display: flex; flex-direction: column;
-      transform-origin: top center;
-    }
+    #propertyCardElement { width: 540px; height: 960px; background: #0B0F0E; border-radius: 20px; overflow: hidden; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 4px solid #C9A227; display: flex; flex-direction: column; transform-origin: top center; }
     #propertyCardElement .bg-img-container { position: absolute; inset: 0; z-index: 1; }
     #propertyCardElement .bg-img-container img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.25) blur(2px); }
     #propertyCardElement .overlay-gradient { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(11,15,14,0.85) 0%, rgba(11,15,14,0.4) 40%, rgba(11,15,14,0.95) 100%); z-index: 2; }
@@ -159,7 +154,6 @@
     #propertyCardElement .platform-text { color: #9CA3AF; font-size: 15px; font-family: 'Cairo', sans-serif; font-weight: bold; }
     #propertyCardElement .platform-text span { color: #C9A227; }
     #propertyCardElement .platform-qr { width: 55px; height: 55px; border-radius: 5px; background: #fff; padding: 2px; }
-
     .hidden-file-input { display: none; }
     @media (max-width: 768px) { .section { padding-top: 85px; } #propertyCardElement { transform: scale(0.7); margin-bottom: -250px; } }
   </style>
@@ -1064,11 +1058,15 @@
       try {
         const res = await fetch(`${BACKEND_URL}/api/generate-contract`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type, details }) });
         const data = await res.json(); if (!res.ok) throw new Error(data.error);
-        el.innerHTML = `<div class="card" style="background:rgba(255,255,255,0.05); padding:20px;" id="contractBody"><div style="white-space:pre-wrap; line-height:1.9;">${data.contract.replace(/</g,'&lt;')}</div></div><div style="display:flex; gap:8px; margin-top:10px;"><button class="auth-btn-outline" onclick="copyFromParent(this)" style="flex:1;">📋 نسخ</button><button class="auth-btn-outline" onclick="exportToPDF('contractBody','عقد.pdf')" style="flex:1;">📄 PDF</button></div>`;
+        
+        let formattedContract = data.contract
+            .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>') 
+            .replace(/\n/g, '<br>');
+
+        el.innerHTML = `<div class="card" style="background:rgba(255,255,255,0.05); padding:20px;" id="contractBody"><div style="white-space:normal; line-height:1.9;">${formattedContract}</div></div><div style="display:flex; gap:8px; margin-top:10px;"><button class="auth-btn-outline" onclick="copyFromParent(this)" style="flex:1;">📋 نسخ</button><button class="auth-btn-outline" onclick="exportToPDF('contractBody','عقد.pdf')" style="flex:1;">📄 PDF</button></div>`;
       } catch (e) { el.innerHTML = `<div style="color:#ef4444;">${e.message}</div>`; }
     }
     
-    // دالة المكاتب المعدلة مع اللوجو والواتساب
     async function loadAgencies() {
       const region = document.getElementById('agencySearchRegion').value.trim();
       const el = document.getElementById('agenciesResult');
@@ -1087,6 +1085,7 @@
         el.innerHTML = data.agencies.map(a => {
             const cleanPhone = a.phone ? a.phone.replace(/[^0-9]/g, '') : '';
             const waLink = cleanPhone ? `https://wa.me/${cleanPhone.startsWith('963') ? cleanPhone : '963' + cleanPhone.substring(1)}` : '#';
+            const callLink = cleanPhone ? `tel:${cleanPhone}` : '#';
             
             const logoHtml = a.logo_url 
                 ? `<img src="${a.logo_url}" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold);">` 
@@ -1104,8 +1103,19 @@
                     <div style="color:var(--gold); font-weight:bold; font-size:1.1rem; margin-bottom:5px;">${a.name}</div>
                     <div style="color:var(--text-muted); font-size:0.85rem; margin-bottom:8px;">📍 ${a.region}</div>
                     ${descHtml ? `<div style="margin-bottom:10px; font-size: 0.9rem;">${descHtml}</div>` : ''}
-                    ${a.phone ? `<a href="${waLink}" target="_blank" style="display: inline-block; background: #25D366; color: #000; padding: 5px 15px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 0.9rem;">📞 تواصل واتساب</a>` : ''}
-                    <div style="color:var(--emerald); font-size:0.85rem; margin-top: 10px;">✅ مكتب موثوق</div>
+                    
+                    ${a.phone ? `
+                    <div style="display: flex; gap: 10px; margin-top: 10px;">
+                        <a href="${callLink}" style="display: flex; align-items: center; gap: 5px; background: #3B82F6; color: #fff; padding: 5px 12px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 0.9rem;">
+                            📞 اتصال
+                        </a>
+                        <a href="${waLink}" target="_blank" style="display: flex; align-items: center; gap: 5px; background: #25D366; color: #000; padding: 5px 12px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 0.9rem;">
+                            💬 واتساب
+                        </a>
+                    </div>
+                    ` : ''}
+
+                    <div style="color:var(--emerald); font-size:0.85rem; margin-top: 15px;">✅ مكتب موثوق</div>
                 </div>
               </div>
             `;
@@ -1115,7 +1125,14 @@
 
     async function exportToPDF(elementId, filename = 'نتيجة.pdf') {
       const el = document.getElementById(elementId); if (!el) return alert('ما في محتوى');
-      const canvas = await html2canvas(el, { backgroundColor: '#0B0F0E', scale: 2 }); const imgData = canvas.toDataURL('image/png'); const { jsPDF } = window.jspdf; const pdf = new jsPDF('p', 'mm', 'a4'); const pdfW = pdf.internal.pageSize.getWidth(); const imgH = (canvas.height * pdfW) / canvas.width; pdf.addImage(imgData, 'PNG', 0, 0, pdfW, imgH); pdf.save(filename);
+      const canvas = await html2canvas(el, { backgroundColor: '#0B0F0E', scale: 2, windowWidth: el.scrollWidth, windowHeight: el.scrollHeight }); 
+      const imgData = canvas.toDataURL('image/png'); 
+      const { jsPDF } = window.jspdf; 
+      const pdf = new jsPDF('p', 'mm', 'a4'); 
+      const pdfW = pdf.internal.pageSize.getWidth(); 
+      const pdfH = (canvas.height * pdfW) / canvas.width; 
+      pdf.addImage(imgData, 'PNG', 0, 0, pdfW, pdfH); 
+      pdf.save(filename);
     }
     function exportCladdingPDF() {
       const el = document.getElementById('claddingResult'); if (!el) return alert('احسب أولاً');
