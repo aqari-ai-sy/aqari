@@ -331,9 +331,77 @@
     .section { padding-top: 150px !important; }
 
 .section { padding-top: 130px !important; }
+
+    #music-btn {
+        position: fixed;
+        bottom: 100px;
+        left: 25px;
+        width: 50px;
+        height: 50px;
+        background: var(--gold, #C9A227);
+        color: #000;
+        border: none;
+        border-radius: 50%;
+        font-size: 1.5rem;
+        cursor: pointer;
+        z-index: 9999;
+        box-shadow: 0 4px 15px rgba(201,162,39,0.4);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.3s ease;
+        display: none; /* مخفي بالبداية لحد ما يشتغل */
+    }
+    #music-btn:hover { transform: scale(1.1); }
+    #music-btn.visible { display: flex; }
+    
 </style>
 </head>
 <body>
+
+    <audio id="bg-music" loop>
+        <source src="https://archive.org/download/souri-w-el-ne3em-meneh/Amjad%20Jomaa%20-%20Souri%20W%20El%20Ne3Em%20Meneh.mp3" type="audio/mpeg">
+    </audio>
+    <button id="music-btn" onclick="toggleMusic(event)" style="display: none;">⏸️</button>
+    <script>
+        let musicHasPlayed = false;
+        let musicIsPausedByUser = false;
+
+        // دالة تشغيل وإيقاف الموسيقى من الزر
+        function toggleMusic(event) {
+            if(event) event.stopPropagation(); // منع الحدث من الوصول للشاشة
+            const audio = document.getElementById('bg-music');
+            const btn = document.getElementById('music-btn');
+            
+            if (audio.paused) {
+                audio.play();
+                btn.innerHTML = '⏸️';
+                musicIsPausedByUser = false;
+            } else {
+                audio.pause();
+                btn.innerHTML = '▶️';
+                musicIsPausedByUser = true;
+            }
+        }
+
+        // دالة التشغيل عند أول لمسة للشاشة
+        function playOnFirstTouch() {
+            const audio = document.getElementById('bg-music');
+            const btn = document.getElementById('music-btn');
+            
+                audio.play().then(() => {
+                    musicHasPlayed = true;
+                    btn.style.display = 'flex'; // إظهار الزر بعد التشغيل
+                    btn.innerHTML = '⏸️';
+                }).catch(e => console.log('المتصفح منع التشغيل التلقائي، لازم ضغطة من المستخدم.'));
+            }
+        }
+
+        // إضافة الحدث لأول لمسة أو ضغطة بالشاشة
+        document.addEventListener('click', playOnFirstTouch, { once: true });
+        document.addEventListener('touchstart', playOnFirstTouch, { once: true });
+    </script>
+    
 <marquee style="background: rgba(255, 255, 255, 0.15); color: white; padding: 12px; font-weight: bold; position: fixed; top: 65px; left: 0; width: 100%; z-index: 9999; border-bottom: 1px solid rgba(255, 255, 255, 0.2); backdrop-filter: blur(10px);" scrollamount="5" direction="right">🇸🇾 عاشت سوريا حرة أبية.. كل عام وسوريا وشعبها بخير بمناسبة اليوم الوطني السوري (8/12) 🇸🇾 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; 🇸🇾 عاشت سوريا حرة أبية.. كل عام وسوريا وشعبها بخير بمناسبة اليوم الوطني السوري (8/12) 🇸🇾</marquee>
 
 
