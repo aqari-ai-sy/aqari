@@ -82,7 +82,7 @@ app.post('/api/chat', async (req, res) => {
 
     const chatCompletion = await groq.chat.completions.create({
       messages: messages,
-      model: image ? "meta-llama/llama-4-scout-17b-16e-instruct" : "openai/gpt-oss-120b",
+      model: image ? "qwen/qwen3.8-27b" : "openai/gpt-oss-120b",
     });
 
     res.json({ reply: chatCompletion.choices[0]?.message?.content || 'ما وصلني جواب' });
