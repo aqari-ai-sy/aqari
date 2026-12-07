@@ -337,6 +337,10 @@
     #music-btn.visible { display: flex; }
     
 
+    
+    #music-btn:hover { transform: scale(1.1); }
+    
+
     #music-btn {
         position: fixed;
         bottom: 100px;
@@ -359,43 +363,54 @@
     #music-btn:hover { transform: scale(1.1); }
     
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.3/howler.min.js"></script>
 </head>
 <body>
 
-    <audio id="bg-music" loop>
-        <source src="./souri.mp3" type="audio/mpeg">
-    </audio>
-    <button id="music-btn" onclick="toggleMusic()">▶️</button>
+    <button id="music-btn">▶️</button>
     <script>
-        const audio = document.getElementById('bg-music');
-        const btn = document.getElementById('music-btn');
-        let isPlaying = false;
+        // إعداد الأغنية باستخدام Howler
+        var sound = new Howl({
+            src: ['./souri.mp3'],
+            loop: true,
+            volume: 0.5,
+            html5: true // مهم جداً للموبايل عشان يشتغل بالخلفية
+        });
 
-        // دالة التشغيل والإيقاف
-        function toggleMusic() {
-            if (audio.paused) {
-                audio.play().then(() => {
-                    btn.innerHTML = '⏸️';
-                    isPlaying = true;
-                }).catch(e => alert('المتصفح منع التشغيل. يرجى التفاعل مع الصفحة أولاً.'));
-            } else {
-                audio.pause();
-                btn.innerHTML = '▶️';
-                isPlaying = false;
+        var btn = document.getElementById('music-btn');
+        var isPlaying = false;
+
+        function playAudio() {
+                sound.play();
+                isPlaying = true;
+                btn.innerHTML = '⏸️';
+                // إزالة الأحداث بعد ما تشتغل
+                document.removeEventListener('click', playAudio);
+                document.removeEventListener('touchstart', playAudio);
             }
         }
 
-        // محاولة التشغيل التلقائي عند أول لمسة
-        document.addEventListener('click', function playOnInteract() {
-                audio.play().then(() => {
-                    btn.innerHTML = '⏸️';
-                    isPlaying = true;
-                    // إزالة الحدث بعد التشغيل الناجح
-                    document.removeEventListener('click', playOnInteract);
-                }).catch(e => {});
+        // محاولة التشغيل بأول لمسة
+        document.addEventListener('click', playAudio);
+        document.addEventListener('touchstart', playAudio);
+
+        // زر التشغيل والإيقاف
+        btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            if (sound.playing()) {
+                sound.pause();
+                btn.innerHTML = '▶️';
+            } else {
+                sound.play();
+                btn.innerHTML = '⏸️';
             }
         });
     </script>
+    
+
+    
+    
+    
     
 
     
