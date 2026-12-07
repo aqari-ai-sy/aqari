@@ -366,7 +366,7 @@ app.get('/api/agencies', async (req, res) => {
   const { region } = req.query;
   try {
     const result = await pool.query(
-      `SELECT id, name, region, description, logo_url, is_verified
+      `SELECT id, name, region, description, logo_url, is_verified, phone
        FROM agencies
        WHERE ($1 = '' OR region = $1) AND is_verified = true
        ORDER BY is_featured DESC, name ASC`,
