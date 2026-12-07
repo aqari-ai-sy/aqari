@@ -336,6 +336,28 @@
     #music-btn:hover { transform: scale(1.1); }
     #music-btn.visible { display: flex; }
     
+
+    #music-btn {
+        position: fixed;
+        bottom: 100px;
+        left: 25px;
+        width: 55px;
+        height: 55px;
+        background: var(--gold, #C9A227);
+        color: #000;
+        border: none;
+        border-radius: 50%;
+        font-size: 1.5rem;
+        cursor: pointer;
+        z-index: 10000;
+        box-shadow: 0 4px 15px rgba(201,162,39,0.6);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.3s ease;
+    }
+    #music-btn:hover { transform: scale(1.1); }
+    
 </style>
 </head>
 <body>
@@ -343,42 +365,42 @@
     <audio id="bg-music" loop>
         <source src="./souri.mp3" type="audio/mpeg">
     </audio>
-    <button id="music-btn" onclick="toggleMusic(event)" style="display: none;">⏸️</button>
+    <button id="music-btn" onclick="toggleMusic()">▶️</button>
     <script>
-        let musicHasPlayed = false;
-        let musicIsPausedByUser = false;
+        const audio = document.getElementById('bg-music');
+        const btn = document.getElementById('music-btn');
+        let isPlaying = false;
 
-        function toggleMusic(event) {
-            if(event) event.stopPropagation();
-            const audio = document.getElementById('bg-music');
-            const btn = document.getElementById('music-btn');
-            
+        // دالة التشغيل والإيقاف
+        function toggleMusic() {
             if (audio.paused) {
-                audio.play();
-                btn.innerHTML = '⏸️';
-                musicIsPausedByUser = false;
+                audio.play().then(() => {
+                    btn.innerHTML = '⏸️';
+                    isPlaying = true;
+                }).catch(e => alert('المتصفح منع التشغيل. يرجى التفاعل مع الصفحة أولاً.'));
             } else {
                 audio.pause();
                 btn.innerHTML = '▶️';
-                musicIsPausedByUser = true;
+                isPlaying = false;
             }
         }
 
-        function playOnFirstTouch() {
-            const audio = document.getElementById('bg-music');
-            const btn = document.getElementById('music-btn');
-            
+        // محاولة التشغيل التلقائي عند أول لمسة
+        document.addEventListener('click', function playOnInteract() {
                 audio.play().then(() => {
-                    musicHasPlayed = true;
-                    btn.style.display = 'flex';
                     btn.innerHTML = '⏸️';
-                }).catch(e => console.log('المتصفح منع التشغيل التلقائي، لازم ضغطة من المستخدم.'));
+                    isPlaying = true;
+                    // إزالة الحدث بعد التشغيل الناجح
+                    document.removeEventListener('click', playOnInteract);
+                }).catch(e => {});
             }
-        }
-
-        document.addEventListener('click', playOnFirstTouch, { once: true });
-        document.addEventListener('touchstart', playOnFirstTouch, { once: true });
+        });
     </script>
+    
+
+    
+    
+    
     
 
     
