@@ -272,9 +272,56 @@
         width: 100%;
     }
 
+
+    /* تنسيق احترافي لخلفية اليوم الوطني */
+    body {
+    }
+    
+
+    /* شريط اليوم الوطني السوري - محمي ضد الأخطاء */
+    .safe-national-ticker {
+        position: fixed;
+        top: 65px; /* الارتفاع التقريبي للـ Navbar */
+        left: 0;
+        width: 100%;
+        background: linear-gradient(90deg, #004d24, #10B981, #004d24);
+        color: white;
+        padding: 8px 0;
+        overflow: hidden;
+        z-index: 999; /* تحت الـ Navbar وفوق المحتوى */
+        display: flex;
+        white-space: nowrap;
+        border-bottom: 2px solid var(--gold, #d4af37);
+        box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+
+    .safe-national-ticker p {
+        margin: 0;
+        padding-left: 100%;
+        display: inline-block;
+        animation: safe-marquee 20s linear infinite;
+        font-weight: bold;
+        font-size: 0.95rem;
+        text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+    }
+
+    @keyframes safe-marquee {
+        0% { transform: translateX(0); }
+        100% { transform: translateX(-100%); }
+    }
+
+    /* إزاحة المحتوى لتحت عشان الشريط ما يغطي عليه */
+    .section {
+    }
+    
 </style>
 </head>
 <body>
+
+    <div class="safe-national-ticker">
+        <p>🇸🇾 عاشت سوريا حرة أبية.. كل عام وسوريا وشعبها بخير بمناسبة اليوم الوطني السوري (8 كانون الأول) 🇸🇾</p>
+    </div>
+    
 
 
 
