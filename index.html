@@ -155,7 +155,6 @@
     #propertyCardElement .platform-text span { color: #C9A227; }
     #propertyCardElement .platform-qr { width: 55px; height: 55px; border-radius: 5px; background: #fff; padding: 2px; }
     .hidden-file-input { display: none; }
-    @media (max-width: 768px) { .section { padding-top: 85px; } #propertyCardElement { transform: scale(0.7); margin-bottom: -250px; } }
   
     .sticky-ad-bottom {
         position: fixed;
@@ -352,9 +351,34 @@
 
     /* إزاحة المحتوى لتحت عشان الشريط ما يغطي عليه */
     
+
+    /* شريط أخبار نظيف ومضمون */
+    .news-ticker-final {
+        position: fixed;
+        top: 65px;
+        left: 0;
+        width: 100%;
+        background: linear-gradient(90deg, #004d24, #10B981, #004d24);
+        color: white;
+        padding: 10px 0;
+        z-index: 999;
+        border-bottom: 2px solid #C9A227;
+        overflow: hidden;
+    }
+    .news-ticker-final marquee {
+        width: 100%;
+        font-weight: bold;
+        font-size: 1.05rem;
+    }
+    .section { padding-top: 150px !important; }
 </style>
 </head>
 <body>
+<div class="news-ticker-final">
+    <marquee scrollamount="5" direction="right">
+        🇸🇾 عاشت سوريا حرة أبية.. كل عام وسوريا وشعبها بخير بمناسبة اليوم الوطني السوري (8/12) 🇸🇾
+    </marquee>
+</div>
 
     <div class="national-news-ticker">
         <marquee scrollamount="5" behavior="scroll" direction="right">
