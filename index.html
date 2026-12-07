@@ -616,12 +616,26 @@
         document.getElementById('ad1').classList.remove('show');
         document.getElementById('ad2').classList.remove('show');
         document.getElementById('ad3').classList.remove('show');
+        
         let adId = currentAdIndex === 1 ? 'ad1' : (currentAdIndex === 2 ? 'ad2' : 'ad3');
         const ad = document.getElementById(adId);
         ad.classList.add('show');
-        setTimeout(() => { ad.classList.remove('show'); }, 15000);
-        currentAdIndex = currentAdIndex === 3 ? 1 : currentAdIndex + 1;
-        setTimeout(showAd, 60000);
+        
+        // كل إعلان يظهر 5 ثواني
+        setTimeout(() => { 
+            ad.classList.remove('show'); 
+            
+            // إذا كان الإعلان الأول أو التاني، نروح للتالي عطول
+            if (currentAdIndex < 3) {
+                currentAdIndex++;
+                showAd(); // بيستدعي حالو فوراً
+            } 
+            // إذا كان الإعلان التالت، منستنى 30 ثانية وبنرجع من الأول
+            else {
+                currentAdIndex = 1;
+                setTimeout(showAd, 30000); 
+            }
+        }, 5000);
     }
     function hideAd(id) { document.getElementById(id).classList.remove('show'); }
     setTimeout(showAd, 1000);
