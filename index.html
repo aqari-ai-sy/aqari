@@ -862,7 +862,7 @@
                 document.getElementById('logoutSidebarBtn').style.display = 'block';
                 loadSessionsList(); startNewChat();
             }
-        } else { addMessage('assistant', 'مرحباً رضا كيلاني في **عقاري AI** 👋\nكل عام وانت و سوريا بألف خير بمناسبة ذكرى التحرير 8/12\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟'); }
+        } else { addMessage('assistant', 'مرحباً${userName} في **عقاري AI** 👋\nكل عام وانت و سوريا بألف خير بمناسبة ذكرى التحرير 8/12\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟'); }
     });
 
     async function askAI(question, image) {
@@ -1209,7 +1209,7 @@
       document.getElementById('loginBtn').style.display = 'none'; document.getElementById('userProfile').classList.add('show'); document.getElementById('userPhone').textContent = name || phone; document.getElementById('myAccountSidebarBtn').style.display = 'block'; document.getElementById('newChatSidebarBtn').style.display = 'block'; document.getElementById('logoutSidebarBtn').style.display = 'block'; localStorage.setItem('aqari_user', JSON.stringify({ phone, name })); loadSessionsList(); startNewChat();
     }
     function logout() {
-      localStorage.removeItem('aqari_user'); document.getElementById('loginBtn').style.display = 'block'; document.getElementById('userProfile').classList.remove('show'); document.getElementById('myAccountSidebarBtn').style.display = 'none'; document.getElementById('newChatSidebarBtn').style.display = 'none'; document.getElementById('logoutSidebarBtn').style.display = 'none'; document.getElementById('chatSessionsList').style.display = 'none'; currentSessionId = null; chatHistory = []; chatMessages.innerHTML = ''; aiReplyCount = 0; addMessage('assistant', 'مرحباً رضا كيلاني في **عقاري AI** 👋\nكل عام وانت و سوريا بألف خير بمناسبة ذكرى التحرير 8/12\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟'); toggleMenu();
+      localStorage.removeItem('aqari_user'); document.getElementById('loginBtn').style.display = 'block'; document.getElementById('userProfile').classList.remove('show'); document.getElementById('myAccountSidebarBtn').style.display = 'none'; document.getElementById('newChatSidebarBtn').style.display = 'none'; document.getElementById('logoutSidebarBtn').style.display = 'none'; document.getElementById('chatSessionsList').style.display = 'none'; currentSessionId = null; chatHistory = []; chatMessages.innerHTML = ''; aiReplyCount = 0; addMessage('assistant', 'مرحباً${userName} في **عقاري AI** 👋\nكل عام وانت و سوريا بألف خير بمناسبة ذكرى التحرير 8/12\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟'); toggleMenu();
     }
     async function loadSessionsList() {
       const user = getCurrentUser(); if (!user || !user.phone) return;
