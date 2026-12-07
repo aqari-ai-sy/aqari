@@ -1,0 +1,124 @@
+[33m27e95f2[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m Update
+[33m9ecefe1[m Update
+[33m578fc13[m Update
+[33me7abe53[m Update
+[33m128d5cc[m Update
+[33mfc8a70a[m Update
+[33m3f0faeb[m Update
+[33m474d696[m Update
+[33m309fc75[m Update
+[33m2881896[m Update
+[33m42354cb[m Update
+[33me46e80f[m Update
+[33m86ebde7[m Update
+[33m51a2882[m Update
+[33ma581cdf[m Update
+[33maaca4c6[m Update
+[33m7f05633[m Update
+[33mc87a6ae[m Update
+[33mf9bf283[m Update
+[33m4688acb[m Update
+[33m0e31bd1[m Update
+[33m0f36538[m Update
+[33m2d50cd8[m Update
+[33mdbaaa6d[m Update
+[33m1900fa4[m Update
+[33m64eb717[m Update
+[33mbde7c47[m Update
+[33mb11c1c6[m Update
+[33m3647863[m Update
+[33m4bd749a[m Add Mandy Mood Ad2
+[33m749a5a4[m Force update full code
+[33m13df052[m Add Al-Kilani Logo
+[33m25c7adc[m Add Al-Kilani Logo
+[33m5376a81[m Update index.html with latest features
+[33m7bedb30[m Fix QR and Card Features
+[33m0cf9bd6[m Fix QR and Card Features
+[33m89aab2a[m Update index.html with new story and features
+[33m5a34f0e[m Add qrcode file
+[33m5db7e92[m Add qrcode file
+[33m004452d[m Add qrcode file
+[33me55b197[m Add qrcode file
+[33md023038[m Add ad generator, contract generator, property card, and agencies directory
+[33m1a7f0ac[m Add ad generator, contract generator, property card, and agencies directory
+[33m50e86de[m Add ad generator, contract generator, property card, and agencies directory
+[33m1cebc92[m Add ad generator, contract generator, property card, and agencies directory
+[33m27e920c[m Add ad generator, contract generator, property card, and agencies directory
+[33mc41fc69[m Add ad generator, contract generator, property card, and agencies directory
+[33m514720f[m add new features: ads generator, contract generator, agencies, and limit history
+[33m9ea7503[m Fix syntax error in index.js
+[33md76449a[m Prevent AI from giving fake exchange rates
+[33m9c45944[m Fix duplicate cladding result box and add disclaimer
+[33m0e0fddc[m Add floating ads and delete session button
+[33m80adea6[m Update shares calculator and fix cladding disclaimer
+[33mb82f0e2[m Add stocks calculator and cladding disclaimer
+[33m4f081d0[m fix image model and use supabase
+[33m46fbf5e[m fix image model and use supabase
+[33md39f72a[m Update AI prompt, support number, and fix image model
+[33m5efd472[m Switch to Supabase database
+[33mc49076d[m Remove duplicate server files, keep index.js
+[33m0a03d5a[m add exchange rate endpoint
+[33m49a99c4[m use supabase in server.js
+[33m0965d45[m sync server and index files
+[33m8c898c3[m fix contact number prompt
+[33mda1dfdc[m fix contact number prompt in server.js
+[33md84b3e3[m update index.html from termux
+[33m26a3597[m Update AI support instructions
+[33mfd92900[m Update AI support instructions
+[33md21171f[m Update emails and add support link
+[33md42b098[m Update rate API to use Render backend
+[33m9cf0141[m Add rate API endpoint
+[33m360e68f[m Update LiraScope API with Proxy
+[33mb210eab[m Update exchange rate API
+[33me15c039[m Added central bank rate
+[33mac989f4[m Fixed DB to Supabase
+[33ma7803ec[m Update server for chat sessions
+[33ma60235b[m Fix sidebar opening on left, auto-open bug, and layout
+[33m124d1dc[m Fix sidebar layout and add full sessions support
+[33m097d03c[m Add sessions history in sidebar, move logout to sidebar
+[33mf8bf01f[m Restore all features and fix JS errors
+[33m11b07e9[m Fix: JS crash on load & logout
+[33m48a0bf3[m Added Account Modal, Password Eye, and Chat History
+[33mf920635[m Add user names, history, and password eye features
+[33m0f845b0[m تصحيح اسم حقل الهاتف في OTP Run API
+[33m0fb56d8[m تصحيح رابط OTP Run API
+[33m361c28f[m دمج كود OTP مع كود الذكاء الاصطناعي
+[33m1363652[m تصحيح رابط الـ Backend في الواجهة
+[33mac0f620[m إضافة مكتبة axios وتثبيت كود OTP
+[33m4a9f3b4[m تحديث واجهة تسجيل الدخول بالرقم وكلمة السر
+[33ma886657[m تحديث واجهة تسجيل الدخول بالرقم وكلمة السر
+[33m0b37e4d[m إضافة واجهة تسجيل الدخول OTP
+[33ma3ec70f[m fix background display on mobile
+[33mcdeac5b[m fix background display on mobile
+[33mcf5fcd5[m fix background display on mobile
+[33m12dc532[m update index and poster background
+[33m932c105[m update poster to png
+[33m41fe00c[m add background poster
+[33m3b2df2e[m Delete poster.jpg
+[33m2a30e2f[m Update index.html
+[33m3580f8f[m Update index.html
+[33m9fe2cff[m Add files via upload
+[33m1094259[m force contact info in price answers
+[33mbbff652[m fix memory in frontend
+[33mbefed62[m add memory and developer name
+[33m8440155[m force contact info in price answers
+[33ma5ed816[m update contact links and fix rate
+[33m4b7bdd8[m إضافة كود تحقق غوغل
+[33m99a8665[m تحديث رسالة خطأ الاتصال + زر واتساب + اسم المطور
+[33m99ad707[m Update ad with channel link
+[33ma9692da[m Add GoatCounter analytics
+[33m1b69e87[m use 90b vision model
+[33md3b4e45[m use 90b vision model
+[33m4c6eda4[m Update ad with channel link
+[33m7e4b13b[m add channel link to full ad
+[33m73b4b63[m add image attach button and full screen ad
+[33mb2ace1f[m add image support and adjust prompt
+[33m4809ac8[m Update Groq model
+[33ma2342cc[m Update Groq model
+[33m3acd7cc[m Update Groq model
+[33m3a181c4[m update code with live api
+[33m67da89e[m connect to live backend
+[33mb4ed1ad[m Add start script and dependencies
+[33m69ca814[m add backend without secrets
+[33m5cbcfea[m add index.html file
+[33m94e7e06[m Initial commit
