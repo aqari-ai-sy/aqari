@@ -278,7 +278,7 @@
     }
     
 
-    /* شريط اليوم الوطني السوري - محمي ضد الأخطاء */
+    
     
 
     
@@ -292,10 +292,22 @@
     }
     
 
-    /* شريط اليوم الوطني السوري - متحرك بدون فراغات */
+    
+    
+
+    
+
+    
+        100% { transform: translateX(-100%); }
+    }
+    
+    /* إزاحة المحتوى لتحت عشان الشريط ما يغطي عليه */
+    
+
+    /* شريط اليوم الوطني السوري - تكرار مستمر وسرعة مريحة */
     .safe-national-ticker {
         position: fixed;
-        top: 65px;
+        top: 65px; /* تحت الـ Navbar */
         left: 0;
         width: 100%;
         background: linear-gradient(90deg, #004d24, #10B981, #004d24);
@@ -307,24 +319,22 @@
         border-bottom: 2px solid var(--gold, #d4af37);
         box-shadow: 0 4px 10px rgba(0,0,0,0.3);
         display: flex;
-        align-items: center;
     }
 
     .safe-national-ticker p {
         margin: 0;
         display: inline-block;
-        /* هنا السر: بنخليه يبدأ من أقصى اليمين ويمشي لليسار مباشرة */
-        animation: safe-marquee 15s linear infinite;
+        /* زدنا الوقت لـ 35 ثانية عشان تكون أبطأ وأسهل بالقراءة */
+        animation: safe-marquee 35s linear infinite;
         font-weight: bold;
         font-size: 1rem;
-        padding-right: 100%; /* مسافة عشان لما يخلص يرجع من الأول بسلاسة */
     }
 
     @keyframes safe-marquee {
-        0% { transform: translateX(100%); }
+        0% { transform: translateX(0); }
         100% { transform: translateX(-100%); }
     }
-    
+
     /* إزاحة المحتوى لتحت عشان الشريط ما يغطي عليه */
     
 </style>
@@ -332,8 +342,11 @@
 <body>
 
     <div class="safe-national-ticker">
-        <p><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" style="height: 1.2em; vertical-align: middle; border-radius: 2px; margin: 0 10px;"><rect width="900" height="200" fill="#007A3D"/><rect y="200" width="900" height="200" fill="#FFFFFF"/><rect y="400" width="900" height="200" fill="#000000"/><g fill="#CE1126" transform="translate(150, 300)"><path d="M 0,-40 L 11.75,-12.36 L 40,-12.36 L 17.64,4.36 L 26.18,32.36 L 0,16 L -26.18,32.36 L -17.64,4.36 L -40,-12.36 L -11.75,-12.36 Z" /></g><g fill="#CE1126" transform="translate(450, 300)"><path d="M 0,-40 L 11.75,-12.36 L 40,-12.36 L 17.64,4.36 L 26.18,32.36 L 0,16 L -26.18,32.36 L -17.64,4.36 L -40,-12.36 L -11.75,-12.36 Z" /></g><g fill="#CE1126" transform="translate(750, 300)"><path d="M 0,-40 L 11.75,-12.36 L 40,-12.36 L 17.64,4.36 L 26.18,32.36 L 0,16 L -26.18,32.36 L -17.64,4.36 L -40,-12.36 L -11.75,-12.36 Z" /></g></svg> عاشت سوريا حرة أبية.. كل عام وسوريا وشعبها بخير بمناسبة اليوم الوطني السوري (8 كانون الأول) <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" style="height: 1.2em; vertical-align: middle; border-radius: 2px; margin: 0 10px;"><rect width="900" height="200" fill="#007A3D"/><rect y="200" width="900" height="200" fill="#FFFFFF"/><rect y="400" width="900" height="200" fill="#000000"/><g fill="#CE1126" transform="translate(150, 300)"><path d="M 0,-40 L 11.75,-12.36 L 40,-12.36 L 17.64,4.36 L 26.18,32.36 L 0,16 L -26.18,32.36 L -17.64,4.36 L -40,-12.36 L -11.75,-12.36 Z" /></g><g fill="#CE1126" transform="translate(450, 300)"><path d="M 0,-40 L 11.75,-12.36 L 40,-12.36 L 17.64,4.36 L 26.18,32.36 L 0,16 L -26.18,32.36 L -17.64,4.36 L -40,-12.36 L -11.75,-12.36 Z" /></g><g fill="#CE1126" transform="translate(750, 300)"><path d="M 0,-40 L 11.75,-12.36 L 40,-12.36 L 17.64,4.36 L 26.18,32.36 L 0,16 L -26.18,32.36 L -17.64,4.36 L -40,-12.36 L -11.75,-12.36 Z" /></g></svg></p>
+        <p><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" style="height: 1.2em; vertical-align: middle; border-radius: 2px; margin: 0 10px;"><rect width="900" height="200" fill="#007A3D"/><rect y="200" width="900" height="200" fill="#FFFFFF"/><rect y="400" width="900" height="200" fill="#000000"/><g fill="#CE1126" transform="translate(150, 300)"><path d="M 0,-40 L 11.75,-12.36 L 40,-12.36 L 17.64,4.36 L 26.18,32.36 L 0,16 L -26.18,32.36 L -17.64,4.36 L -40,-12.36 L -11.75,-12.36 Z" /></g><g fill="#CE1126" transform="translate(450, 300)"><path d="M 0,-40 L 11.75,-12.36 L 40,-12.36 L 17.64,4.36 L 26.18,32.36 L 0,16 L -26.18,32.36 L -17.64,4.36 L -40,-12.36 L -11.75,-12.36 Z" /></g><g fill="#CE1126" transform="translate(750, 300)"><path d="M 0,-40 L 11.75,-12.36 L 40,-12.36 L 17.64,4.36 L 26.18,32.36 L 0,16 L -26.18,32.36 L -17.64,4.36 L -40,-12.36 L -11.75,-12.36 Z" /></g></svg> عاشت سوريا حرة أبية.. كل عام وسوريا وشعبها بخير بمناسبة اليوم الوطني السوري (8 كانون الأول) <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" style="height: 1.2em; vertical-align: middle; border-radius: 2px; margin: 0 10px;"><rect width="900" height="200" fill="#007A3D"/><rect y="200" width="900" height="200" fill="#FFFFFF"/><rect y="400" width="900" height="200" fill="#000000"/><g fill="#CE1126" transform="translate(150, 300)"><path d="M 0,-40 L 11.75,-12.36 L 40,-12.36 L 17.64,4.36 L 26.18,32.36 L 0,16 L -26.18,32.36 L -17.64,4.36 L -40,-12.36 L -11.75,-12.36 Z" /></g><g fill="#CE1126" transform="translate(450, 300)"><path d="M 0,-40 L 11.75,-12.36 L 40,-12.36 L 17.64,4.36 L 26.18,32.36 L 0,16 L -26.18,32.36 L -17.64,4.36 L -40,-12.36 L -11.75,-12.36 Z" /></g><g fill="#CE1126" transform="translate(750, 300)"><path d="M 0,-40 L 11.75,-12.36 L 40,-12.36 L 17.64,4.36 L 26.18,32.36 L 0,16 L -26.18,32.36 L -17.64,4.36 L -40,-12.36 L -11.75,-12.36 Z" /></g></svg> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" style="height: 1.2em; vertical-align: middle; border-radius: 2px; margin: 0 10px;"><rect width="900" height="200" fill="#007A3D"/><rect y="200" width="900" height="200" fill="#FFFFFF"/><rect y="400" width="900" height="200" fill="#000000"/><g fill="#CE1126" transform="translate(150, 300)"><path d="M 0,-40 L 11.75,-12.36 L 40,-12.36 L 17.64,4.36 L 26.18,32.36 L 0,16 L -26.18,32.36 L -17.64,4.36 L -40,-12.36 L -11.75,-12.36 Z" /></g><g fill="#CE1126" transform="translate(450, 300)"><path d="M 0,-40 L 11.75,-12.36 L 40,-12.36 L 17.64,4.36 L 26.18,32.36 L 0,16 L -26.18,32.36 L -17.64,4.36 L -40,-12.36 L -11.75,-12.36 Z" /></g><g fill="#CE1126" transform="translate(750, 300)"><path d="M 0,-40 L 11.75,-12.36 L 40,-12.36 L 17.64,4.36 L 26.18,32.36 L 0,16 L -26.18,32.36 L -17.64,4.36 L -40,-12.36 L -11.75,-12.36 Z" /></g></svg> عاشت سوريا حرة أبية.. كل عام وسوريا وشعبها بخير بمناسبة اليوم الوطني السوري (8 كانون الأول) <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" style="height: 1.2em; vertical-align: middle; border-radius: 2px; margin: 0 10px;"><rect width="900" height="200" fill="#007A3D"/><rect y="200" width="900" height="200" fill="#FFFFFF"/><rect y="400" width="900" height="200" fill="#000000"/><g fill="#CE1126" transform="translate(150, 300)"><path d="M 0,-40 L 11.75,-12.36 L 40,-12.36 L 17.64,4.36 L 26.18,32.36 L 0,16 L -26.18,32.36 L -17.64,4.36 L -40,-12.36 L -11.75,-12.36 Z" /></g><g fill="#CE1126" transform="translate(450, 300)"><path d="M 0,-40 L 11.75,-12.36 L 40,-12.36 L 17.64,4.36 L 26.18,32.36 L 0,16 L -26.18,32.36 L -17.64,4.36 L -40,-12.36 L -11.75,-12.36 Z" /></g><g fill="#CE1126" transform="translate(750, 300)"><path d="M 0,-40 L 11.75,-12.36 L 40,-12.36 L 17.64,4.36 L 26.18,32.36 L 0,16 L -26.18,32.36 L -17.64,4.36 L -40,-12.36 L -11.75,-12.36 Z" /></g></svg></p>
     </div>
+    
+
+    
     
 
     
