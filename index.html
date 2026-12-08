@@ -1581,6 +1581,7 @@
     document.removeEventListener("click", playClock);
   }, { once: true });
 </script>
+<button id="musicToggleBtn" style="position: fixed; bottom: 25px; right: 25px; font-size: 2.5rem; background: transparent; border: none; outline: none; box-shadow: none; color: #fff; cursor: pointer; z-index: 10000; display: none; text-shadow: 0 0 10px rgba(255,255,255,0.8);" onclick="toggleMusic()">⏯️</button>
 </body>
 </html>
 <!-- ✨ كود تساقط الثلج ✨ -->
@@ -1671,7 +1672,6 @@
   setInterval(createSnowflake, 200);
 </script>
 <!-- زر التحكم بالأغاني (تشغيل/إيقاف) -->
-<button id="musicToggleBtn" style="position: fixed; bottom: 25px; right: 25px; width: 55px; height: 55px;  border-radius: 50%; font-size: 1.5rem; cursor: pointer; z-index: 10000; display: none; box-shadow: 0 4px 15px rgba(0,0,0,0.5); transition: 0.3s; align-items: center; justify-content: center;" onclick="toggleMusic()">⏯️</button>
 <script>
   let isMusicPlaying = false;
 
@@ -1713,5 +1713,6 @@
     }, 1500);
   }, { once: true });
 </script>
+<button id="musicToggleBtn" style="position: fixed; bottom: 25px; right: 25px; font-size: 2.5rem; background: transparent; border: none; outline: none; box-shadow: none; color: #fff; cursor: pointer; z-index: 10000; display: none; text-shadow: 0 0 10px rgba(255,255,255,0.8);" onclick="toggleMusic()">⏯️</button>
 </body>
 </html>
