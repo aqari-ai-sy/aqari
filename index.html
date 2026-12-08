@@ -1594,3 +1594,67 @@
   }
   setInterval(createSnowflake, 200);
 </script>
+<!-- ✨ كود تساقط الثلج البلوري ✨ -->
+<style>
+  #snow-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 9998;
+    overflow: hidden;
+  }
+  .snowflake {
+    position: absolute;
+    top: -10px;
+    color: #ffffff;
+    font-family: Arial, sans-serif;
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.7);
+    animation: fall linear forwards;
+  }
+  @keyframes fall {
+    to {
+      transform: translateY(105vh);
+    }
+  }
+</style>
+
+<div id="snow-container"></div>
+
+<script>
+  const snowContainer = document.getElementById('snow-container');
+  
+  function createSnowflake() {
+    const snowflake = document.createElement('div');
+    snowflake.classList.add('snowflake');
+    
+    // الرمز البلوري فقط
+    snowflake.innerHTML = '❄';
+    
+    // حجم عشوائي (بين 10 و 25 بكسل)
+    snowflake.style.fontSize = (Math.random() * 15 + 10) + 'px';
+    
+    // موقع أفقي عشوائي
+    snowflake.style.left = Math.random() * 100 + 'vw';
+    
+    // مدة سقوط عشوائية (بين 5 و 12 ثانية)
+    const fallDuration = Math.random() * 7 + 5;
+    snowflake.style.animationDuration = fallDuration + 's';
+    
+    // شفافية عشوائية
+    snowflake.style.opacity = Math.random() * 0.6 + 0.4;
+    
+    snowContainer.appendChild(snowflake);
+    
+    // إزالة حبة الثلج بعد ما توصل للأرض
+    setTimeout(() => {
+      snowflake.remove();
+    }, fallDuration * 1000);
+  }
+
+  // إنشاء حبة ثلج كل 200 ملي ثانية
+  setInterval(createSnowflake, 200);
+</script>
+<!-- ✨ نهاية كود الثلج ✨ -->
