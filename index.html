@@ -1670,37 +1670,47 @@
   // إنشاء حبة ثلج كل 200 ملي ثانية
   setInterval(createSnowflake, 200);
 </script>
-<!-- ✨ نهاية كود الثلج ✨ -->
-<!-- زر إيقاف الأغنية -->
-<button id="stopMusicBtn" style="position: fixed; bottom: 25px; right: 25px; width: 50px; height: 50px; background: rgba(239, 68, 68, 0.9); color: white; border: 2px solid white; border-radius: 50%; font-size: 1.2rem; cursor: pointer; z-index: 10000; display: none; box-shadow: 0 4px 15px rgba(0,0,0,0.5); transition: 0.3s;" onclick="stopAllMusic()">🛑</button>
+<!-- زر التحكم بالأغاني (تشغيل/إيقاف) -->
+<button id="musicToggleBtn" style="position: fixed; bottom: 25px; right: 25px; width: 55px; height: 55px; background: rgba(201, 162, 39, 0.9); color: #000; border: 2px solid #fff; border-radius: 50%; font-size: 1.5rem; cursor: pointer; z-index: 10000; display: none; box-shadow: 0 4px 15px rgba(0,0,0,0.5); transition: 0.3s; align-items: center; justify-content: center;" onclick="toggleMusic()">⏯️</button>
 <script>
-  function stopAllMusic() {
-    // إيقاف أغنية الخلفية souri
+  let isMusicPlaying = false;
+
+  // دالة التشغيل والإيقاف
+  function toggleMusic() {
     const bgAudio = document.getElementById('bgMusic');
-    if (bgAudio) { bgAudio.pause(); bgAudio.currentTime = 0; }
-    
-    // إيقاف أغنية clock
     const clockAudio = document.getElementById('clockMusic');
-    if (clockAudio) { clockAudio.pause(); clockAudio.currentTime = 0; }
     
-    // إيقاف Howler (إذا كان شغال)
-    if (typeof sound !== 'undefined' && sound.playing()) { sound.stop(); }
-    
-    // إخفاء الزر بعد الإيقاف
-    document.getElementById('stopMusicBtn').style.display = 'none';
-    const indicator = document.getElementById('musicIndicator');
-    if (indicator) indicator.style.display = 'none';
+    if (isMusicPlaying) {
+      // إيقاف
+      if (bgAudio) { bgAudio.pause(); }
+      if (clockAudio) { clockAudio.pause(); }
+      if (typeof sound !== 'undefined' && sound.playing()) { sound.pause(); }
+      isMusicPlaying = false;
+      document.getElementById('musicToggleBtn').style.opacity = '0.6';
+      const indicator = document.getElementById('musicIndicator');
+      if (indicator) indicator.style.display = 'none';
+    } else {
+      // تشغيل
+      if (bgAudio) { bgAudio.play().catch(e => console.log(e)); }
+      if (clockAudio) { clockAudio.play().catch(e => console.log(e)); }
+      if (typeof sound !== 'undefined') { sound.play(); }
+      isMusicPlaying = true;
+      document.getElementById('musicToggleBtn').style.opacity = '1';
+    }
   }
 
-  // إظهار الزر لما تبدأ الأغنية تشتغل
-  document.addEventListener('click', function showStopBtn() {
+  // إظهار الزر لما تبدأ الأغاني تشتغل لأول مرة
+  document.addEventListener('click', function showToggleBtn() {
     setTimeout(() => {
       const bgAudio = document.getElementById('bgMusic');
       const clockAudio = document.getElementById('clockMusic');
       if ((bgAudio && !bgAudio.paused) || (clockAudio && !clockAudio.paused) || (typeof sound !== 'undefined' && sound.playing())) {
-        document.getElementById('stopMusicBtn').style.display = 'flex';
+        const btn = document.getElementById('musicToggleBtn');
+        btn.style.display = 'flex';
+        btn.style.opacity = '1';
+        isMusicPlaying = true;
       }
-    }, 1000);
+    }, 1500);
   }, { once: true });
 </script>
 </body>
