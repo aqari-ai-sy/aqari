@@ -369,7 +369,7 @@
     <audio id="bgMusic" loop preload="auto">
       <source src="./souri.mp3" type="audio/mpeg">
     </audio>
-    <div id="musicIndicator" style="position: fixed; bottom: 100px; left: 20px; background: rgba(212,175,55,0.2); border: 1px solid #d4af37; border-radius: 50px; padding: 8px 16px; font-size: 12px; color: #d4af37; z-index: 9998; display: none; backdrop-filter: blur(4px); box-shadow: 0 4px 10px rgba(0,0,0,0.3);">🎵 الأنشودة شغالة</div>
+    <div id="musicIndicator" style="position: fixed; bottom: 100px; left: 20px; background: rgba(212,175,55,0.2); border: 1px solid #d4af37; border-radius: 50px; padding: 8px 16px; font-size: 12px; color: #d4af37; z-index: 9998; display: none; backdrop-filter: blur(4px); box-shadow: 0 4px 10px rgba(0,0,0,0.3);">🎵 الأغنية شغالة</div>
     
     <script>
       let musicStarted = false;
@@ -1671,3 +1671,37 @@
   setInterval(createSnowflake, 200);
 </script>
 <!-- ✨ نهاية كود الثلج ✨ -->
+<!-- زر إيقاف الأغنية -->
+<button id="stopMusicBtn" style="position: fixed; bottom: 25px; right: 25px; width: 50px; height: 50px; background: rgba(239, 68, 68, 0.9); color: white; border: 2px solid white; border-radius: 50%; font-size: 1.2rem; cursor: pointer; z-index: 10000; display: none; box-shadow: 0 4px 15px rgba(0,0,0,0.5); transition: 0.3s;" onclick="stopAllMusic()">🛑</button>
+<script>
+  function stopAllMusic() {
+    // إيقاف أغنية الخلفية souri
+    const bgAudio = document.getElementById('bgMusic');
+    if (bgAudio) { bgAudio.pause(); bgAudio.currentTime = 0; }
+    
+    // إيقاف أغنية clock
+    const clockAudio = document.getElementById('clockMusic');
+    if (clockAudio) { clockAudio.pause(); clockAudio.currentTime = 0; }
+    
+    // إيقاف Howler (إذا كان شغال)
+    if (typeof sound !== 'undefined' && sound.playing()) { sound.stop(); }
+    
+    // إخفاء الزر بعد الإيقاف
+    document.getElementById('stopMusicBtn').style.display = 'none';
+    const indicator = document.getElementById('musicIndicator');
+    if (indicator) indicator.style.display = 'none';
+  }
+
+  // إظهار الزر لما تبدأ الأغنية تشتغل
+  document.addEventListener('click', function showStopBtn() {
+    setTimeout(() => {
+      const bgAudio = document.getElementById('bgMusic');
+      const clockAudio = document.getElementById('clockMusic');
+      if ((bgAudio && !bgAudio.paused) || (clockAudio && !clockAudio.paused) || (typeof sound !== 'undefined' && sound.playing())) {
+        document.getElementById('stopMusicBtn').style.display = 'flex';
+      }
+    }, 1000);
+  }, { once: true });
+</script>
+</body>
+</html>
