@@ -86,7 +86,7 @@
     .login-btn:hover { background: var(--gold); color: #000; }
     .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px); z-index: 3000; display: none; align-items: center; justify-content: center; padding: 20px; }
     .modal-overlay.show { display: flex; }
-    .auth-modal { background: var(--bg-deep); border: 1px solid var(--border-glass); border-radius: 20px; padding: 30px; width: 100%; max-width: 400px; position: relative; box-shadow: 0 10px 40px rgba(0,0,0,0.6); text-align: center; }
+    .auth-modal { max-height: 90vh; overflow-y: auto; background: var(--bg-deep); border: 1px solid var(--border-glass); border-radius: 20px; padding: 30px; width: 100%; max-width: 400px; position: relative; box-shadow: 0 10px 40px rgba(0,0,0,0.6); text-align: center; }
     .auth-modal .close-modal { position: absolute; top: 15px; left: 15px; background: none; border: none; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; }
     .auth-modal h3 { color: var(--gold); font-family: var(--font-display); margin-bottom: 10px; font-size: 1.4rem; }
     .auth-modal p { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 20px; }
