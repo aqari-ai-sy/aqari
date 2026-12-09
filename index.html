@@ -571,6 +571,19 @@
       <div id="accountNameDisplay" style="color: var(--gold); font-weight: bold; font-size: 1rem;">-</div>
     </div>
     <div style="border-top: 1px solid var(--border-glass); padding-top: 20px; margin-top: 10px;">
+      <div style="margin-top: 15px; margin-bottom: 15px; text-align: right;">
+        <label class="form-label" style="color: var(--text-secondary); margin-bottom: 8px;">اختر صورتك الرمزية:</label>
+        <div id="avatarGrid" style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+          <img src="./avatars/avatar1.png" class="avatar-option" onclick="selectAvatar(this.src)" style="width: 50px; height: 50px; border-radius: 50%; cursor: pointer; border: 2px solid transparent;">
+          <img src="./avatars/avatar2.png" class="avatar-option" onclick="selectAvatar(this.src)" style="width: 50px; height: 50px; border-radius: 50%; cursor: pointer; border: 2px solid transparent;">
+          <img src="./avatars/avatar3.png" class="avatar-option" onclick="selectAvatar(this.src)" style="width: 50px; height: 50px; border-radius: 50%; cursor: pointer; border: 2px solid transparent;">
+          <img src="./avatars/avatar4.png" class="avatar-option" onclick="selectAvatar(this.src)" style="width: 50px; height: 50px; border-radius: 50%; cursor: pointer; border: 2px solid transparent;">
+          <img src="./avatars/avatar5.png" class="avatar-option" onclick="selectAvatar(this.src)" style="width: 50px; height: 50px; border-radius: 50%; cursor: pointer; border: 2px solid transparent;">
+          <img src="./avatars/avatar6.png" class="avatar-option" onclick="selectAvatar(this.src)" style="width: 50px; height: 50px; border-radius: 50%; cursor: pointer; border: 2px solid transparent;">
+          <img src="./avatars/avatar7.png" class="avatar-option" onclick="selectAvatar(this.src)" style="width: 50px; height: 50px; border-radius: 50%; cursor: pointer; border: 2px solid transparent;">
+          <img src="./avatars/avatar8.png" class="avatar-option" onclick="selectAvatar(this.src)" style="width: 50px; height: 50px; border-radius: 50%; cursor: pointer; border: 2px solid transparent;">
+        </div>
+      </div>
       <label class="form-label" style="color: var(--text-secondary); margin-bottom: 8px;">تغيير الاسم</label>
       <input type="text" id="newNameInput" class="auth-input" placeholder="الاسم الجديد" dir="rtl">
       <label class="form-label" style="color: var(--text-secondary); margin-bottom: 8px; margin-top: 10px;">كلمة المرور للتأكيد</label>
@@ -696,7 +709,7 @@
       msg.className = `message ${role}`;
       const avatar = document.createElement('div');
       avatar.className = 'avatar'; 
-      avatar.innerHTML = role === 'user' ? '👤' : '<img src="./logo.png" style="width:100%; height:100%; object-fit:contain;">';
+      const userAvatar = localStorage.getItem("aqari_user_avatar") || "👤"; avatar.innerHTML = role === 'user' ? `<img src="${userAvatar}" style="width:100%; height:100%; border-radius:50%; object-fit:cover;">` : `<img src="./logo.png" style="width:100%; height:100%; object-fit:contain;">`;
       const content = document.createElement('div');
       content.className = 'message-content';
       let html = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
@@ -935,6 +948,12 @@
       document.getElementById('accountPhoneDisplay').textContent = user.phone || '-'; document.getElementById('accountNameDisplay').textContent = user.name || '(لم يتم تعيين اسم)'; document.getElementById('newNameInput').value = user.name || ''; document.getElementById('confirmPasswordInput').value = ''; document.getElementById('accountError').style.display = 'none'; document.getElementById('accountSuccess').style.display = 'none'; document.getElementById('accountModal').classList.add('show'); document.getElementById('sidebar').classList.remove('open'); document.getElementById('overlay').classList.remove('show');
     }
     function closeAccountModal() { document.getElementById('accountModal').classList.remove('show'); }
+    function selectAvatar(src) {
+      localStorage.setItem("aqari_user_avatar", src);
+      document.querySelectorAll(".avatar-option").forEach(img => img.style.borderColor = "transparent");
+      document.querySelector(`.avatar-option[src="${src}"]`).style.borderColor = "var(--emerald)";
+      alert("تم اختيار الصورة بنجاح! سيتم تطبيقها في المحادثة الجديدة.");
+    }
     async function handleUpdateName() {
       const user = getCurrentUser(); if (!user) return;
       const newName = document.getElementById('newNameInput').value.trim(), password = document.getElementById('confirmPasswordInput').value;
