@@ -48,7 +48,6 @@
     
     .new-chat-btn { background: linear-gradient(135deg, var(--gold), var(--gold-light)); color: #000; border: none; padding: 12px; border-radius: 10px; font-weight: bold; font-family: 'Cairo'; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 1rem; }
     .sidebar-section-title { color: var(--text-muted); font-size: 0.8rem; margin: 10px 0 5px 0; border-bottom: 1px solid var(--border-light); padding-bottom: 5px; }
-    
     .session-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-radius: 8px; background: var(--bg-body); cursor: pointer; transition: 0.2s; }
     .session-item:hover { background: rgba(218, 165, 32, 0.1); }
     .session-title { font-size: 0.85rem; font-weight: 600; color: var(--text-main); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
@@ -100,7 +99,7 @@
     .result-box.show { display: block; }
     .result-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-weight: bold; }
     .result-val { color: var(--gold); }
-    
+
     #agenciesResult { display: flex; flex-direction: column; gap: 15px; margin-top: 20px; }
     .agency-card { background-color: var(--bg-body); border: 1px solid var(--border-light); border-radius: 15px; padding: 15px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow-main); }
     .agency-contact { background: rgba(255,255,255,0.05); border: 1px solid var(--border-light); border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 5px; }
@@ -110,7 +109,7 @@
     .agency-btn-call { background: #3B82F6; }
     .agency-btn-wa { background: #25D366; color: #000; }
     .agency-verified { color: #10B981; font-size: 0.8rem; margin-top: 5px; display: flex; align-items: center; gap: 5px; }
-    
+
     #propertyCardElement { width: 540px; height: 960px; background: #0B0F0E; border-radius: 20px; overflow: hidden; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 4px solid #C9A227; display: flex; flex-direction: column; transform-origin: top center; margin: 0 auto; }
     #propertyCardElement .bg-img-container { position: absolute; inset: 0; z-index: 1; }
     #propertyCardElement .bg-img-container img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.25) blur(2px); }
@@ -136,7 +135,7 @@
     #propertyCardElement .platform-text { color: #9CA3AF; font-size: 15px; font-weight: bold; }
     #propertyCardElement .platform-text span { color: #C9A227; }
     #propertyCardElement .platform-qr { width: 55px; height: 55px; border-radius: 5px; background: #fff; padding: 2px; }
-    
+
     .slider-container { background-color: var(--bg-body); padding: 20px; border-radius: 15px; margin-bottom: 20px; border: 1px solid var(--border-light); }
     .slider-header { display: flex; justify-content: space-between; margin-bottom: 15px; font-weight: 600; }
     .slider-header span { color: var(--gold); font-size: 1.1rem; }
@@ -213,12 +212,11 @@
   <div class="sidebar-content">
     <button class="new-chat-btn" onclick="startNewChat(); toggleSidebar();">➕ محادثة جديدة</button>
     
-    <div class="sidebar-section-title">المحادثات السابقة</div>
+    <div class="sidebar-section-title" id="sessionsTitle" style="display:none;">المحادثات السابقة</div>
     <div id="sidebarSessions" style="display:flex; flex-direction:column; gap:8px;"></div>
 
     <div class="sidebar-section-title" style="margin-top:15px;">الأدوات</div>
-    <!-- قائمة الأدوات المنسدلة -->
-    <button class="tools-dropdown-btn" onclick="document.getElementById('toolsDropdown').classList.toggle('active'); this.querySelector('span').textContent = document.getElementById('toolsDropdown').classList.contains('active') ? '▲' : '▼';">
+    <button class="tools-dropdown-btn" onclick="document.getElementById('toolsDropdown').classList.toggle('active'); this.querySelector('span:last-child').textContent = document.getElementById('toolsDropdown').classList.contains('active') ? '▲' : '▼';">
         <span>الأدوات</span>
         <span>▼</span>
     </button>
@@ -234,7 +232,6 @@
         <button class="tools-btn" onclick="switchPage('agencies'); toggleSidebar();">🏢 دليل المكاتب</button>
     </div>
 
-    <!-- أزرار برا السهم -->
     <div class="sidebar-section-title" style="margin-top:15px;">الحساب والدعم</div>
     <button class="tools-btn" onclick="switchPage('profile'); toggleSidebar();">👤 حسابي</button>
     <button class="tools-btn" onclick="openToolPage('tool-contact'); toggleSidebar();">📞 تواصل معنا</button>
@@ -243,7 +240,6 @@
 </div>
 
 <div class="main-container">
-  <!-- قسم الشات -->
   <section id="section-chat" class="page-section active">
     <div class="chat-area" id="chatArea">
       <div class="msg-row bot">
@@ -253,7 +249,6 @@
     </div>
   </section>
 
-  <!-- أقسام الأدوات -->
   <section id="section-agencies" class="page-section">
     <div class="tool-card">
       <h2>دليل المكاتب المعتمدة</h2>
@@ -557,7 +552,6 @@
 
 </div>
 
-<!-- Input Wrapper (ثابت تحت) -->
 <div class="input-wrapper" id="chatInputWrapper">
   <img id="imagePreview" src="" alt="Preview">
   <input type="file" id="imageInput" accept="image/*" style="display: none;" onchange="handleImageUpload(event)">
@@ -567,7 +561,6 @@
   <button class="action-btn" id="uploadBtn" title="إرفاق صورة">📎</button>
 </div>
 
-<!-- Floating Ads -->
 <div class="floating-ad" id="adContainer1">
   <button class="ad-close" onclick="document.getElementById('adContainer1').classList.remove('active')">×</button>
   <h4>🏢 الكيلاني للعقارات</h4>
@@ -578,7 +571,7 @@
 <div class="floating-ad" id="adContainer2">
   <button class="ad-close" onclick="document.getElementById('adContainer2').classList.remove('active')">×</button>
   <h4>🤖 عقاري AI</h4>
-  <p>منصة عقارية سورية متكاملة</p>
+  <p>صفحة المنصة لمتابعة آخر التحديثات</p>
   <a href="https://whatsapp.com/channel/0029VbDlA6yJUM2Shu3hiw1I" target="_blank">انضم للقناة</a>
 </div>
 
@@ -589,7 +582,6 @@
   <a href="https://wa.me/963988146826" target="_blank">اطلب الآن</a>
 </div>
 
-<!-- Auth Modal -->
 <div class="modal-overlay" id="authModal">
   <div class="auth-modal">
     <button class="close-modal" onclick="closeAuthModal()">×</button>
@@ -605,7 +597,7 @@
     </div>
     <div id="viewRegister" style="display: none;">
       <h3>حساب جديد</h3>
-      <div class="auth-hint">سيصلك رمز التحقق على الواتساب</div>
+      <div class="auth-hint" id="registerHint">سيصلك رمز التحقق على الواتساب</div>
       <input type="tel" id="regPhone" class="auth-input" placeholder="رقم الهاتف (مثال: 0944332211)" dir="ltr">
       <button class="auth-btn-outline" id="sendOtpBtn" onclick="requestOTP('register')">إرسال رمز التحقق</button>
       <div id="regOtpSection" style="display: none; margin-top: 15px;">
@@ -639,7 +631,6 @@
   </div>
 </div>
 
-<!-- Account Modal -->
 <div class="modal-overlay" id="accountModal">
   <div class="auth-modal">
     <button class="close-modal" onclick="closeAccountModal()">×</button>
@@ -680,10 +671,6 @@
   </div>
 </div>
 
-<!-- Floating WhatsApp Button -->
-<a href="https://wa.me/963950509594" target="_blank" class="whatsapp-float" aria-label="تواصل عبر واتساب" style="position: fixed; bottom: 25px; left: 25px; width: 60px; height: 60px; background: #25D366; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; color: white; text-decoration: none; box-shadow: 0 4px 15px rgba(37,211,102,0.4); z-index: 999; transition: all 0.3s ease; animation: pulse 2s infinite;"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a>
-
-<!-- Footer -->
 <footer class="site-footer" style="text-align: center; padding: 20px 20px 30px; margin-top: 20px; border-top: 1px solid var(--border-light); font-size: 0.85rem; color: var(--text-secondary); background: var(--bg-panel);">
   صُمّم وطُوّر بواسطة <span style="color: var(--gold); font-weight: 700;">رضى تمام الكيلاني</span>
 </footer>
@@ -741,7 +728,7 @@
     function formatPhoneNumber(phone) {
       let formatted = (phone || '').trim().replace(/\s/g, '');
       if (formatted.startsWith('+9630')) formatted = '+963' + formatted.substring(5);
-      else if (formatted.startsWith('+963')) { }
+      else if (formatted.startsWith('+963')) { /* جاهز */ }
       else if (formatted.startsWith('09')) formatted = '+963' + formatted.substring(1);
       else if (formatted.startsWith('9')) formatted = '+963' + formatted;
       else if (!formatted.startsWith('+')) formatted = '+963' + formatted;
@@ -771,6 +758,7 @@
         const res = await fetch(`${BACKEND_URL}/api/send-otp`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: formatPhoneNumber(phone) }) });
         const data = await res.json(); if (!res.ok) throw new Error(data.error || 'فشل إرسال الرمز');
         currentVerificationId = data.verificationId; section.style.display = 'block'; btn.style.display = 'none';
+        alert('✅ تم إرسال رمز التحقق بنجاح!\nسيصلك الرمز على الواتساب.');
       } catch (err) { alert(err.message); btn.disabled = false; btn.textContent = 'إرسال رمز التحقق'; }
     }
 
@@ -782,7 +770,7 @@
       try {
         const res = await fetch(`${BACKEND_URL}/api/send-otp`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: formatPhoneNumber(phone) }) });
         const data = await res.json(); if (!res.ok) throw new Error(data.error || 'فشل إرسال الرمز');
-        currentVerificationId = data.verificationId; alert('✅ تم إعادة إرسال الرمز بنجاح!');
+        currentVerificationId = data.verificationId; alert('✅ تم إعادة إرسال الرمز بنجاح!\nسيصلك الرمز على الواتساب.');
       } catch (err) { alert(err.message); } finally { setTimeout(() => { isResending = false; }, 30000); }
     }
 
@@ -965,8 +953,10 @@
         const res = await fetch(`${BACKEND_URL}/api/get-sessions`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone }) });
         const data = await res.json(); if (!data.success) return;
         const container = document.getElementById('sidebarSessions'); container.innerHTML = '';
+        const title = document.getElementById('sessionsTitle');
         if (data.sessions.length === 0) { container.innerHTML = '<div style="color:var(--text-muted); font-size:0.8rem; text-align:center;">لا توجد محادثات سابقة</div>'; }
         else {
+          if(title) title.style.display = 'block';
           data.sessions.forEach(session => {
             const item = document.createElement('div'); item.className = 'session-item';
             item.innerHTML = `<div class="session-title" onclick="openSession('${session.id}'); toggleSidebar();">${session.title}</div><button class="session-delete" onclick="deleteSession(event, '${session.id}')" title="حذف">🗑</button>`;
@@ -980,7 +970,7 @@
       const user = getCurrentUser(); if (!user) return; currentSessionId = sessionId;
       try {
         const res = await fetch(`${BACKEND_URL}/api/get-chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone, sessionId }) });
-        const data = await res.json(); if (!res.ok) throw new Error(data.error); chatMessages.innerHTML = ''; chatHistory = [];
+        const data = await res.json(); if (!res.ok) throw new Error(data.error); chatArea.innerHTML = ''; chatHistory = [];
         if (data.history && data.history.length > 0) { data.history.forEach(msg => { addMessage(msg.role, msg.text, true); chatHistory.push({ role: msg.role, text: msg.text }); }); }
         chatArea.scrollTop = chatArea.scrollHeight;
       } catch (e) { console.error(e); }
@@ -1092,6 +1082,7 @@
       } catch (e) { el.innerHTML = `<div style="color:red;">${e.message}</div>`; }
     }
 
+    // --- تعديل مولّد العقود ---
     async function generateContract() {
       const type = document.getElementById('contractType').value, details = document.getElementById('contractDetails').value.trim();
       if (!details) return alert('املأ التفاصيل');
@@ -1099,7 +1090,15 @@
       try {
         const res = await fetch(`${BACKEND_URL}/api/generate-contract`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type, details }) });
         const data = await res.json(); if (!res.ok) throw new Error(data.error);
-        el.innerHTML = `<div style="background:var(--bg-body); padding:15px; border-radius:10px; white-space:pre-wrap;">${data.contract}</div>`;
+        
+        // إزالة الجملة الاسترشادية
+        let cleanContract = data.contract.replace(/\*?هذه مسودة استرشادية ولا تغني عن مراجعة محامٍ مختص\.\*?/g, '').trim();
+        
+        // تنسيق النص للعرض
+        let formattedContract = cleanContract.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+
+        // إضافة أزرار النسخ والـ PDF
+        el.innerHTML = `<div class="card" style="background:rgba(255,255,255,0.05); padding:20px;" id="contractBody"><div style="white-space:normal; line-height:1.9;">${formattedContract}</div></div><div style="display:flex; gap:8px; margin-top:10px;"><button class="auth-btn-outline" onclick="copyFromParent(this)" style="flex:1;">📋 نسخ</button><button class="auth-btn-outline" onclick="exportToPDF('contractBody','عقد.pdf')" style="flex:1;">📄 PDF</button></div>`;
       } catch (e) { el.innerHTML = `<div style="color:red;">${e.message}</div>`; }
     }
 
@@ -1130,15 +1129,80 @@
       } catch (e) { el.innerHTML = `<div style="color:red; text-align:center; padding:20px;">⚠️ تعذر جلب البيانات</div>`; }
     }
 
+    function copyToClipboard(text) {
+      navigator.clipboard.writeText(text).then(() => {
+        alert('✅ تم النسخ بنجاح!');
+      }).catch(err => {
+        alert('❌ فشل النسخ، يرجى المحاولة يدوياً.');
+      });
+    }
+
+    function copyFromParent(btn) {
+      const parent = btn.closest('.card') || btn.parentElement.parentElement;
+      const textDiv = parent.querySelector('div[style*="white-space"]') || parent.querySelector('div:nth-child(2)');
+      if (!textDiv) return;
+      copyToClipboard(textDiv.innerText);
+    }
+
+    async function exportToPDF(elementId, filename = 'نتيجة.pdf') {
+      const el = document.getElementById(elementId); 
+      if (!el) return alert('ما في محتوى');
+
+      try {
+        const canvas = await html2canvas(el, { 
+          backgroundColor: '#0B0F0E', 
+          scale: 2, 
+          windowWidth: el.scrollWidth, 
+          windowHeight: el.scrollHeight,
+          logging: false
+        }); 
+
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p', 'mm', 'a4');
+
+        const pdfW = pdf.internal.pageSize.getWidth();
+        const pdfH = pdf.internal.pageSize.getHeight();
+
+        const imgW = pdfW;
+        const imgH = (canvas.height * imgW) / canvas.width;
+
+        if (imgH <= pdfH) {
+          const imgData = canvas.toDataURL('image/png');
+          pdf.addImage(imgData, 'PNG', 0, 0, imgW, imgH);
+        } else {
+          const pageCanvas = document.createElement('canvas');
+          const pageCtx = pageCanvas.getContext('2d');
+          const pageHeightPx = Math.floor((pdfH * canvas.width) / imgW);
+          let renderedHeight = 0;
+          let pageNum = 0;
+
+          while (renderedHeight < canvas.height) {
+            if (pageNum > 0) { pdf.addPage(); }
+            const remainingHeight = canvas.height - renderedHeight;
+            const currentPageHeight = Math.min(pageHeightPx, remainingHeight);
+            pageCanvas.width = canvas.width;
+            pageCanvas.height = currentPageHeight;
+            pageCtx.fillStyle = '#0B0F0E';
+            pageCtx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+            pageCtx.drawImage(canvas, 0, renderedHeight, canvas.width, currentPageHeight, 0, 0, pageCanvas.width, currentPageHeight);
+            const pageImgData = pageCanvas.toDataURL('image/png');
+            const pageImgH = (currentPageHeight * imgW) / canvas.width;
+            pdf.addImage(pageImgData, 'PNG', 0, 0, imgW, pageImgH);
+            renderedHeight += currentPageHeight;
+            pageNum++;
+          }
+        }
+        pdf.save(filename);
+      } catch (error) {
+        alert('حدث خطأ أثناء تصدير PDF: ' + error.message);
+      }
+    }
+
     function exportCladdingPDF() {
       const el = document.getElementById('claddingResult'); if (!el) return alert('احسب أولاً');
-      const wrapper = document.createElement('div'); wrapper.style.cssText = 'background:#fff; padding:30px; color:#000; font-family:Cairo,sans-serif; direction:rtl;';
-      wrapper.innerHTML = `<div style="text-align:center; margin-bottom:20px;"><h2 style="color:#B8860B;">عقاري AI</h2><p>حاسبة الإكساء</p></div>${el.outerHTML}`;
-      document.body.appendChild(wrapper);
-      html2canvas(wrapper, { scale: 2 }).then(canvas => {
-        const imgData = canvas.toDataURL('image/png'), pdf = new jspdf.jsPDF(), imgWidth = 190, imgHeight = (canvas.height * imgWidth) / canvas.width;
-        pdf.addImage(imgData, 'PNG', 10, 10, imgWidth, imgHeight); pdf.save("حاسبة-الإكساء.pdf"); wrapper.remove();
-      }).catch(() => wrapper.remove());
+      const wrapper = document.createElement('div'); wrapper.style.cssText = 'background:#0B0F0E; padding:30px; color:#fff; font-family:Cairo,sans-serif;';
+      wrapper.innerHTML = `<div style="text-align:center; margin-bottom:20px;"><div style="color:#C9A227; font-size:24px; font-weight:bold;">عقاري AI</div><div style="color:#9CA3AF; font-size:14px;">حاسبة تكلفة الإكساء</div></div>${el.outerHTML}<div style="text-align:center; margin-top:30px; color:#9CA3AF; font-size:12px;">aqari-ai-sy.goatcounter.com</div>`;
+      document.body.appendChild(wrapper); wrapper.id = 'pdfTempWrapper'; exportToPDF('pdfTempWrapper', 'حاسبة-الإكساء.pdf').then(() => wrapper.remove());
     }
 
     function handleLogoUpload(event) {
