@@ -1,137 +1,3 @@
-
-<section id="tab-contract" class="section">
-  <div class="card">
-    <h2>مولّد العقود والوكالات</h2>
-    <p>مسودة قانونية سورية استرشادية جاهزة للطباعة.</p>
-    <div class="form-group">
-      <label class="form-label">نوع العقد</label>
-      <select id="contractType" class="form-select">
-        <option value="عقد إيجار شقة">عقد إيجار شقة</option>
-        <option value="عقد إيجار محل تجاري">عقد إيجار محل تجاري</option>
-        <option value="عقد بيع عقار">عقد بيع عقار</option>
-        <option value="وكالة خاصة بالبيع">وكالة خاصة بالبيع</option>
-        <option value="وكالة عامة">وكالة عامة</option>
-      </select>
-    </div>
-    <div class="form-group"><label class="form-label">التفاصيل</label><textarea id="contractDetails" class="form-input" rows="4" placeholder="مثال: شقة مفروشة في المزة، 120م..."></textarea></div>
-    <button class="calc-btn" onclick="generateContract()">📝 توليد المسودة</button>
-    <div id="contractResult" style="margin-top:20px;"></div>
-  </div>
-</section>
-
-<section id="tab-agencies" class="section">
-  <div class="card">
-    <h2>دليل المكاتب المعتمدة</h2>
-    <p>ابحث عن مكتب عقاري موثوق في منطقتك.</p>
-    <div class="form-group"><label class="form-label">المنطقة (اختياري)</label><input type="text" id="agencySearchRegion" class="form-input" placeholder="مثال: المزة"></div>
-    <button class="calc-btn" onclick="loadAgencies()">🔍 بحث</button>
-    <div id="agenciesResult" style="margin-top:20px;"></div>
-  </div>
-</section>
-
-<div class="modal-overlay" id="authModal">
-  <div class="auth-modal">
-    <button class="close-modal" onclick="closeAuthModal()">×</button>
-    <div id="viewLogin">
-      <h3>تسجيل الدخول</h3>
-      <p>أهلاً بك مجدداً في عقاري AI</p>
-      <input type="tel" id="loginPhone" class="auth-input" placeholder="رقم الهاتف (مثال: 0950509594)" dir="ltr">
-      <div class="password-wrapper">
-        <input type="password" id="loginPassword" class="auth-input" placeholder="كلمة المرور" dir="ltr">
-        <button type="button" class="eye-btn" onclick="togglePassword('loginPassword', this)">👁</button>
-      </div>
-      <button class="auth-btn" id="loginSubmitBtn" onclick="handleLogin()">دخول</button>
-      <div class="auth-error" id="loginError"></div>
-      <span class="auth-link" onclick="switchAuthView('forgot')">هل نسيت كلمة السر؟</span>
-      <button class="auth-btn-outline" onclick="switchAuthView('register')">إنشاء حساب جديد</button>
-      <a href="https://wa.me/963950509594?text=واجهت%20مشكلة%20في%20تسجيل%20الدخول" target="_blank" class="support-link">واجهت مشكلة؟ تواصل معنا</a>
-    </div>
-    <div id="viewRegister" style="display: none;">
-      <h3>حساب جديد</h3>
-      <p>انضم إلينا للاستفادة من خدماتنا</p>
-      <div class="auth-hint" id="registerHint">سيصلك رمز التحقق على الواتساب</div>
-      <input type="tel" id="regPhone" class="auth-input" placeholder="رقم الهاتف (مثال: 0944332211)" dir="ltr">
-      <button class="auth-btn-outline" id="sendOtpBtn" onclick="requestOTP('register')">إرسال رمز التحقق</button>
-      <div id="regOtpSection" style="display: none; margin-top: 15px;">
-        <input type="text" id="regName" class="auth-input" placeholder="اسمك الكامل (مثال: أحمد محمد)" dir="rtl" style="margin-bottom: 15px;">
-        <input type="text" id="regOtp" class="auth-input" placeholder="رمز التحقق (6 أرقام)" maxlength="6" dir="ltr" style="letter-spacing: 5px; font-size: 1.2rem;">
-        <div class="password-wrapper">
-          <input type="password" id="regPassword" class="auth-input" placeholder="كلمة المرور الجديدة" dir="ltr">
-          <button type="button" class="eye-btn" onclick="togglePassword('regPassword', this)">👁</button>
-        </div>
-        <div class="password-wrapper">
-          <input type="password" id="regConfirmPassword" class="auth-input" placeholder="تأكيد كلمة المرور" dir="ltr">
-          <button type="button" class="eye-btn" onclick="togglePassword('regConfirmPassword', this)">👁</button>
-        </div>
-        <button class="auth-btn" id="regSubmitBtn" onclick="handleRegister()" style="margin-top: 5px;">إنشاء الحساب</button>
-      </div>
-      <div class="auth-error" id="regError"></div>
-      <div class="auth-success" id="regSuccess"></div>
-      <button class="auth-btn-outline" style="margin-top: 15px;" onclick="switchAuthView('login')">لدي حساب بالفعل</button>
-    </div>
-    <div id="viewForgot" style="display: none;">
-      <h3>استعادة الحساب</h3>
-      <p>أدخل رقمك لاستعادة كلمة المرور</p>
-      <div class="auth-hint">سيصلك رمز التحقق على الواتساب</div>
-      <input type="tel" id="forgotPhone" class="auth-input" placeholder="رقم الهاتف" dir="ltr">
-      <button class="auth-btn-outline" id="forgotSendOtpBtn" onclick="requestOTP('forgot')">إرسال رمز التحقق</button>
-      <div id="forgotOtpSection" style="display: none; margin-top: 15px;">
-        <input type="text" id="forgotOtp" class="auth-input" placeholder="رمز التحقق (6 أرقام)" maxlength="6" dir="ltr" style="letter-spacing: 5px; font-size: 1.2rem;">
-        <div class="password-wrapper">
-          <input type="password" id="forgotPassword" class="auth-input" placeholder="كلمة المرور الجديدة" dir="ltr">
-          <button type="button" class="eye-btn" onclick="togglePassword('forgotPassword', this)">👁</button>
-        </div>
-        <button class="auth-btn" id="forgotSubmitBtn" onclick="handleForgotPassword()">حفظ كلمة المرور</button>
-      </div>
-      <div class="auth-error" id="forgotError"></div>
-      <div class="auth-success" id="forgotSuccess"></div>
-      <button class="auth-btn-outline" style="margin-top: 15px;" onclick="switchAuthView('login')">العودة لتسجيل الدخول</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="accountModal">
-  <div class="auth-modal">
-    <button class="close-modal" onclick="closeAccountModal()">×</button>
-    <h3>👤 حسابي</h3>
-    <p>معلومات حسابك الشخصي</p>
-    <div style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-glass); border-radius: 12px; padding: 15px; margin-bottom: 20px; text-align: right;">
-      <div style="margin-bottom: 10px; color: var(--text-muted); font-size: 0.85rem;">رقم الهاتف</div>
-      <div id="accountPhoneDisplay" style="color: var(--emerald); font-weight: bold; direction: ltr; text-align: left; font-size: 1rem;">-</div>
-    </div>
-    <div style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-glass); border-radius: 12px; padding: 15px; margin-bottom: 20px; text-align: right;">
-      <div style="margin-bottom: 10px; color: var(--text-muted); font-size: 0.85rem;">الاسم الحالي</div>
-      <div id="accountNameDisplay" style="color: var(--gold); font-weight: bold; font-size: 1rem;">-</div>
-    </div>
-    <div style="border-top: 1px solid var(--border-glass); padding-top: 20px; margin-top: 10px;">
-      <label class="form-label" style="color: var(--text-secondary); margin-bottom: 8px;">تغيير الاسم</label>
-      <input type="text" id="newNameInput" class="auth-input" placeholder="الاسم الجديد" dir="rtl">
-      <label class="form-label" style="color: var(--text-secondary); margin-bottom: 8px; margin-top: 10px;">كلمة المرور للتأكيد</label>
-      <div class="password-wrapper">
-        <input type="password" id="confirmPasswordInput" class="auth-input" placeholder="كلمة المرور" dir="ltr">
-        <button type="button" class="eye-btn" onclick="togglePassword('confirmPasswordInput', this)">👁</button>
-      </div>
-      <button class="auth-btn" id="updateNameBtn" onclick="handleUpdateName()" style="margin-top: 15px;">حفظ التغييرات</button>
-      <div class="auth-error" id="accountError"></div>
-      <div class="auth-success" id="accountSuccess"></div>
-    </div>
-  </div>
-</div>
-
-<a href="https://wa.me/963950509594" target="_blank" class="whatsapp-float" aria-label="تواصل عبر واتساب"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a>
-
-<footer class="site-footer">
-  صُمّم وطُوّر بواسطة <span class="dev-name">رضى تمام الكيلاني</span>
-</footer>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-
-<script>
-    const chatMessages = document.getElementById('chatMessages');
-    const chatInput = document.getElementById('chatInput');
-    const sendBtn = document.getElementById('sendBtn');
-    const BACKEND_URL = 'https://aqari-backend-b6sk.onrender.com';
     let aiReplyCount = 0, base64Image = null, chatHistory = [], currentVerificationId = null, currentSessionId = null;
     let savedLogoBase64 = localStorage.getItem('aqari_saved_logo') || null;
 
@@ -143,8 +9,6 @@
         if(btn) btn.classList.add('active');
         toggleMenu();
     }
-
-    
 
     window.addEventListener('load', () => {
         fetchLiraScopeRate();
@@ -174,7 +38,7 @@
                 document.getElementById('logoutSidebarBtn').style.display = 'block';
                 loadSessionsList(); startNewChat();
             }
-        } else { addMessage('assistant', 'مرحباً${userName} في **عقاري AI** 👋\nكل عام وانت و سوريا بألف خير بمناسبة ذكرى التحرير 8/12\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟'); }
+        } else { addMessage('assistant', 'مرحباً بك في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟'); }
     });
 
     async function askAI(question, image) {
@@ -194,7 +58,8 @@
       const msg = document.createElement('div');
       msg.className = `message ${role}`;
       const avatar = document.createElement('div');
-      avatar.className = 'avatar'; avatar.textContent = role === 'user' ? '👤' : '⚖️';
+      avatar.className = 'avatar'; 
+      const userAvatar = localStorage.getItem("aqari_user_avatar") || "👤"; avatar.innerHTML = role === 'user' ? `<img src="${userAvatar}" style="width:100%; height:100%; border-radius:50%; object-fit:cover;">` : `<img src="./logo.png" style="width:100%; height:100%; object-fit:contain;">`;
       const content = document.createElement('div');
       content.className = 'message-content';
       let html = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
@@ -206,7 +71,7 @@
     function showTyping() {
       const t = document.createElement('div');
       t.className = 'message assistant'; t.id = 'typing';
-      t.innerHTML = `<div class="avatar">⚖️</div><div class="message-content">جاري الكتابة...</div>`;
+      t.innerHTML = `<div class="avatar"><img src="./logo.png" style="width:100%; height:100%; object-fit:contain; border-radius:50%;"></div><div class="message-content">جاري الكتابة...</div>`;
       chatMessages.appendChild(t); chatMessages.scrollTop = chatMessages.scrollHeight;
     }
     function hideTyping() { const t = document.getElementById('typing'); if (t) t.remove(); }
@@ -433,6 +298,12 @@
       document.getElementById('accountPhoneDisplay').textContent = user.phone || '-'; document.getElementById('accountNameDisplay').textContent = user.name || '(لم يتم تعيين اسم)'; document.getElementById('newNameInput').value = user.name || ''; document.getElementById('confirmPasswordInput').value = ''; document.getElementById('accountError').style.display = 'none'; document.getElementById('accountSuccess').style.display = 'none'; document.getElementById('accountModal').classList.add('show'); document.getElementById('sidebar').classList.remove('open'); document.getElementById('overlay').classList.remove('show');
     }
     function closeAccountModal() { document.getElementById('accountModal').classList.remove('show'); }
+    function selectAvatar(src) {
+      localStorage.setItem("aqari_user_avatar", src);
+      document.querySelectorAll(".avatar-option").forEach(img => img.style.borderColor = "transparent");
+      document.querySelector(`.avatar-option[src="${src}"]`).style.borderColor = "var(--emerald)";
+      alert("تم اختيار الصورة بنجاح! سيتم تطبيقها في المحادثة الجديدة.");
+    }
     async function handleUpdateName() {
       const user = getCurrentUser(); if (!user) return;
       const newName = document.getElementById('newNameInput').value.trim(), password = document.getElementById('confirmPasswordInput').value;
@@ -521,7 +392,7 @@
       document.getElementById('loginBtn').style.display = 'none'; document.getElementById('userProfile').classList.add('show'); document.getElementById('userPhone').textContent = name || phone; document.getElementById('myAccountSidebarBtn').style.display = 'block'; document.getElementById('newChatSidebarBtn').style.display = 'block'; document.getElementById('logoutSidebarBtn').style.display = 'block'; localStorage.setItem('aqari_user', JSON.stringify({ phone, name })); loadSessionsList(); startNewChat();
     }
     function logout() {
-      localStorage.removeItem('aqari_user'); document.getElementById('loginBtn').style.display = 'block'; document.getElementById('userProfile').classList.remove('show'); document.getElementById('myAccountSidebarBtn').style.display = 'none'; document.getElementById('newChatSidebarBtn').style.display = 'none'; document.getElementById('logoutSidebarBtn').style.display = 'none'; document.getElementById('chatSessionsList').style.display = 'none'; currentSessionId = null; chatHistory = []; chatMessages.innerHTML = ''; aiReplyCount = 0; addMessage('assistant', 'مرحباً${userName} في **عقاري AI** 👋\nكل عام وانت و سوريا بألف خير بمناسبة ذكرى التحرير 8/12\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟'); toggleMenu();
+      localStorage.removeItem('aqari_user'); document.getElementById('loginBtn').style.display = 'block'; document.getElementById('userProfile').classList.remove('show'); document.getElementById('myAccountSidebarBtn').style.display = 'none'; document.getElementById('newChatSidebarBtn').style.display = 'none'; document.getElementById('logoutSidebarBtn').style.display = 'none'; document.getElementById('chatSessionsList').style.display = 'none'; currentSessionId = null; chatHistory = []; chatMessages.innerHTML = ''; aiReplyCount = 0; addMessage('assistant', 'مرحباً بك في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟'); toggleMenu();
     }
     async function loadSessionsList() {
       const user = getCurrentUser(); if (!user || !user.phone) return;
@@ -559,7 +430,7 @@
       } catch (e) { console.error(e); }
     }
     function startNewChat() {
-      const user = getCurrentUser(); if (!user) return; currentSessionId = 'session_' + Date.now(); chatHistory = []; chatMessages.innerHTML = ''; const userName = user.name ? ` ${user.name}` : ''; addMessage('assistant', `مرحباً${userName} في **عقاري AI** 👋\nكل عام وانت و سوريا بألف خير بمناسبة ذكرى التحرير 8/12\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟`);
+      const user = getCurrentUser(); if (!user) return; currentSessionId = 'session_' + Date.now(); chatHistory = []; chatMessages.innerHTML = ''; const userName = user.name ? ` ${user.name}` : ''; addMessage('assistant', `مرحباً${userName} في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟`);
     }
     async function saveChatHistory() {
       const user = getCurrentUser(); if (!user || !user.phone || !currentSessionId || chatHistory.length === 0) return;
@@ -633,20 +504,12 @@
                 <div style="display: flex; gap: 15px; align-items: flex-start;">
                   <div>${logoHtml}</div>
                   <div style="flex: 1;">
-
-                    <!-- اسم المكتب -->
                     <div style="color:var(--gold); font-weight:bold; font-size:1.15rem; margin-bottom:6px;">🏢 ${a.name}</div>
-
-                    <!-- العنوان -->
                     <div style="color:var(--text-secondary); font-size:0.9rem; margin-bottom:10px; display:flex; align-items:center; gap:5px;">
                       <span>📍</span>
                       <span>${a.region || 'غير محدد'}</span>
                     </div>
-
-                    <!-- الوصف إن وجد -->
                     ${descHtml ? `<div style="color:var(--text-muted); font-size:0.85rem; margin-bottom:12px; line-height:1.6;">${descHtml}</div>` : ''}
-
-                    <!-- رقم التواصل مع أيقونات الاتصال والواتساب -->
                     ${a.phone ? `
                     <div style="background: rgba(11,15,14,0.5); border: 1px solid var(--border-glass); border-radius: 10px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px;">
                       <div style="display: flex; align-items: center; gap: 8px;">
@@ -654,23 +517,12 @@
                         <span style="color: var(--text-primary); font-weight: bold; font-size: 0.95rem; direction: ltr;">${a.phone}</span>
                       </div>
                       <div style="display: flex; gap: 8px;">
-                        <!-- زر الاتصال -->
-                        <a href="${callLink}" title="اتصال مباشر" style="width: 40px; height: 40px; border-radius: 50%; background: #3B82F6; display: flex; align-items: center; justify-content: center; text-decoration: none; box-shadow: 0 3px 10px rgba(59,130,246,0.4); transition: transform 0.2s;">
-                          <span style="font-size: 1.1rem;">📞</span>
-                        </a>
-                        <!-- زر الواتساب -->
-                        <a href="${waLink}" target="_blank" title="محادثة واتساب" style="width: 40px; height: 40px; border-radius: 50%; background: #25D366; display: flex; align-items: center; justify-content: center; text-decoration: none; box-shadow: 0 3px 10px rgba(37,211,102,0.4); transition: transform 0.2s;">
-                          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
-                        </a>
+                        <a href="${callLink}" title="اتصال مباشر" style="width: 40px; height: 40px; border-radius: 50%; background: #3B82F6; display: flex; align-items: center; justify-content: center; text-decoration: none; box-shadow: 0 3px 10px rgba(59,130,246,0.4); transition: transform 0.2s;"><span style="font-size: 1.1rem;">📞</span></a>
+                        <a href="${waLink}" target="_blank" title="محادثة واتساب" style="width: 40px; height: 40px; border-radius: 50%; background: #25D366; display: flex; align-items: center; justify-content: center; text-decoration: none; box-shadow: 0 3px 10px rgba(37,211,102,0.4); transition: transform 0.2s;"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a>
                       </div>
                     </div>
                     ` : '<div style="color:var(--text-muted); font-size:0.85rem;">لا يوجد رقم تواصل</div>'}
-
-                    <!-- شارة موثوق -->
-                    <div style="color:var(--emerald); font-size:0.8rem; margin-top: 12px; display:flex; align-items:center; gap:5px;">
-                      <span>✅</span>
-                      <span>مكتب موثوق</span>
-                    </div>
+                    <div style="color:var(--emerald); font-size:0.8rem; margin-top: 12px; display:flex; align-items: center; gap:5px;"><span>✅</span><span>مكتب موثوق</span></div>
                   </div>
                 </div>
               </div>
@@ -697,59 +549,38 @@
         const { jsPDF } = window.jspdf;
         const pdf = new jsPDF('p', 'mm', 'a4');
 
-        const pdfW = pdf.internal.pageSize.getWidth();   // 210mm
-        const pdfH = pdf.internal.pageSize.getHeight();  // 297mm
+        const pdfW = pdf.internal.pageSize.getWidth();
+        const pdfH = pdf.internal.pageSize.getHeight();
 
         const imgW = pdfW;
         const imgH = (canvas.height * imgW) / canvas.width;
 
-        // إذا كانت الصورة أقصر من صفحة واحدة، ضعها مباشرة
         if (imgH <= pdfH) {
           const imgData = canvas.toDataURL('image/png');
           pdf.addImage(imgData, 'PNG', 0, 0, imgW, imgH);
         } else {
-          // تقسيم الصورة لعدة صفحات
           const pageCanvas = document.createElement('canvas');
           const pageCtx = pageCanvas.getContext('2d');
-
-          const pageHeightPx = Math.floor((pdfH * canvas.width) / imgW); // ارتفاع كل صفحة بالبكسل
-
+          const pageHeightPx = Math.floor((pdfH * canvas.width) / imgW);
           let renderedHeight = 0;
           let pageNum = 0;
 
           while (renderedHeight < canvas.height) {
-            // إنشاء صفحة جديدة (ما عدا الأولى)
-            if (pageNum > 0) {
-              pdf.addPage();
-            }
-
-            // حساب ارتفاع الجزء المتبقي
+            if (pageNum > 0) { pdf.addPage(); }
             const remainingHeight = canvas.height - renderedHeight;
             const currentPageHeight = Math.min(pageHeightPx, remainingHeight);
-
-            // إعداد canvas الصفحة
             pageCanvas.width = canvas.width;
             pageCanvas.height = currentPageHeight;
-
-            // رسم الجزء المطلوب من الصورة الأصلية
             pageCtx.fillStyle = '#0B0F0E';
             pageCtx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
-            pageCtx.drawImage(
-              canvas,
-              0, renderedHeight, canvas.width, currentPageHeight,  // source
-              0, 0, pageCanvas.width, currentPageHeight             // destination
-            );
-
-            // إضافة الصفحة للـ PDF
+            pageCtx.drawImage(canvas, 0, renderedHeight, canvas.width, currentPageHeight, 0, 0, pageCanvas.width, currentPageHeight);
             const pageImgData = pageCanvas.toDataURL('image/png');
             const pageImgH = (currentPageHeight * imgW) / canvas.width;
             pdf.addImage(pageImgData, 'PNG', 0, 0, imgW, pageImgH);
-
             renderedHeight += currentPageHeight;
             pageNum++;
           }
         }
-
         pdf.save(filename);
       } catch (error) {
         alert('حدث خطأ أثناء تصدير PDF: ' + error.message);
@@ -767,6 +598,29 @@
       navigator.clipboard.writeText(textDiv.innerText).then(() => { const orig = btn.textContent; btn.textContent = '✅ تم النسخ'; setTimeout(() => btn.textContent = orig, 1500); });
     }
 </script>
+
+<!-- كود الثلج النظيف -->
+<div id="snow-container"></div>
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    const snowContainer = document.getElementById('snow-container');
+    if(!snowContainer) return;
+    function createSnowflake() {
+      const snowflake = document.createElement('div');
+      snowflake.classList.add('snowflake');
+      snowflake.innerHTML = '❄';
+      snowflake.style.fontSize = (Math.random() * 15 + 10) + 'px';
+      snowflake.style.left = Math.random() * 100 + 'vw';
+      const fallDuration = Math.random() * 7 + 5;
+      snowflake.style.animationDuration = fallDuration + 's';
+      snowflake.style.opacity = Math.random() * 0.6 + 0.4;
+      snowContainer.appendChild(snowflake);
+      setTimeout(() => { snowflake.remove(); }, fallDuration * 1000);
+    }
+    setInterval(createSnowflake, 200);
+  });
+</script>
+
 <script data-goatcounter="https://aqari-ai-sy.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
