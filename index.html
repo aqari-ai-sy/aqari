@@ -1065,55 +1065,41 @@
 
     // ⭐ التعديل الجديد للمكرفون
     function startVoiceInput() {
-      if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) { 
-        alert('متصفحك لا يدعم الإدخال الصوتي. جرب استخدام جوجل كروم.'); 
+      if (!("webkitSpeechRecognition" in window) && !("SpeechRecognition" in window)) { 
+        alert("متصفحك لا يدعم الإدخال الصوتي. جرب استخدام جوجل كروم."); 
         return; 
       }
-
-      const micBtn = document.getElementById('micBtn');
-
-      // إذا كان عم يسجل، منوقف التسجيل
+      const micBtn = document.getElementById("micBtn");
       if (isRecording) {
         if(recognition) recognition.stop();
         return;
       }
-
-      // إذا كان فاضي، منبدأ التسجيل
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       recognition = new SpeechRecognition();
-      recognition.lang = 'ar-SY'; 
+      recognition.lang = "ar-SY"; 
       recognition.interimResults = false;
-      
-      // تغيير شكل الزر للأسود
-      micBtn.style.color = '#000'; 
-      micBtn.style.background = '#ccc'; // لون خلفية رمادي
-      micBtn.textContent = '⏹'; 
+      micBtn.style.background = "#000";
+      micBtn.style.color = "#fff";
+      micBtn.textContent = "⏹"; 
       isRecording = true;
-
       recognition.start();
-
       recognition.onresult = function(event) { 
-        // لما يخلص تسجيل، يحط الكلام بالحقل
         chatInput.value = event.results[0][0].transcript; 
-        // وبعدها ينادي دالة الإرسال فوراً
         sendMessage(); 
       };
-
       recognition.onspeechend = function() { 
         recognition.stop(); 
-        // رجع الزر لحالته الأصلية
-        micBtn.style.color = 'var(--text-main)'; 
-        micBtn.style.background = 'var(--bg-body)';
-        micBtn.textContent = '🎤';
+        micBtn.style.background = "var(--bg-body)";
+        micBtn.style.color = "var(--text-main)";
+        micBtn.textContent = "🎙️";
         isRecording = false;
       };
-
       recognition.onerror = function(event) { 
-        micBtn.style.color = 'var(--text-main)'; 
-        micBtn.style.background = 'var(--bg-body)';
-        micBtn.textContent = '🎤';
+        micBtn.style.background = "var(--bg-body)";
+        micBtn.style.color = "var(--text-main)";
+        micBtn.textContent = "🎙️";
         isRecording = false;
-        if (event.error === 'not-allowed') alert('لازم تسمح للموقع بالوصول للمايك.'); 
+        if (event.error === "not-allowed") alert("لازم تسمح للموقع بالوصول للمايك."); 
       };
     }
 
