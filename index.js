@@ -1,6 +1,6 @@
 const express = require('express');
 const cors = require('cors');
-const { GoogleGenAI } = require('@google/genai'); // مكتبة جوجل بدل Groq
+const { GoogleGenAI } = require('@google/genai');
 const bcrypt = require('bcryptjs');
 const axios = require('axios');
 const { Pool } = require('pg');
@@ -16,7 +16,10 @@ if (!process.env.DATABASE_URL) { console.error('❌ DATABASE_URL مفقود'); p
 
 // إعداد عميل Gemini
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-const MODEL_NAME = 'gemini-3.5-flash'; // أو 'gemini-3.5-flash-latest'
+
+// الموديلات
+const MODEL_TEXT = 'gemini-2.5-flash-lite'; // سريع جداً للنصوص
+const MODEL_IMAGE = 'gemini-2.5-flash';     // أقوى للصور
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -96,9 +99,15 @@ app.post('/api/chat', async (req, res) => {
 
     contents.push({ role: 'user', parts: currentParts });
 
+    // اختيار الموديل المناسب (التبديل التلقائي)
+    // إذا في صورة: الموديل القوي (Flash)
+    // إذا نص بس: الموديل السريع (Flash-Lite)
+    const selectedModel = image ? MODEL_IMAGE : MODEL_TEXT;
+    console.log(`[Chat] استخدام الموديل: ${selectedModel} (نوع الرسالة: ${image ? 'صورة' : 'نص'})`);
+
     // إرسال الطلب لجوجل
     const response = await ai.models.generateContent({
-      model: MODEL_NAME,
+      model: selectedModel,
       contents: contents,
       config: {
         systemInstruction: systemInstruction,
@@ -137,7 +146,7 @@ app.post('/api/generate-ad', async (req, res) => {
 - لا تذكر أرقام دعم أو روابط في النسخ.`;
 
     const response = await ai.models.generateContent({
-      model: MODEL_NAME,
+      model: MODEL_TEXT, // نستخدم السريع للإعلانات
       contents: prompt,
     });
 
@@ -170,7 +179,7 @@ ${details}
 - لا تذكر أرقام دعم أو روابط داخل العقد.`;
 
     const response = await ai.models.generateContent({
-      model: MODEL_NAME,
+      model: MODEL_TEXT, // نستخدم السريع للعقود
       contents: prompt,
     });
 
@@ -182,6 +191,7 @@ ${details}
   }
 });
 
+// باقي المسارات (OTP، تسجيل الدخول، المحادثات، إلخ) تضل زي ما هي
 app.post('/api/send-otp', async (req, res) => {
   const { phone } = req.body;
   if (!phone) return res.status(400).json({ error: 'رقم الهاتف مطلوب' });
