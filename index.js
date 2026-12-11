@@ -15,7 +15,7 @@ app.use(cors({
   methods: ['GET', 'POST', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '25mb' }));
 
 // تأكد من وجود المفاتيح
 if (!process.env.GEMINI_API_KEY) { console.error('❌ GEMINI_API_KEY مفقود'); process.exit(1); }
@@ -86,8 +86,8 @@ function base64ToGenerativePart(base64String, mimeType) {
 
 app.post('/api/chat', async (req, res) => {
   try {
-    const { message, image, history, phone } = req.body;
-    if (!message && !image) return res.status(400).json({ error: 'الرسالة فاضية' });
+    const { message, image, audio, audioMimeType, history, phone } = req.body;
+    if (!message && !image && !audio) return res.status(400).json({ error: 'الرسالة فاضية' });
 
     let userName = null;
     if (phone) {
@@ -133,14 +133,15 @@ app.post('/api/chat', async (req, res) => {
     // إضافة الرسالة الحالية
     const currentParts = [];
     if (message) currentParts.push({ text: message });
-    if (image) currentParts.push(base64ToGenerativePart(image));
-    if (currentParts.length === 0) currentParts.push({ text: "شو مكتوب بهالصورة؟ حلللي ياها." });
+    if (image) currentParts.push(base64ToGenerativePart(image, 'image/jpeg'));
+    if (audio) currentParts.push(base64ToGenerativePart(audio, audioMimeType || 'audio/mp4'));
+    if (currentParts.length === 0) currentParts.push({ text: "حلّل المرفق وأجب عن المستخدم." });
 
     contents.push({ role: 'user', parts: currentParts });
 
     // اختيار الموديل المناسب (التبديل التلقائي)
-    const selectedModel = image ? MODEL_IMAGE : MODEL_TEXT;
-    console.log(`[Chat] استخدام الموديل: ${selectedModel} (نوع الرسالة: ${image ? 'صورة' : 'نص'})`);
+    const selectedModel = (image || audio) ? MODEL_IMAGE : MODEL_TEXT;
+    console.log(`[Chat] استخدام الموديل: ${selectedModel} (نوع الرسالة: ${audio ? 'صوت' : image ? 'صورة' : 'نص'})`);
 
     // إرسال الطلب لجوجل
     const response = await ai.models.generateContent({
