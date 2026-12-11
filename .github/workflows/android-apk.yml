@@ -37,6 +37,35 @@ jobs:
           test -s "$APK"
           sha256sum "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
           stat -c 'APK size: %s bytes' "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Build signed release APK when signing secrets are configured
+        if: ${{ secrets.AQARI_RELEASE_KEYSTORE_BASE64 != '' && secrets.AQARI_RELEASE_STORE_PASSWORD != '' && secrets.AQARI_RELEASE_KEY_ALIAS != '' && secrets.AQARI_RELEASE_KEY_PASSWORD != '' }}
+        working-directory: android
+        env:
+          AQARI_RELEASE_KEYSTORE_BASE64: ${{ secrets.AQARI_RELEASE_KEYSTORE_BASE64 }}
+          AQARI_RELEASE_STORE_PASSWORD: ${{ secrets.AQARI_RELEASE_STORE_PASSWORD }}
+          AQARI_RELEASE_KEY_ALIAS: ${{ secrets.AQARI_RELEASE_KEY_ALIAS }}
+          AQARI_RELEASE_KEY_PASSWORD: ${{ secrets.AQARI_RELEASE_KEY_PASSWORD }}
+        run: gradle :app:assembleRelease --stacktrace
+      - name: Prepare release APK
+        if: ${{ secrets.AQARI_RELEASE_KEYSTORE_BASE64 != '' && secrets.AQARI_RELEASE_STORE_PASSWORD != '' && secrets.AQARI_RELEASE_KEY_ALIAS != '' && secrets.AQARI_RELEASE_KEY_PASSWORD != '' }}
+        run: cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/aqari-ai-sy.apk
+      - name: Verify signed release APK
+        if: ${{ secrets.AQARI_RELEASE_KEYSTORE_BASE64 != '' && secrets.AQARI_RELEASE_STORE_PASSWORD != '' && secrets.AQARI_RELEASE_KEY_ALIAS != '' && secrets.AQARI_RELEASE_KEY_PASSWORD != '' }}
+        run: |
+          APK="android/app/build/outputs/apk/release/aqari-ai-sy.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+          sha256sum "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
+          stat -c 'Signed release APK size: %s bytes' "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Upload signed release APK
+        if: ${{ secrets.AQARI_RELEASE_KEYSTORE_BASE64 != '' && secrets.AQARI_RELEASE_STORE_PASSWORD != '' && secrets.AQARI_RELEASE_KEY_ALIAS != '' && secrets.AQARI_RELEASE_KEY_PASSWORD != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: aqari-ai-sy-release
+          path: android/app/build/outputs/apk/release/aqari-ai-sy.apk
+          if-no-files-found: error
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: aqari-ai-sy-apk
