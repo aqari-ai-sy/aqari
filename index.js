@@ -469,6 +469,140 @@ app.get('/api/agencies', async (req, res) => {
   }
 });
 
+
+/* Private site administration and dynamic homepage advertisements. */
+const ADMIN_USERNAME = process.env.ADMIN_USERNAME || '';
+const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH || '';
+const ADMIN_SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || '';
+const adminLoginAttempts = new Map();
+
+function safeEqualText(a, b) {
+  const aa = Buffer.from(String(a || ''));
+  const bb = Buffer.from(String(b || ''));
+  return aa.length === bb.length && crypto.timingSafeEqual(aa, bb);
+}
+function verifyAdminPassword(password) {
+  try {
+    const [scheme, n, r, p, saltHex, hashHex] = ADMIN_PASSWORD_HASH.split('
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`✅ السيرفر شغال على المنفذ ${PORT}`);
+});
+);
+    if (scheme !== 'scrypt' || !saltHex || !hashHex) return false;
+    const expected = Buffer.from(hashHex, 'hex');
+    const actual = crypto.scryptSync(String(password || ''), Buffer.from(saltHex, 'hex'), expected.length,
+      { N: Number(n), r: Number(r), p: Number(p), maxmem: 64 * 1024 * 1024 });
+    return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+  } catch { return false; }
+}
+function issueAdminToken() {
+  const payload = Buffer.from(JSON.stringify({ role: 'site-admin', exp: Date.now() + 8 * 60 * 60 * 1000 })).toString('base64url');
+  const signature = crypto.createHmac('sha256', ADMIN_SESSION_SECRET).update(payload).digest('base64url');
+  return payload + '.' + signature;
+}
+function requireAdmin(req, res, next) {
+  if (!ADMIN_SESSION_SECRET || !ADMIN_USERNAME || !ADMIN_PASSWORD_HASH) {
+    return res.status(503).json({ error: 'إعدادات لوحة الإدارة غير مكتملة' });
+  }
+  const token = (req.headers.authorization || '').replace(/^Bearer /, '');
+  const [payload, signature, extra] = token.split('.');
+  if (!payload || !signature || extra) return res.status(401).json({ error: 'سجّل الدخول إلى لوحة الإدارة' });
+  const expected = crypto.createHmac('sha256', ADMIN_SESSION_SECRET).update(payload).digest();
+  let supplied;
+  try { supplied = Buffer.from(signature, 'base64url'); } catch { return res.status(401).json({ error: 'جلسة غير صالحة' }); }
+  if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) {
+    return res.status(401).json({ error: 'جلسة غير صالحة' });
+  }
+  try {
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (data.role !== 'site-admin' || !data.exp || data.exp < Date.now()) {
+      return res.status(401).json({ error: 'انتهت الجلسة، سجّل الدخول مجدداً' });
+    }
+    next();
+  } catch { return res.status(401).json({ error: 'جلسة غير صالحة' }); }
+}
+
+app.post('/api/admin/login', (req, res) => {
+  const ip = req.ip || req.socket.remoteAddress || 'unknown';
+  const now = Date.now();
+  const entry = adminLoginAttempts.get(ip) || { count: 0, until: now + 15 * 60 * 1000 };
+  if (entry.until < now) { entry.count = 0; entry.until = now + 15 * 60 * 1000; }
+  if (entry.count >= 8) return res.status(429).json({ error: 'محاولات كثيرة. انتظر 15 دقيقة ثم حاول مجدداً.' });
+  const { username, password } = req.body || {};
+  const valid = safeEqualText(username, ADMIN_USERNAME) && verifyAdminPassword(password);
+  if (!valid) {
+    entry.count += 1; adminLoginAttempts.set(ip, entry);
+    return res.status(401).json({ error: 'اسم المستخدم أو كلمة المرور غير صحيحة' });
+  }
+  adminLoginAttempts.delete(ip);
+  res.json({ success: true, token: issueAdminToken(), expiresIn: 8 * 60 * 60 });
+});
+
+app.get('/api/ads', async (_req, res) => {
+  try {
+    const result = await pool.query(
+      'SELECT id, tag, title, description, button_text, target_url FROM site_ads WHERE active = true ORDER BY sort_order ASC, id DESC'
+    );
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json({ success: true, ads: result.rows });
+  } catch (error) {
+    console.error('Public Ads Error:', error.message);
+    res.status(500).json({ error: 'تعذر تحميل الإعلانات حالياً' });
+  }
+});
+
+app.get('/api/admin/ads', requireAdmin, async (_req, res) => {
+  try {
+    const result = await pool.query(
+      'SELECT id, tag, title, description, button_text, target_url, active, sort_order, created_at FROM site_ads ORDER BY sort_order ASC, id DESC'
+    );
+    res.json({ success: true, ads: result.rows });
+  } catch (error) {
+    console.error('Admin Ads List Error:', error.message);
+    res.status(500).json({ error: 'تعذر جلب الإعلانات' });
+  }
+});
+
+app.post('/api/admin/ads', requireAdmin, async (req, res) => {
+  const { action, id, tag, title, description, button_text, target_url, active, sort_order } = req.body || {};
+  try {
+    if (action === 'delete') {
+      if (!Number.isInteger(Number(id))) return res.status(400).json({ error: 'معرّف الإعلان غير صحيح' });
+      await pool.query('DELETE FROM site_ads WHERE id = $1', [Number(id)]);
+      return res.json({ success: true });
+    }
+    if (action !== 'save') return res.status(400).json({ error: 'عملية غير معروفة' });
+    const clean = {
+      tag: String(tag || 'إعلان').trim().slice(0, 60),
+      title: String(title || '').trim().slice(0, 120),
+      description: String(description || '').trim().slice(0, 500),
+      button_text: String(button_text || 'اعرف المزيد').trim().slice(0, 60),
+      target_url: String(target_url || '').trim(),
+      active: active !== false,
+      sort_order: Math.max(0, Math.min(10000, Number(sort_order) || 0))
+    };
+    if (!clean.title || !/^https?:\/\//i.test(clean.target_url)) {
+      return res.status(400).json({ error: 'العنوان ورابط يبدأ بـ https:// أو http:// مطلوبان' });
+    }
+    let result;
+    if (id) {
+      result = await pool.query(
+        'UPDATE site_ads SET tag=$1,title=$2,description=$3,button_text=$4,target_url=$5,active=$6,sort_order=$7,updated_at=now() WHERE id=$8 RETURNING *',
+        [clean.tag,clean.title,clean.description,clean.button_text,clean.target_url,clean.active,clean.sort_order,Number(id)]
+      );
+    } else {
+      result = await pool.query(
+        'INSERT INTO site_ads (tag,title,description,button_text,target_url,active,sort_order) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *',
+        [clean.tag,clean.title,clean.description,clean.button_text,clean.target_url,clean.active,clean.sort_order]
+      );
+    }
+    res.json({ success: true, ad: result.rows[0] });
+  } catch (error) {
+    console.error('Admin Ads Save Error:', error.message);
+    res.status(500).json({ error: 'تعذر حفظ الإعلان' });
+  }
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`✅ السيرفر شغال على المنفذ ${PORT}`);
