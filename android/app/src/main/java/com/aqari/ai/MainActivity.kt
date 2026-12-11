@@ -36,6 +36,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -208,7 +209,7 @@ private fun AqariApp(context: Context) {
     BackHandler(enabled = current != "home" || drawerState.isOpen) {
         if (drawerState.isOpen) scope.launch { drawerState.close() } else current = "home"
     }
-    CompositionLocalProvider(LocalDensity provides density.copy(fontScale = fontSize / 14f)) {
+    CompositionLocalProvider(LocalDensity provides Density(density.density, fontSize / 14f)) {
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
