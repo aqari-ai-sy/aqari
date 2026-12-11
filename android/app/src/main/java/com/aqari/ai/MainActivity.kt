@@ -187,6 +187,7 @@ private class AqariApi(context: Context) {
     suspend fun deleteChat(sessionId:String) {
         post("/api/clear-chat",JSONObject().put("phone",phone()).put("sessionId",sessionId))
     }
+    suspend fun ads(): JSONArray = get("/api/ads").optJSONArray("ads") ?: JSONArray()
     suspend fun agencies(): JSONArray = get("/api/agencies").optJSONArray("agencies") ?: JSONArray()
     suspend fun rate(): JSONObject = get("/api/get-rate")
     suspend fun generateAd(area:String,specs:String,price:String):String {
@@ -289,7 +290,7 @@ private fun AqariApp(context: Context) {
             },
         ) { padding ->
             when(current) {
-                "home" -> HomeScreen(Modifier.padding(padding),signedIn){current=it}
+                "home" -> HomeScreen(Modifier.padding(padding),signedIn,api,scope){current=it}
                 "chat" -> ChatScreen(Modifier.padding(padding),api,scope)
                 "agencies" -> AgenciesScreen(Modifier.padding(padding),api,scope)
                 "exchange" -> RateScreen(Modifier.padding(padding),api,scope)
@@ -326,7 +327,14 @@ private fun GoldCard(title:String, subtitle:String, onClick:()->Unit) {
     }
 }
 @Composable
-private fun HomeScreen(modifier:Modifier,signedIn:Boolean,onOpen:(String)->Unit) {
+private fun HomeScreen(modifier:Modifier,signedIn:Boolean,api:AqariApi,scope:kotlinx.coroutines.CoroutineScope,onOpen:(String)->Unit) {
+    var homepageAds by remember { mutableStateOf(emptyList<JSONObject>()) }
+    LaunchedEffect(Unit) {
+        runCatching {
+            val response=api.ads()
+            homepageAds=(0 until response.length()).mapNotNull { response.optJSONObject(it) }
+        }
+    }
     val context = LocalContext.current
     fun openExternal(url:String) {
         runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
@@ -375,7 +383,12 @@ private fun HomeScreen(modifier:Modifier,signedIn:Boolean,onOpen:(String)->Unit)
         Spacer(Modifier.height(12.dp))
         Text("إعلانات مميزة",color=Color(0xFFF4F0E8),fontSize=17.sp,fontWeight=FontWeight.Bold)
         Text("مساحات إعلانية تظهر لزوار عقاري AI",color=Muted,fontSize=10.sp,modifier=Modifier.padding(top=4.dp,bottom=10.dp))
-        @Composable fun Campaign(tag:String,title:String,description:String,action:String,url:String) {
+        homepageAds.forEach { ad ->
+            val tag=ad.optString("tag","إعلان")
+            val title=ad.optString("title","إعلان")
+            val description=ad.optString("description","")
+            val action=ad.optString("button_text","اعرف المزيد")
+            val url=ad.optString("target_url","")
             Card(Modifier.fillMaxWidth().padding(bottom=9.dp).clickable { openExternal(url) },shape=RoundedCornerShape(16.dp),
                 colors=CardDefaults.cardColors(containerColor=Panel),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF39342B))) {
                 Column(Modifier.padding(15.dp)) {
@@ -389,9 +402,6 @@ private fun HomeScreen(modifier:Modifier,signedIn:Boolean,onOpen:(String)->Unit)
                 }
             }
         }
-        Campaign("إعلان عقاري","الكيلاني العقارات","تابع قناة الكيلاني العقارات على واتساب للتعرّف على العقارات والعروض الجديدة.","تابع القناة","https://whatsapp.com/channel/0029VbE5gYMG3R3qbeGbhy3V")
-        Campaign("أخبار وتحديثات","منصة عقاري AI","تابع قناة عقاري AI على واتساب لتصلك أخبار المنصة وآخر التحديثات والمزايا الجديدة.","تابع القناة","https://whatsapp.com/channel/0029VbDlA6yJUM2Shu3hiw1I")
-        Campaign("إعلان مطعم","مندي مود","مندي مود — متخصص بتقديم المندي فقط. تواصل مباشرة عبر واتساب للاستفسار والطلب.","راسل عبر واتساب","https://wa.me/963988146826")
         Card(Modifier.fillMaxWidth().padding(top=3.dp),shape=RoundedCornerShape(16.dp),
             colors=CardDefaults.cardColors(containerColor=Color(0xFF211B12)),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF66502F))) {
             Column(Modifier.padding(16.dp)) {
