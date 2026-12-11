@@ -6,7 +6,8 @@
   "scripts": {
     "build": "node scripts/build-web.mjs && esbuild src/native-bridge.js --bundle --format=iife --target=es2020 --outfile=www/native-bridge.js",
     "cap:sync": "npm run build && cap sync android",
-    "android:debug": "cd android && ./gradlew assembleDebug"
+    "android:debug": "cd android && ./gradlew assembleDebug",
+    "android:prepare": "node scripts/prepare-android.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",

@@ -5,91 +5,62 @@ import { SpeechRecognition } from '@capacitor-community/speech-recognition';
 if (Capacitor.isNativePlatform()) {
   const notify = (message) => {
     if (typeof window.toast === 'function') window.toast(message);
-    else window.alert(message);
+    else console.warn(message);
   };
-
+  const setMicState = (active) => {
+    const button = document.getElementById('micBtn');
+    if (!button) return;
+    button.classList.toggle('is-listening', active);
+    button.setAttribute('aria-label', active ? 'إيقاف الإملاء الصوتي' : 'إملاء صوتي');
+    button.title = active ? 'إيقاف الإملاء الصوتي' : 'إملاء صوتي';
+  };
   const boot = () => {
-    const imageButton = document.querySelector('.chat-tools button');
-    const imageInput = document.getElementById('chatImageInput');
+    const imageButton = document.getElementById('attachImageBtn');
     const micButton = document.getElementById('micBtn');
-
-    if (imageButton && imageInput) {
-      imageButton.onclick = async () => {
-        try {
-          const photo = await Camera.getPhoto({
-            quality: 85,
-            allowEditing: false,
-            resultType: CameraResultType.Base64,
-            source: CameraSource.Photos,
-          });
-          if (!photo.base64String) throw new Error('لم تصل بيانات الصورة');
-          const binary = atob(photo.base64String);
-          const bytes = new Uint8Array(binary.length);
-          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-          const mime = 'image/' + (photo.format || 'jpeg').replace('jpg', 'jpeg');
-          const file = new File([bytes], 'aqari-image.' + (photo.format || 'jpg'), { type: mime });
-          const transfer = new DataTransfer();
-          transfer.items.add(file);
-          imageInput.files = transfer.files;
-          imageInput.dispatchEvent(new Event('change', { bubbles: true }));
-        } catch (error) {
-          if (!String(error?.message || error).toLowerCase().includes('cancel')) {
-            notify('تعذر فتح المعرض: ' + (error?.message || 'حاول مرة أخرى'));
-          }
-        }
-      };
-    }
-
-    if (micButton) {
-      let listening = false;
-      micButton.onclick = async () => {
-        try {
-          if (listening) {
-            await SpeechRecognition.stop();
-            listening = false;
-            micButton.textContent = '🎙 صوت';
-            return;
-          }
-          const permission = await SpeechRecognition.requestPermissions();
-          if (permission.speechRecognition !== 'granted') {
-            notify('يلزم السماح باستخدام الميكروفون للتحدث');
-            return;
-          }
-          const available = await SpeechRecognition.available();
-          if (!available.available) {
-            notify('ميزة تحويل الصوت إلى نص غير متاحة على هذا الجهاز');
-            return;
-          }
-          listening = true;
-          micButton.textContent = '⏹ إيقاف';
-          const result = await SpeechRecognition.start({
-            language: 'ar-SY',
-            maxResults: 1,
-            prompt: 'تحدث الآن',
-            popup: true,
-            partialResults: false,
-          });
-          const transcript = result.matches?.[0];
-          if (transcript) {
-            const field = document.getElementById('chatText');
-            if (field) {
-              field.value = transcript;
-              field.focus();
-            }
-          }
-        } catch (error) {
-          notify('تعذر التقاط الصوت: ' + (error?.message || 'حاول مرة أخرى'));
-        } finally {
-          listening = false;
-          micButton.textContent = '🎙 صوت';
-        }
-      };
-    }
+    let listening = false;
+    let partialListener = null;
+    if (imageButton) imageButton.onclick = async (event) => {
+      event.preventDefault();
+      try {
+        const photo = await Camera.getPhoto({
+          quality: 88, allowEditing: false, resultType: CameraResultType.Base64,
+          source: CameraSource.Prompt, promptLabelHeader: 'إرفاق صورة',
+          promptLabelPhoto: 'اختيار من المعرض', promptLabelPicture: 'التقاط صورة',
+        });
+        if (!photo.base64String) throw new Error('لم تصل بيانات الصورة');
+        const format = (photo.format || 'jpeg').toLowerCase().replace('jpg', 'jpeg');
+        const dataUrl = 'data:image/' + format + ';base64,' + photo.base64String;
+        window.dispatchEvent(new CustomEvent('aqari:native-image', { detail: { dataUrl, fileName: 'aqari-image.' + format } }));
+      } catch (error) {
+        const message = String(error?.message || error);
+        if (!/cancel|cancelled|canceled/i.test(message)) notify('تعذر إرفاق الصورة: ' + message);
+      }
+    };
+    if (micButton) micButton.onclick = async (event) => {
+      event.preventDefault();
+      if (listening) { try { await SpeechRecognition.stop(); } catch (_) {} listening = false; setMicState(false); return; }
+      try {
+        const permission = await SpeechRecognition.requestPermissions();
+        if (permission?.speechRecognition !== 'granted') { notify('اسمح لعقاري AI باستخدام الميكروفون والتعرف على الكلام.'); return; }
+        const available = await SpeechRecognition.available();
+        if (!available?.available) { notify('التعرف على الكلام غير متاح على هذا الجهاز.'); return; }
+        const field = document.getElementById('chatText'), startingText = field?.value?.trim();
+        if (partialListener) { try { await partialListener.remove(); } catch (_) {} partialListener = null; }
+        partialListener = await SpeechRecognition.addListener('partialResults', (result) => {
+          const transcript = result?.matches?.[0];
+          if (field && transcript) { field.value = [startingText, transcript].filter(Boolean).join(startingText ? ' ' : ''); field.dispatchEvent(new Event('input', { bubbles: true })); }
+        });
+        listening = true; setMicState(true);
+        const result = await SpeechRecognition.start({ language: 'ar-SY', maxResults: 3, prompt: 'تحدث الآن', popup: false, partialResults: true });
+        const transcript = result?.matches?.[0];
+        if (field && transcript) { field.value = [startingText, transcript].filter(Boolean).join(startingText ? ' ' : ''); field.dispatchEvent(new Event('input', { bubbles: true })); field.focus(); }
+      } catch (error) { notify('تعذر تشغيل الإملاء الصوتي: ' + (error?.message || 'حاول مرة أخرى')); }
+      finally {
+        listening = false; setMicState(false);
+        if (partialListener) { try { await partialListener.remove(); } catch (_) {} partialListener = null; }
+      }
+    };
   };
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', boot, { once: true });
-  } else {
-    boot();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+  else boot();
 }

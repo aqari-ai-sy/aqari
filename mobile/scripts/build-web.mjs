@@ -19,12 +19,8 @@ if (!html.includes('native-bridge.js')) {
 }
 await writeFile(resolve(webDir, 'index.html'), html, 'utf8');
 
-// Keep the mobile app icon sourced from the repository's existing logo.
-for (const name of ['logo.png']) {
-  try {
-    await copyFile(resolve(repoRoot, name), resolve(assetsDir, 'icon.png'));
-  } catch {
-    // Icon generation is optional for local web builds; the Android build still works.
-  }
-}
-console.log('Aqari AI website copied unchanged into the mobile web bundle.');
+// Keep the official logo available to the web UI and Android app.
+const logoPath = resolve(repoRoot, 'logo.png');
+await copyFile(logoPath, resolve(webDir, 'logo.png'));
+await copyFile(logoPath, resolve(assetsDir, 'icon.png'));
+console.log('Aqari AI website and official logo copied into the mobile bundle.');
