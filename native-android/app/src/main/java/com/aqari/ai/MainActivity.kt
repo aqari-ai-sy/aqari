@@ -2,6 +2,7 @@ package com.aqari.ai
 
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
@@ -97,6 +98,7 @@ fun AqariApp() {
     var exitDialog by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var imageData by remember { mutableStateOf<String?>(null) }
+    var cardImageData by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("متصل") }
     val context = LocalContext.current
@@ -154,6 +156,13 @@ fun AqariApp() {
             val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
             imageData = "data:" + mime + ";base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
         }.onFailure { status = it.message ?: "تعذر إرفاق الصورة" }
+    }
+    val cardImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) runCatching {
+            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("تعذرت قراءة الصورة")
+            val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+            cardImageData = "data:" + mime + ";base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+        }.onFailure { status = it.message ?: "تعذر اختيار صورة البطاقة" }
     }
     val cameraPicker = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap: Bitmap? ->
         if (bitmap != null) runCatching {
@@ -368,7 +377,10 @@ fun AqariApp() {
                             onBack = { navigate("home") },
                             onSubmit = { fields -> handleTool(page, fields, ::runTask) { toolResult = it } },
                             onOpenChat = { navigate("chat") },
-                            onOpenAuth = { navigate("auth") }
+                            onOpenAuth = { navigate("auth") },
+                            cardImageData = cardImageData,
+                            onPickCardImage = { cardImagePicker.launch("image/*") },
+                            onClearCardImage = { cardImageData = null }
                         )
                     }
                 }
@@ -771,7 +783,8 @@ fun ProfileScreen(
 @Composable
 fun ToolDetailScreen(
     id: String, result: String, busy: Boolean, onBack: () -> Unit,
-    onSubmit: (Map<String, String>) -> Unit, onOpenChat: () -> Unit, onOpenAuth: () -> Unit
+    onSubmit: (Map<String, String>) -> Unit, onOpenChat: () -> Unit, onOpenAuth: () -> Unit,
+    cardImageData: String?, onPickCardImage: () -> Unit, onClearCardImage: () -> Unit
 ) {
     val title = toolItems.firstOrNull { it.id == id }?.title ?: id
     val values = remember(id) { mutableStateMapOf<String, String>() }
@@ -941,6 +954,16 @@ fun ToolDetailScreen(
         items(formFields) { field ->
             AppField(field.first, values[field.second].orEmpty(), { values[field.second] = it }, multi = field.second in listOf("details", "specs"))
         }
+        if (id == "card") item {
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(13.dp)) {
+                Text("صورة العقار (اختياري)", color = GoldLight, fontWeight = FontWeight.Bold)
+                Text(if (cardImageData == null) "لم يتم اختيار صورة بعد." else "تم إرفاق صورة للبطاقة.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 7.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onPickCardImage) { Text("اختيار من المعرض", color = GoldLight) }
+                    if (cardImageData != null) TextButton(onClick = onClearCardImage) { Text("إزالة", color = Color(0xFFE17C7C)) }
+                }
+            }
+        }
 
         if (id in listOf("adgen", "contract", "calculator", "cladding", "shares", "compare", "card")) {
             item {
@@ -998,7 +1021,7 @@ fun ToolDetailScreen(
                         .setPrimaryClip(android.content.ClipData.newPlainText("Aqari AI", localResult))
                 }) { Text("نسخ بيانات البطاقة", color = GoldLight) }
                 Button(onClick = {
-                    runCatching { savePropertyCardPng(context, values.toMap()) }
+                    runCatching { savePropertyCardPng(context, values.toMap(), cardImageData) }
                         .onSuccess { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
                         .onFailure { Toast.makeText(context, it.message ?: "تعذر حفظ البطاقة", Toast.LENGTH_LONG).show() }
                 }, colors = ButtonDefaults.buttonColors(containerColor = Gold)) { Text("تنزيل البطاقة PNG", color = Bg) }
@@ -1052,7 +1075,7 @@ fun AppField(label: String, value: String, onChange: (String) -> Unit, secret: B
 }
 
 
-private fun savePropertyCardPng(context: android.content.Context, fields: Map<String, String>): String {
+private fun savePropertyCardPng(context: android.content.Context, fields: Map<String, String>, imageData: String?): String {
     val bitmap = Bitmap.createBitmap(1080, 1350, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textDirection = Paint.DIRECTION_RTL }
@@ -1061,6 +1084,17 @@ private fun savePropertyCardPng(context: android.content.Context, fields: Map<St
         android.graphics.Color.rgb(48, 37, 21), android.graphics.Color.rgb(17, 19, 21), Shader.TileMode.CLAMP)
     canvas.drawRoundRect(RectF(35f, 35f, 1045f, 1315f), 42f, 42f, paint)
     paint.shader = null
+    val encodedPhoto = imageData?.substringAfter(",", "")
+    if (!encodedPhoto.isNullOrBlank()) {
+        runCatching {
+            val bytes = Base64.decode(encodedPhoto, Base64.DEFAULT)
+            val photo = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            if (photo != null) {
+                canvas.drawBitmap(photo, null, RectF(85f, 150f, 995f, 360f), Paint(Paint.ANTI_ALIAS_FLAG).apply { isFilterBitmap = true })
+                photo.recycle()
+            }
+        }
+    }
     paint.style = Paint.Style.STROKE
     paint.strokeWidth = 4f
     paint.color = android.graphics.Color.rgb(215, 173, 98)
