@@ -8,12 +8,10 @@ const crypto = require('crypto');
 require('dotenv').config();
 
 const app = express();
-const allowedOrigins = (process.env.FRONTEND_ORIGIN || 'https://aqari-ai-sy.github.io').split(',').map(x => x.trim()).filter(Boolean);
+// This API is called by the public GitHub Pages frontend. Reflect the requesting
+// origin so preview/custom Pages origins do not fail silently at the browser CORS layer.
 app.use(cors({
-  origin(origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
-    return callback(new Error('Origin not allowed by CORS'));
-  },
+  origin: true,
   methods: ['GET', 'POST', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
@@ -199,23 +197,27 @@ app.post('/api/generate-ad', async (req, res) => {
 });
 
 app.post('/api/generate-contract', async (req, res) => {
-  const { type, details } = req.body;
-  if (!type || !details) return res.status(400).json({ error: 'نوع العقد والتفاصيل مطلوبة' });
+  const type = String(req.body?.type || '').trim();
+  const details = String(req.body?.details || '').trim();
+  if (!type) return res.status(400).json({ error: 'يرجى اختيار نوع العقد' });
 
   try {
-    const prompt = `أنت محامٍ سوري متخصص في العقارات. اكتب مسودة "${type}" قانونية سورية بناءً على التفاصيل التالية:
+    const userDetails = details || 'لم يقدّم المستخدم تفاصيل إضافية. أنشئ نموذجاً عاماً ولا تفترض أسماء أو مبالغ أو تواريخ أو بيانات عقارية حقيقية.';
+    const prompt = `أنت مساعد قانوني متخصص في صياغة مسودات استرشادية للعقارات في سوريا. اكتب مسودة "${type}" عربية واضحة وقابلة للتعبئة.
 
-${details}
+المعلومات المقدمة:
+${userDetails}
 
-الشروط:
-- ابدأ بعنوان واضح (مثال: عقد إيجار شقة مفروشة).
-- اذكر الأطراف كفراغات يملؤها المستخدم: ................
-- اذكر البنود الأساسية (المدة، السعر، الشرط الجزائي، التسليم، الالتزامات).
-- رقّم البنود.
-- اختم بتنويه واضح: "هذه مسودة استرشادية ولا تغني عن مراجعة محامٍ مختص".
-- لا تذكر أرقام قوانين أو سنوات إصدارها.
-- استخدم لغة قانونية عربية فصحى واضحة.
-- لا تذكر أرقام دعم أو روابط داخل العقد.`;
+تعليمات الصياغة:
+- ابدأ بعنوان واضح يطابق نوع العقد.
+- إذا لم تتوفر بيانات الأطراف، استخدم خانات فارغة مثل: الاسم الكامل: ................ ورقم الهوية: ................ والعنوان: ................
+- لا تخترع أسماء أو أرقام هويات أو مبالغ أو تواريخ أو أوصاف عقارات.
+- أدرج خانات قابلة للتعبئة للعقار وموقعه ومساحته ووصفه والوثائق المتصلة به.
+- أدرج البنود الأساسية المناسبة لنوع العقد، مثل المدة والقيمة وطريقة الدفع والتسليم والالتزامات والفسخ وحل النزاعات، واترك غير المعروف فارغاً.
+- إذا لم تتوفر شروط خاصة، اكتب البنود الأساسية بصيغة عامة واترك التفاصيل لتعبئتها لاحقاً.
+- رقّم البنود واستخدم لغة قانونية عربية فصحى واضحة.
+- اختم بتنويه واضح: "هذه مسودة استرشادية ولا تغني عن مراجعة محامٍ سوري مختص والتحقق من الملكية والوثائق قبل التوقيع".
+- لا تذكر أرقام قوانين أو سنوات إصدارها، ولا تذكر أرقام دعم أو روابط داخل العقد.`;
 
     const response = await ai.models.generateContent({
       model: MODEL_TEXT,
@@ -223,10 +225,11 @@ ${details}
     });
 
     const contract = response.text || '';
+    if (!contract.trim()) return res.status(502).json({ error: 'لم يتمكن المساعد من إعداد المسودة، حاول مرة أخرى' });
     res.json({ success: true, contract });
   } catch (e) {
-    console.error('Generate Contract Error:', e);
-    res.status(500).json({ error: 'فشل التوليد، جرب مرة تانية' });
+    console.error('Generate Contract Error:', e?.message || e);
+    res.status(500).json({ error: 'تعذر توليد المسودة حالياً. تحقق من اتصال الخدمة وحاول مجدداً.' });
   }
 });
 
