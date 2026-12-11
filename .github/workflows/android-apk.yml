@@ -1,3 +1,4 @@
+# Signed Android release build trigger
 name: Build Aqari AI Android APK
 
 on:
