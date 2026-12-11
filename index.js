@@ -519,6 +519,12 @@ function requireAdmin(req, res, next) {
   } catch { return res.status(401).json({ error: 'جلسة غير صالحة' }); }
 }
 
+app.get('/ops-room-7f2a9c', (_req, res) => {
+  res.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+  res.set('Cache-Control', 'no-store');
+  res.sendFile(__dirname + '/_private/ops-room-7f2a9c.html');
+});
+
 app.post('/api/admin/login', (req, res) => {
   const ip = req.ip || req.socket.remoteAddress || 'unknown';
   const now = Date.now();
