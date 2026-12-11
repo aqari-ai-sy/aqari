@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -449,11 +450,12 @@ private fun GeneratorScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.corouti
 @Composable
 private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onSignedIn:(Boolean)->Unit) {
     val scope= rememberCoroutineScope()
+    val profileContext=LocalContext.current
     var avatarData by remember{mutableStateOf(api.avatar())}
     val avatarPicker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if(uri!=null) {
             try {
-                val bitmap=LocalContext.current.contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it)}
+                val bitmap=profileContext.contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it)}
                 if(bitmap!=null) {
                     val scaled=Bitmap.createScaledBitmap(bitmap,512,512,true)
                     val out=java.io.ByteArrayOutputStream()
