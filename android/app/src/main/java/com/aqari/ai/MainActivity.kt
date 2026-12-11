@@ -327,61 +327,92 @@ private fun GoldCard(title:String, subtitle:String, onClick:()->Unit) {
 }
 @Composable
 private fun HomeScreen(modifier:Modifier,signedIn:Boolean,onOpen:(String)->Unit) {
+    val context = LocalContext.current
+    fun openExternal(url:String) {
+        runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+    }
     ScreenColumn(modifier) {
         Column(
             Modifier.fillMaxWidth()
                 .background(Brush.linearGradient(listOf(Color(0xFF201B13),Color(0xFF171719),Color(0xFF111315))),RoundedCornerShape(24.dp))
                 .border(1.dp,Color(0xFF5C482B),RoundedCornerShape(24.dp))
-                .padding(24.dp)
+                .padding(22.dp)
         ) {
             Text("SMART REAL ESTATE LEGAL ADVISOR",color=Gold,fontSize=10.sp,letterSpacing=1.2.sp)
             Spacer(Modifier.height(12.dp))
-            Text("قبل ما توقّع… خلّي عقاري AI يراجع معك الصورة كاملة.",color=Color(0xFFF4F0E8),fontSize=24.sp,fontWeight=FontWeight.Bold,lineHeight=36.sp)
+            Text("قبل ما توقّع… خلّي عقاري AI يراجع معك الصورة كاملة.",color=Color(0xFFF4F0E8),fontSize=23.sp,fontWeight=FontWeight.Bold,lineHeight=35.sp)
             Spacer(Modifier.height(10.dp))
-            Text("مستشارك القانوني العقاري الذكي لفهم العقود، مراجعة البنود، تبسيط الإجراءات، والتنبيه إلى المخاطر والأسئلة التي تستحق التحقق قبل أي خطوة عقارية.",color=Color(0xFFB9B3A7),fontSize=13.sp,lineHeight=23.sp)
+            Text("مستشارك القانوني العقاري الذكي لفهم العقود، مراجعة البنود، تبسيط الإجراءات، والتنبيه إلى المخاطر والأسئلة التي تستحق التحقق قبل أي خطوة عقارية.",color=Color(0xFFB9B3A7),fontSize=13.sp,lineHeight=22.sp)
             Spacer(Modifier.height(18.dp))
-            Row(horizontalArrangement=Arrangement.spacedBy(9.dp)) {
-                Button(onClick={onOpen("chat")},colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)) { Text("استشر المساعد الذكي ✧",fontSize=11.sp) }
-                OutlinedButton(onClick={onOpen("legaltools")},colors=ButtonDefaults.outlinedButtonColors(contentColor=Color(0xFFF4F0E8))) { Text("الأدوات القانونية",fontSize=11.sp) }
-            }
-        }
-        Spacer(Modifier.height(16.dp))
-        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            listOf("استشارات عقارية" to "قانونية وذكية","فهم العقود" to "وتبسيط البنود").forEach { (label,value) ->
-                Column(Modifier.weight(1f).background(Panel,RoundedCornerShape(16.dp)).border(1.dp,Color(0xFF292D32),RoundedCornerShape(16.dp)).padding(13.dp)) {
-                    Text(label,color=Muted,fontSize=10.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Text(value,color=Color(0xFFF0D49B),fontSize=15.sp,fontWeight=FontWeight.Bold)
+            Column(verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                Button(onClick={onOpen("chat")},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)) {
+                    Text("استشر المساعد الذكي ✧",fontSize=12.sp)
+                }
+                OutlinedButton(onClick={onOpen("legaltools")},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.outlinedButtonColors(contentColor=Color(0xFFF4F0E8))) {
+                    Text("استكشف الأدوات القانونية",fontSize=12.sp)
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            listOf("أدوات عقارية" to "للحساب والمقارنة","معلومات مالية" to "أسعار صرف محدثة").forEach { (label,value) ->
-                Column(Modifier.weight(1f).background(Panel,RoundedCornerShape(16.dp)).border(1.dp,Color(0xFF292D32),RoundedCornerShape(16.dp)).padding(13.dp)) {
-                    Text(label,color=Muted,fontSize=10.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Text(value,color=Color(0xFFF0D49B),fontSize=15.sp,fontWeight=FontWeight.Bold)
+        Spacer(Modifier.height(14.dp))
+        val stats=listOf(
+            "استشارات عقارية" to "قانونية وذكية",
+            "فهم العقود" to "وتبسيط البنود",
+            "أدوات عقارية" to "للحساب والمقارنة",
+            "معلومات مالية" to "أسعار صرف محدثة"
+        )
+        stats.chunked(2).forEach { pair ->
+            Row(horizontalArrangement=Arrangement.spacedBy(9.dp),modifier=Modifier.fillMaxWidth()) {
+                pair.forEach { (label,value) ->
+                    Column(Modifier.weight(1f).background(Panel,RoundedCornerShape(15.dp)).border(1.dp,Color(0xFF292D32),RoundedCornerShape(15.dp)).padding(13.dp)) {
+                        Text(label,color=Muted,fontSize=10.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Text(value,color=Color(0xFFF0D49B),fontSize=14.sp,fontWeight=FontWeight.Bold)
+                    }
                 }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+        Spacer(Modifier.height(12.dp))
+        Text("إعلانات مميزة",color=Color(0xFFF4F0E8),fontSize=17.sp,fontWeight=FontWeight.Bold)
+        Text("مساحات إعلانية تظهر لزوار عقاري AI",color=Muted,fontSize=10.sp,modifier=Modifier.padding(top=4.dp,bottom=10.dp))
+        @Composable fun Campaign(tag:String,title:String,description:String,action:String,url:String) {
+            Card(Modifier.fillMaxWidth().padding(bottom=9.dp).clickable { openExternal(url) },shape=RoundedCornerShape(16.dp),
+                colors=CardDefaults.cardColors(containerColor=Panel),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF39342B))) {
+                Column(Modifier.padding(15.dp)) {
+                    Text(tag,color=Gold,fontSize=10.sp)
+                    Spacer(Modifier.height(7.dp))
+                    Text(title,color=Color(0xFFF2E6D0),fontSize=14.sp,fontWeight=FontWeight.Bold)
+                    Spacer(Modifier.height(5.dp))
+                    Text(description,color=Muted,fontSize=11.sp,lineHeight=18.sp)
+                    Spacer(Modifier.height(10.dp))
+                    Text(action+" ↗",color=Color(0xFFF0D49B),fontSize=11.sp,fontWeight=FontWeight.Bold)
+                }
+            }
+        }
+        Campaign("إعلان عقاري","الكيلاني العقارات","تابع قناة الكيلاني العقارات على واتساب للتعرّف على العقارات والعروض الجديدة.","تابع القناة","https://whatsapp.com/channel/0029VbE5gYMG3R3qbeGbhy3V")
+        Campaign("أخبار وتحديثات","منصة عقاري AI","تابع قناة عقاري AI على واتساب لتصلك أخبار المنصة وآخر التحديثات والمزايا الجديدة.","تابع القناة","https://whatsapp.com/channel/0029VbDlA6yJUM2Shu3hiw1I")
+        Campaign("إعلان مطعم","مندي مود","مندي مود — متخصص بتقديم المندي فقط. تواصل مباشرة عبر واتساب للاستفسار والطلب.","راسل عبر واتساب","https://wa.me/963988146826")
+        Card(Modifier.fillMaxWidth().padding(top=3.dp),shape=RoundedCornerShape(16.dp),
+            colors=CardDefaults.cardColors(containerColor=Color(0xFF211B12)),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF66502F))) {
+            Column(Modifier.padding(16.dp)) {
+                Text("مساحة إعلانية · AQARI AI",color=Gold,fontSize=10.sp)
+                Spacer(Modifier.height(6.dp))
+                Text("خلّي إعلانك يوصل لعملاء جدد",color=Color(0xFFF2E6D0),fontSize=14.sp,fontWeight=FontWeight.Bold)
+                Spacer(Modifier.height(5.dp))
+                Text("للعقارات والمتاجر والمطاعم والخدمات — ابعت تفاصيل إعلانك ونتواصل معك.",color=Muted,fontSize=11.sp,lineHeight=18.sp)
+                Spacer(Modifier.height(12.dp))
+                Button(onClick={onOpen("myads")},colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)) { Text("أضف إعلانك ←",fontSize=11.sp) }
             }
         }
         Spacer(Modifier.height(22.dp))
-        Text("إعلانات مميزة",color=Color(0xFFF4F0E8),fontSize=17.sp,fontWeight=FontWeight.Bold)
-        Text("مساحات إعلانية تظهر لزوار عقاري AI",color=Muted,fontSize=10.sp,modifier=Modifier.padding(top=4.dp,bottom=10.dp))
-        GoldCard("خلّي إعلانك يوصل لعملاء جدد","للعقارات والمتاجر والمطاعم والخدمات — ابعت تفاصيل إعلانك ونتواصل معك.") { onOpen("myads") }
-        Spacer(Modifier.height(12.dp))
         Text("كيف يساعدك عقاري AI؟",color=Color(0xFFF4F0E8),fontSize=17.sp,fontWeight=FontWeight.Bold)
         Text("مساحة عملك القانونية العقارية",color=Muted,fontSize=10.sp,modifier=Modifier.padding(top=4.dp,bottom=8.dp))
         GoldCard("⚖ فهم العقد العقاري","بسّط صياغة العقد وافهم الالتزامات والحقوق قبل التوقيع.") { onOpen("contract") }
         GoldCard("⌕ مراجعة البنود والمخاطر","اكتشف البنود الغامضة والنقاط التي تحتاج إلى تحقق قانوني.") { onOpen("chat") }
         GoldCard("▤ تجهيز مسودة عقد","رتّب البيانات الأساسية في مسودة أولية قابلة للمراجعة.") { onOpen("contract") }
-        Spacer(Modifier.height(14.dp))
-        Text("مركز الأدوات",color=Color(0xFFF4F0E8),fontSize=17.sp,fontWeight=FontWeight.Bold)
-        pages.filter{it.group=="الأدوات"}.forEach { page ->
-            GoldCard(page.title,"افتح الأداة واستخدمها مباشرة.") { onOpen(page.id) }
-        }
     }
 }
+
 @Composable
 private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.CoroutineScope) {
     val context = LocalContext.current
