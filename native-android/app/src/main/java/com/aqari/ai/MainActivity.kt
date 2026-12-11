@@ -676,25 +676,76 @@ fun ProfileScreen(
     onLogin: () -> Unit, onLogout: () -> Unit, onUpdateName: (String, String) -> Unit,
     busy: Boolean, result: String
 ) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("aqari_native", android.content.Context.MODE_PRIVATE) }
     var newName by remember(name) { mutableStateOf(name.orEmpty()) }
     var password by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().padding(18.dp)) {
-        Text("حسابي", color = GoldLight, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        Text("إدارة بيانات حسابك.", color = Muted, fontSize = 12.sp)
-        Spacer(Modifier.height(16.dp))
-        Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(17.dp)).padding(18.dp)) {
-            Text(if (loggedIn) name ?: "مستخدم عقاري AI" else "تصفح دون تسجيل الدخول", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            if (loggedIn) Text(phone.orEmpty(), color = Muted, fontSize = 12.sp)
-            Spacer(Modifier.height(12.dp))
-            if (!loggedIn) Button(onClick = onLogin, colors = ButtonDefaults.buttonColors(containerColor = Gold)) { Text("تسجيل الدخول / إنشاء حساب", color = Bg) }
-            else {
+    var avatar by remember { mutableStateOf(prefs.getString("avatar", "م") ?: "م") }
+    var fontSize by remember { mutableStateOf(prefs.getInt("font_size", 14).toFloat()) }
+    LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Text("حسابي", color = GoldLight, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            Text("إدارة بيانات حسابك وتخصيص مظهر التطبيق.", color = Muted, fontSize = 12.sp)
+        }
+        item {
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(17.dp)).padding(18.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(62.dp).background(Color(0xFF29231A), RoundedCornerShape(31.dp)), contentAlignment = Alignment.Center) {
+                        Text(avatar, color = GoldLight, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.width(13.dp))
+                    Column {
+                        Text(if (loggedIn) name ?: "مستخدم عقاري AI" else "تصفح دون تسجيل الدخول", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        if (loggedIn) Text(phone.orEmpty(), color = Muted, fontSize = 11.sp)
+                    }
+                }
+                Text("اختر رمز الصورة الشخصية", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 15.dp, bottom = 7.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    listOf("م", "⌂", "⚖", "✦", "🏡").forEach { symbol ->
+                        OutlinedButton(onClick = { avatar = symbol }, contentPadding = PaddingValues(horizontal = 11.dp, vertical = 5.dp)) {
+                            Text(symbol, color = if (avatar == symbol) Gold else Ink, fontSize = 17.sp)
+                        }
+                    }
+                }
+                if (!loggedIn) {
+                    Button(onClick = onLogin, modifier = Modifier.fillMaxWidth().padding(top = 12.dp), colors = ButtonDefaults.buttonColors(containerColor = Gold)) {
+                        Text("تسجيل الدخول / إنشاء حساب", color = Bg)
+                    }
+                }
+            }
+        }
+        if (loggedIn) item {
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(17.dp)).padding(16.dp)) {
+                Text("تعديل بيانات الحساب", color = GoldLight, fontWeight = FontWeight.Bold)
                 AppField("الاسم الجديد", newName, { newName = it })
                 AppField("كلمة المرور الحالية للتأكيد", password, { password = it }, secret = true)
-                Button(onClick = { onUpdateName(newName.trim(), password) }, enabled = !busy && newName.length >= 2 && password.isNotBlank(), colors = ButtonDefaults.buttonColors(containerColor = Gold)) { Text("حفظ التغييرات", color = Bg) }
+                Button(
+                    onClick = { onUpdateName(newName.trim(), password) },
+                    enabled = !busy && newName.length >= 2 && password.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Gold)
+                ) { Text("حفظ التغييرات", color = Bg) }
                 TextButton(onClick = onLogout) { Text("تسجيل الخروج", color = Color(0xFFE17C7C)) }
             }
         }
-        if (result.isNotBlank()) Text(result, color = GoldLight, modifier = Modifier.padding(top = 12.dp))
+        item {
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(17.dp)).padding(16.dp)) {
+                Text("تخصيص العرض", color = GoldLight, fontWeight = FontWeight.Bold)
+                Text("حجم الخط: " + fontSize.toInt() + "px", color = Ink, modifier = Modifier.padding(top = 10.dp))
+                Slider(value = fontSize, onValueChange = { fontSize = it }, valueRange = 12f..34f, steps = 21, colors = SliderDefaults.colors(thumbColor = Gold, activeTrackColor = Gold))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("12px", color = Muted, fontSize = 10.sp)
+                    Text("34px", color = Muted, fontSize = 10.sp)
+                }
+                Button(onClick = {
+                    prefs.edit().putString("avatar", avatar).putInt("font_size", fontSize.toInt()).apply()
+                }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold)) {
+                    Text("حفظ تفضيلات العرض", color = Bg)
+                }
+            }
+        }
+        if (busy) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold) }
+        if (result.isNotBlank()) item { Text(result, color = GoldLight, fontSize = 12.sp) }
     }
 }
 
