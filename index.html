@@ -181,17 +181,21 @@
     @keyframes fall { to { transform: translateY(105vh); } }
   
     /* --- تنسيق الشات المعتمد --- */
+    .chat-area {
+        display: flex !important;
+        flex-direction: column !important;
+    }
     .msg-row.user { 
-        align-self: flex-end !important; 
-        flex-direction: row !important; /* في RTL بتبدأ من اليمين */
-        margin-left: auto !important; 
-        margin-right: 0 !important;
+        align-self: flex-start !important; 
+        flex-direction: row !important;
+        margin-right: 0 !important; 
+        margin-left: auto !important;
     }
     .msg-row.bot { 
-        align-self: flex-start !important; 
-        flex-direction: row-reverse !important; /* في RTL بتبدأ من اليسار */
-        margin-right: auto !important; 
-        margin-left: 0 !important;
+        align-self: flex-end !important; 
+        flex-direction: row !important;
+        margin-left: 0 !important; 
+        margin-right: auto !important;
     }
     .msg-row.user .avatar, .msg-row.bot .bot-icon {
         width: 35px !important; 
@@ -1321,24 +1325,3 @@
   <script data-goatcounter="https://aqari-ai-sy.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
-
-<!-- تنسيق الشات المعتمد (إضافة قسرية) -->
-<style>
-    .msg-row.user { 
-        align-self: flex-end !important; 
-        flex-direction: row !important; 
-        margin-left: auto !important; 
-        margin-right: 0 !important;
-    }
-    .msg-row.bot { 
-        align-self: flex-start !important; 
-        flex-direction: row-reverse !important; 
-        margin-right: auto !important; 
-        margin-left: 0 !important;
-    }
-    .msg-row.user .avatar, .msg-row.bot .bot-icon {
-        width: 35px !important; 
-        height: 35px !important; 
-        flex-shrink: 0 !important;
-    }
-</style>
