@@ -295,7 +295,9 @@ fun AqariApp() {
                                             "message" to outgoing, "image" to outgoingImage,
                                             "history" to AqariApi.history(prior), "phone" to phone
                                         )
-                                        val reply = AqariApi.post("/api/chat", payload).optString("reply", "ما وصلني جواب")
+                                        val reply = runCatching {
+                                            AqariApi.post("/api/chat", payload).optString("reply", "ما وصلني جواب")
+                                        }.getOrElse { "تعذر الحصول على رد من المساعد حالياً: " + (it.message ?: "خطأ اتصال") }
                                         history.add(ChatLine(reply, false))
                                         if (!token.isNullOrBlank() && !phone.isNullOrBlank()) {
                                             AqariApi.post("/api/save-chat", AqariApi.obj(
