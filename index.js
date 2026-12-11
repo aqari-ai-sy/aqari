@@ -84,6 +84,11 @@ function base64ToGenerativePart(base64String, mimeType) {
   };
 }
 
+// A lightweight landing response makes service availability clear in a browser.
+app.get('/', (_req, res) => {
+  res.json({ service: 'Aqari AI API', status: 'online', health: '/health' });
+});
+
 app.post('/api/chat', async (req, res) => {
   try {
     const { message, image, audio, audioMimeType, history, phone } = req.body;
