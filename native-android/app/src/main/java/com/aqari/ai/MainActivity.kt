@@ -574,65 +574,230 @@ fun ToolDetailScreen(
     id: String, result: String, busy: Boolean, onBack: () -> Unit,
     onSubmit: (Map<String, String>) -> Unit, onOpenChat: () -> Unit, onOpenAuth: () -> Unit
 ) {
-    val fields = when (id) {
-        "adgen" -> listOf("المنطقة" to "area", "نوع العقار والمساحة والميزات" to "specs", "السعر" to "price")
-        "contract" -> listOf("نوع العقد" to "type", "المدينة / المنطقة والشروط والتفاصيل" to "details")
-        "calculator" -> listOf("المساحة بالمتر" to "area", "تكلفة المتر" to "rate", "نسبة الاحتياط %" to "extra")
-        "cladding" -> listOf("المساحة بالمتر" to "area", "تكلفة المتر الأساسية" to "base", "مستوى الإكساء (1 اقتصادي، 1.5 متوسط، 2.2 جيد، 3 ممتاز)" to "level")
-        "shares" -> listOf("المساحة الإجمالية" to "totalArea", "عدد الأسهم الإجمالي" to "totalShares", "القيمة المراد تحويلها" to "value")
-        "compare" -> listOf("اسم العقار الأول" to "aName", "سعر العقار الأول" to "aPrice", "مساحة العقار الأول" to "aArea", "اسم العقار الثاني" to "bName", "سعر العقار الثاني" to "bPrice", "مساحة العقار الثاني" to "bArea")
-        "card" -> listOf("نوع العقار" to "type", "المنطقة" to "area", "المساحة" to "size", "السعر" to "price", "التفاصيل والميزات" to "details")
-        "myads" -> listOf("تفاصيل الإعلان كاملة" to "details")
-        else -> emptyList()
-    }
+    val title = toolItems.firstOrNull { it.id == id }?.title ?: id
     val values = remember(id) { mutableStateMapOf<String, String>() }
     var rateText by remember { mutableStateOf("") }
-    var agenciesText by remember { mutableStateOf("") }
-    val checks = listOf("مطابقة هوية المالك وصفته القانونية", "الاطلاع على سند الملكية والقيود", "التحقق من الرهون والحجوزات والإشارات", "التأكد من المساحة والحدود والوصف", "فحص سلامة البناء والتمديدات", "مراجعة فواتير الخدمات والالتزامات", "توثيق السعر وطريقة الدفع والتسليم", "مراجعة العقد مع محامٍ مختص")
+    var agencyText by remember { mutableStateOf("") }
+    var agencyQuery by remember { mutableStateOf("") }
+    var localResult by remember(id) { mutableStateOf("") }
+    var shareMode by remember { mutableStateOf("area") }
+    val checks = listOf(
+        "مطابقة هوية المالك وصفته القانونية",
+        "الاطلاع على سند الملكية والطابو والقيود",
+        "التحقق من الرهون والحجوزات والإشارات",
+        "التأكد من المساحة والحدود والوصف",
+        "فحص سلامة البناء والرطوبة والتمديدات",
+        "مراجعة فواتير الخدمات والالتزامات",
+        "توثيق السعر وطريقة الدفع والتسليم",
+        "مراجعة العقد مع محامٍ مختص"
+    )
     val checked = remember { mutableStateListOf<Boolean>().apply { repeat(checks.size) { add(false) } } }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        TextButton(onClick = onBack) { Text("← كل الأدوات", color = GoldLight) }
-        Text(toolItems.firstOrNull { it.id == id }?.title ?: "الأداة", color = GoldLight, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+
+    val formFields: List<Pair<String, String>> = when (id) {
+        "adgen" -> listOf("المنطقة" to "area", "المساحة" to "size", "السعر" to "price", "ميزات العقار" to "specs")
+        "contract" -> listOf("المدينة / المنطقة" to "region", "التفاصيل والشروط المتفق عليها (اختياري)" to "details")
+        "calculator" -> listOf("المساحة بالمتر المربع" to "area", "تكلفة المتر بالدولار" to "rate", "نسبة الاحتياط %" to "extra")
+        "cladding" -> listOf("المساحة (م²)" to "area", "تكلفة المتر الأساسية ($)" to "base", "مستوى الإكساء: 1 اقتصادي، 1.5 متوسط، 2.2 جيد، 3 ممتاز" to "level")
+        "shares" -> listOf("المساحة الإجمالية (م²)" to "totalArea", "عدد الأسهم الإجمالي" to "totalShares", "القيمة المراد تحويلها" to "value")
+        "compare" -> listOf("اسم العقار الأول" to "aName", "سعر العقار الأول" to "aPrice", "مساحة العقار الأول" to "aArea", "اسم العقار الثاني" to "bName", "سعر العقار الثاني" to "bPrice", "مساحة العقار الثاني" to "bArea")
+        "card" -> listOf("عنوان العقار" to "title", "المنطقة" to "area", "السعر" to "price", "المساحة (م²)" to "size", "عدد الغرف" to "rooms", "رقم التواصل / المكتب" to "phone", "وصف مختصر" to "details")
+        "myads" -> listOf("تفاصيل الإعلان كاملة" to "details")
+        else -> emptyList()
+    }
+
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            TextButton(onClick = onBack) { Text("← الرئيسية", color = GoldLight) }
+            Text(title, color = GoldLight, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+            Text(when (id) {
+                "contract" -> "أنشئ مسودة استرشادية، ثم راجعها مع محامٍ مختص."
+                "card" -> "أدخل بيانات العقار وشارك بطاقة معلوماته."
+                "agencies" -> "تصفح المكاتب العقارية الموثقة وتواصل معها."
+                "exchange" -> "تحديث الأسعار من مصدر المنصة المرتبط."
+                else -> "أداة عقارية من منصة عقاري AI."
+            }, color = Muted, fontSize = 12.sp, lineHeight = 20.sp)
+        }
+
         when (id) {
             "agencies" -> {
-                Button(onClick = { scope.launch { runCatching { AqariApi.get("/api/agencies").optJSONArray("agencies") ?: JSONArray() }.onSuccess { arr -> agenciesText = (0 until arr.length()).joinToString("\n\n") { i -> val a=arr.getJSONObject(i); "${a.optString("name")}\n${a.optString("region")} • ${a.optString("phone")}\n${a.optString("address")}\n${a.optString("description")}" }.ifBlank { "لا توجد مكاتب موثقة حالياً." } }.onFailure { agenciesText = it.message ?: "تعذر تحميل الدليل" } } }, colors = ButtonDefaults.buttonColors(containerColor = Gold)) { Text("تحميل المكاتب", color = Bg) }
-                if (agenciesText.isNotBlank()) Text(agenciesText, color = Ink, lineHeight = 23.sp, modifier = Modifier.padding(top = 12.dp))
+                item {
+                    AppField("ابحث باسم المكتب أو المنطقة", agencyQuery, { agencyQuery = it })
+                    Button(onClick = {
+                        scope.launch {
+                            runCatching { AqariApi.get("/api/agencies") }
+                                .onSuccess { json ->
+                                    val arr = json.optJSONArray("agencies") ?: JSONArray()
+                                    agencyText = (0 until arr.length()).joinToString("\n\n") { i ->
+                                        val item = arr.optJSONObject(i) ?: JSONObject()
+                                        listOf(item.optString("name"), item.optString("region"), item.optString("phone"), item.optString("address"), item.optString("description"))
+                                            .filter { it.isNotBlank() && it != "null" }.joinToString("\n")
+                                    }.ifBlank { "لا توجد مكاتب موثقة حالياً." }
+                                }
+                                .onFailure { agencyText = it.message ?: "تعذر تحميل الدليل" }
+                        }
+                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold)) {
+                        Text("تحميل المكاتب العقارية", color = Bg)
+                    }
+                }
+                if (agencyText.isNotBlank()) item {
+                    val filtered = agencyText.split("\n\n").filter { agencyQuery.isBlank() || it.contains(agencyQuery, true) }
+                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp)).padding(14.dp)) {
+                        Text("عدد النتائج: " + filtered.size, color = GoldLight, fontWeight = FontWeight.Bold)
+                        filtered.forEach { Text(it, color = Ink, fontSize = 13.sp, lineHeight = 22.sp, modifier = Modifier.padding(vertical = 9.dp)) }
+                        if (filtered.isEmpty()) Text("لا توجد نتائج مطابقة.", color = Muted)
+                    }
+                }
             }
             "exchange" -> {
-                Button(onClick = { scope.launch { rateText = runCatching { AqariApi.get("/api/get-rate").toString(2) }.getOrElse { it.message ?: "تعذر جلب الأسعار" } } }, colors = ButtonDefaults.buttonColors(containerColor = Gold)) { Text("تحديث سعر الصرف", color = Bg) }
-                if (rateText.isNotBlank()) Text(rateText, color = Ink, fontSize = 12.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 12.dp))
+                item {
+                    Button(onClick = {
+                        scope.launch {
+                            rateText = runCatching { AqariApi.get("/api/get-rate").toString(2) }
+                                .getOrElse { "تعذر جلب الأسعار: " + (it.message ?: "") }
+                        }
+                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold)) {
+                        Text("↻ تحديث سعر الصرف", color = Bg)
+                    }
+                    if (rateText.isNotBlank()) Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
+                        Text("بيانات المصدر", color = GoldLight, fontWeight = FontWeight.Bold)
+                        Text(rateText, color = Ink, fontSize = 12.sp, lineHeight = 20.sp)
+                    }
+                }
             }
             "checklist" -> {
-                checks.forEachIndexed { index, label -> Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(checked = checked[index], onCheckedChange = { checked[index] = it }, colors = CheckboxDefaults.colors(checkedColor = Gold)); Text(label, color = Ink, fontSize = 13.sp) } }
-                Text("أنجزت ${checked.count { it }} من ${checks.size} بنود", color = GoldLight, modifier = Modifier.padding(top = 10.dp))
+                item {
+                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp)).padding(13.dp)) {
+                        checks.forEachIndexed { index, label ->
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { checked[index] = !checked[index] }.padding(vertical = 5.dp)) {
+                                Checkbox(checked = checked[index], onCheckedChange = { checked[index] = it }, colors = CheckboxDefaults.colors(checkedColor = Gold))
+                                Text(label, color = Ink, fontSize = 12.sp, lineHeight = 19.sp)
+                            }
+                        }
+                        val done = checked.count { it }
+                        Text("أنجزت " + done + " من " + checks.size + " (" + (done * 100 / checks.size) + "%)", color = GoldLight, fontWeight = FontWeight.Bold)
+                        LinearProgressIndicator(progress = { done.toFloat() / checks.size }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp), color = Gold, trackColor = Panel2)
+                        Text("هذه القائمة للتذكير ولا تغني عن تدقيق المستندات لدى الجهات المختصة.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 10.dp))
+                    }
+                }
             }
             "contact" -> {
-                Text("البريد الإلكتروني: aqariaisy@gmail.com", color = Ink, modifier = Modifier.padding(vertical = 8.dp))
-                Button(onClick = { context.startActivity(Intent(Intent.ACTION_SENDTO).apply { data = android.net.Uri.parse("mailto:aqariaisy@gmail.com") }) }, colors = ButtonDefaults.buttonColors(containerColor = Gold)) { Text("إرسال بريد إلكتروني", color = Bg) }
-                OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://wa.me/963950509594"))) }) { Text("التواصل عبر واتساب", color = GoldLight) }
+                item {
+                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp)).padding(16.dp)) {
+                        Text("البريد الإلكتروني", color = GoldLight, fontWeight = FontWeight.Bold)
+                        Text("aqariaisy@gmail.com", color = Ink, modifier = Modifier.padding(vertical = 8.dp))
+                        Button(onClick = { context.startActivity(Intent(Intent.ACTION_SENDTO).apply { data = android.net.Uri.parse("mailto:aqariaisy@gmail.com") }) }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold)) {
+                            Text("إرسال بريد إلكتروني", color = Bg)
+                        }
+                        OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://wa.me/963950509594"))) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("التواصل عبر واتساب", color = GoldLight)
+                        }
+                    }
+                }
             }
-            else -> {
-                fields.forEach { (label, key) -> AppField(label, values[key].orEmpty(), { values[key] = it }, multi = key in listOf("details", "specs")) }
-                Button(onClick = {
-                    if (id == "myads") {
-                        val text = values["details"].orEmpty()
-                        context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://wa.me/963950509594?text=" + java.net.URLEncoder.encode(text, "UTF-8"))))
-                    } else onSubmit(values.toMap())
-                }, enabled = !busy && fields.all { (_, key) -> values[key].orEmpty().isNotBlank() || key in listOf("extra", "details", "price") }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold)) {
-                    Text(when (id) { "adgen" -> "إنشاء الإعلان"; "contract" -> "إنشاء مسودة العقد"; "compare" -> "قارن العقارين"; "calculator","cladding","shares" -> "احسب النتيجة"; "card" -> "إنشاء بطاقة العقار"; else -> "تنفيذ" }, color = Bg, fontWeight = FontWeight.Bold)
+            "shares" -> {
+                item {
+                    Text("نوع القيمة التي ستدخلها", color = GoldLight, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = shareMode == "area", onClick = { shareMode = "area" })
+                        Text("مساحة بالمتر المربع", color = Ink, fontSize = 12.sp)
+                        Spacer(Modifier.width(12.dp))
+                        RadioButton(selected = shareMode == "shares", onClick = { shareMode = "shares" })
+                        Text("عدد الأسهم", color = Ink, fontSize = 12.sp)
+                    }
                 }
             }
         }
-        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = Gold)
-        if (result.isNotBlank()) Column(Modifier.fillMaxWidth().padding(top = 13.dp).background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
-            Text("النتيجة", color = GoldLight, fontWeight = FontWeight.Bold)
-            Text(result, color = Ink, fontSize = 13.sp, lineHeight = 22.sp)
-            TextButton(onClick = { context.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("Aqari AI", result)) }) { Text("نسخ النتيجة", color = GoldLight) }
+
+        items(formFields) { field ->
+            AppField(field.first, values[field.second].orEmpty(), { values[field.second] = it }, multi = field.second in listOf("details", "specs"))
         }
-        if (id == "contract") Text("تنويه: هذه مسودة استرشادية ولا تغني عن مراجعة محامٍ سوري مختص والتحقق من الملكية والوثائق.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 10.dp))
-        if (id == "card") Text("هذه بطاقة نصية أولية. تصدير صورة مصممة سيضاف بعد تثبيت الهوية البصرية النهائية.", color = Muted, fontSize = 10.sp)
+
+        if (id in listOf("adgen", "contract", "calculator", "cladding", "shares", "compare", "card")) {
+            item {
+                Button(
+                    onClick = {
+                        when (id) {
+                            "card" -> {
+                                localResult = listOf(
+                                    values["title"].orEmpty(), values["area"].orEmpty(),
+                                    "السعر: " + values["price"].orEmpty(),
+                                    "المساحة: " + values["size"].orEmpty() + " م²",
+                                    "الغرف: " + values["rooms"].orEmpty(),
+                                    "للتواصل: " + values["phone"].orEmpty(),
+                                    values["details"].orEmpty()
+                                ).filter { it.isNotBlank() }.joinToString("\n")
+                            }
+                            "shares" -> onSubmit(values.toMap() + ("mode" to shareMode))
+                            else -> onSubmit(values.toMap())
+                        }
+                    },
+                    enabled = !busy && (id == "contract" || id == "card" || id == "shares" ||
+                        formFields.filter { it.second !in listOf("extra", "price", "details", "region") }.all { values[it.second].orEmpty().isNotBlank() }),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Gold)
+                ) {
+                    Text(when (id) {
+                        "adgen" -> "إنشاء الإعلان ✨"
+                        "contract" -> "إنشاء مسودة العقد"
+                        "compare" -> "قارن البيانات"
+                        "calculator", "cladding", "shares" -> "احسب النتيجة"
+                        "card" -> "إنشاء معاينة البطاقة"
+                        else -> "تنفيذ"
+                    }, color = Bg, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        if (id == "myads") item {
+            Button(
+                onClick = {
+                    val details = values["details"].orEmpty()
+                    val url = "https://wa.me/963950509594?text=" + java.net.URLEncoder.encode(details, "UTF-8")
+                    context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+                },
+                enabled = values["details"].orEmpty().isNotBlank(),
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = Gold)
+            ) { Text("إرسال الإعلان عبر واتساب", color = Bg) }
+        }
+        if (localResult.isNotBlank()) item {
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
+                Text("معاينة بطاقة العقار", color = GoldLight, fontWeight = FontWeight.Bold)
+                Text(localResult, color = Ink, fontSize = 13.sp, lineHeight = 22.sp)
+                TextButton(onClick = {
+                    context.getSystemService(android.content.ClipboardManager::class.java)
+                        .setPrimaryClip(android.content.ClipData.newPlainText("Aqari AI", localResult))
+                }) { Text("نسخ بيانات البطاقة", color = GoldLight) }
+                Button(onClick = {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"; putExtra(Intent.EXTRA_TEXT, localResult)
+                    }
+                    context.startActivity(Intent.createChooser(send, "مشاركة بطاقة العقار"))
+                }, colors = ButtonDefaults.buttonColors(containerColor = Gold)) { Text("مشاركة البطاقة", color = Bg) }
+            }
+        }
+        if (busy) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold) }
+        if (result.isNotBlank()) item {
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
+                Text("النتيجة", color = GoldLight, fontWeight = FontWeight.Bold)
+                Text(result, color = Ink, fontSize = 13.sp, lineHeight = 22.sp)
+                TextButton(onClick = {
+                    context.getSystemService(android.content.ClipboardManager::class.java)
+                        .setPrimaryClip(android.content.ClipData.newPlainText("Aqari AI", result))
+                }) { Text("نسخ النتيجة", color = GoldLight) }
+                if (id == "adgen" || id == "contract") {
+                    Button(onClick = {
+                        val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, result) }
+                        context.startActivity(Intent.createChooser(send, "مشاركة النص"))
+                    }, colors = ButtonDefaults.buttonColors(containerColor = Gold)) { Text("مشاركة النتيجة", color = Bg) }
+                }
+            }
+        }
+        if (id == "contract") item { Text("تنويه: هذه مسودة استرشادية ولا تغني عن مراجعة محامٍ سوري مختص والتحقق من الملكية والوثائق.", color = Muted, fontSize = 10.sp) }
     }
 }
 
