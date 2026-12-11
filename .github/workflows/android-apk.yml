@@ -56,10 +56,44 @@ jobs:
         working-directory: mobile/android
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - name: Upload APK
+      - name: Prepare release keystore
+        if: ${{ secrets.AQARI_KEYSTORE_BASE64 != '' && secrets.KEYSTORE_PASSWORD != '' }}
+        env:
+          AQARI_KEYSTORE_BASE64: ${{ secrets.AQARI_KEYSTORE_BASE64 }}
+        run: |
+          echo "$AQARI_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/aqari-release.p12"
+          test -s "$RUNNER_TEMP/aqari-release.p12"
+
+      - name: Build and sign release APK
+        if: ${{ secrets.AQARI_KEYSTORE_BASE64 != '' && secrets.KEYSTORE_PASSWORD != '' }}
+        working-directory: mobile/android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          ./gradlew assembleRelease --no-daemon --stacktrace
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
+            --ks "$RUNNER_TEMP/aqari-release.p12" \
+            --ks-type PKCS12 \
+            --ks-key-alias aqari \
+            --ks-pass env:KEYSTORE_PASSWORD \
+            --key-pass env:KEYSTORE_PASSWORD \
+            --out app/build/outputs/apk/release/aqari-ai-release.apk \
+            app/build/outputs/apk/release/app-release-unsigned.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose app/build/outputs/apk/release/aqari-ai-release.apk
+
+      - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: aqari-ai-android-debug
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload signed release APK
+        if: ${{ secrets.AQARI_KEYSTORE_BASE64 != '' && secrets.KEYSTORE_PASSWORD != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: aqari-ai-android-release
+          path: mobile/android/app/build/outputs/apk/release/aqari-ai-release.apk
+          if-no-files-found: error
+          retention-days: 30
