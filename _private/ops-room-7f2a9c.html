@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b0c0e"><title>إدارة عقاري AI</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0c0e;--panel:#15181b;--line:#30343a;--gold:#d7ad62;--text:#f4f0e8;--muted:#a2a4aa;--red:#e17c7c;--green:#76c69a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#302515 0,transparent 38%),var(--bg);color:var(--text);font:14px Tahoma,Arial,sans-serif;min-height:100vh}
+.wrap{width:min(920px,calc(100% - 28px));margin:36px auto}.brand{color:var(--gold);font-size:12px;letter-spacing:1px}.panel{background:#14171a;border:1px solid var(--line);border-radius:20px;padding:22px;margin-top:16px;box-shadow:0 18px 60px #0004}
+h1{font-size:23px;margin:9px 0}h2{font-size:17px;margin:0 0 16px}.muted{color:var(--muted);font-size:12px;line-height:1.8}
+input,textarea{width:100%;background:#0b0d0f;color:var(--text);border:1px solid #353a40;border-radius:11px;padding:12px;font:inherit;outline:none}
+input:focus,textarea:focus{border-color:var(--gold)}textarea{min-height:84px;resize:vertical}
+label{display:block;color:#c7c3b9;font-size:11px;margin:12px 0 6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.full{grid-column:1/-1}
+button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:700;cursor:pointer}
+.primary{background:linear-gradient(135deg,#e8c782,#b9853c);color:#17130d}.secondary{background:#22262a;border:1px solid #41464c;color:var(--text)}.danger{background:#3b2020;border:1px solid #704040;color:#ffb5b5}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.hidden{display:none!important}
+.notice{padding:11px 13px;border-radius:10px;background:#242820;color:#cce4c3;margin-top:12px;font-size:12px;display:none}.notice.error{background:#351f20;color:#ffb8b8}
+.item{padding:15px;border:1px solid #343a40;border-radius:14px;background:#101316;margin-top:10px}
+.itemtop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.item h3{font-size:14px;margin:0 0 6px}.tag{font-size:10px;color:var(--gold)}.item p{font-size:11px;color:var(--muted);line-height:1.7}.url{font-size:10px;color:#d5bd8d;overflow-wrap:anywhere}
+.status{font-size:10px;padding:5px 8px;border-radius:20px;background:#1d3328;color:#9fdbb5}.status.off{background:#382626;color:#f2aaaa}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+@media(max-width:600px){.wrap{margin:18px auto}.panel{padding:16px}.grid{grid-template-columns:1fr}.full{grid-column:auto}.itemtop{display:block}}
+</style></head>
+<body><main class="wrap">
+<div class="brand">AQARI AI · PRIVATE ADMINISTRATION</div><h1>لوحة إدارة الإعلانات</h1>
+<p class="muted">هذه مساحة الإدارة الخاصة بالمنصة. لا تشارك رابطها أو بيانات الدخول.</p>
+<section id="loginBox" class="panel">
+<h2>تسجيل دخول المسؤول</h2>
+<label for="username">اسم المستخدم</label><input id="username" autocomplete="username" value="">
+<label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password">
+<div class="actions"><button class="primary" id="loginBtn">دخول آمن</button></div><div id="loginNotice" class="notice"></div>
+</section>
+<section id="adminBox" class="hidden">
+<div class="panel top"><div><h2 style="margin:0">إدارة إعلانات الصفحة الرئيسية</h2><div class="muted">أضف إعلاناً أو عدّله أو أوقف ظهوره فوراً.</div></div><button class="secondary" id="logoutBtn">تسجيل الخروج</button></div>
+<div class="panel">
+<h2 id="formTitle">إضافة إعلان جديد</h2><input id="adId" type="hidden">
+<div class="grid">
+<div><label>تصنيف الإعلان</label><input id="tag" maxlength="60" placeholder="إعلان عقاري"></div>
+<div><label>عنوان الإعلان</label><input id="title" maxlength="120" placeholder="اسم النشاط أو الإعلان"></div>
+<div class="full"><label>وصف مختصر</label><textarea id="description" maxlength="500" placeholder="اكتب وصفاً واضحاً للإعلان"></textarea></div>
+<div><label>نص الزر</label><input id="buttonText" maxlength="60" placeholder="اعرف المزيد"></div>
+<div><label>ترتيب الظهور (الأصغر أولاً)</label><input id="sortOrder" type="number" min="0" max="10000" value="0"></div>
+<div class="full"><label>رابط الإعلان</label><input id="targetUrl" type="url" placeholder="https://example.com"></div>
+<div class="full"><label><input id="active" type="checkbox" checked style="width:auto;vertical-align:middle"> الإعلان منشور ويظهر للزوار</label></div>
+</div>
+<div class="actions"><button class="primary" id="saveBtn">حفظ الإعلان</button><button class="secondary" id="clearBtn">إعلان جديد / مسح الحقول</button></div><div id="formNotice" class="notice"></div>
+</div>
+<div class="panel"><div class="top"><h2 style="margin:0">الإعلانات الحالية</h2><button class="secondary" id="refreshBtn">تحديث القائمة</button></div><div id="adsList" class="muted" style="margin-top:12px">جاري التحميل...</div></div>
+</section></main>
+<script>
+const API='https://aqari-backend-b6sk.onrender.com';
+let adminToken=sessionStorage.getItem('aqari_admin_token')||'';
+const $=id=>document.getElementById(id);
+function notice(id,msg,error=false){const n=$(id);n.textContent=msg;n.className='notice'+(error?' error':'');n.style.display='block'}
+async function call(path,options={}){const headers={'Content-Type':'application/json',...(options.headers||{})};if(adminToken)headers.Authorization='Bearer '+adminToken;const r=await fetch(API+path,{...options,headers});const d=await r.json().catch(()=>({error:'استجابة غير مفهومة'}));if(!r.ok){if(r.status===401){adminToken='';sessionStorage.removeItem('aqari_admin_token');showLogin()}throw new Error(d.error||'حدث خطأ')}return d}
+function showLogin(){$('loginBox').classList.remove('hidden');$('adminBox').classList.add('hidden')}
+function showAdmin(){$('loginBox').classList.add('hidden');$('adminBox').classList.remove('hidden');loadAds()}
+$('loginBtn').onclick=async()=>{const b=$('loginBtn');b.disabled=true;try{const d=await call('/api/admin/login',{method:'POST',body:JSON.stringify({username:$('username').value,password:$('password').value})});adminToken=d.token;sessionStorage.setItem('aqari_admin_token',adminToken);$('password').value='';showAdmin()}catch(e){notice('loginNotice',e.message,true)}finally{b.disabled=false}};
+$('logoutBtn').onclick=()=>{adminToken='';sessionStorage.removeItem('aqari_admin_token');showLogin()};
+function clearForm(){$('adId').value='';$('tag').value='إعلان';$('title').value='';$('description').value='';$('buttonText').value='اعرف المزيد';$('targetUrl').value='';$('sortOrder').value='0';$('active').checked=true;$('formTitle').textContent='إضافة إعلان جديد';$('saveBtn').textContent='حفظ الإعلان'}
+$('clearBtn').onclick=clearForm;
+$('saveBtn').onclick=async()=>{const b=$('saveBtn');b.disabled=true;const payload={action:'save',id:$('adId').value||null,tag:$('tag').value,title:$('title').value,description:$('description').value,button_text:$('buttonText').value,target_url:$('targetUrl').value,sort_order:Number($('sortOrder').value),active:$('active').checked};try{await call('/api/admin/ads',{method:'POST',body:JSON.stringify(payload)});notice('formNotice','تم حفظ الإعلان بنجاح. سيظهر على الصفحة الرئيسية بعد تحديثها.');clearForm();await loadAds()}catch(e){notice('formNotice',e.message,true)}finally{b.disabled=false}};
+$('refreshBtn').onclick=loadAds;
+async function loadAds(){const host=$('adsList');host.textContent='جاري تحميل الإعلانات...';try{const d=await call('/api/admin/ads');host.replaceChildren();if(!d.ads.length){host.textContent='لا توجد إعلانات بعد.';return}d.ads.forEach(ad=>{const card=document.createElement('article');card.className='item';const top=document.createElement('div');top.className='itemtop';const copy=document.createElement('div');const tag=document.createElement('div');tag.className='tag';tag.textContent=ad.tag;const title=document.createElement('h3');title.textContent=ad.title;const desc=document.createElement('p');desc.textContent=ad.description;const url=document.createElement('div');url.className='url';url.textContent=ad.target_url;copy.append(tag,title,desc,url);const status=document.createElement('span');status.className='status'+(ad.active?'':' off');status.textContent=ad.active?'منشور':'متوقف';top.append(copy,status);const actions=document.createElement('div');actions.className='actions';const edit=document.createElement('button');edit.className='secondary';edit.textContent='تعديل';edit.onclick=()=>editAd(ad);const toggle=document.createElement('button');toggle.className='secondary';toggle.textContent=ad.active?'إيقاف الإعلان':'نشر الإعلان';toggle.onclick=()=>toggleAd(ad);const del=document.createElement('button');del.className='danger';del.textContent='حذف';del.onclick=()=>deleteAd(ad.id);actions.append(edit,toggle,del);card.append(top,actions);host.append(card)})}catch(e){host.textContent=e.message}}
+function editAd(ad){$('adId').value=ad.id;$('tag').value=ad.tag;$('title').value=ad.title;$('description').value=ad.description;$('buttonText').value=ad.button_text;$('targetUrl').value=ad.target_url;$('sortOrder').value=ad.sort_order;$('active').checked=ad.active;$('formTitle').textContent='تعديل الإعلان #'+ad.id;$('saveBtn').textContent='حفظ التعديلات';window.scrollTo({top:0,behavior:'smooth'})}
+async function toggleAd(ad){try{await call('/api/admin/ads',{method:'POST',body:JSON.stringify({...ad,action:'save',active:!ad.active})});await loadAds()}catch(e){alert(e.message)}}
+async function deleteAd(id){if(!confirm('متأكد من حذف الإعلان نهائياً؟'))return;try{await call('/api/admin/ads',{method:'POST',body:JSON.stringify({action:'delete',id})});await loadAds()}catch(e){alert(e.message)}}
+if(adminToken){call('/api/admin/ads').then(showAdmin).catch(showLogin)}else showLogin();
+</script></body></html>
