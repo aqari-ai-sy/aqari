@@ -9,8 +9,11 @@ import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -73,28 +77,36 @@ private val toolItems = listOf(
 @Composable
 fun AqariApp() {
     var page by remember { mutableStateOf("home") }
+    var drawerOpen by remember { mutableStateOf(false) }
+    var exitDialog by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var imageData by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("جاهز") }
-    var token by remember { mutableStateOf<String?>(null) }
-    var phone by remember { mutableStateOf<String?>(null) }
-    var userName by remember { mutableStateOf<String?>(null) }
+    var status by remember { mutableStateOf("متصل") }
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("aqari_native", android.content.Context.MODE_PRIVATE) }
+    var token by remember { mutableStateOf(prefs.getString("token", null)) }
+    var phone by remember { mutableStateOf(prefs.getString("phone", null)) }
+    var userName by remember { mutableStateOf(prefs.getString("name", null)) }
     var sessionId by remember { mutableStateOf(UUID.randomUUID().toString()) }
     var toolResult by remember { mutableStateOf("") }
     val history = remember { mutableStateListOf<ChatLine>() }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
 
+    fun navigate(id: String) {
+        page = id
+        drawerOpen = false
+        toolResult = ""
+    }
     fun runTask(block: suspend () -> String) {
         if (busy) return
         busy = true
         status = "جارٍ التنفيذ…"
         scope.launch {
-            val result = runCatching { block() }.getOrElse { "تعذر إتمام العملية: ${it.message ?: "خطأ غير معروف"}" }
+            val result = runCatching { block() }.getOrElse { "تعذر إتمام العملية: " + (it.message ?: "خطأ غير معروف") }
             toolResult = result
             busy = false
-            status = "جاهز"
+            status = "متصل"
         }
     }
 
@@ -102,7 +114,7 @@ fun AqariApp() {
         if (uri != null) runCatching {
             val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("تعذرت قراءة الصورة")
             val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
-            imageData = "data:$mime;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+            imageData = "data:" + mime + ";base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
         }.onFailure { status = it.message ?: "تعذر إرفاق الصورة" }
     }
     val cameraPicker = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap: Bitmap? ->
@@ -117,135 +129,255 @@ fun AqariApp() {
         if (!spoken.isNullOrBlank()) message = listOf(message, spoken).filter { it.isNotBlank() }.joinToString(" ")
     }
 
+    BackHandler(enabled = true) {
+        when {
+            drawerOpen -> drawerOpen = false
+            page != "home" -> navigate("home")
+            else -> exitDialog = true
+        }
+    }
+
     MaterialTheme(colorScheme = darkColorScheme(
         background = Bg, surface = Panel, primary = Gold, onPrimary = Bg,
         onBackground = Ink, onSurface = Ink, secondary = GoldLight
     )) {
-        Column(Modifier.fillMaxSize().background(Bg)) {
-            Row(
-                Modifier.fillMaxWidth().background(Color(0xFF101215)).padding(horizontal = 16.dp, vertical = 13.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(Modifier.size(42.dp).background(Gold, RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
-                    Text("ع", color = Bg, fontSize = 23.sp, fontWeight = FontWeight.Black)
+        Box(Modifier.fillMaxSize().background(Bg).windowInsetsPadding(WindowInsets.safeDrawing)) {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    Modifier.fillMaxWidth().background(Color(0xFF101215)).padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = { drawerOpen = true }) {
+                        Icon(Icons.Default.Menu, "القائمة الجانبية", tint = GoldLight)
+                    }
+                    Box(Modifier.size(38.dp).background(Gold, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                        Text("ع", color = Bg, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                    }
+                    Spacer(Modifier.width(9.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("عقاري AI", color = GoldLight, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text(if (userName.isNullOrBlank()) "المستشار العقاري الذكي" else "أهلاً، " + userName, color = Muted, fontSize = 10.sp)
+                    }
+                    Text(status, color = if (busy) Gold else Muted, fontSize = 10.sp)
                 }
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("عقاري AI", color = GoldLight, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text(if (userName.isNullOrBlank()) "المستشار العقاري الذكي" else "أهلاً، $userName", color = Muted, fontSize = 10.sp)
+
+                val gestureModifier = Modifier.fillMaxSize().pointerInput(page, drawerOpen) {
+                    var totalDrag = 0f
+                    detectHorizontalDragGestures(
+                        onHorizontalDrag = { change, amount ->
+                            totalDrag += amount
+                            change.consume()
+                        },
+                        onDragEnd = {
+                            if (page == "home" && totalDrag < -85f) drawerOpen = true
+                            else if (drawerOpen && totalDrag > 85f) drawerOpen = false
+                            totalDrag = 0f
+                        },
+                        onDragCancel = { totalDrag = 0f }
+                    )
                 }
-                Text(status, color = Muted, fontSize = 10.sp)
+                Box(gestureModifier) {
+                    when (page) {
+                        "home" -> HomeScreen(
+                            onChat = { navigate("chat") },
+                            onTools = { navigate("tools") },
+                            onLegal = { navigate("legaltools") },
+                            onAccount = { navigate("profile") },
+                            onSelect = { navigate(it) }
+                        )
+                        "chat" -> ChatScreen(
+                            history = history, message = message, onMessage = { message = it },
+                            imageData = imageData, onPickImage = { imagePicker.launch("image/*") },
+                            onCamera = { cameraPicker.launch(null) }, onRemoveImage = { imageData = null },
+                            onVoice = {
+                                if (SpeechRecognizer.isRecognitionAvailable(context)) {
+                                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-SY")
+                                        putExtra(RecognizerIntent.EXTRA_PROMPT, "تحدث الآن")
+                                    }
+                                    voicePicker.launch(intent)
+                                } else status = "التعرف على الصوت غير متاح على هذا الجهاز"
+                            },
+                            busy = busy,
+                            onNew = { history.clear(); sessionId = UUID.randomUUID().toString(); toolResult = "" },
+                            onSend = {
+                                if (!busy && (message.isNotBlank() || imageData != null)) {
+                                    val outgoing = message.trim()
+                                    val outgoingImage = imageData
+                                    val prior = history.toList()
+                                    history.add(ChatLine(outgoing.ifBlank { "صورة مرفقة" }, true, outgoingImage))
+                                    message = ""; imageData = null
+                                    runTask {
+                                        val payload = AqariApi.obj(
+                                            "message" to outgoing, "image" to outgoingImage,
+                                            "history" to AqariApi.history(prior), "phone" to phone
+                                        )
+                                        val reply = AqariApi.post("/api/chat", payload).optString("reply", "ما وصلني جواب")
+                                        history.add(ChatLine(reply, false))
+                                        if (!token.isNullOrBlank() && !phone.isNullOrBlank()) {
+                                            AqariApi.post("/api/save-chat", AqariApi.obj(
+                                                "phone" to phone, "sessionId" to sessionId,
+                                                "title" to (prior.firstOrNull()?.text ?: outgoing.take(45).ifBlank { "محادثة جديدة" }),
+                                                "history" to AqariApi.history(history)
+                                            ), token)
+                                        }
+                                        reply
+                                    }
+                                }
+                            }
+                        )
+                        "tools", "legaltools" -> ToolsScreen(onSelect = { navigate(it) }, legalOnly = page == "legaltools")
+                        "auth" -> AuthScreen(
+                            onBack = { navigate("home") },
+                            onLogin = { p, pass ->
+                                runTask {
+                                    val data = AqariApi.post("/api/login", AqariApi.obj("phone" to normalizePhone(p), "password" to pass))
+                                    token = data.optString("token"); phone = data.optString("phone"); userName = data.optString("name")
+                                    prefs.edit().putString("token", token).putString("phone", phone).putString("name", userName).apply()
+                                    navigate("profile")
+                                    "تم تسجيل الدخول بنجاح"
+                                }
+                            },
+                            onSendOtp = { p ->
+                                runTask {
+                                    val data = AqariApi.post("/api/send-otp", AqariApi.obj("phone" to normalizePhone(p)))
+                                    "تم إرسال رمز التحقق. معرّف العملية: " + data.optString("verificationId")
+                                }
+                            },
+                            onRegister = { p, otpId, otp, pass, name ->
+                                runTask {
+                                    val data = AqariApi.post("/api/register", AqariApi.obj(
+                                        "phone" to normalizePhone(p), "verificationId" to otpId, "code" to otp,
+                                        "password" to pass, "name" to name
+                                    ))
+                                    token = data.optString("token"); phone = data.optString("phone"); userName = data.optString("name")
+                                    prefs.edit().putString("token", token).putString("phone", phone).putString("name", userName).apply()
+                                    navigate("profile")
+                                    "تم إنشاء الحساب بنجاح"
+                                }
+                            },
+                            busy = busy, result = toolResult
+                        )
+                        "profile" -> ProfileScreen(
+                            name = userName, phone = phone, loggedIn = !token.isNullOrBlank(),
+                            onLogin = { navigate("auth") },
+                            onLogout = {
+                                token = null; phone = null; userName = null
+                                prefs.edit().clear().apply()
+                                "تم تسجيل الخروج"
+                            },
+                            onUpdateName = { newName, password ->
+                                runTask {
+                                    val data = AqariApi.post("/api/update-name", AqariApi.obj(
+                                        "phone" to phone, "password" to password, "newName" to newName
+                                    ), token)
+                                    token = data.optString("token", token ?: "")
+                                    userName = data.optString("name")
+                                    prefs.edit().putString("token", token).putString("name", userName).apply()
+                                    "تم تحديث بيانات الحساب"
+                                }
+                            },
+                            busy = busy, result = toolResult
+                        )
+                        else -> ToolDetailScreen(
+                            id = page, result = toolResult, busy = busy,
+                            onBack = { navigate("home") },
+                            onSubmit = { fields -> handleTool(page, fields, ::runTask) { toolResult = it } },
+                            onOpenChat = { navigate("chat") },
+                            onOpenAuth = { navigate("auth") }
+                        )
+                    }
+                }
             }
 
-            when (page) {
-                "home" -> HomeScreen(onChat = { page = "chat" }, onTools = { page = "tools" }, onAccount = { page = "auth" })
-                "chat" -> ChatScreen(
-                    history = history, message = message, onMessage = { message = it },
-                    imageData = imageData, onPickImage = { imagePicker.launch("image/*") },
-                    onCamera = { cameraPicker.launch(null) }, onRemoveImage = { imageData = null },
-                    onVoice = {
-                        if (SpeechRecognizer.isRecognitionAvailable(context)) {
-                            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-SY")
-                                putExtra(RecognizerIntent.EXTRA_PROMPT, "تحدث الآن")
-                            }
-                            voicePicker.launch(intent)
-                        } else status = "التعرف على الصوت غير متاح على هذا الجهاز"
-                    },
-                    busy = busy,
-                    onNew = { history.clear(); sessionId = UUID.randomUUID().toString(); toolResult = "" },
-                    onSend = {
-                        if (!busy && (message.isNotBlank() || imageData != null)) {
-                            val outgoing = message.trim()
-                            val outgoingImage = imageData
-                            val prior = history.toList()
-                            history.add(ChatLine(outgoing.ifBlank { "صورة مرفقة" }, true, outgoingImage))
-                            message = ""; imageData = null
-                            runTask {
-                                val payload = AqariApi.obj(
-                                    "message" to outgoing,
-                                    "image" to outgoingImage,
-                                    "history" to AqariApi.history(prior),
-                                    "phone" to phone
-                                )
-                                val reply = AqariApi.post("/api/chat", payload).optString("reply", "ما وصلني جواب")
-                                history.add(ChatLine(reply, false))
-                                if (!token.isNullOrBlank() && !phone.isNullOrBlank()) {
-                                    AqariApi.post("/api/save-chat", AqariApi.obj(
-                                        "phone" to phone, "sessionId" to sessionId,
-                                        "title" to (prior.firstOrNull()?.text ?: outgoing.take(45).ifBlank { "محادثة جديدة" }),
-                                        "history" to AqariApi.history(history)
-                                    ), token)
+            if (drawerOpen) {
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.62f)).clickable { drawerOpen = false })
+                Column(
+                    Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(286.dp)
+                        .background(Color(0xFF101215)).clickable(enabled = false) {}
+                        .padding(horizontal = 14.dp, vertical = 16.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 18.dp)) {
+                        Box(Modifier.size(42.dp).background(Gold, RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
+                            Text("ع", color = Bg, fontSize = 23.sp, fontWeight = FontWeight.Black)
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("عقاري AI", color = GoldLight, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text("المستشار العقاري الذكي", color = Muted, fontSize = 10.sp)
+                        }
+                        IconButton(onClick = { drawerOpen = false }) { Icon(Icons.Default.Close, "إغلاق", tint = Muted) }
+                    }
+                    Text(if (userName.isNullOrBlank()) "حسابي" else userName.orEmpty(), color = Ink, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp, bottom = 12.dp))
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        items(sidebarItems) { item ->
+                            if (item.id.startsWith("_")) {
+                                Text(item.title, color = Muted, fontSize = 10.sp, modifier = Modifier.padding(start = 9.dp, top = 13.dp, bottom = 4.dp))
+                            } else {
+                                Row(
+                                    Modifier.fillMaxWidth().background(if (page == item.id) Color(0xFF292319) else Color.Transparent, RoundedCornerShape(11.dp))
+                                        .clickable { navigate(item.id) }.padding(horizontal = 11.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(item.icon, color = Gold, fontSize = 17.sp, modifier = Modifier.width(30.dp))
+                                    Text(item.title, color = if (page == item.id) GoldLight else Ink, fontSize = 13.sp)
                                 }
-                                reply
                             }
                         }
                     }
-                )
-                "tools" -> ToolsScreen(onSelect = { page = it })
-                "auth" -> AuthScreen(
-                    onBack = { page = "profile" },
-                    onLogin = { p, pass ->
-                        runTask {
-                            val data = AqariApi.post("/api/login", AqariApi.obj("phone" to p, "password" to pass))
-                            token = data.optString("token")
-                            phone = data.optString("phone")
-                            userName = data.optString("name").takeIf { it.isNotBlank() && it != "null" }
-                            page = "profile"
-                            "تم تسجيل الدخول بنجاح"
-                        }
-                    },
-                    onSendOtp = { p ->
-                        runTask {
-                            val data = AqariApi.post("/api/send-otp", AqariApi.obj("phone" to p))
-                            "تم إرسال رمز التحقق. رقم العملية: ${data.optString("verificationId")}"
-                        }
-                    },
-                    onRegister = { p, otpId, otp, pass, name ->
-                        runTask {
-                            val data = AqariApi.post("/api/register", AqariApi.obj(
-                                "phone" to p, "verificationId" to otpId, "code" to otp,
-                                "password" to pass, "name" to name
-                            ))
-                            token = data.optString("token"); phone = data.optString("phone"); userName = data.optString("name")
-                            page = "profile"
-                            "تم إنشاء الحساب بنجاح"
-                        }
-                    },
-                    busy = busy, result = toolResult
-                )
-                "profile" -> ProfileScreen(
-                    name = userName, phone = phone, loggedIn = !token.isNullOrBlank(),
-                    onLogin = { page = "auth" },
-                    onLogout = { token = null; phone = null; userName = null; "تم تسجيل الخروج" },
-                    onUpdateName = { newName, password ->
-                        runTask {
-                            val data = AqariApi.post("/api/update-name", AqariApi.obj(
-                                "phone" to phone, "password" to password, "newName" to newName
-                            ))
-                            token = data.optString("token"); userName = data.optString("name")
-                            "تم تحديث بيانات الحساب"
-                        }
-                    },
-                    busy = busy, result = toolResult
-                )
-                else -> ToolDetailScreen(
-                    id = page, result = toolResult, busy = busy,
-                    onBack = { page = "tools" },
-                    onSubmit = { fields -> handleTool(page, fields, ::runTask) { toolResult = it } },
-                    onOpenChat = { page = "chat" },
-                    onOpenAuth = { page = "auth" }
-                )
+                }
             }
-
-            NavigationBar(containerColor = Color(0xFF101215), contentColor = Gold) {
-                NavigationBarItem(selected = page == "home", onClick = { page = "home" }, icon = { Icon(Icons.Default.Home, null) }, label = { Text("الرئيسية") })
-                NavigationBarItem(selected = page == "chat", onClick = { page = "chat" }, icon = { Icon(Icons.Default.AutoAwesome, null) }, label = { Text("المساعد") })
-                NavigationBarItem(selected = page == "tools" || page !in listOf("home", "chat", "auth", "profile"), onClick = { page = "tools" }, icon = { Icon(Icons.Default.Build, null) }, label = { Text("الأدوات") })
-                NavigationBarItem(selected = page == "profile" || page == "auth", onClick = { page = "profile" }, icon = { Icon(Icons.Default.Person, null) }, label = { Text("حسابي") })
+            if (exitDialog) {
+                AlertDialog(
+                    onDismissRequest = { exitDialog = false },
+                    title = { Text("الخروج من عقاري AI", color = GoldLight) },
+                    text = { Text("هل تريد إغلاق التطبيق؟", color = Ink) },
+                    confirmButton = {
+                        TextButton(onClick = { exitDialog = false; (context as? ComponentActivity)?.finish() }) {
+                            Text("خروج", color = GoldLight)
+                        }
+                    },
+                    dismissButton = { TextButton(onClick = { exitDialog = false }) { Text("إلغاء", color = Muted) } },
+                    containerColor = Panel
+                )
             }
         }
+    }
+}
+
+private data class NavItem(val id: String, val title: String, val icon: String)
+private val sidebarItems = listOf(
+    NavItem("_main", "القائمة الرئيسية", ""),
+    NavItem("home", "الرئيسية", "◈"),
+    NavItem("chat", "المساعد الذكي", "✧"),
+    NavItem("agencies", "دليل المكاتب", "▦"),
+    NavItem("_tools", "مركز الأدوات", ""),
+    NavItem("tools", "كل الأدوات", "⚒"),
+    NavItem("card", "بطاقة العقار", "▣"),
+    NavItem("compare", "مقارنة العقارات والبنود", "⇄"),
+    NavItem("calculator", "حاسبة التكاليف", "∑"),
+    NavItem("cladding", "حاسبة الإكساء", "▧"),
+    NavItem("shares", "حاسبة الأسهم", "٪"),
+    NavItem("checklist", "قائمة الفحص", "✓"),
+    NavItem("adgen", "كاتب الإعلانات", "✎"),
+    NavItem("contract", "مسودات العقود", "▤"),
+    NavItem("exchange", "سعر الصرف", "$"),
+    NavItem("_support", "الدعم والمساعدة", ""),
+    NavItem("contact", "تواصل معنا", "☎"),
+    NavItem("myads", "إعلاناتكم", "▣"),
+    NavItem("_account", "حسابك", ""),
+    NavItem("profile", "الملف الشخصي", "♙")
+)
+
+private fun normalizePhone(raw: String): String {
+    val p = raw.filter { it.isDigit() || it == '+' }
+    return when {
+        p.startsWith("+9630") -> "+963" + p.drop(5)
+        p.startsWith("09") -> "+963" + p.drop(1)
+        p.startsWith("9") -> "+963" + p
+        !p.startsWith("+") -> "+963" + p
+        else -> p
     }
 }
 
