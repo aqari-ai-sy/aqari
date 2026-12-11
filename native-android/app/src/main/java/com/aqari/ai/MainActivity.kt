@@ -706,7 +706,7 @@ fun ToolDetailScreen(
     val title = toolItems.firstOrNull { it.id == id }?.title ?: id
     val values = remember(id) { mutableStateMapOf<String, String>() }
     var rateText by remember { mutableStateOf("") }
-    var agencyText by remember { mutableStateOf("") }
+    var agencies by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var agencyQuery by remember { mutableStateOf("") }
     var localResult by remember(id) { mutableStateOf("") }
     var shareMode by remember { mutableStateOf("area") }
@@ -761,24 +761,50 @@ fun ToolDetailScreen(
                             runCatching { AqariApi.get("/api/agencies") }
                                 .onSuccess { json ->
                                     val arr = json.optJSONArray("agencies") ?: JSONArray()
-                                    agencyText = (0 until arr.length()).joinToString("\n\n") { i ->
-                                        val item = arr.optJSONObject(i) ?: JSONObject()
-                                        listOf(item.optString("name"), item.optString("region"), item.optString("phone"), item.optString("address"), item.optString("description"))
-                                            .filter { it.isNotBlank() && it != "null" }.joinToString("\n")
-                                    }.ifBlank { "لا توجد مكاتب موثقة حالياً." }
+                                    agencies = (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i) }
                                 }
-                                .onFailure { agencyText = it.message ?: "تعذر تحميل الدليل" }
+                                .onFailure { localResult = it.message ?: "تعذر تحميل الدليل" }
                         }
                     }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold)) {
                         Text("تحميل المكاتب العقارية", color = Bg)
                     }
+                    if (localResult.isNotBlank()) Text(localResult, color = Color(0xFFE17C7C), fontSize = 11.sp)
                 }
-                if (agencyText.isNotBlank()) item {
-                    val filtered = agencyText.split("\n\n").filter { agencyQuery.isBlank() || it.contains(agencyQuery, true) }
+                val filtered = agencies.filter {
+                    it.optString("name").contains(agencyQuery, true) ||
+                    it.optString("region").contains(agencyQuery, true)
+                }
+                if (agencies.isNotEmpty()) item {
+                    Text("عدد المكاتب: " + filtered.size, color = GoldLight, fontWeight = FontWeight.Bold)
+                }
+                items(filtered) { agency ->
                     Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp)).padding(14.dp)) {
-                        Text("عدد النتائج: " + filtered.size, color = GoldLight, fontWeight = FontWeight.Bold)
-                        filtered.forEach { Text(it, color = Ink, fontSize = 13.sp, lineHeight = 22.sp, modifier = Modifier.padding(vertical = 9.dp)) }
-                        if (filtered.isEmpty()) Text("لا توجد نتائج مطابقة.", color = Muted)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("▦", color = Gold, fontSize = 22.sp, modifier = Modifier.padding(end = 10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(agency.optString("name"), color = GoldLight, fontWeight = FontWeight.Bold)
+                                Text(agency.optString("region"), color = Muted, fontSize = 11.sp)
+                            }
+                            if (agency.optBoolean("is_featured")) Text("مميز", color = Gold, fontSize = 10.sp)
+                        }
+                        if (agency.optString("address").isNotBlank()) Text(agency.optString("address"), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
+                        if (agency.optString("description").isNotBlank()) Text(agency.optString("description"), color = Ink, fontSize = 12.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 7.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
+                            val number = agency.optString("whatsapp").ifBlank { agency.optString("phone") }
+                            if (number.isNotBlank()) {
+                                OutlinedButton(onClick = {
+                                    val clean = number.filter { it.isDigit() || it == '+' }
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://wa.me/" + clean.filter { it.isDigit() })))
+                                }) { Text("واتساب", color = GoldLight) }
+                                OutlinedButton(onClick = {
+                                    context.startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + number)))
+                                }) { Text("اتصال", color = GoldLight) }
+                            }
+                            val website = agency.optString("website")
+                            if (website.startsWith("https://") || website.startsWith("http://")) {
+                                TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(website))) }) { Text("الموقع", color = GoldLight) }
+                            }
+                        }
                     }
                 }
             }
