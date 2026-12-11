@@ -488,17 +488,32 @@ private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
             Text(if (api.signedIn()) "حفظ المحادثات مفعّل" else "سجّل الدخول لحفظ محادثاتك", color = Muted, fontSize = 10.sp)
         }
         if (sessions.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            sessions.take(4).forEach { (id, title) ->
-                OutlinedButton(onClick = {
-                    scope.launch {
-                        try {
-                            val arr = api.getChat(id)
-                            history = (0 until arr.length()).map { val item = arr.getJSONObject(it); ChatMessage(item.optString("role"), item.optString("text"), item.optString("audio").takeIf { value -> value.isNotBlank() }) }
-                            sessionId = id
-                            error = ""
-                        } catch (e: Exception) { error = e.message ?: "تعذر تحميل المحادثة" }
-                    }
-                }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text(title.ifBlank { "محادثة" }.take(14), fontSize = 10.sp, color = Gold) }
+            sessions.forEach { (id, title) ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    OutlinedButton(onClick = {
+                        scope.launch {
+                            try {
+                                val arr = api.getChat(id)
+                                history = (0 until arr.length()).map { val item = arr.getJSONObject(it); ChatMessage(item.optString("role"), item.optString("text"), item.optString("audio").takeIf { value -> value.isNotBlank() }) }
+                                sessionId = id
+                                error = ""
+                            } catch (e: Exception) { error = e.message ?: "تعذر تحميل المحادثة" }
+                        }
+                    }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text(title.ifBlank { "محادثة" }.take(18), fontSize = 10.sp, color = Gold) }
+                    TextButton(onClick = {
+                        scope.launch {
+                            try {
+                                api.deleteChat(id)
+                                sessions = sessions.filterNot { it.first == id }
+                                if (sessionId == id) {
+                                    history = emptyList()
+                                    sessionId = "session_" + System.currentTimeMillis()
+                                }
+                                error = "تم حذف المحادثة"
+                            } catch (e: Exception) { error = e.message ?: "تعذر حذف المحادثة" }
+                        }
+                    }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 4.dp)) { Text("حذف", color = Color(0xFFE17C7C), fontSize = 10.sp) }
+                }
             }
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
