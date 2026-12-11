@@ -362,16 +362,14 @@ app.post('/api/clear-chat', async (req, res) => {
   }
 });
 
-app.get('/api/backup', async (req, res) => {
-  const secret = req.query.key;
-  if (secret !== 'RidaBackup2026') {
-    return res.status(403).send('غير مصرح لك بالدخول');
-  }
+// Health endpoint: verifies the API process and database connectivity without exposing secrets.
+app.get('/health', async (req, res) => {
   try {
-    const users = await pool.query('SELECT id, phone, name, created_at FROM users');
-    res.json(users.rows);
-  } catch (e) {
-    res.status(500).send('حدث خطأ في جلب البيانات');
+    await pool.query('SELECT 1');
+    res.json({ ok: true, api: 'online', database: 'online' });
+  } catch (error) {
+    console.error('Health check failed:', error.message);
+    res.status(503).json({ ok: false, api: 'online', database: 'unavailable' });
   }
 });
 
