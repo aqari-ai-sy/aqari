@@ -453,18 +453,18 @@ app.get('/api/agencies', async (req, res) => {
   const { region } = req.query;
   try {
     const result = await pool.query(
-      `SELECT id, name, region, description, logo_url, is_verified, phone
+      `SELECT id, name, region, description, logo_url, is_verified, is_featured,
+              phone, alternate_phone, whatsapp, contact_person, address, email,
+              website, facebook_url, instagram_url, map_url, working_hours
        FROM agencies
        WHERE ($1 = '' OR region = $1) AND is_verified = true
        ORDER BY is_featured DESC, name ASC`,
       [region || '']
     );
+    res.set('Cache-Control', 'public, max-age=60');
     res.json({ success: true, agencies: result.rows });
   } catch (e) {
     console.error('Agencies Error:', e);
-    if (e.code === '42P01') {
-      return res.json({ success: true, agencies: [] });
-    }
     res.status(500).json({ error: 'فشل جلب المكاتب' });
   }
 });
@@ -539,6 +539,99 @@ app.post('/api/admin/login', (req, res) => {
   }
   adminLoginAttempts.delete(ip);
   res.json({ success: true, token: issueAdminToken(), expiresIn: 8 * 60 * 60 });
+});
+
+/* Private agency directory management. Uses the same site-admin session as ads. */
+app.get('/api/admin/agencies', requireAdmin, async (_req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, name, phone, alternate_phone, whatsapp, region, address, contact_person,
+              email, website, facebook_url, instagram_url, map_url, working_hours,
+              description, logo_url, is_verified, is_featured, subscription_ends, created_at
+       FROM agencies ORDER BY is_featured DESC, created_at DESC NULLS LAST, name ASC`
+    );
+    res.json({ success: true, agencies: result.rows });
+  } catch (error) {
+    console.error('Admin Agencies List Error:', error.message);
+    res.status(500).json({ error: 'تعذر جلب دليل المكاتب' });
+  }
+});
+
+app.post('/api/admin/agencies', requireAdmin, async (req, res) => {
+  const body = req.body || {};
+  if (body.action === 'delete') {
+    if (!Number.isInteger(Number(body.id))) return res.status(400).json({ error: 'معرّف المكتب غير صحيح' });
+    try {
+      await pool.query('DELETE FROM agencies WHERE id=$1', [Number(body.id)]);
+      return res.json({ success: true });
+    } catch (error) {
+      console.error('Admin Agency Delete Error:', error.message);
+      return res.status(500).json({ error: 'تعذر حذف المكتب' });
+    }
+  }
+  if (body.action !== 'save') return res.status(400).json({ error: 'عملية غير معروفة' });
+  const clean = {
+    name: String(body.name || '').trim().slice(0, 160),
+    phone: String(body.phone || '').trim().slice(0, 40),
+    alternate_phone: String(body.alternate_phone || '').trim().slice(0, 40),
+    whatsapp: String(body.whatsapp || '').trim().slice(0, 40),
+    region: String(body.region || '').trim().slice(0, 100),
+    address: String(body.address || '').trim().slice(0, 300),
+    contact_person: String(body.contact_person || '').trim().slice(0, 120),
+    email: String(body.email || '').trim().slice(0, 160),
+    website: String(body.website || '').trim().slice(0, 500),
+    facebook_url: String(body.facebook_url || '').trim().slice(0, 500),
+    instagram_url: String(body.instagram_url || '').trim().slice(0, 500),
+    map_url: String(body.map_url || '').trim().slice(0, 500),
+    working_hours: String(body.working_hours || '').trim().slice(0, 200),
+    description: String(body.description || '').trim().slice(0, 1000),
+    logo_url: String(body.logo_url || '').trim().slice(0, 1000),
+    is_verified: body.is_verified !== false,
+    is_featured: body.is_featured === true
+  };
+  if (!clean.name || !clean.phone || !clean.region) {
+    return res.status(400).json({ error: 'اسم المكتب ورقم التواصل والمحافظة مطلوبة' });
+  }
+  const urlFields = ['website','facebook_url','instagram_url','map_url','logo_url'];
+  for (const field of urlFields) {
+    if (clean[field] && !/^https?:\/\//i.test(clean[field])) {
+      return res.status(400).json({ error: 'تأكد أن الروابط تبدأ بـ https://' });
+    }
+  }
+  try {
+    const values = [
+      clean.name, clean.phone, clean.region, clean.description, clean.logo_url,
+      clean.is_verified, clean.is_featured, clean.alternate_phone, clean.whatsapp,
+      clean.contact_person, clean.address, clean.email, clean.website,
+      clean.facebook_url, clean.instagram_url, clean.map_url, clean.working_hours
+    ];
+    let result;
+    if (body.id) {
+      result = await pool.query(
+        `UPDATE agencies SET
+          name=$1, phone=$2, region=$3, description=$4, logo_url=$5,
+          is_verified=$6, is_featured=$7, alternate_phone=$8, whatsapp=$9,
+          contact_person=$10, address=$11, email=$12, website=$13,
+          facebook_url=$14, instagram_url=$15, map_url=$16, working_hours=$17
+         WHERE id=$18 RETURNING *`,
+        [...values, Number(body.id)]
+      );
+      if (!result.rowCount) return res.status(404).json({ error: 'المكتب غير موجود' });
+    } else {
+      result = await pool.query(
+        `INSERT INTO agencies
+          (name,phone,region,description,logo_url,is_verified,is_featured,alternate_phone,whatsapp,
+           contact_person,address,email,website,facebook_url,instagram_url,map_url,working_hours)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+         RETURNING *`,
+        values
+      );
+    }
+    res.json({ success: true, agency: result.rows[0] });
+  } catch (error) {
+    console.error('Admin Agency Save Error:', error.message);
+    res.status(500).json({ error: 'تعذر حفظ بيانات المكتب' });
+  }
 });
 
 app.get('/api/ads', async (_req, res) => {
