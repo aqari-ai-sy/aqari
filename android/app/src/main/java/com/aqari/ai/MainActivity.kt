@@ -13,6 +13,7 @@ import android.graphics.Bitmap
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -26,6 +27,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -102,6 +104,8 @@ private class AqariApi(context: Context) {
     fun phone() = prefs.getString("phone", null)
     fun name() = prefs.getString("name", null)
     fun token() = prefs.getString("token", null)
+    fun avatar() = prefs.getString("avatar",null)
+    fun saveAvatar(value:String?) { prefs.edit().putString("avatar",value).apply() }
     fun signedIn() = !phone().isNullOrBlank()
     fun saveUser(data: JSONObject) {
         prefs.edit().putString("phone",data.optString("phone")).putString("name",data.optString("name"))
@@ -445,6 +449,21 @@ private fun GeneratorScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.corouti
 @Composable
 private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onSignedIn:(Boolean)->Unit) {
     val scope= rememberCoroutineScope()
+    var avatarData by remember{mutableStateOf(api.avatar())}
+    val avatarPicker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if(uri!=null) {
+            try {
+                val bitmap=LocalContext.current.contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it)}
+                if(bitmap!=null) {
+                    val scaled=Bitmap.createScaledBitmap(bitmap,512,512,true)
+                    val out=java.io.ByteArrayOutputStream()
+                    scaled.compress(Bitmap.CompressFormat.JPEG,82,out)
+                    avatarData="data:image/jpeg;base64,"+Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP)
+                    api.saveAvatar(avatarData)
+                }
+            } catch(_:Exception) {}
+        }
+    }
     var mode by remember{mutableStateOf("login")}
     var phone by remember{mutableStateOf("")}
     var password by remember{mutableStateOf("")}
@@ -458,6 +477,18 @@ private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onSign
     var busy by remember{mutableStateOf(false)}
     ScreenColumn(modifier) {
         Text("حسابي",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
+        Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.padding(vertical=12.dp)) {
+            val avatarBytes=avatarData?.substringAfter(",")?.let{try{Base64.decode(it,Base64.DEFAULT)}catch(_:Exception){null}}
+            val avatarBitmap=avatarBytes?.let{BitmapFactory.decodeByteArray(it,0,it.size)}
+            if(avatarBitmap!=null) Image(avatarBitmap.asImageBitmap(),contentDescription="الصورة الشخصية",modifier=Modifier.size(68.dp).clip(RoundedCornerShape(50)))
+            else Card(Modifier.size(68.dp),colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(50)){Box(contentAlignment=Alignment.Center){Text("⌂",color=Gold,fontSize=26.sp)}}
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(api.name().orEmpty().ifBlank{"ملفك الشخصي"},color=Color.White,fontWeight=FontWeight.Bold)
+                Text(if(signedIn)api.phone().orEmpty() else "تصفح دون تسجيل الدخول",color=Muted,fontSize=11.sp)
+                TextButton(onClick={avatarPicker.launch("image/*")}){Text("اختيار صورة شخصية",color=Gold)}
+            }
+        }
         if(signedIn) {
             Text(api.name().orEmpty().ifBlank{api.phone().orEmpty()},color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Bold)
             Text(api.phone().orEmpty(),color=Muted)
