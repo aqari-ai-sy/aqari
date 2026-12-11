@@ -6,6 +6,9 @@ on:
       - "android/**"
       - ".github/workflows/android-apk.yml"
   workflow_dispatch:
+concurrency:
+  group: aqari-android-apk
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
