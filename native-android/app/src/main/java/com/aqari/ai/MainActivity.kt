@@ -322,7 +322,6 @@ fun ToolsScreen(onSelect: (String) -> Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text("مركز الأدوات العقارية", color = GoldLight, fontSize = 22.sp, fontWeight = FontWeight.Bold); Text("كل الأدوات ظاهرة أمامك، بدون قوائم مخفية.", color = Muted, fontSize = 12.sp) }
         items(toolItems) { item ->
-            androidx.compose.foundation.clickable
             Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp)).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(item.icon, color = Gold, fontSize = 23.sp, modifier = Modifier.width(44.dp))
                 Column(Modifier.weight(1f)) { Text(item.title, color = Ink, fontWeight = FontWeight.Bold); Text(item.detail, color = Muted, fontSize = 11.sp) }
