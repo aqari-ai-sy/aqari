@@ -100,7 +100,9 @@ private class AqariApi(context: Context) {
         }
     }
     suspend fun post(path: String, body: JSONObject): JSONObject = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url(ApiBase + path).post(body.toString().toRequestBody(jsonType)).build()
+        val builder = Request.Builder().url(ApiBase + path).post(body.toString().toRequestBody(jsonType))
+        token()?.takeIf { it.isNotBlank() }?.let { builder.addHeader("Authorization", "Bearer " + it) }
+        val request = builder.build()
         client.newCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
             val result = if (raw.isBlank()) JSONObject() else JSONObject(raw)
@@ -109,9 +111,16 @@ private class AqariApi(context: Context) {
         }
     }
     suspend fun login(phone: String, password: String) = saveUser(post("/api/login", JSONObject().put("phone",phone).put("password",password)))
-    suspend fun chat(message: String): String {
-        val history = JSONArray()
+    suspend fun chat(message: String, history: JSONArray = JSONArray()): String {
         return post("/api/chat", JSONObject().put("message",message).put("image",JSONObject.NULL).put("phone",phone()).put("history",history)).optString("reply","لم يصل رد من المساعد.")
+    }
+    suspend fun sessions(): JSONArray = post("/api/get-sessions",JSONObject().put("phone",phone())).optJSONArray("sessions") ?: JSONArray()
+    suspend fun getChat(sessionId:String): JSONArray = post("/api/get-chat",JSONObject().put("phone",phone()).put("sessionId",sessionId)).optJSONArray("history") ?: JSONArray()
+    suspend fun saveChat(sessionId:String,history:JSONArray,title:String) {
+        post("/api/save-chat",JSONObject().put("phone",phone()).put("sessionId",sessionId).put("history",history).put("title",title))
+    }
+    suspend fun deleteChat(sessionId:String) {
+        post("/api/clear-chat",JSONObject().put("phone",phone()).put("sessionId",sessionId))
     }
     suspend fun agencies(): JSONArray = get("/api/agencies").optJSONArray("agencies") ?: JSONArray()
     suspend fun rate(): JSONObject = get("/api/get-rate")
@@ -228,14 +237,73 @@ private fun HomeScreen(modifier:Modifier,signedIn:Boolean,onOpen:(String)->Unit)
 }
 @Composable
 private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.CoroutineScope) {
-    var input by remember{mutableStateOf("")};var reply by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};var error by remember{mutableStateOf("")}
+    var input by remember{mutableStateOf("")}
+    var history by remember{mutableStateOf(listOf<Pair<String,String>>())}
+    var sessions by remember{mutableStateOf(emptyList<Pair<String,String>>())}
+    var sessionId by remember{mutableStateOf("session_"+System.currentTimeMillis())}
+    var busy by remember{mutableStateOf(false)}
+    var error by remember{mutableStateOf("")}
+    LaunchedEffect(api.phone()) {
+        if(api.signedIn()) {
+            try {
+                val list=api.sessions()
+                sessions=(0 until list.length()).map { val item=list.getJSONObject(it); item.optString("id") to item.optString("title","محادثة") }
+            } catch(_:Exception) {}
+        }
+    }
     ScreenColumn(modifier) {
         Text("المساعد العقاري الذكي",color=Gold,fontSize=21.sp,fontWeight=FontWeight.Bold)
-        Text("اسأل عن العقارات والأنظمة والإجراءات في سوريا.",color=Muted,fontSize=12.sp)
-        if(reply.isNotBlank()) GoldCard("رد المساعد",reply){}
+        Text("استشارات عقارية وقانونية سورية مع حفظ المحادثات عند تسجيل الدخول.",color=Muted,fontSize=12.sp)
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            TextButton(onClick={history=emptyList();sessionId="session_"+System.currentTimeMillis();error=""}){Text("＋ محادثة جديدة",color=Gold)}
+            Spacer(Modifier.weight(1f))
+            Text(if(api.signedIn())"المحادثات محفوظة بحسابك" else "سجّل الدخول لحفظ المحادثات",color=Muted,fontSize=10.sp)
+        }
+        if(sessions.isNotEmpty()) {
+            Text("المحادثات السابقة",color=Gold,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=8.dp))
+            sessions.forEach { (id,title) ->
+                GoldCard(title.ifBlank{"محادثة جديدة"},"اضغط لاستعادة المحادثة") {
+                    scope.launch {
+                        try {
+                            val arr=api.getChat(id)
+                            history=(0 until arr.length()).map { val item=arr.getJSONObject(it); item.optString("role") to item.optString("text") }
+                            sessionId=id
+                        } catch(e:Exception) { error=e.message ?: "تعذر تحميل المحادثة" }
+                    }
+                }
+            }
+        }
+        if(history.isEmpty()) GoldCard("أهلاً بك في عقاري AI","أنا مستشارك العقاري الذكي. اسألني عن العقود أو الملكية أو الإجراءات العقارية في سوريا."){}
+        history.forEach { (role,text) ->
+            GoldCard(if(role=="assistant"||role=="model")"عقاري AI" else "أنت",text){}
+        }
         if(error.isNotBlank()) Text(error,color=Color(0xFFFF8A80))
-        OutlinedTextField(input,{input=it},Modifier.fillMaxWidth().padding(top=14.dp),label={Text("اكتب سؤالك هنا")},minLines=3)
-        Button(onClick={if(input.isNotBlank()&&!busy){busy=true;error="";scope.launch{try{reply=api.chat(input);input=""}catch(e:Exception){error=e.message?: "تعذر الاتصال"};busy=false}}},enabled=!busy,colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink),modifier=Modifier.fillMaxWidth().padding(top=10.dp)){Text(if(busy)"جارٍ التفكير…" else "إرسال السؤال")}
+        OutlinedTextField(input,{input=it},Modifier.fillMaxWidth().padding(top=12.dp),label={Text("اكتب سؤالك هنا")},minLines=3)
+        Button(onClick={
+            val question=input.trim()
+            if(question.isNotBlank()&&!busy) {
+                busy=true;error="";input=""
+                scope.launch {
+                    try {
+                        val payload=JSONArray()
+                        history.forEach { (role,text)->payload.put(JSONObject().put("role",if(role=="assistant")"assistant" else "user").put("text",text)) }
+                        val answer=api.chat(question,payload)
+                        val updated=history+("user" to question)+("assistant" to answer)
+                        history=updated
+                        if(api.signedIn()) {
+                            val save=JSONArray()
+                            updated.forEach { (role,text)->save.put(JSONObject().put("role",role).put("text",text)) }
+                            api.saveChat(sessionId,save,question.take(35))
+                            val list=api.sessions()
+                            sessions=(0 until list.length()).map { val item=list.getJSONObject(it); item.optString("id") to item.optString("title","محادثة") }
+                        }
+                    } catch(e:Exception) { error=e.message ?: "تعذر الاتصال بالمساعد" }
+                    busy=false
+                }
+            }
+        },enabled=!busy,colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink),modifier=Modifier.fillMaxWidth().padding(top=10.dp)) {
+            Text(if(busy)"جارٍ التفكير…" else "إرسال السؤال")
+        }
     }
 }
 @Composable
