@@ -8,7 +8,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
 import android.util.Base64
-import android.graphics.BitmapFactory
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.LinearGradient
+import android.graphics.Shader
+import android.graphics.TypefaceFactory
 import android.graphics.Bitmap
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -718,12 +723,9 @@ private fun CompareScreen(modifier:Modifier) {
         if((areaA.toDoubleOrNull()?:0.0)>0&&(areaB.toDoubleOrNull()?:0.0)>0&&(priceA.toDoubleOrNull()?:0.0)>0&&(priceB.toDoubleOrNull()?:0.0)>0) {
             ResultCard("تكلفة المتر — "+nameA,String.format(java.util.Locale.US,"%.2f",unitA))
             ResultCard("تكلفة المتر — "+nameB,String.format(java.util.Locale.US,"%.2f",unitB))
-            ResultCard("المقارنة",if(unitA<unitB)nameA+" أقل تكلفة للمتر." else if(unitB<unitA)nameB+" أقل تكلفة للمتر." else "تكلفة المتر متساوية.")
-        }
-    }
-}
-@Composable
+    @Composable
 private fun PropertyCardScreen(modifier:Modifier) {
+    val context=LocalContext.current
     var title by remember{mutableStateOf("")}
     var area by remember{mutableStateOf("")}
     var price by remember{mutableStateOf("")}
@@ -731,17 +733,62 @@ private fun PropertyCardScreen(modifier:Modifier) {
     var rooms by remember{mutableStateOf("")}
     var phone by remember{mutableStateOf("")}
     var description by remember{mutableStateOf("")}
+    var photo by remember{mutableStateOf<Bitmap?>(null)}
+    var exportBitmap by remember{mutableStateOf<Bitmap?>(null)}
+    var status by remember{mutableStateOf("")}
+    val photoPicker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){uri->
+        if(uri!=null) try{photo=context.contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it)}}catch(_:Exception){status="تعذر فتح الصورة"}
+    }
+    val savePicker=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")){uri->
+        val bitmap=exportBitmap
+        if(uri!=null&&bitmap!=null) try{
+            context.contentResolver.openOutputStream(uri)?.use{bitmap.compress(Bitmap.CompressFormat.PNG,100,it)}
+            status="تم حفظ بطاقة العقار كصورة PNG"
+        }catch(e:Exception){status=e.message?:"تعذر حفظ الصورة"}
+        exportBitmap=null
+    }
+    fun createCard():Bitmap {
+        val bitmap=Bitmap.createBitmap(1200,1050,Bitmap.Config.ARGB_8888)
+        val canvas=Canvas(bitmap)
+        val paint=Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.shader=LinearGradient(0f,0f,1200f,440f,android.graphics.Color.rgb(64,54,37),android.graphics.Color.rgb(23,25,27),Shader.TileMode.CLAMP)
+        canvas.drawRect(0f,0f,1200f,1050f,paint)
+        paint.shader=null
+        photo?.let{p->
+            canvas.drawBitmap(p,android.graphics.Rect(0,0,p.width,p.height),android.graphics.Rect(0,0,1200,440),paint)
+            paint.color=0x55080A0C
+            canvas.drawRect(0f,0f,1200f,440f,paint)
+        }
+        paint.textAlign=Paint.Align.RIGHT
+        paint.typeface=Typeface.create("sans-serif",Typeface.BOLD)
+        paint.color=android.graphics.Color.rgb(240,212,155);paint.textSize=34f
+        canvas.drawText("عقاري AI · فرصة عقارية",1146f,500f,paint)
+        paint.color=android.graphics.Color.WHITE;paint.textSize=52f
+        canvas.drawText(title.ifBlank{"عنوان العقار"},1146f,585f,paint)
+        paint.typeface=Typeface.create("sans-serif",Typeface.NORMAL);paint.color=0xFFB9BBC0.toInt();paint.textSize=32f
+        canvas.drawText(area.ifBlank{"المدينة والمنطقة"},1146f,645f,paint)
+        paint.typeface=Typeface.create("sans-serif",Typeface.BOLD);paint.color=android.graphics.Color.rgb(240,212,155);paint.textSize=44f
+        canvas.drawText(price.ifBlank{"السعر"},1146f,725f,paint)
+        paint.typeface=Typeface.create("sans-serif",Typeface.NORMAL);paint.color=0xFFD5D1C8.toInt();paint.textSize=28f
+        canvas.drawText("المساحة: "+size.ifBlank{"—"}+" م²   •   الغرف: "+rooms.ifBlank{"—"},1146f,790f,paint)
+        paint.color=0xFFB9BBC0.toInt();paint.textSize=25f
+        canvas.drawText(description.take(65).ifBlank{"وصف العقار"},1146f,860f,paint)
+        canvas.drawText("للتواصل: "+phone.ifBlank{"—"},1146f,1030f,paint)
+        return bitmap
+    }
     ScreenColumn(modifier) {
-        Text("بطاقة العقار",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
-        Text("أدخل التفاصيل لمعاينة بطاقة عرض عقارية.",color=Muted,fontSize=12.sp)
+        Text("مصمّم بطاقة العقار",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
+        Text("أدخل بيانات العقار وشاهد معاينة فورية للبطاقة.",color=Muted,fontSize=12.sp)
         NumericField(title,{title=it},"عنوان العقار")
         NumericField(area,{area=it},"المنطقة")
         NumericField(price,{price=it},"السعر")
-        NumericField(size,{size=it},"المساحة بالمتر")
+        NumericField(size,{size=it},"المساحة (م²)")
         NumericField(rooms,{rooms=it},"عدد الغرف")
-        NumericField(phone,{phone=it},"رقم التواصل")
-        OutlinedTextField(description,{description=it},Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text("وصف العقار")},minLines=3)
-        Card(colors=CardDefaults.cardColors(containerColor=Panel),border=androidx.compose.foundation.BorderStroke(1.dp,Gold)) {
+        NumericField(phone,{phone=it},"رقم التواصل / المكتب")
+        OutlinedTextField(description,{description=it},Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text("وصف مختصر")},minLines=3)
+        Button(onClick={photoPicker.launch("image/*")},modifier=Modifier.fillMaxWidth().padding(top=8.dp),colors=ButtonDefaults.buttonColors(containerColor=Panel,contentColor=Gold)){Text("اختيار صورة العقار")}
+        if(photo!=null) Image(photo!!.asImageBitmap(),contentDescription="صورة العقار",modifier=Modifier.fillMaxWidth().height(180.dp))
+        Card(colors=CardDefaults.cardColors(containerColor=Panel),border=androidx.compose.foundation.BorderStroke(1.dp,Gold),modifier=Modifier.fillMaxWidth().padding(top=12.dp)) {
             Column(Modifier.fillMaxWidth().padding(18.dp)) {
                 Text("عقاري AI · فرصة عقارية",color=Gold,fontSize=11.sp)
                 Text(title.ifBlank{"عنوان العقار"},color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=8.dp))
@@ -752,5 +799,7 @@ private fun PropertyCardScreen(modifier:Modifier) {
                 Text("للتواصل: "+phone.ifBlank{"—"},color=Gold,fontSize=12.sp,modifier=Modifier.padding(top=12.dp))
             }
         }
+        Button(onClick={exportBitmap=createCard();savePicker.launch("aqari-property-card.png")},modifier=Modifier.fillMaxWidth().padding(top=12.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)){Text("تنزيل البطاقة كصورة PNG")}
+        if(status.isNotBlank())Text(status,color=Gold,fontSize=12.sp)
     }
 }
