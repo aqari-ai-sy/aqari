@@ -483,9 +483,8 @@ function safeEqualText(a, b) {
 }
 function verifyAdminPassword(password) {
   try {
-    const [scheme, n, r, p, saltHex, hashHex] = ADMIN_PASSWORD_HASH.split(String.fromCharCode(36)));
-});
-);
+    const pieces = ADMIN_PASSWORD_HASH.split(String.fromCharCode(36));
+    const scheme = pieces[0], n = pieces[1], r = pieces[2], p = pieces[3], saltHex = pieces[4], hashHex = pieces[5];
     if (scheme !== 'scrypt' || !saltHex || !hashHex) return false;
     const expected = Buffer.from(hashHex, 'hex');
     const actual = crypto.scryptSync(String(password || ''), Buffer.from(saltHex, 'hex'), expected.length,
