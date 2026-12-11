@@ -170,14 +170,24 @@ private fun AqariApp(context: Context) {
     var current by remember { mutableStateOf("home") }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     var signedIn by remember { mutableStateOf(api.signedIn()) }
+    var drawerAvatar by remember { mutableStateOf(api.avatar()) }
     val scope = rememberCoroutineScope()
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
             ModalDrawerSheet(drawerContainerColor=Panel) {
                 Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                    Text("عقاري AI",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
-                    Text(if(signedIn) api.name().orEmpty().ifBlank { api.phone().orEmpty() } else "تصفح دون تسجيل الدخول",color=Muted,fontSize=12.sp)
+                    val bytes=drawerAvatar?.substringAfter(",")?.let{try{Base64.decode(it,Base64.DEFAULT)}catch(_:Exception){null}}
+                    val bmp=bytes?.let{BitmapFactory.decodeByteArray(it,0,it.size)}
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        if(bmp!=null) Image(bmp.asImageBitmap(),contentDescription="صورة الحساب",modifier=Modifier.size(52.dp).clip(RoundedCornerShape(50)))
+                        else Text("⌂",color=Gold,fontSize=32.sp,modifier=Modifier.size(52.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text(api.name().orEmpty().ifBlank{"عقاري AI"},color=Gold,fontSize=18.sp,fontWeight=FontWeight.Bold)
+                            Text(if(signedIn) api.phone().orEmpty() else "تصفح دون تسجيل الدخول",color=Muted,fontSize=11.sp)
+                        }
+                    }
                 }
                 HorizontalDivider(color=Color(0xFF34383B))
                 pages.forEach { page ->
@@ -224,7 +234,7 @@ private fun AqariApp(context: Context) {
                 "exchange" -> RateScreen(Modifier.padding(padding),api,scope)
                 "adgen" -> GeneratorScreen(Modifier.padding(padding),api,scope,false)
                 "contract" -> GeneratorScreen(Modifier.padding(padding),api,scope,true)
-                "profile" -> ProfileScreen(Modifier.padding(padding),api,signedIn,{signedIn=it})
+                "profile" -> ProfileScreen(Modifier.padding(padding),api,signedIn,{signedIn=it},{drawerAvatar=it})
                 "contact" -> ContactScreen(Modifier.padding(padding))
                 "myads" -> MyAdsScreen(Modifier.padding(padding))
                 "cladding" -> CladdingScreen(Modifier.padding(padding))
@@ -448,7 +458,7 @@ private fun GeneratorScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.corouti
     }
 }
 @Composable
-private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onSignedIn:(Boolean)->Unit) {
+private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onSignedIn:(Boolean)->Unit,onAvatarChanged:(String?)->Unit) {
     val scope= rememberCoroutineScope()
     val profileContext=LocalContext.current
     var avatarData by remember{mutableStateOf(api.avatar())}
@@ -462,6 +472,7 @@ private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onSign
                     scaled.compress(Bitmap.CompressFormat.JPEG,82,out)
                     avatarData="data:image/jpeg;base64,"+Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP)
                     api.saveAvatar(avatarData)
+                    onAvatarChanged(avatarData)
                 }
             } catch(_:Exception) {}
         }
