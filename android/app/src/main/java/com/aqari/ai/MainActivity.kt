@@ -1,843 +1,148 @@
 package com.aqari.ai
 
-import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
-import android.speech.RecognizerIntent
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.LinearGradient
-import android.graphics.Shader
-import android.graphics.Typeface
 import android.os.Bundle
-import android.util.Base64
+import android.view.ViewGroup
+import android.webkit.CookieManager
+import android.webkit.DownloadListener
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONArray
-import org.json.JSONObject
-import java.util.concurrent.TimeUnit
-
-private val Ink = Color(0xFF101214)
-private val Panel = Color(0xFF1B1E20)
-private val Gold = Color(0xFFD7AD62)
-private val Muted = Color(0xFFAAA49A)
-private const val ApiBase = "https://aqari-backend-b6sk.onrender.com"
 
 class MainActivity : ComponentActivity() {
+    private lateinit var webView: WebView
+    private var fileChooserCallback: ValueCallback<Array<Uri>>? = null
+
+    private val imagePicker = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        fileChooserCallback?.onReceiveValue(if (uri == null) null else arrayOf(uri))
+        fileChooserCallback = null
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(16,18,20)
-        window.navigationBarColor = android.graphics.Color.rgb(16,18,20)
-        setContent { AqariTheme { AqariApp(this) } }
-    }
-}
-@Composable
-private fun AqariTheme(content: @Composable () -> Unit) {
-    val colors = darkColorScheme(
-        primary = Gold, onPrimary = Ink, secondary = Gold,
-        background = Ink, surface = Panel, onSurface = Color(0xFFF4F0E8),
-        onBackground = Color(0xFFF4F0E8), outline = Color(0xFF4A4439)
-    )
-    MaterialTheme(colorScheme = colors, content = content)
-}
-private data class AqariPage(val id: String, val title: String, val group: String)
-private val pages = listOf(
-    AqariPage("home","الرئيسية","عام"),
-    AqariPage("chat","المساعد العقاري الذكي","عام"),
-    AqariPage("agencies","دليل المكاتب العقارية","عام"),
-    AqariPage("legaltools","الأدوات العقارية القانونية","قانوني"),
-    AqariPage("tools","كل الأدوات","أدوات"),
-    AqariPage("cladding","حاسبة الإكساء","أدوات"),
-    AqariPage("shares","الأسهم العقارية","أدوات"),
-    AqariPage("checklist","قائمة الفحص","قانوني"),
-    AqariPage("card","بطاقة العقار","أدوات"),
-    AqariPage("compare","مقارنة العقارات","قانوني"),
-    AqariPage("calculator","حاسبة العقارات","أدوات"),
-    AqariPage("adgen","مولّد الإعلانات العقارية","أدوات"),
-    AqariPage("contract","مسودات العقود","قانوني"),
-    AqariPage("myads","إعلاناتكم","دعم"),
-    AqariPage("contact","تواصل معنا","دعم"),
-    AqariPage("exchange","أسعار الصرف","أدوات"),
-    AqariPage("profile","حسابي","حساب")
-)
-private class AqariApi(context: Context) {
-    private val prefs = context.getSharedPreferences("aqari_native", Context.MODE_PRIVATE)
-    private val client = OkHttpClient.Builder().connectTimeout(25,TimeUnit.SECONDS).readTimeout(70,TimeUnit.SECONDS).build()
-    private val jsonType = "application/json; charset=utf-8".toMediaType()
-    private fun normalizePhone(value:String):String {
-        var p=value.trim().replace(" ","")
-        if(p.startsWith("+9630")) p="+963"+p.substring(5)
-        else if(p.startsWith("09")) p="+963"+p.substring(1)
-        else if(p.startsWith("9")) p="+963"+p
-        else if(!p.startsWith("+")) p="+963"+p
-        return p
-    }
-    fun phone() = prefs.getString("phone", null)
-    fun name() = prefs.getString("name", null)
-    fun token() = prefs.getString("token", null)
-    fun avatar() = prefs.getString("avatar",null)
-    fun saveAvatar(value:String?) { prefs.edit().putString("avatar",value).apply() }
-    fun signedIn() = !phone().isNullOrBlank()
-    fun saveUser(data: JSONObject) {
-        prefs.edit().putString("phone",data.optString("phone")).putString("name",data.optString("name"))
-            .putString("token",data.optString("token")).apply()
-    }
-    fun signOut() { prefs.edit().clear().apply() }
-    suspend fun get(path: String): JSONObject = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url(ApiBase + path).get().build()
-        client.newCall(request).execute().use { response ->
-            val raw = response.body?.string().orEmpty()
-            if (!response.isSuccessful) throw IllegalStateException(JSONObject(raw).optString("error","تعذر الاتصال بالخادم"))
-            JSONObject(raw)
-        }
-    }
-    suspend fun post(path: String, body: JSONObject): JSONObject = withContext(Dispatchers.IO) {
-        val builder = Request.Builder().url(ApiBase + path).post(body.toString().toRequestBody(jsonType))
-        token()?.takeIf { it.isNotBlank() }?.let { builder.addHeader("Authorization", "Bearer " + it) }
-        val request = builder.build()
-        client.newCall(request).execute().use { response ->
-            val raw = response.body?.string().orEmpty()
-            val result = if (raw.isBlank()) JSONObject() else JSONObject(raw)
-            if (!response.isSuccessful) throw IllegalStateException(result.optString("error","حدث خطأ في الطلب"))
-            result
-        }
-    }
-    suspend fun login(phone: String, password: String) = saveUser(post("/api/login", JSONObject().put("phone",normalizePhone(phone)).put("password",password)))
-    suspend fun sendOtp(phone:String):String = post("/api/send-otp",JSONObject().put("phone",normalizePhone(phone))).optString("verificationId")
-    suspend fun register(phone:String,verificationId:String,code:String,password:String,name:String) {
-        saveUser(post("/api/register",JSONObject().put("phone",normalizePhone(phone)).put("verificationId",verificationId).put("code",code).put("password",password).put("name",name)))
-    }
-    suspend fun resetPassword(phone:String,verificationId:String,code:String,newPassword:String) {
-        post("/api/reset-password",JSONObject().put("phone",normalizePhone(phone)).put("verificationId",verificationId).put("code",code).put("newPassword",newPassword))
-    }
-    suspend fun updateName(password:String,newName:String) {
-        saveUser(post("/api/update-name",JSONObject().put("phone",phone()).put("password",password).put("newName",newName).put("newPhone",phone())))
-    }
-    suspend fun chat(message: String, history: JSONArray = JSONArray(), imageData:String? = null): String {
-        return post("/api/chat", JSONObject().put("message",message).put("image",imageData?.let{it} ?: JSONObject.NULL).put("phone",phone()).put("history",history)).optString("reply","لم يصل رد من المساعد.")
-    }
-    suspend fun sessions(): JSONArray = post("/api/get-sessions",JSONObject().put("phone",phone())).optJSONArray("sessions") ?: JSONArray()
-    suspend fun getChat(sessionId:String): JSONArray = post("/api/get-chat",JSONObject().put("phone",phone()).put("sessionId",sessionId)).optJSONArray("history") ?: JSONArray()
-    suspend fun saveChat(sessionId:String,history:JSONArray,title:String) {
-        post("/api/save-chat",JSONObject().put("phone",phone()).put("sessionId",sessionId).put("history",history).put("title",title))
-    }
-    suspend fun deleteChat(sessionId:String) {
-        post("/api/clear-chat",JSONObject().put("phone",phone()).put("sessionId",sessionId))
-    }
-    suspend fun agencies(): JSONArray = get("/api/agencies").optJSONArray("agencies") ?: JSONArray()
-    suspend fun rate(): JSONObject = get("/api/get-rate")
-    suspend fun generateAd(area:String,specs:String,price:String):String {
-        val arr=post("/api/generate-ad",JSONObject().put("area",area).put("specs",specs).put("price",price)).optJSONArray("ads") ?: JSONArray()
-        return (0 until arr.length()).joinToString("\n\n") { "النسخة ${it+1}\n${arr.optString(it)}" }
-    }
-    suspend fun contract(type:String,details:String):String = post("/api/generate-contract",JSONObject().put("type",type).put("details",details)).optString("contract","")
-}
-@Composable
-@OptIn(ExperimentalMaterial3Api::class)
-private fun AqariApp(context: Context) {
-    val api = remember { AqariApi(context) }
-    var current by remember { mutableStateOf("home") }
-    val drawerState = rememberDrawerState(DrawerValue.Closed)
-    var signedIn by remember { mutableStateOf(api.signedIn()) }
-    var drawerAvatar by remember { mutableStateOf(api.avatar()) }
-    val scope = rememberCoroutineScope()
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        drawerContent = {
-            ModalDrawerSheet(drawerContainerColor=Panel) {
-                Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                    val bytes=drawerAvatar?.substringAfter(",")?.let{try{Base64.decode(it,Base64.DEFAULT)}catch(_:Exception){null}}
-                    val bmp=bytes?.let{BitmapFactory.decodeByteArray(it,0,it.size)}
-                    Row(verticalAlignment=Alignment.CenterVertically) {
-                        if(bmp!=null) Image(bmp.asImageBitmap(),contentDescription="صورة الحساب",modifier=Modifier.size(52.dp).clip(RoundedCornerShape(50)))
-                        else Text("⌂",color=Gold,fontSize=32.sp,modifier=Modifier.size(52.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text(api.name().orEmpty().ifBlank{"عقاري AI"},color=Gold,fontSize=18.sp,fontWeight=FontWeight.Bold)
-                            Text(if(signedIn) api.phone().orEmpty() else "تصفح دون تسجيل الدخول",color=Muted,fontSize=11.sp)
-                        }
-                    }
+        window.statusBarColor = Color.rgb(11, 12, 14)
+        window.navigationBarColor = Color.rgb(11, 12, 14)
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+
+        webView = WebView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            setBackgroundColor(Color.rgb(11, 12, 14))
+            settings.apply {
+                javaScriptEnabled = true
+                domStorageEnabled = true
+                databaseEnabled = true
+                cacheMode = WebSettings.LOAD_DEFAULT
+                loadsImagesAutomatically = true
+                useWideViewPort = true
+                loadWithOverviewMode = true
+                builtInZoomControls = false
+                displayZoomControls = false
+                javaScriptCanOpenWindowsAutomatically = false
+                setSupportMultipleWindows(false)
+                allowFileAccess = false
+                allowContentAccess = true
+                mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                userAgentString = userAgentString + " AqariAIAndroid"
+            }
+            CookieManager.getInstance().setAcceptCookie(true)
+            CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
+
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    return openExternalIfNeeded(request.url)
                 }
-                HorizontalDivider(color=Color(0xFF34383B))
-                pages.forEach { page ->
-                    NavigationDrawerItem(
-                        label={Text(page.title)}, selected=current==page.id,
-                        onClick={current=page.id;scope.launch{drawerState.close()}},
-                        modifier=Modifier.padding(horizontal=10.dp, vertical=2.dp),
-                        colors=NavigationDrawerItemDefaults.colors(
-                            selectedContainerColor=Color(0xFF3A2D19), selectedTextColor=Gold,
-                            unselectedTextColor=Color(0xFFECE7DE)
-                        )
-                    )
+
+                @Suppress("DEPRECATION")
+                override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
+                    return openExternalIfNeeded(Uri.parse(url))
                 }
             }
-        }
-    ) {
-        Scaffold(
-            containerColor=Ink,
-            topBar={
-                CenterAlignedTopAppBar(
-                    title={Text(pages.firstOrNull{it.id==current}?.title ?: "عقاري AI",fontSize=17.sp,fontWeight=FontWeight.Bold)},
-                    navigationIcon={TextButton(onClick={scope.launch{drawerState.open()}}){Text("☰",color=Gold,fontSize=22.sp)}},
-                    actions={TextButton(onClick={current="profile"}){Text(if(signedIn) "حسابي" else "دخول",color=Gold,fontSize=12.sp)}},
-                    colors=TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor=Ink,titleContentColor=Color.White)
-                )
-            },
-            bottomBar={
-                NavigationBar(containerColor=Panel,contentColor=Gold) {
-                    listOf("home","chat","tools","profile").forEach { id ->
-                        val p=pages.first{it.id==id}
-                        NavigationBarItem(selected=current==id,onClick={current=id},
-                            icon={Text(when(id){"home"->"⌂";"chat"->"✦";"tools"->"▦";else->"●"},color=if(current==id)Gold else Muted)},
-                            label={Text(p.title,fontSize=9.sp)},colors=NavigationBarItemDefaults.colors(
-                                selectedIconColor=Gold,selectedTextColor=Gold,indicatorColor=Color(0xFF3A2D19),
-                                unselectedIconColor=Muted,unselectedTextColor=Muted))
-                    }
+
+            webChromeClient = object : WebChromeClient() {
+                override fun onShowFileChooser(
+                    view: WebView,
+                    filePathCallback: ValueCallback<Array<Uri>>,
+                    fileChooserParams: FileChooserParams
+                ): Boolean {
+                    this@MainActivity.fileChooserCallback?.onReceiveValue(null)
+                    this@MainActivity.fileChooserCallback = filePathCallback
+                    imagePicker.launch("image/*")
+                    return true
                 }
             }
-        ) { padding ->
-            when(current) {
-                "home" -> HomeScreen(Modifier.padding(padding),signedIn){current=it}
-                "chat" -> ChatScreen(Modifier.padding(padding),api,scope)
-                "agencies" -> AgenciesScreen(Modifier.padding(padding),api,scope)
-                "exchange" -> RateScreen(Modifier.padding(padding),api,scope)
-                "adgen" -> GeneratorScreen(Modifier.padding(padding),api,scope,false)
-                "contract" -> GeneratorScreen(Modifier.padding(padding),api,scope,true)
-                "profile" -> ProfileScreen(Modifier.padding(padding),api,signedIn,{signedIn=it},{drawerAvatar=it})
-                "contact" -> ContactScreen(Modifier.padding(padding))
-                "myads" -> MyAdsScreen(Modifier.padding(padding))
-                "cladding" -> CladdingScreen(Modifier.padding(padding))
-                "shares" -> SharesScreen(Modifier.padding(padding))
-                "calculator" -> CostCalculatorScreen(Modifier.padding(padding))
-                "checklist" -> ChecklistScreen(Modifier.padding(padding))
-                "compare" -> CompareScreen(Modifier.padding(padding))
-                "card" -> PropertyCardScreen(Modifier.padding(padding))
-                else -> GenericScreen(Modifier.padding(padding),current){current=it}
-            }
-        }
-    }
-}
-@Composable
-private fun ScreenColumn(modifier:Modifier=Modifier, content:@Composable ColumnScope.()->Unit) {
-    Column(modifier.fillMaxSize().background(Ink).verticalScroll(rememberScrollState()).padding(18.dp),content=content)
-}
-@Composable
-private fun GoldCard(title:String, subtitle:String, onClick:()->Unit) {
-    Card(Modifier.fillMaxWidth().padding(vertical=6.dp).clickable{onClick()},shape=RoundedCornerShape(17.dp),
-        colors=CardDefaults.cardColors(containerColor=Panel),border=androidx.compose.foundation.BorderStroke(1.dp,Color(0xFF39342B))) {
-        Column(Modifier.padding(17.dp)) {
-            Text(title,color=Gold,fontWeight=FontWeight.Bold,fontSize=15.sp)
-            Spacer(Modifier.height(6.dp));Text(subtitle,color=Muted,fontSize=11.sp,lineHeight=18.sp)
-        }
-    }
-}
-@Composable
-private fun HomeScreen(modifier:Modifier,signedIn:Boolean,onOpen:(String)->Unit) {
-    ScreenColumn(modifier) {
-        Text("المستشار العقاري السوري الذكي",color=Muted,fontSize=12.sp)
-        Spacer(Modifier.height(10.dp))
-        Text("أهلاً بك في عقاري AI",color=Gold,fontSize=24.sp,fontWeight=FontWeight.Bold)
-        Text("كل ما تحتاجه في عالم العقارات السورية، في تطبيق واحد.",color=Color.White,fontSize=13.sp)
-        Spacer(Modifier.height(18.dp))
-        GoldCard("✦ استشر المساعد الذكي","اسأل عن العقارات والقوانين والسوق السوري.",){onOpen("chat")}
-        GoldCard("⌂ دليل المكاتب العقارية","اعثر على مكتبك وتواصل معه مباشرة.",){onOpen("agencies")}
-        GoldCard("⚖ الأدوات العقارية القانونية","قارن وراجع المستندات واستخدم الأدوات القانونية.",){onOpen("legaltools")}
-        Text("كل الأدوات",color=Gold,fontWeight=FontWeight.Bold,fontSize=17.sp,modifier=Modifier.padding(top=18.dp))
-        pages.filter{it.group=="أدوات"}.forEach { GoldCard(it.title,"افتح الأداة واستخدمها مباشرة."){onOpen(it.id)} }
-    }
-}
-@Composable
-private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.CoroutineScope) {
-    val context= LocalContext.current
-    var input by remember{mutableStateOf("")}
-    var imageData by remember{mutableStateOf<String?>(null)}
-    val voicePicker=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if(result.resultCode==android.app.Activity.RESULT_OK) {
-            val spoken=result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            if(!spoken.isNullOrBlank()) input=if(input.isBlank())spoken else input+" "+spoken
-        }
-    }
-    val imagePicker= rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if(uri!=null) {
-            try {
-                val bitmap=context.contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it)}
-                if(bitmap!=null) {
-                    val output=java.io.ByteArrayOutputStream()
-                    bitmap.compress(Bitmap.CompressFormat.JPEG,82,output)
-                    imageData="data:image/jpeg;base64,"+Base64.encodeToString(output.toByteArray(),Base64.NO_WRAP)
+
+            setDownloadListener(DownloadListener { url, _, _, _, _ ->
+                runCatching {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                 }
-            } catch(_:Exception) { imageData=null }
+            })
         }
-    }
-    var history by remember{mutableStateOf(listOf<Pair<String,String>>())}
-    var sessions by remember{mutableStateOf(emptyList<Pair<String,String>>())}
-    var sessionId by remember{mutableStateOf("session_"+System.currentTimeMillis())}
-    var busy by remember{mutableStateOf(false)}
-    var error by remember{mutableStateOf("")}
-    LaunchedEffect(api.phone()) {
-        if(api.signedIn()) {
-            try {
-                val list=api.sessions()
-                sessions=(0 until list.length()).map { val item=list.getJSONObject(it); item.optString("id") to item.optString("title","محادثة") }
-            } catch(_:Exception) {}
-        }
-    }
-    ScreenColumn(modifier) {
-        Text("المساعد العقاري الذكي",color=Gold,fontSize=21.sp,fontWeight=FontWeight.Bold)
-        Text("استشارات عقارية وقانونية سورية مع حفظ المحادثات عند تسجيل الدخول.",color=Muted,fontSize=12.sp)
-        Row(verticalAlignment=Alignment.CenterVertically) {
-            TextButton(onClick={history=emptyList();sessionId="session_"+System.currentTimeMillis();error=""}){Text("＋ محادثة جديدة",color=Gold)}
-            Spacer(Modifier.weight(1f))
-            Text(if(api.signedIn())"المحادثات محفوظة بحسابك" else "سجّل الدخول لحفظ المحادثات",color=Muted,fontSize=10.sp)
-        }
-        if(sessions.isNotEmpty()) {
-            Text("المحادثات السابقة",color=Gold,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=8.dp))
-            sessions.forEach { (id,title) ->
-                GoldCard(title.ifBlank{"محادثة جديدة"},"اضغط لاستعادة المحادثة") {
-                    scope.launch {
-                        try {
-                            val arr=api.getChat(id)
-                            history=(0 until arr.length()).map { val item=arr.getJSONObject(it); item.optString("role") to item.optString("text") }
-                            sessionId=id
-                        } catch(e:Exception) { error=e.message ?: "تعذر تحميل المحادثة" }
-                    }
-                }
-                TextButton(onClick={
-                    scope.launch {
-                        try {
-                            api.deleteChat(id)
-                            sessions=sessions.filterNot{it.first==id}
-                            if(sessionId==id){history=emptyList();sessionId="session_"+System.currentTimeMillis()}
-                        } catch(e:Exception) { error=e.message ?: "تعذر حذف المحادثة" }
-                    }
-                }){Text("حذف المحادثة",color=Muted,fontSize=11.sp)}
-            }
-        }
-        if(history.isEmpty()) GoldCard("أهلاً بك في عقاري AI","أنا مستشارك العقاري الذكي. اسألني عن العقود أو الملكية أو الإجراءات العقارية في سوريا."){}
-        history.forEach { (role,text) ->
-            GoldCard(if(role=="assistant"||role=="model")"عقاري AI" else "أنت",text){}
-        }
-        if(error.isNotBlank()) Text(error,color=Color(0xFFFF8A80))
-        if(imageData!=null) Text("✓ تم إرفاق صورة للتحليل",color=Gold,fontSize=12.sp)
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick={imagePicker.launch("image/*")},modifier=Modifier.weight(1f)){Text("📷 إرفاق صورة")}
-            OutlinedButton(onClick={
-                try {
-                    val intent=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        putExtra(RecognizerIntent.EXTRA_LANGUAGE,"ar-SA")
-                        putExtra(RecognizerIntent.EXTRA_PROMPT,"تحدث الآن")
-                    }
-                    voicePicker.launch(intent)
-                } catch(_:Exception) { error="الإدخال الصوتي غير متاح على هذا الجهاز" }
-            },modifier=Modifier.weight(1f)){Text("🎙 إدخال صوتي")}
-        }
-        if(imageData!=null) TextButton(onClick={imageData=null}){Text("إزالة الصورة المرفقة",color=Muted)}
-        OutlinedTextField(input,{input=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text("اكتب سؤالك هنا")},minLines=3)
-        Button(onClick={
-            val question=input.trim()
-            if((question.isNotBlank()||imageData!=null)&&!busy) {
-                busy=true;error="";input=""
-                scope.launch {
-                    try {
-                        val payload=JSONArray()
-                        history.forEach { (role,text)->payload.put(JSONObject().put("role",if(role=="assistant")"assistant" else "user").put("text",text)) }
-                        val answer=api.chat(question,payload,imageData)
-                        val updated=history+("user" to (if(question.isBlank())"📷 صورة مرفقة" else question))+("assistant" to answer)
-                        imageData=null
-                        history=updated
-                        if(api.signedIn()) {
-                            val save=JSONArray()
-                            updated.forEach { (role,text)->save.put(JSONObject().put("role",role).put("text",text)) }
-                            api.saveChat(sessionId,save,question.take(35))
-                            val list=api.sessions()
-                            sessions=(0 until list.length()).map { val item=list.getJSONObject(it); item.optString("id") to item.optString("title","محادثة") }
-                        }
-                    } catch(e:Exception) { error=e.message ?: "تعذر الاتصال بالمساعد" }
-                    busy=false
-                }
-            }
-        },enabled=!busy,colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink),modifier=Modifier.fillMaxWidth().padding(top=10.dp)) {
-            Text(if(busy)"جارٍ التفكير…" else "إرسال السؤال")
-        }
-    }
-}
-@Composable
-private fun AgenciesScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.CoroutineScope) {
-    val context=LocalContext.current
-    var data by remember{mutableStateOf(emptyList<JSONObject>())};var search by remember{mutableStateOf("")};var error by remember{mutableStateOf("")}
-    LaunchedEffect(Unit){try{val a=api.agencies();data=(0 until a.length()).map{a.getJSONObject(it)}}catch(e:Exception){error=e.message?: "تعذر تحميل الدليل"}}
-    ScreenColumn(modifier) {
-        Text("دليل المكاتب العقارية",color=Gold,fontSize=21.sp,fontWeight=FontWeight.Bold)
-        OutlinedTextField(search,{search=it},Modifier.fillMaxWidth().padding(vertical=12.dp),label={Text("ابحث باسم المكتب أو المنطقة")},singleLine=true)
-        if(error.isNotBlank()) Text(error,color=Color(0xFFFF8A80))
-        val filtered=data.filter{it.optString("name").contains(search,true)||it.optString("region").contains(search,true)}
-        Text("${filtered.size} مكتب",color=Muted,fontSize=11.sp)
-        filtered.forEach { a ->
-            GoldCard(a.optString("name","مكتب عقاري"),a.optString("region","المنطقة غير محددة")+"\n"+a.optString("description","")+(if(a.optBoolean("is_verified"))"\n✓ مكتب موثّق" else "")) {
-                val phone=a.optString("phone")
-                if(phone.isNotBlank()) context.startActivity(Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+phone)))
-            }
-            val phone=a.optString("phone")
-            if(phone.isNotBlank()) TextButton(onClick={context.startActivity(Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+phone)))}){Text("اتصال بالمكتب",color=Gold)}
-        }
-        if(data.isEmpty()&&error.isBlank()) Text("جارٍ تحميل الدليل أو لا توجد مكاتب منشورة.",color=Muted)
-    }
-}
-@Composable
-private fun RateScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.CoroutineScope) {
-    var data by remember{mutableStateOf<JSONObject?>(null)}
-    var error by remember{mutableStateOf("")}
-    var usd by remember{mutableStateOf("")}
-    var syp by remember{mutableStateOf("")}
-    var refreshing by remember{mutableStateOf(false)}
-    val market=data?.optJSONArray("marketRates")
-    val cbs=data?.optJSONArray("cbsRates")
-    fun rate(arr:JSONArray?):JSONObject? { if(arr==null)return null; for(i in 0 until arr.length()){val o=arr.optJSONObject(i);if(o?.optString("currency")=="USD")return o};return null }
-    val marketUsd=rate(market);val cbsUsd=rate(cbs)
-    val sell=marketUsd?.optDouble("sell",0.0)?.takeIf{it>0}?:cbsUsd?.optDouble("sell",0.0)?.takeIf{it>0}?:0.0
-    fun money(v:Double)=String.format(java.util.Locale.US,"%,.0f",v)
-    fun refresh(){if(!refreshing){refreshing=true;error="";scope.launch{try{data=api.rate()}catch(e:Exception){error=e.message?:"تعذر تحميل الأسعار"};refreshing=false}}}
-    LaunchedEffect(Unit){refresh()}
-    ScreenColumn(modifier) {
-        Text("أسعار الصرف",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
-        Text("تحديث مباشر من LiraScope عبر خادم عقاري AI.",color=Muted,fontSize=12.sp)
-        Button(onClick={refresh()},enabled=!refreshing,colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink),modifier=Modifier.fillMaxWidth().padding(top=10.dp)){Text(if(refreshing)"جارٍ التحديث…" else "↻ تحديث الأسعار")}
-        if(error.isNotBlank())Text(error,color=Color(0xFFFF8A80))
-        if(marketUsd!=null) {
-            GoldCard("💵 سعر السوق","شراء الدولار: "+money(marketUsd.optDouble("buy"))+" ل.س\nمبيع الدولار: "+money(marketUsd.optDouble("sell"))+" ل.س"){}
-        }
-        if(cbsUsd!=null) {
-            GoldCard("🏛️ المصرف المركزي","شراء الدولار: "+money(cbsUsd.optDouble("buy"))+" ل.س\nمبيع الدولار: "+money(cbsUsd.optDouble("sell"))+" ل.س"){}
-        }
-        if(data!=null&&marketUsd==null&&cbsUsd==null)Text("لم يرجع المصدر أسعار الدولار.",color=Muted)
-        Text("حاسبة التحويل",color=Gold,fontWeight=FontWeight.Bold,fontSize=18.sp,modifier=Modifier.padding(top=18.dp))
-        NumericField(usd,{usd=it},"المبلغ بالدولار")
-        ResultCard("ما يعادله بالليرة السورية",if(sell>0&&(usd.toDoubleOrNull()?:-1.0)>=0)money((usd.toDoubleOrNull()?:0.0)*sell)+" ل.س" else "بانتظار سعر المبيع")
-        NumericField(syp,{syp=it},"المبلغ بالليرة السورية")
-        ResultCard("ما يعادله بالدولار",if(sell>0&&(syp.toDoubleOrNull()?:-1.0)>=0)"$"+String.format(java.util.Locale.US,"%,.2f",(syp.toDoubleOrNull()?:0.0)/sell) else "بانتظار سعر المبيع")
-    }
-}
-@Composable
-private fun GeneratorScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.CoroutineScope,isContract:Boolean) {
-    var type by remember{mutableStateOf(if(isContract)"عقد بيع عقار" else "شقة سكنية")}
-    var area by remember{mutableStateOf("")};var details by remember{mutableStateOf("")};var price by remember{mutableStateOf("")}
-    var result by remember{mutableStateOf("")};var error by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)}
-    ScreenColumn(modifier){
-        Text(if(isContract)"مسودات العقود" else "مولّد الإعلانات العقارية",color=Gold,fontSize=21.sp,fontWeight=FontWeight.Bold)
-        OutlinedTextField(type,{type=it},Modifier.fillMaxWidth().padding(top=12.dp),label={Text("النوع")})
-        OutlinedTextField(if(isContract)area else area,{area=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text(if(isContract)"المنطقة" else "المنطقة")})
-        OutlinedTextField(details,{details=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text("التفاصيل والمواصفات")},minLines=4)
-        if(!isContract)OutlinedTextField(price,{price=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text("السعر")})
-        Button(onClick={if(!busy){busy=true;error="";scope.launch{try{result=if(isContract)api.contract(type,(if(area.isNotBlank())"المنطقة: $area\n" else "")+details) else api.generateAd(area,"نوع العقار: $type؛ "+details,price)}catch(e:Exception){error=e.message?: "تعذر إنشاء النص"};busy=false}}},enabled=!busy,modifier=Modifier.fillMaxWidth().padding(top=12.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)){Text(if(busy)"جارٍ الإنشاء…" else "إنشاء")}
-        if(error.isNotBlank())Text(error,color=Color(0xFFFF8A80),modifier=Modifier.padding(top=8.dp))
-        if(result.isNotBlank())GoldCard("النتيجة",result){}
-    }
-}
-@Composable
-private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onSignedIn:(Boolean)->Unit,onAvatarChanged:(String?)->Unit) {
-    val scope= rememberCoroutineScope()
-    val profileContext=LocalContext.current
-    var avatarData by remember{mutableStateOf(api.avatar())}
-    val avatarPicker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if(uri!=null) {
-            try {
-                val bitmap=profileContext.contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it)}
-                if(bitmap!=null) {
-                    val scaled=Bitmap.createScaledBitmap(bitmap,512,512,true)
-                    val out=java.io.ByteArrayOutputStream()
-                    scaled.compress(Bitmap.CompressFormat.JPEG,82,out)
-                    avatarData="data:image/jpeg;base64,"+Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP)
-                    api.saveAvatar(avatarData)
-                    onAvatarChanged(avatarData)
-                }
-            } catch(_:Exception) {}
-        }
-    }
-    var mode by remember{mutableStateOf("login")}
-    var phone by remember{mutableStateOf("")}
-    var password by remember{mutableStateOf("")}
-    var confirm by remember{mutableStateOf("")}
-    var name by remember{mutableStateOf("")}
-    var code by remember{mutableStateOf("")}
-    var verificationId by remember{mutableStateOf("")}
-    var newName by remember{mutableStateOf(api.name().orEmpty())}
-    var currentPassword by remember{mutableStateOf("")}
-    var error by remember{mutableStateOf("")}
-    var busy by remember{mutableStateOf(false)}
-    ScreenColumn(modifier) {
-        Text("حسابي",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
-        Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.padding(vertical=12.dp)) {
-            val avatarBytes=avatarData?.substringAfter(",")?.let{try{Base64.decode(it,Base64.DEFAULT)}catch(_:Exception){null}}
-            val avatarBitmap=avatarBytes?.let{BitmapFactory.decodeByteArray(it,0,it.size)}
-            if(avatarBitmap!=null) Image(avatarBitmap.asImageBitmap(),contentDescription="الصورة الشخصية",modifier=Modifier.size(68.dp).clip(RoundedCornerShape(50)))
-            else Card(Modifier.size(68.dp),colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(50)){Box(contentAlignment=Alignment.Center){Text("⌂",color=Gold,fontSize=26.sp)}}
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text(api.name().orEmpty().ifBlank{"ملفك الشخصي"},color=Color.White,fontWeight=FontWeight.Bold)
-                Text(if(signedIn)api.phone().orEmpty() else "تصفح دون تسجيل الدخول",color=Muted,fontSize=11.sp)
-                TextButton(onClick={avatarPicker.launch("image/*")}){Text("اختيار صورة شخصية",color=Gold)}
-            }
-        }
-        if(signedIn) {
-            Text(api.name().orEmpty().ifBlank{api.phone().orEmpty()},color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Bold)
-            Text(api.phone().orEmpty(),color=Muted)
-            Text("تعديل الاسم",color=Gold,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=18.dp))
-            NumericField(newName,{newName=it},"الاسم الجديد")
-            OutlinedTextField(currentPassword,{currentPassword=it},Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text("كلمة المرور الحالية")},visualTransformation=PasswordVisualTransformation(),singleLine=true)
-            Button(onClick={
-                if(!busy){busy=true;error="";scope.launch{
-                    try{api.updateName(currentPassword,newName);newName=api.name().orEmpty();currentPassword="";error="تم تحديث الاسم بنجاح"}
-                    catch(e:Exception){error=e.message?:"تعذر تحديث الاسم"};busy=false
-                }}
-            },enabled=!busy,colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink),modifier=Modifier.fillMaxWidth()){Text("حفظ الاسم")}
-            if(error.isNotBlank())Text(error,color=if(error.contains("بنجاح"))Gold else Color(0xFFFF8A80))
-            OutlinedButton(onClick={api.signOut();onSignedIn(false);mode="login"},modifier=Modifier.fillMaxWidth()){Text("تسجيل الخروج")}
+
+        val root = FrameLayout(this)
+        root.addView(webView)
+        setContentView(root)
+
+        if (savedInstanceState == null) {
+            val page = assets.open("index.html").bufferedReader(Charsets.UTF_8).use { it.readText() }
+            // Use the live site's origin so its existing API requests keep the same CORS behavior.
+            webView.loadDataWithBaseURL(
+                "https://aqari-ai-sy.github.io/aqari/",
+                page,
+                "text/html",
+                "UTF-8",
+                null
+            )
         } else {
-            Text("سجّل الدخول أو أنشئ حساباً جديداً للوصول إلى مزايا الحساب والمحادثات المحفوظة.",color=Muted,fontSize=12.sp)
-            Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                listOf("login" to "دخول","register" to "حساب جديد","forgot" to "نسيت كلمة المرور").forEach{(key,label)->
-                    TextButton(onClick={mode=key;error=""}){Text(label,color=if(mode==key)Gold else Muted)}
-                }
-            }
-            NumericField(phone,{phone=it},"رقم الهاتف")
-            if(mode=="register") NumericField(name,{name=it},"الاسم الكامل")
-            if(mode=="login"||mode=="register") {
-                OutlinedTextField(password,{password=it},Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text(if(mode=="login")"كلمة المرور" else "كلمة مرور جديدة")},visualTransformation=PasswordVisualTransformation(),singleLine=true)
-            } else {
-                OutlinedTextField(password,{password=it},Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text("كلمة المرور الجديدة")},visualTransformation=PasswordVisualTransformation(),singleLine=true)
-            }
-            if(mode!="login") {
-                if(mode=="register") OutlinedTextField(confirm,{confirm=it},Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text("تأكيد كلمة المرور")},visualTransformation=PasswordVisualTransformation(),singleLine=true)
-                Button(onClick={
-                    if(!busy){busy=true;error="";scope.launch{
-                        try{verificationId=api.sendOtp(phone);error="تم إرسال رمز التحقق إلى هاتفك"}
-                        catch(e:Exception){error=e.message?:"تعذر إرسال الرمز"};busy=false
-                    }}
-                },enabled=!busy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Panel,contentColor=Gold)){Text("إرسال رمز التحقق")}
-                NumericField(code,{code=it},"رمز التحقق")
-            }
-            if(error.isNotBlank())Text(error,color=if(error.startsWith("تم إرسال"))Gold else Color(0xFFFF8A80))
-            Button(onClick={
-                if(!busy){busy=true;error="";scope.launch{
-                    try{
-                        when(mode){
-                            "login"->{api.login(phone,password);onSignedIn(true)}
-                            "register"->{
-                                if(password.length<6||password!=confirm||name.trim().length<2) throw IllegalArgumentException("تحقق من الاسم وكلمتي المرور (6 أحرف على الأقل)")
-                                api.register(phone,verificationId,code,password,name.trim());onSignedIn(true)
-                            }
-                            else->{
-                                if(password.length<6) throw IllegalArgumentException("كلمة المرور يجب أن تكون 6 أحرف على الأقل")
-                                api.resetPassword(phone,verificationId,code,password);mode="login";password="";error="تم تغيير كلمة المرور"
-                            }
-                        }
-                    }catch(e:Exception){error=e.message?:"تعذر إتمام العملية"}
-                    busy=false
-                }}
-            },enabled=!busy,modifier=Modifier.fillMaxWidth().padding(top=8.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)){
-                Text(when{busy->"جارٍ التنفيذ…";mode=="login"->"تسجيل الدخول";mode=="register"->"إنشاء الحساب";else->"تغيير كلمة المرور"})
-            }
+            webView.restoreState(savedInstanceState)
         }
     }
-}
-@Composable
-private fun ContactScreen(modifier:Modifier) {
-    val context=LocalContext.current
-    ScreenColumn(modifier){
-        Text("تواصل معنا",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
-        Text("عندك استفسار أو اقتراح أو واجهتك مشكلة؟",color=Muted,fontSize=12.sp)
-        Button(onClick={context.startActivity(Intent(Intent.ACTION_SENDTO,Uri.parse("mailto:aqariaisy@gmail.com")))},modifier=Modifier.fillMaxWidth().padding(top=14.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)){Text("✉ مراسلة البريد الإلكتروني")}
-        Button(onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/963950509594")))},modifier=Modifier.fillMaxWidth().padding(top=8.dp),colors=ButtonDefaults.buttonColors(containerColor=Panel,contentColor=Gold)){Text("☏ واتساب الدعم")}
-        Text("aqariaisy@gmail.com",color=Muted,modifier=Modifier.padding(top=12.dp))
-        Text("+963950509594",color=Muted)
-    }
-}
-@Composable
-private fun MyAdsScreen(modifier:Modifier) {
-    val context=LocalContext.current
-    var details by remember{mutableStateOf("")}
-    ScreenColumn(modifier) {
-        Text("إعلاناتكم",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
-        Text("أرسل إعلانك لفريق عقاري AI عبر واتساب، سواء كان عن عقار أو متجر أو خدمة.",color=Muted,fontSize=12.sp)
-        OutlinedTextField(details,{details=it},Modifier.fillMaxWidth().padding(top=14.dp),label={Text("تفاصيل الإعلان")},minLines=6)
-        Button(onClick={
-            val url="https://wa.me/963950509594?text="+Uri.encode("مرحباً، أود إرسال الإعلان التالي إلى عقاري AI:\n\n"+details)
-            context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))
-        },enabled=details.trim().isNotEmpty(),modifier=Modifier.fillMaxWidth().padding(top=12.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)){Text("إرسال الإعلان عبر واتساب")}
-    }
-}
-@Composable
-private fun GenericScreen(modifier:Modifier,id:String,onOpen:(String)->Unit) {
-    val page=pages.firstOrNull{it.id==id}
-    ScreenColumn(modifier){
-        Text(page?.title ?: "عقاري AI",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
-        Text("واجهة أندرويد أصلية لهذه الأداة. يجري نقل وظائفها وتفاصيلها من المنصة الحالية مع الحفاظ على نفس الهوية.",color=Muted,fontSize=12.sp,lineHeight=20.sp)
-        when(id){
-            "legaltools"->{GoldCard("مقارنة العقود والبنود","أداة المقارنة القانونية."){onOpen("compare")};GoldCard("قائمة الفحص","قائمة مراجعة العقار."){onOpen("checklist")};GoldCard("مسودات العقود","أنشئ مسودة عقد."){onOpen("contract")}}
-            "tools"->{pages.filter{it.group=="أدوات"||it.group=="قانوني"}.forEach{GoldCard(it.title,"افتح الأداة."){onOpen(it.id)}}}
-            else->{GoldCard(page?.title ?: "الأداة","سيتم استكمال الوظيفة الأصلية لهذه الصفحة في مراحل النقل التالية."){}}
+
+    private fun openExternalIfNeeded(uri: Uri): Boolean {
+        val scheme = uri.scheme.orEmpty()
+        if (scheme == "about" || scheme == "javascript" || scheme == "blob" || scheme == "data") return false
+        val host = uri.host.orEmpty()
+        if (scheme == "https" && host == "aqari-ai-sy.github.io") return false
+        if (scheme == "http" && host == "aqari-ai-sy.github.io") return false
+        return try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri))
+            true
+        } catch (_: Exception) {
+            true
         }
     }
-}
-@Composable
-private fun NumericField(value:String,onValueChange:(String)->Unit,label:String) {
-    OutlinedTextField(value,onValueChange,Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text(label)},singleLine=true)
-}
-@Composable
-private fun ResultCard(title:String,value:String) { if(value.isNotBlank()) GoldCard(title,value){} }
-@Composable
-private fun CladdingScreen(modifier:Modifier) {
-    var area by remember{mutableStateOf("")}
-    var base by remember{mutableStateOf("100")}
-    var level by remember{mutableStateOf("1.0")}
-    val total=(area.toDoubleOrNull()?:0.0)*(base.toDoubleOrNull()?:0.0)*(level.toDoubleOrNull()?:1.0)
-    ScreenColumn(modifier) {
-        Text("حاسبة الإكساء التفصيلية",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
-        Text("تقدير أولي حسب المساحة ومستوى التشطيب. عدّل تكلفة المتر وفق أسعار السوق.",color=Muted,fontSize=12.sp)
-        NumericField(area,{area=it},"المساحة بالمتر المربع")
-        NumericField(base,{base=it},"تكلفة المتر الأساسية بالدولار")
-        Text("مستوى الإكساء",color=Muted,modifier=Modifier.padding(top=8.dp))
-        listOf("اقتصادي" to "1.0","متوسط" to "1.5","جيد" to "2.2","ممتاز" to "3.0").forEach { (label,value) ->
-            Row(verticalAlignment=Alignment.CenterVertically) {
-                RadioButton(selected=level==value,onClick={level=value},colors=RadioButtonDefaults.colors(selectedColor=Gold))
-                Text(label,color=Color.White)
-            }
-        }
-        ResultCard("التكلفة التقديرية",if((area.toDoubleOrNull()?:0.0)>0&&(base.toDoubleOrNull()?:0.0)>0) "تكلفة المتر التقديرية: "+String.format(java.util.Locale.US,"%,.0f $",(base.toDoubleOrNull()?:0.0)*(level.toDoubleOrNull()?:1.0))+" — الإجمالي: "+String.format(java.util.Locale.US,"%,.0f $",total) else "أدخل مساحة وتكلفة صحيحتين.")
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        webView.saveState(outState)
+        super.onSaveInstanceState(outState)
     }
-}
-@Composable
-private fun SharesScreen(modifier:Modifier) {
-    var totalArea by remember{mutableStateOf("")}
-    var totalShares by remember{mutableStateOf("")}
-    var entered by remember{mutableStateOf("")}
-    var mode by remember{mutableStateOf("area")}
-    val a=totalArea.toDoubleOrNull()?:0.0
-    val s=totalShares.toDoubleOrNull()?:0.0
-    val v=entered.toDoubleOrNull()?:0.0
-    val one=if(s>0)a/s else 0.0
-    val result=if(a>0&&s>0&&v>0) "مساحة السهم الواحد: "+String.format(java.util.Locale.US,"%.2f",one)+" م² — النتيجة: "+(if(mode=="area")String.format(java.util.Locale.US,"%.4f",v/one)+" سهم" else String.format(java.util.Locale.US,"%.2f",v*one)+" م²")+" — النسبة: "+String.format(java.util.Locale.US,"%.2f",((if(mode=="area")v else v*one)/a*100))+"%" else ""
-    ScreenColumn(modifier) {
-        Text("حاسبة الأسهم العقارية",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
-        NumericField(totalArea,{totalArea=it},"المساحة الإجمالية بالمتر")
-        NumericField(totalShares,{totalShares=it},"عدد الأسهم الإجمالي")
-        NumericField(entered,{entered=it},"أدخل المساحة أو عدد الأسهم")
-        Row(verticalAlignment=Alignment.CenterVertically) {
-            RadioButton(selected=mode=="area",onClick={mode="area"},colors=RadioButtonDefaults.colors(selectedColor=Gold));Text("تحويل مساحة إلى أسهم",color=Color.White)
-        }
-        Row(verticalAlignment=Alignment.CenterVertically) {
-            RadioButton(selected=mode=="shares",onClick={mode="shares"},colors=RadioButtonDefaults.colors(selectedColor=Gold));Text("تحويل أسهم إلى مساحة",color=Color.White)
-        }
-        ResultCard("النتيجة",result.ifBlank{"تحقق من القيم المدخلة."})
-    }
-}
-@Composable
-private fun CostCalculatorScreen(modifier:Modifier) {
-    var area by remember{mutableStateOf("")}
-    var cost by remember{mutableStateOf("")}
-    var extras by remember{mutableStateOf("0")}
-    val base=(area.toDoubleOrNull()?:0.0)*(cost.toDoubleOrNull()?:0.0)
-    val total=base*(1+(extras.toDoubleOrNull()?:0.0)/100.0)
-    ScreenColumn(modifier) {
-        Text("حاسبة التكاليف العقارية",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
-        Text("احسب التكلفة الإجمالية التقديرية بناءً على المساحة وتكلفة المتر والمصاريف الإضافية.",color=Muted,fontSize=12.sp)
-        NumericField(area,{area=it},"المساحة بالمتر المربع")
-        NumericField(cost,{cost=it},"تكلفة المتر الواحد")
-        NumericField(extras,{extras=it},"مصاريف إضافية")
-        ResultCard("التكلفة الأساسية",if(base>0)String.format(java.util.Locale.US,"%,.0f $",base) else "أدخل مساحة وتكلفة صحيحتين.")
-        if(base>0) ResultCard("الاحتياط ("+(extras.toDoubleOrNull()?:0.0)+"%)",String.format(java.util.Locale.US,"%,.0f $",total-base))
-        if(base>0) ResultCard("الإجمالي التقديري",String.format(java.util.Locale.US,"%,.0f $",total))
-    }
-}
-@Composable
-private fun ChecklistScreen(modifier:Modifier) {
-    val checklistItems=listOf("مطابقة هوية المالك وصفته القانونية","الاطلاع على سند الملكية والطابو والقيود","التحقق من الرهون والحجوزات والإشارات","التأكد من المساحة والحدود والوصف","فحص سلامة البناء والرطوبة والتمديدات","مراجعة فواتير الخدمات والالتزامات","توثيق السعر وطريقة الدفع والتسليم","مراجعة العقد مع محامٍ مختص")
-    var checked by remember{mutableStateOf(checklistItems.map{false})}
-    val count=checked.count{it}
-    ScreenColumn(modifier) {
-        Text("قائمة فحص العقار",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
-        Text("علّم على النقاط التي تحققت منها قبل الشراء أو الاستئجار.",color=Muted,fontSize=12.sp)
-        LinearProgressIndicator(progress={count.toFloat()/checklistItems.size},modifier=Modifier.fillMaxWidth().padding(vertical=12.dp),color=Gold,trackColor=Panel)
-        Text(count.toString()+" من "+checklistItems.size+" نقاط مكتملة",color=Gold,fontSize=12.sp)
-        checklistItems.forEachIndexed { index,item ->
-            Row(Modifier.fillMaxWidth().clickable{checked=checked.toMutableList().also{it[index]=!it[index]} }.padding(vertical=7.dp),verticalAlignment=Alignment.CenterVertically) {
-                Checkbox(checked=checked[index],onCheckedChange={v->checked=checked.toMutableList().also{it[index]=v}},colors=CheckboxDefaults.colors(checkedColor=Gold))
-                Text(item,color=Color.White,fontSize=13.sp)
-            }
-            HorizontalDivider(color=Color(0xFF34383B))
-        }
-        Text("هذه القائمة للتذكير ولا تغني عن تدقيق المستندات لدى الجهات المختصة.",color=Muted,fontSize=11.sp,modifier=Modifier.padding(top=14.dp))
-    }
-}
-@Composable
-private fun CompareScreen(modifier:Modifier) {
-    var nameA by remember{mutableStateOf("العقار الأول")}
-    var areaA by remember{mutableStateOf("")}
-    var priceA by remember{mutableStateOf("")}
-    var nameB by remember{mutableStateOf("العقار الثاني")}
-    var areaB by remember{mutableStateOf("")}
-    var priceB by remember{mutableStateOf("")}
-    val aArea=areaA.toDoubleOrNull()?:0.0
-    val bArea=areaB.toDoubleOrNull()?:0.0
-    val aPrice=priceA.toDoubleOrNull()?:0.0
-    val bPrice=priceB.toDoubleOrNull()?:0.0
-    val unitA=if(aArea>0)aPrice/aArea else 0.0
-    val unitB=if(bArea>0)bPrice/bArea else 0.0
-    ScreenColumn(modifier) {
-        Text("مقارنة العقارات",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
-        Text("أدخل بيانات عقارين لمعرفة الفرق والسعر التقريبي للمتر.",color=Muted,fontSize=12.sp)
-        NumericField(nameA,{nameA=it},"اسم العقار الأول")
-        NumericField(priceA,{priceA=it},"سعر العقار الأول")
-        NumericField(areaA,{areaA=it},"مساحة العقار الأول")
-        HorizontalDivider(color=Color(0xFF34383B),modifier=Modifier.padding(vertical=12.dp))
-        NumericField(nameB,{nameB=it},"اسم العقار الثاني")
-        NumericField(priceB,{priceB=it},"سعر العقار الثاني")
-        NumericField(areaB,{areaB=it},"مساحة العقار الثاني")
-        if(aArea>0&&bArea>0&&aPrice>0&&bPrice>0) {
-            ResultCard(nameA,String.format(java.util.Locale.US,"%,.0f $ / م²",unitA))
-            ResultCard(nameB,String.format(java.util.Locale.US,"%,.0f $ / م²",unitB))
-            val best=if(unitA<unitB)nameA else if(unitB<unitA)nameB else "متساويان"
-            ResultCard("المقارنة","الأقل قيمة لكل متر: "+best+". لا تعتمد على السعر وحده؛ قارن الموقع والحالة القانونية وجودة البناء أيضاً.")
+
+    @Deprecated("Deprecated in Android 13; retained for compatibility with supported Android versions")
+    override fun onBackPressed() {
+        if (::webView.isInitialized && webView.canGoBack()) {
+            webView.goBack()
+        } else {
+            super.onBackPressed()
         }
     }
-}
-private fun createConceptImage():Bitmap {
-    val bitmap=Bitmap.createBitmap(1400,760,Bitmap.Config.ARGB_8888)
-    val canvas=Canvas(bitmap)
-    val paint=Paint(Paint.ANTI_ALIAS_FLAG)
-    paint.shader=LinearGradient(0f,0f,0f,760f,android.graphics.Color.rgb(24,35,49),android.graphics.Color.rgb(224,185,130),Shader.TileMode.CLAMP)
-    canvas.drawRect(0f,0f,1400f,760f,paint)
-    paint.shader=null
-    paint.color=0xFF333B40.toInt()
-    for(i in 0..12){val x=i*118-20;val h=100+(i*47%130);canvas.drawRect(x.toFloat(),(430-h).toFloat(),(x+82).toFloat(),430f,paint)}
-    paint.color=0xFF252A2C.toInt();canvas.drawRect(265f,300f,1055f,650f,paint)
-    paint.color=0xFFD7C6AA.toInt()
-    val roof=android.graphics.Path().apply{moveTo(220f,315f);lineTo(650f,105f);lineTo(1100f,315f);close()}
-    canvas.drawPath(roof,paint)
-    paint.color=0xFF343D42.toInt();canvas.drawRect(355f,365f,575f,545f,paint);canvas.drawRect(635f,365f,855f,545f,paint)
-    paint.color=0xFF8DA2A6.toInt();canvas.drawRect(365f,375f,565f,535f,paint);canvas.drawRect(645f,375f,845f,535f,paint)
-    paint.color=0xFF263A30.toInt();canvas.drawRect(0f,658f,1400f,760f,paint)
-    return bitmap
-}
-@Composable
-private fun PropertyCardScreen(modifier:Modifier) {
-    val context=LocalContext.current
-    var title by remember{mutableStateOf("")}
-    var area by remember{mutableStateOf("")}
-    var price by remember{mutableStateOf("")}
-    var size by remember{mutableStateOf("")}
-    var rooms by remember{mutableStateOf("")}
-    var phone by remember{mutableStateOf("")}
-    var description by remember{mutableStateOf("")}
-    var photo by remember{mutableStateOf<Bitmap?>(null)}
-    var exportBitmap by remember{mutableStateOf<Bitmap?>(null)}
-    var status by remember{mutableStateOf("")}
-    val photoPicker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){uri->
-        if(uri!=null) {
-            try { photo=context.contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it)} }
-            catch(_:Exception){status="تعذر فتح الصورة"}
+
+    override fun onDestroy() {
+        if (::webView.isInitialized) {
+            fileChooserCallback?.onReceiveValue(null)
+            fileChooserCallback = null
+            webView.stopLoading()
+            webView.destroy()
         }
-    }
-    val savePicker=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")){uri->
-        val bitmap=exportBitmap
-        if(uri!=null&&bitmap!=null) {
-            try {
-                context.contentResolver.openOutputStream(uri)?.use{bitmap.compress(Bitmap.CompressFormat.PNG,100,it)}
-                status="تم حفظ بطاقة العقار كصورة PNG"
-            } catch(e:Exception){status=e.message?:"تعذر حفظ الصورة"}
-        }
-        exportBitmap=null
-    }
-    fun createCard():Bitmap {
-        val bitmap=Bitmap.createBitmap(1200,1050,Bitmap.Config.ARGB_8888)
-        val canvas=Canvas(bitmap)
-        val paint=Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.shader=LinearGradient(0f,0f,1200f,440f,android.graphics.Color.rgb(64,54,37),android.graphics.Color.rgb(23,25,27),Shader.TileMode.CLAMP)
-        canvas.drawRect(0f,0f,1200f,1050f,paint)
-        paint.shader=null
-        photo?.let{p->
-            canvas.drawBitmap(p,android.graphics.Rect(0,0,p.width,p.height),android.graphics.Rect(0,0,1200,440),paint)
-            paint.color=0x55080A0C
-            canvas.drawRect(0f,0f,1200f,440f,paint)
-        }
-        paint.textAlign=Paint.Align.RIGHT
-        paint.typeface=Typeface.create("sans-serif",Typeface.BOLD)
-        paint.color=android.graphics.Color.rgb(240,212,155);paint.textSize=34f
-        canvas.drawText("عقاري AI · فرصة عقارية",1146f,500f,paint)
-        paint.color=android.graphics.Color.WHITE;paint.textSize=52f
-        canvas.drawText(title.ifBlank{"عنوان العقار"},1146f,585f,paint)
-        paint.typeface=Typeface.create("sans-serif",Typeface.NORMAL);paint.color=0xFFB9BBC0.toInt();paint.textSize=32f
-        canvas.drawText(area.ifBlank{"المدينة والمنطقة"},1146f,645f,paint)
-        paint.typeface=Typeface.create("sans-serif",Typeface.BOLD);paint.color=android.graphics.Color.rgb(240,212,155);paint.textSize=44f
-        canvas.drawText(price.ifBlank{"السعر"},1146f,725f,paint)
-        paint.typeface=Typeface.create("sans-serif",Typeface.NORMAL);paint.color=0xFFD5D1C8.toInt();paint.textSize=28f
-        canvas.drawText("المساحة: "+size.ifBlank{"—"}+" م²   •   الغرف: "+rooms.ifBlank{"—"},1146f,790f,paint)
-        paint.color=0xFFB9BBC0.toInt();paint.textSize=25f
-        canvas.drawText(description.take(65).ifBlank{"وصف العقار"},1146f,860f,paint)
-        canvas.drawText("للتواصل: "+phone.ifBlank{"—"},1146f,1030f,paint)
-        return bitmap
-    }
-    ScreenColumn(modifier) {
-        Text("مصمّم بطاقة العقار",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
-        Text("أدخل بيانات العقار وشاهد معاينة فورية للبطاقة.",color=Muted,fontSize=12.sp)
-        NumericField(title,{title=it},"عنوان العقار")
-        NumericField(area,{area=it},"المنطقة")
-        NumericField(price,{price=it},"السعر")
-        NumericField(size,{size=it},"المساحة (م²)")
-        NumericField(rooms,{rooms=it},"عدد الغرف")
-        NumericField(phone,{phone=it},"رقم التواصل / المكتب")
-        OutlinedTextField(description,{description=it},Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text("وصف مختصر")},minLines=3)
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            Button(onClick={photoPicker.launch("image/*")},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Panel,contentColor=Gold)){Text("اختيار صورة")}
-            Button(onClick={photo=createConceptImage();status="تم إنشاء صورة تصورية محلية"},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Panel,contentColor=Gold)){Text("صورة تصورية")}
-        }
-        Card(colors=CardDefaults.cardColors(containerColor=Panel),border=androidx.compose.foundation.BorderStroke(1.dp,Gold),modifier=Modifier.fillMaxWidth().padding(top=12.dp)) {
-            Column(Modifier.fillMaxWidth()) {
-                if(photo!=null) Image(photo!!.asImageBitmap(),contentDescription="صورة العقار",modifier=Modifier.fillMaxWidth().height(180.dp),contentScale=ContentScale.Crop)
-                Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                    Text("عقاري AI · فرصة عقارية",color=Gold,fontSize=11.sp)
-                    Text(title.ifBlank{"عنوان العقار"},color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=8.dp))
-                    Text(area.ifBlank{"المدينة والمنطقة"},color=Muted)
-                    Text(price.ifBlank{"السعر"},color=Gold,fontSize=18.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=10.dp))
-                    Text("المساحة: "+size.ifBlank{"—"}+" م²   •   الغرف: "+rooms.ifBlank{"—"},color=Muted,fontSize=12.sp)
-                    Text(description.ifBlank{"وصف العقار"},color=Color.White,fontSize=12.sp,modifier=Modifier.padding(top=10.dp))
-                    Text("للتواصل: "+phone.ifBlank{"—"},color=Gold,fontSize=12.sp,modifier=Modifier.padding(top=12.dp))
-                }
-            }
-        }
-        Button(onClick={exportBitmap=createCard();savePicker.launch("aqari-property-card.png")},modifier=Modifier.fillMaxWidth().padding(top=12.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)){Text("تنزيل البطاقة كصورة PNG")}
-        if(status.isNotBlank())Text(status,color=Gold,fontSize=12.sp)
+        super.onDestroy()
     }
 }
