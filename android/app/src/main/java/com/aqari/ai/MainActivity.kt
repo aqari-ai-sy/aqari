@@ -538,8 +538,7 @@ private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
         } catch (_: Exception) { }
     }
     Column(modifier.fillMaxSize().background(Ink).padding(horizontal = 14.dp, vertical = 10.dp).imePadding()) {
-        Text("المساعد العقاري الذكي", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-        Text("اسأل عن العقارات والعقود والإجراءات القانونية في سوريا.", color = Muted, fontSize = 12.sp)
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brush.linearGradient(listOf(Color(0xFF292116), Panel))).border(1.dp, Color(0xFF59472B), RoundedCornerShape(20.dp)).padding(15.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(Gold), contentAlignment = Alignment.Center) { Text("✧", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold) }; Spacer(Modifier.width(11.dp)); Column(Modifier.weight(1f)) { Text("عقاري AI", color = Color(0xFFF4F0E8), fontSize = 17.sp, fontWeight = FontWeight.Bold); Text("مستشارك العقاري والقانوني الذكي", color = Muted, fontSize = 10.sp) }; Text("AI", color = Gold, fontWeight = FontWeight.ExtraBold) }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { history = emptyList(); sessionId = "session_" + System.currentTimeMillis(); imageData = null; audioData = null; error = "" }) { Text("＋ محادثة جديدة", color = Gold) }
             Spacer(Modifier.weight(1f))
@@ -574,12 +573,12 @@ private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
                 }
             }
         }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
-            if (history.isEmpty()) item { GoldCard("أهلاً بك في عقاري AI", "أنا مستشارك العقاري الذكي. اسألني عن العقود أو الملكية أو الإجراءات العقارية في سوريا.") { } }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0xFF101214)).border(1.dp, Color(0xFF25292D), RoundedCornerShape(18.dp)).padding(horizontal = 10.dp), verticalArrangement = Arrangement.spacedBy(11.dp), contentPadding = PaddingValues(vertical = 14.dp)) {
+            if (history.isEmpty()) item { Column(Modifier.fillMaxWidth().padding(vertical = 25.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) { Box(Modifier.size(58.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFF292116)), contentAlignment = Alignment.Center) { Text("✧", color = Gold, fontSize = 32.sp) }; Spacer(Modifier.height(10.dp)); Text("أهلاً بك في عقاري AI", color = Color(0xFFF4F0E8), fontSize = 17.sp, fontWeight = FontWeight.Bold); Text("اسألني عن العقارات والعقود والملكية والإجراءات القانونية في سوريا.", color = Muted, fontSize = 11.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 6.dp)); Text("ابدأ بسؤالك… وأنا معك خطوة بخطوة", color = Gold, fontSize = 10.sp, modifier = Modifier.padding(top = 12.dp)) } }
             items(history) { message ->
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = if (message.role == "assistant" || message.role == "model") Alignment.Start else Alignment.End) {
-                    Text(if (message.role == "assistant" || message.role == "model") "عقاري AI" else "أنت", color = Gold, fontSize = 10.sp)
-                    Card(colors = CardDefaults.cardColors(containerColor = if (message.role == "assistant" || message.role == "model") Panel else Color(0xFF29231A)), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(0.92f)) {
+                    Text(if (message.role == "assistant" || message.role == "model") "✧ عقاري AI" else "أنت", color = if (message.role == "assistant" || message.role == "model") Gold else Muted, fontSize = 9.sp, modifier = Modifier.padding(horizontal = 5.dp, vertical = 3.dp))
+                    Card(colors = CardDefaults.cardColors(containerColor = if (message.role == "assistant" || message.role == "model") Color(0xFF1B1F22) else Color(0xFF332819)), shape = RoundedCornerShape(topStart = 17.dp, topEnd = if (message.role == "assistant" || message.role == "model") 5.dp else 17.dp, bottomEnd = 17.dp, bottomStart = if (message.role == "assistant" || message.role == "model") 17.dp else 5.dp), modifier = Modifier.fillMaxWidth(0.92f).border(1.dp, if (message.role == "assistant" || message.role == "model") Color(0xFF30363B) else Color(0xFF66502F), RoundedCornerShape(17.dp))) {
                         Column(Modifier.padding(13.dp)) {
                             if (message.text.isNotBlank()) Text(message.text, color = Color(0xFFF4F0E8), fontSize = 13.sp, lineHeight = 21.sp)
                             if (message.audioData != null) AudioMessagePlayer(message.audioData)
@@ -613,7 +612,7 @@ private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
                 Text(if (recording) "إيقاف التسجيل" else "تسجيل صوت", fontSize = 11.sp)
             }
         }
-        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth().padding(top = 7.dp), label = { Text("اكتب رسالتك…") }, minLines = 1, maxLines = 4)
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth().padding(top = 7.dp).clip(RoundedCornerShape(16.dp)), placeholder = { Text("اكتب رسالتك…", color = Muted) }, minLines = 1, maxLines = 4, shape = RoundedCornerShape(16.dp), colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Gold, unfocusedBorderColor = Color(0xFF51432D), focusedContainerColor = Panel, unfocusedContainerColor = Panel))
         Button(onClick = {
             val question = input.trim()
             val sentAudio = audioData
