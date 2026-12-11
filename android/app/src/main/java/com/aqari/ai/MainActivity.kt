@@ -354,6 +354,7 @@ private fun GeneratorScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.corouti
 }
 @Composable
 private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onSignedIn:(Boolean)->Unit) {
+    val scope= rememberCoroutineScope()
     var mode by remember{mutableStateOf("login")}
     var phone by remember{mutableStateOf("")}
     var password by remember{mutableStateOf("")}
@@ -374,7 +375,7 @@ private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onSign
             NumericField(newName,{newName=it},"الاسم الجديد")
             OutlinedTextField(currentPassword,{currentPassword=it},Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text("كلمة المرور الحالية")},visualTransformation=PasswordVisualTransformation(),singleLine=true)
             Button(onClick={
-                if(!busy){busy=true;error="";rememberCoroutineScope().launch{
+                if(!busy){busy=true;error="";scope.launch{
                     try{api.updateName(currentPassword,newName);newName=api.name().orEmpty();currentPassword="";error="تم تحديث الاسم بنجاح"}
                     catch(e:Exception){error=e.message?:"تعذر تحديث الاسم"};busy=false
                 }}
@@ -398,7 +399,7 @@ private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onSign
             if(mode!="login") {
                 if(mode=="register") OutlinedTextField(confirm,{confirm=it},Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text("تأكيد كلمة المرور")},visualTransformation=PasswordVisualTransformation(),singleLine=true)
                 Button(onClick={
-                    if(!busy){busy=true;error="";rememberCoroutineScope().launch{
+                    if(!busy){busy=true;error="";scope.launch{
                         try{verificationId=api.sendOtp(phone);error="تم إرسال رمز التحقق إلى هاتفك"}
                         catch(e:Exception){error=e.message?:"تعذر إرسال الرمز"};busy=false
                     }}
@@ -407,7 +408,7 @@ private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onSign
             }
             if(error.isNotBlank())Text(error,color=if(error.startsWith("تم إرسال"))Gold else Color(0xFFFF8A80))
             Button(onClick={
-                if(!busy){busy=true;error="";rememberCoroutineScope().launch{
+                if(!busy){busy=true;error="";scope.launch{
                     try{
                         when(mode){
                             "login"->{api.login(phone,password);onSignedIn(true)}
