@@ -5,6 +5,19 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val releaseKeystoreBase64 = System.getenv("AQARI_RELEASE_KEYSTORE_BASE64")
+val releaseStorePassword = System.getenv("AQARI_RELEASE_STORE_PASSWORD")
+val releaseKeyAlias = System.getenv("AQARI_RELEASE_KEY_ALIAS")
+val releaseKeyPassword = System.getenv("AQARI_RELEASE_KEY_PASSWORD")
+val releaseSigningReady = listOf(releaseKeystoreBase64, releaseStorePassword, releaseKeyAlias, releaseKeyPassword).all { !it.isNullOrBlank() }
+val releaseKeystoreFile = if (releaseSigningReady) {
+    layout.buildDirectory.file("aqari-release.jks").get().asFile.apply {
+        parentFile.mkdirs()
+        writeBytes(Base64.getDecoder().decode(releaseKeystoreBase64))
+    }
+} else null
+
 android {
     namespace = "com.aqari.ai"
     compileSdk = 35
@@ -12,8 +25,22 @@ android {
         applicationId = "com.aqari.ai"
         minSdk = 24
         targetSdk = 35
-        versionCode = 100
-        versionName = "1.00"
+        versionCode = 101
+        versionName = "1.01"
+    }
+    signingConfigs {
+        if (releaseSigningReady) create("release") {
+            storeFile = releaseKeystoreFile
+            storePassword = releaseStorePassword
+            keyAlias = releaseKeyAlias
+            keyPassword = releaseKeyPassword
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = false
+            if (releaseSigningReady) signingConfig = signingConfigs.getByName("release")
+        }
     }
     buildFeatures { compose = true }
     compileOptions {
