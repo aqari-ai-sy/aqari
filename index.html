@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0b0c0e">
+<link rel="icon" type="image/png" href="./logo.png">
+<link rel="apple-touch-icon" href="./logo.png">
 <script data-goatcounter="https://aqari-ai-sy.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <title>عقاري AI | المستشار العقاري الذكي</title>
 <style>
@@ -82,12 +84,49 @@
 .sidebar-account-head .avatar{width:49px;height:49px;flex:0 0 49px;font-size:19px;overflow:hidden;border:1px solid #d7ad6277;background-color:#29231a;background-size:cover;background-position:center}
 .sidebar-account-copy{min-width:0;flex:1}.sidebar-account-copy b{font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sidebar-account-copy small{display:block;color:var(--muted);font-size:10px;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sidebar-account-arrow{color:var(--gold2);font-size:20px}
 
+
+.topbar{background:#101215!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.page{animation:aqariFade .16s ease-out}
+@keyframes aqariFade{from{opacity:.75}to{opacity:1}}
+.sidebar-brand{display:flex;align-items:center;gap:11px;padding:4px 7px 18px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+.sidebar-brand img{width:48px;height:48px;object-fit:cover;border-radius:13px;border:1px solid #80643b;box-shadow:0 4px 16px #0005}
+.sidebar-brand strong{display:block;font-size:17px;color:var(--gold2)}
+.sidebar-brand small{display:block;margin-top:4px;color:var(--muted);font-size:10px}
+.chat-layout{grid-template-columns:minmax(0,1fr) 225px;align-items:stretch}
+.chatbox{height:min(720px,calc(100dvh - 190px));min-height:520px;background:#101316;border-color:#30353b}
+.chat-head{min-height:66px;background:#121518}
+.chat-messages{gap:16px;padding:20px;scroll-behavior:smooth}
+.msg{font-size:14px;line-height:1.85}.msg.user{background:#28251f;border-color:#51432d}.msg.ai{background:transparent;border:0;padding:4px 2px;max-width:94%}
+.chat-message-image{display:block;max-width:min(260px,100%);max-height:260px;object-fit:contain;border-radius:14px;margin-top:10px;border:1px solid #4b4438}
+.chat-composer-wrap{padding:12px 14px 8px;border-top:1px solid #292e34;background:#111417}
+.chat-composer{display:flex;align-items:flex-end;gap:8px;padding:8px;border:1px solid #41474e;border-radius:25px;background:#1b1f23;box-shadow:0 3px 16px #0003}
+.chat-composer:focus-within{border-color:#8c7045;box-shadow:0 0 0 2px #d7ad621c}
+.chat-composer textarea{flex:1;min-width:0;min-height:42px;max-height:150px;resize:none;overflow-y:auto;border:0;outline:0;background:transparent;color:var(--text);padding:10px 4px 8px;font:inherit;font-size:14px;line-height:1.55}
+.chat-composer textarea::placeholder{color:#969ba2}
+.composer-action,.composer-send{width:42px;height:42px;flex:0 0 42px;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;transition:background .15s,transform .15s}
+.composer-action{background:#292e33;color:#e7e3dc}.composer-action:hover{background:#393f46}
+.composer-action svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.composer-send{background:#e6c27d;color:#18140d;font-size:25px;font-weight:800}.composer-send:hover{background:#f1d79e;transform:translateY(-1px)}.composer-send:disabled{opacity:.55;cursor:wait}
+.mic-action.is-listening{background:#633535;color:#ffd6d6;box-shadow:0 0 0 3px #d96b6b25}
+.chat-image-preview-wrap{position:relative;display:inline-flex;margin:0 0 10px 8px;padding:5px;border:1px solid #4b4438;border-radius:14px;background:#1b1f23}
+.chat-image-preview-wrap[hidden]{display:none}
+#chatImagePreview{display:block;width:92px;height:76px;max-width:92px;max-height:76px;object-fit:cover;border-radius:9px;margin:0}
+.remove-image-btn{position:absolute;top:-8px;left:-8px;width:24px;height:24px;border:1px solid #555;border-radius:50%;background:#292d32;color:#fff;font-size:18px;line-height:1;cursor:pointer}
+.composer-caption{padding:7px 8px 0;color:#858b92;font-size:10px;text-align:center}
+.chat-new-btn{display:block;margin:7px auto 10px;padding:7px 13px;border:1px solid #343a40;border-radius:18px;background:transparent;color:#bfc3c8;font-size:11px}
+.chat-new-btn:hover{border-color:#8c7045;color:var(--gold2)}
+#chatImageInput{display:none}
+@media(max-width:900px){.chat-layout{grid-template-columns:1fr}.chat-side{display:none}}
+@media(max-width:650px){.chatbox{height:calc(100dvh - 205px);min-height:430px;border-radius:16px}.chat-messages{padding:14px 12px}.chat-composer-wrap{padding:9px 9px 5px}.chat-composer{gap:5px;padding:6px}.composer-action,.composer-send{width:39px;height:39px;flex-basis:39px}.chat-composer textarea{font-size:16px;min-height:40px}.composer-caption{font-size:9px}#snow-container{display:none}}
+@media(prefers-reduced-motion:reduce){.page{animation:none!important}.chat-messages{scroll-behavior:auto}}
+
 </style>
 </head>
 <body>
 <div id="snow-container" aria-hidden="true"></div>
 <div class="app">
 <aside class="sidebar" id="sidebar">
+ <div class="sidebar-brand"><img src="./logo.png" alt="شعار عقاري AI"><div><strong>عقاري AI</strong><small>المستشار العقاري الذكي</small></div></div>
  <button class="user-mini sidebar-account-head" type="button" onclick="go('profile')" aria-label="فتح حسابي" title="فتح حسابي"><div class="avatar" id="sidebarUserAvatar">م</div><div class="sidebar-account-copy"><b id="sidebarUserName">حسابي</b><small id="sidebarUserCaption">اضغط لفتح حسابك</small></div><span class="sidebar-account-arrow">‹</span></button>
  <div class="nav-label">القائمة الرئيسية</div>
  <nav class="nav">
@@ -135,7 +174,7 @@
     <div class="tool-card"><div class="tool-icon">▤</div><h4>تجهيز مسودة عقد</h4><p>رتّب البيانات الأساسية في مسودة أولية قابلة للمراجعة.</p><button class="btn" onclick="go('contract')">افتح الأداة ←</button></div>
    </div>
   </section>
-  <section class="page" id="chat"><div class="eyebrow">AQARI AI ASSISTANT</div><h1 class="page-title">المساعد العقاري الذكي</h1><p class="sub">اسأل عن العقارات السورية والعقود والإجراءات. تُرسل رسالتك إلى المساعد الذكي عبر خادم المنصة.</p><div class="chat-layout"><div class="chatbox"><div class="chat-head"><div class="avatar">✧</div><div><b style="font-size:13px">عقاري AI</b><div class="muted"><span class="online" style="display:inline-block"></span> جاهز للمساعدة</div></div><span style="margin-right:auto;color:var(--gold);font-size:11px">مساعدك العقاري</span></div><div class="chat-messages" id="messages"><div class="msg ai">أهلاً وسهلاً بك! 👋 أنا مستشارك القانوني العقاري الذكي. فيني ساعدك تفهم العقود والبنود والإجراءات، وتنتبه للنقاط التي تحتاج مراجعة مختص. شو حابب نعمل اليوم؟</div></div><div class="chat-input"><input id="chatText" placeholder="اكتب سؤالك هون..." onkeydown="if(event.key==='Enter')sendChat()"><button class="btn gold" id="sendChatBtn" onclick="sendChat()">إرسال ↑</button></div><div class="chat-tools"><button class="btn" onclick="document.getElementById('chatImageInput').click()">＋ صورة</button><input id="chatImageInput" type="file" accept="image/*" style="display:none" onchange="handleChatImage(event)"><button class="btn" id="micBtn" onclick="startVoiceInput()">🎙 صوت</button><button class="btn" onclick="startNewChat()">＋ محادثة جديدة</button></div><img id="chatImagePreview" alt="معاينة الصورة المرفقة"><details id="chatSessionsWrap" class="sessions-dropdown"><summary><span class="sessions-summary-icon">◷</span><span class="sessions-summary-title">المحادثات السابقة</span><span id="chatSessionsCount" class="sessions-count">0</span><span class="sessions-chevron">⌄</span></summary><div id="chatSessions" class="session-list"></div></details></div><aside class="panel chat-side"><h4>جرّب تسألني</h4><button class="suggest" onclick="quickAsk('اكتب لي إعلاناً لشقة للبيع في دمشق')">✎ اكتب إعلان عقاري</button><button class="suggest" onclick="quickAsk('كيف أحسب تكلفة إكساء شقة 120 متر؟')">∑ احسب تكلفة الإكساء</button><button class="suggest" onclick="quickAsk('ما أهم النقاط التي أفحصها قبل شراء منزل؟')">✓ قائمة فحص قبل الشراء</button><button class="suggest" onclick="quickAsk('كيف أقارن بين عقارين؟')">⇄ قارن بين عقارين</button><p class="muted" style="line-height:1.8;margin-top:20px">تُعالج الاستفسارات بواسطة خدمة الذكاء الاصطناعي المرتبطة بالمنصة. لا تشارك كلمات المرور أو البيانات شديدة الحساسية.</p></aside></div></section>
+  <section class="page" id="chat"><div class="eyebrow">AQARI AI ASSISTANT</div><h1 class="page-title">المساعد العقاري الذكي</h1><p class="sub">اسأل عن العقارات السورية والعقود والإجراءات. تُرسل رسالتك إلى المساعد الذكي عبر خادم المنصة.</p><div class="chat-layout"><div class="chatbox"><div class="chat-head"><div class="avatar">✧</div><div><b style="font-size:13px">عقاري AI</b><div class="muted"><span class="online" style="display:inline-block"></span> جاهز للمساعدة</div></div><span style="margin-right:auto;color:var(--gold);font-size:11px">مساعدك العقاري</span></div><div class="chat-messages" id="messages"><div class="msg ai">أهلاً وسهلاً بك! 👋 أنا مستشارك القانوني العقاري الذكي. فيني ساعدك تفهم العقود والبنود والإجراءات، وتنتبه للنقاط التي تحتاج مراجعة مختص. شو حابب نعمل اليوم؟</div></div><div class="chat-composer-wrap"><div class="chat-image-preview-wrap" id="chatImagePreviewWrap" hidden><img id="chatImagePreview" alt="معاينة الصورة المرفقة"><button type="button" class="remove-image-btn" onclick="removeChatImage()" aria-label="إزالة الصورة">×</button></div><div class="chat-composer"><button type="button" class="composer-action" id="attachImageBtn" onclick="document.getElementById('chatImageInput').click()" aria-label="إرفاق صورة" title="إرفاق صورة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><input id="chatImageInput" type="file" accept="image/*" hidden onchange="handleChatImage(event)"><textarea id="chatText" rows="1" placeholder="اسأل عقاري AI..." aria-label="اكتب رسالتك" oninput="resizeChatInput(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}"></textarea><button type="button" class="composer-action mic-action" id="micBtn" onclick="startVoiceInput()" aria-label="إملاء صوتي" title="إملاء صوتي"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0M12 17v4M9 21h6"/></svg></button><button type="button" class="composer-send" id="sendChatBtn" onclick="sendChat()" aria-label="إرسال الرسالة" title="إرسال"><span id="sendChatLabel">↑</span></button></div><div class="composer-caption">إرفاق صورة أو استخدام الإملاء الصوتي • Enter للإرسال و Shift + Enter لسطر جديد</div></div><button type="button" class="chat-new-btn" onclick="startNewChat()">＋ محادثة جديدة</button><details id="chatSessionsWrap" class="sessions-dropdown"><summary><span class="sessions-summary-icon">◷</span><span class="sessions-summary-title">المحادثات السابقة</span><span id="chatSessionsCount" class="sessions-count">0</span><span class="sessions-chevron">⌄</span></summary><div id="chatSessions" class="session-list"></div></details></div><aside class="panel chat-side"><h4>جرّب تسألني</h4><button class="suggest" onclick="quickAsk('اكتب لي إعلاناً لشقة للبيع في دمشق')">✎ اكتب إعلان عقاري</button><button class="suggest" onclick="quickAsk('كيف أحسب تكلفة إكساء شقة 120 متر؟')">∑ احسب تكلفة الإكساء</button><button class="suggest" onclick="quickAsk('ما أهم النقاط التي أفحصها قبل شراء منزل؟')">✓ قائمة فحص قبل الشراء</button><button class="suggest" onclick="quickAsk('كيف أقارن بين عقارين؟')">⇄ قارن بين عقارين</button><p class="muted" style="line-height:1.8;margin-top:20px">تُعالج الاستفسارات بواسطة خدمة الذكاء الاصطناعي المرتبطة بالمنصة. لا تشارك كلمات المرور أو البيانات شديدة الحساسية.</p></aside></div></section>
   <section class="page" id="agencies"><div class="eyebrow">AGENCY DIRECTORY</div><h1 class="page-title">دليل المكاتب العقارية</h1><p class="sub">تصفّح المكاتب العقارية الموثّقة، واعثر على المكتب المناسب حسب الاسم أو المنطقة، ثم تواصل معه مباشرة.</p><div class="agency-toolbar"><div class="agency-search-wrap"><span>⌕</span><input id="agencySearch" type="search" placeholder="ابحث باسم المكتب أو المنطقة..." oninput="filterAgencies()"></div><div class="agency-count" id="agencyCount">جارٍ تحميل الدليل…</div></div><div id="agencyList" class="agency-list"><div class="agency-state"><span class="agency-state-icon">⌂</span><strong>جارٍ تحميل المكاتب العقارية</strong><span>لحظات ونجهّز لك الدليل…</span></div></div></section>
   <section class="page" id="legaltools">
    <div class="eyebrow">LEGAL REAL ESTATE TOOLS</div><h1 class="page-title">الأدوات العقارية القانونية</h1><p class="sub">اختر الأداة التي تحتاجها؛ هذه الصفحة مخصصة للأدوات القانونية الثلاث فقط.</p><div class="tools-grid">
@@ -243,17 +282,18 @@ function propertyDetails(name){openModal(name,'راجع بيانات الملك�
 let chatHistory=[];let chatBusy=false;
 let chatImageData=null;let currentSessionId=null;let chatRecognition=null;let chatRecording=false;
 async function sendChat(){
- const input=document.getElementById('chatText'),message=input.value.trim();
- if((!message&&!chatImageData)||chatBusy)return;
- addMsg(message||'📷 صورة مرفقة','user');chatHistory.push({role:'user',text:message});input.value='';
- chatBusy=true;const btn=document.getElementById('sendChatBtn');if(btn){btn.disabled=true;btn.textContent='جارٍ الرد…'}
+ const input=document.getElementById('chatText'),message=input.value.trim(),outgoingImage=chatImageData;
+ if((!message&&!outgoingImage)||chatBusy)return;
+ const userBubble=addMsg(message||'📷 صورة مرفقة','user');if(outgoingImage){const img=document.createElement('img');img.className='chat-message-image';img.src=outgoingImage;img.alt='الصورة المرسلة';userBubble.appendChild(img)}
+ chatHistory.push({role:'user',text:message||'📷 صورة مرفقة'});input.value='';input.style.height='42px';
+ chatBusy=true;const btn=document.getElementById('sendChatBtn'),sendLabel=document.getElementById('sendChatLabel');if(btn){btn.disabled=true;if(sendLabel)sendLabel.textContent='…'}
  const pending=document.createElement('div');pending.className='msg ai';pending.textContent='عم يراجع سؤالك…';document.getElementById('messages').appendChild(pending);
  try{
   const user=getCurrentUser();const data=await api('/api/chat',{method:'POST',body:JSON.stringify({message,image:chatImageData,history:chatHistory.slice(0,-1).slice(-20),phone:user?user.phone:null})});
   const reply=data.reply||'لم يصل رد من المساعد.';pending.textContent=reply;chatHistory.push({role:'assistant',text:reply});
   if(user&&user.phone)await saveChatHistory();
  }catch(e){pending.textContent='تعذر الحصول على رد من المساعد حالياً. '+e.message;pending.style.borderColor='var(--red)'}
- finally{chatImageData=null;const preview=document.getElementById('chatImagePreview');if(preview)preview.style.display='none';const file=document.getElementById('chatImageInput');if(file)file.value='';chatBusy=false;if(btn){btn.disabled=false;btn.textContent='إرسال ↑'}document.getElementById('messages').scrollTop=document.getElementById('messages').scrollHeight}
+ finally{removeChatImage();chatBusy=false;if(btn){btn.disabled=false;if(sendLabel)sendLabel.textContent='↑'}document.getElementById('messages').scrollTop=document.getElementById('messages').scrollHeight}
 }
 function quickAsk(v){document.getElementById('chatText').value=v;sendChat()}
 function escapeChatHTML(value){return String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
@@ -266,7 +306,7 @@ function formatAssistantMessage(value){
   return lines.map(line=>{const h=line.match(/^\s*(#{1,3})\s+(.+)/);if(h)return '<h'+h[1].length+'>'+h[2]+'</h'+h[1].length+'>';return line.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/`([^`]+)`/g,'<code>$1</code>')}).join('<br>');
  }).map(x=>'<p>'+x+'</p>').join('');
 }
-function addMsg(t,c){let d=document.createElement('div');d.className='msg '+c;if(c==='ai')d.innerHTML=formatAssistantMessage(t);else d.textContent=t;let m=document.getElementById('messages');m.appendChild(d);m.scrollTop=m.scrollHeight}
+function addMsg(t,c){let d=document.createElement('div');d.className='msg '+c;if(c==='ai')d.innerHTML=formatAssistantMessage(t);else d.textContent=t;let m=document.getElementById('messages');m.appendChild(d);m.scrollTop=m.scrollHeight;return d}
 function agencyState(title,message,icon='⌂',retry=false){const list=document.getElementById('agencyList');if(!list)return;list.innerHTML='';const box=document.createElement('div');box.className='agency-state';const mark=document.createElement('span');mark.className='agency-state-icon';mark.textContent=icon;const heading=document.createElement('strong');heading.textContent=title;const detail=document.createElement('span');detail.textContent=message;box.append(mark,heading,detail);if(retry){const button=document.createElement('button');button.className='btn gold';button.textContent='إعادة المحاولة';button.onclick=()=>loadAgencies(true);box.append(button)}list.append(box)}
 async function loadAgencies(force=false){
  const list=document.getElementById('agencyList');
@@ -447,8 +487,12 @@ async function loadSessionsList(){const user=getCurrentUser(),box=document.getEl
 async function openSession(id){const user=getCurrentUser();if(!user)return;try{const d=await api('/api/get-chat',{method:'POST',body:JSON.stringify({phone:user.phone,sessionId:id})});currentSessionId=id;chatHistory=d.history||[];const m=document.getElementById('messages');m.innerHTML='';chatHistory.forEach(x=>addMsg(x.text||'',x.role==='assistant'?'ai':'user'));const dropdown=document.getElementById('chatSessionsWrap');if(dropdown)dropdown.open=false}catch(e){toast('تعذر فتح المحادثة: '+e.message)}}
 async function deleteSession(id){const user=getCurrentUser();if(!user||!confirm('حذف هذه المحادثة؟'))return;try{await api('/api/clear-chat',{method:'POST',body:JSON.stringify({phone:user.phone,sessionId:id})});if(currentSessionId===id){currentSessionId=null;chatHistory=[];startNewChat()}loadSessionsList()}catch(e){toast(e.message)}}
 function startNewChat(){chatHistory=[];currentSessionId=null;document.getElementById('messages').innerHTML='';addMsg('أهلاً وسهلاً بك! 👋 أنا مستشارك القانوني العقاري الذكي. كيف فيني ساعدك اليوم؟','ai')}
-function handleChatImage(event){const file=event.target.files&&event.target.files[0];if(!file)return;if(!file.type.startsWith('image/')){toast('اختر صورة صالحة');return}if(file.size>7*1024*1024){toast('حجم الصورة يجب أن يكون أقل من 7 ميغابايت');event.target.value='';return}const reader=new FileReader();reader.onload=()=>{chatImageData=reader.result;const p=document.getElementById('chatImagePreview');p.src=chatImageData;p.style.display='block'};reader.readAsDataURL(file)}
-function startVoiceInput(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('الإدخال الصوتي غير مدعوم في هذا المتصفح');return}if(chatRecording){chatRecognition.stop();return}chatRecognition=new SR();chatRecognition.lang='ar-SA';chatRecognition.continuous=false;chatRecognition.interimResults=false;chatRecognition.onresult=e=>{document.getElementById('chatText').value=e.results[0][0].transcript};chatRecognition.onerror=()=>toast('تعذر التقاط الصوت');chatRecognition.onend=()=>{chatRecording=false;const b=document.getElementById('micBtn');if(b)b.textContent='🎙 صوت'};chatRecognition.start();chatRecording=true;document.getElementById('micBtn').textContent='⏹ إيقاف'}
+function setChatImageData(dataUrl,fileName='صورة مرفقة'){if(!dataUrl)return;chatImageData=dataUrl;const p=document.getElementById('chatImagePreview'),wrap=document.getElementById('chatImagePreviewWrap');if(p)p.src=dataUrl;if(wrap)wrap.hidden=false;}
+function removeChatImage(){chatImageData=null;const p=document.getElementById('chatImagePreview'),wrap=document.getElementById('chatImagePreviewWrap'),file=document.getElementById('chatImageInput');if(p)p.removeAttribute('src');if(wrap)wrap.hidden=true;if(file)file.value='';}
+function handleChatImage(event){const file=event.target.files&&event.target.files[0];if(!file)return;if(!file.type.startsWith('image/')){toast('اختر صورة صالحة');event.target.value='';return}if(file.size>7*1024*1024){toast('حجم الصورة يجب أن يكون أقل من 7 ميغابايت');event.target.value='';return}const reader=new FileReader();reader.onload=()=>setChatImageData(reader.result,file.name);reader.readAsDataURL(file)}
+function resizeChatInput(field){field.style.height='42px';field.style.height=Math.min(field.scrollHeight,150)+'px'}
+window.addEventListener('aqari:native-image',event=>setChatImageData(event.detail?.dataUrl,event.detail?.fileName));
+function startVoiceInput(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('الإملاء الصوتي غير مدعوم في هذا المتصفح أو الجهاز');return}if(chatRecording){chatRecognition.stop();return}chatRecognition=new SR();chatRecognition.lang='ar-SY';chatRecognition.continuous=false;chatRecognition.interimResults=true;chatRecognition.onresult=e=>{const text=Array.from(e.results).map(x=>x[0]?.transcript||'').join(' ');const field=document.getElementById('chatText');field.value=text;resizeChatInput(field)};chatRecognition.onerror=()=>toast('تعذر التقاط الصوت؛ تحقق من إذن الميكروفون');chatRecognition.onend=()=>{chatRecording=false;document.getElementById('micBtn')?.classList.remove('is-listening')};chatRecognition.start();chatRecording=true;document.getElementById('micBtn')?.classList.add('is-listening')}
 
 function calcCladding(){const area=Number(document.getElementById('cladArea').value),level=Number(document.getElementById('cladLevel').value),base=Number(document.getElementById('cladBase').value);if(area<=0||base<=0){toast('أدخل مساحة وتكلفة صحيحتين');return}const total=area*base*level;const r=document.getElementById('cladResult');r.style.display='block';r.textContent='تكلفة المتر التقديرية: $'+(base*level).toLocaleString()+' — الإجمالي: $'+total.toLocaleString()}
 function calcShares(){const area=Number(document.getElementById('shareTotalArea').value),units=Number(document.getElementById('shareTotalUnits').value),value=Number(document.getElementById('shareInput').value),mode=document.getElementById('shareMode').value;if(area<=0||units<=0||value<=0){toast('أدخل جميع القيم بشكل صحيح');return}const one=area/units;const result=mode==='area'?(value/one).toFixed(4)+' سهم':(value*one).toFixed(2)+' م²';const r=document.getElementById('shareResult');r.style.display='block';r.textContent='مساحة السهم الواحد: '+one.toFixed(2)+' م² — النتيجة: '+result+' — النسبة: '+((mode==='area'?value:value*one)/area*100).toFixed(2)+'%'}

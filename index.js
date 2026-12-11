@@ -76,10 +76,11 @@ pool.on('error', (err) => console.error('❌ خطأ في اتصال قاعدة �
 
 // دالة مساعدة لتحويل الصور من Base64 لـ Part
 function base64ToGenerativePart(base64String, mimeType) {
+  const match = String(base64String || '').match(/^data:([^;,]+);base64,([\s\S]+)$/i);
   return {
     inlineData: {
-      data: base64String.split(',')[1] || base64String,
-      mimeType: mimeType || 'image/jpeg',
+      data: match ? match[2] : String(base64String || '').split(',')[1] || base64String,
+      mimeType: mimeType || (match && match[1]) || 'image/jpeg',
     },
   };
 }
@@ -138,7 +139,7 @@ app.post('/api/chat', async (req, res) => {
     // إضافة الرسالة الحالية
     const currentParts = [];
     if (message) currentParts.push({ text: message });
-    if (image) currentParts.push(base64ToGenerativePart(image, 'image/jpeg'));
+    if (image) currentParts.push(base64ToGenerativePart(image));
     if (audio) currentParts.push(base64ToGenerativePart(audio, audioMimeType || 'audio/mp4'));
     if (currentParts.length === 0) currentParts.push({ text: "حلّل المرفق وأجب عن المستخدم." });
 
