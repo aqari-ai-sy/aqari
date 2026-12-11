@@ -339,6 +339,15 @@ private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
                         } catch(e:Exception) { error=e.message ?: "تعذر تحميل المحادثة" }
                     }
                 }
+                TextButton(onClick={
+                    scope.launch {
+                        try {
+                            api.deleteChat(id)
+                            sessions=sessions.filterNot{it.first==id}
+                            if(sessionId==id){history=emptyList();sessionId="session_"+System.currentTimeMillis()}
+                        } catch(e:Exception) { error=e.message ?: "تعذر حذف المحادثة" }
+                    }
+                }){Text("حذف المحادثة",color=Muted,fontSize=11.sp)}
             }
         }
         if(history.isEmpty()) GoldCard("أهلاً بك في عقاري AI","أنا مستشارك العقاري الذكي. اسألني عن العقود أو الملكية أو الإجراءات العقارية في سوريا."){}
