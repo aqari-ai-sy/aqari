@@ -3,7 +3,6 @@ package com.aqari.ai
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.speech.RecognizerIntent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -11,10 +10,14 @@ import android.graphics.Paint
 import android.graphics.LinearGradient
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.media.MediaPlayer
+import android.media.MediaRecorder
+import android.os.Build
 import android.os.Bundle
 import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -25,6 +28,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -84,6 +89,7 @@ private fun AqariTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = colors, content = content)
 }
 private data class AqariPage(val id: String, val title: String, val group: String)
+private data class ChatMessage(val role: String, val text: String, val audioData: String? = null)
 private val pages = listOf(
     AqariPage("home","الرئيسية","الرئيسية"),
     AqariPage("chat","المساعد الذكي","الرئيسية"),
@@ -156,8 +162,8 @@ private class AqariApi(context: Context) {
     suspend fun updateName(password:String,newName:String) {
         saveUser(post("/api/update-name",JSONObject().put("phone",phone()).put("password",password).put("newName",newName).put("newPhone",phone())))
     }
-    suspend fun chat(message: String, history: JSONArray = JSONArray(), imageData:String? = null): String {
-        return post("/api/chat", JSONObject().put("message",message).put("image",imageData?.let{it} ?: JSONObject.NULL).put("phone",phone()).put("history",history)).optString("reply","لم يصل رد من المساعد.")
+    suspend fun chat(message: String, history: JSONArray = JSONArray(), imageData:String? = null, audioData:String? = null): String {
+        return post("/api/chat", JSONObject().put("message",message).put("image",imageData ?: JSONObject.NULL).put("audio",audioData ?: JSONObject.NULL).put("audioMimeType","audio/mp4").put("phone",phone()).put("history",history)).optString("reply","لم يصل رد من المساعد.")
     }
     suspend fun sessions(): JSONArray = post("/api/get-sessions",JSONObject().put("phone",phone())).optJSONArray("sessions") ?: JSONArray()
     suspend fun getChat(sessionId:String): JSONArray = post("/api/get-chat",JSONObject().put("phone",phone()).put("sessionId",sessionId)).optJSONArray("history") ?: JSONArray()
@@ -184,10 +190,14 @@ private fun AqariApp(context: Context) {
     var signedIn by remember { mutableStateOf(api.signedIn()) }
     var drawerAvatar by remember { mutableStateOf(api.avatar()) }
     val scope = rememberCoroutineScope()
+    BackHandler(enabled = current != "home" || drawerState.isOpen) {
+        if (drawerState.isOpen) scope.launch { drawerState.close() } else current = "home"
+    }
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
-            ModalDrawerSheet(drawerContainerColor=Panel) {
+            ModalDrawerSheet(modifier=Modifier.fillMaxHeight(),drawerContainerColor=Panel) {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 Column(Modifier.fillMaxWidth().padding(horizontal=16.dp, vertical=20.dp)) {
                     val logoBitmap=remember(context) {
                         runCatching {
@@ -244,6 +254,7 @@ private fun AqariApp(context: Context) {
                         )
                     }
                 }
+                }
             }
         }
     ) {
@@ -254,7 +265,7 @@ private fun AqariApp(context: Context) {
                 CenterAlignedTopAppBar(
                     title={Text(pages.firstOrNull{it.id==current}?.title ?: "عقاري AI",fontSize=17.sp,fontWeight=FontWeight.Bold)},
                     navigationIcon={TextButton(onClick={scope.launch{drawerState.open()}}){Text("☰",color=Gold,fontSize=22.sp)}},
-                    actions={TextButton(onClick={current="profile"}){Text(if(signedIn) "حسابي" else "دخول",color=Gold,fontSize=12.sp)}},
+                    actions={TextButton(onClick={current="profile";scope.launch{drawerState.close()}}){Text(if(signedIn) "حسابي" else "دخول",color=Gold,fontSize=12.sp)}},
                     windowInsets=WindowInsets(0, 0, 0, 0),
                     colors=TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor=Ink,titleContentColor=Color.White)
                 )
@@ -354,144 +365,217 @@ private fun HomeScreen(modifier:Modifier,signedIn:Boolean,onOpen:(String)->Unit)
 }
 @Composable
 private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.CoroutineScope) {
-    val context= LocalContext.current
-    var input by remember{mutableStateOf("")}
-    var imageData by remember{mutableStateOf<String?>(null)}
-    var error by remember{mutableStateOf("")}
-    val voicePicker=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if(result.resultCode==android.app.Activity.RESULT_OK) {
-            val spoken=result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            if(!spoken.isNullOrBlank()) input=if(input.isBlank())spoken else input+" "+spoken
-        }
+    val context = LocalContext.current
+    var input by remember { mutableStateOf("") }
+    var imageData by remember { mutableStateOf<String?>(null) }
+    var audioData by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf("") }
+    var history by remember { mutableStateOf(listOf<ChatMessage>()) }
+    var sessions by remember { mutableStateOf(emptyList<Pair<String,String>>()) }
+    var sessionId by remember { mutableStateOf("session_" + System.currentTimeMillis()) }
+    var busy by remember { mutableStateOf(false) }
+    var recording by remember { mutableStateOf(false) }
+    var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
+    var recordingFile by remember { mutableStateOf<java.io.File?>(null) }
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) try {
+            val bitmap = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+            if (bitmap != null) {
+                val output = java.io.ByteArrayOutputStream()
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 82, output)
+                imageData = "data:image/jpeg;base64," + Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+            }
+        } catch (_: Exception) { error = "تعذر فتح الصورة" }
     }
-    val launchVoiceRecognition: () -> Unit = {
+    val cameraPicker = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
+        if (bitmap != null) try {
+            val output = java.io.ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 82, output)
+            imageData = "data:image/jpeg;base64," + Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+        } catch (_: Exception) { error = "تعذر التقاط الصورة" }
+    }
+    val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) cameraPicker.launch(null) else error = "يلزم السماح بالكاميرا لالتقاط صورة."
+    }
+    val startRecording: () -> Unit = {
         try {
-            val intent=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE,"ar-SA")
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,"ar-SA")
-                putExtra(RecognizerIntent.EXTRA_PROMPT,"تحدث الآن")
-            }
-            voicePicker.launch(intent)
-        } catch(_:Exception) { error="الإدخال الصوتي غير متاح على هذا الجهاز" }
+            val file = java.io.File(context.cacheDir, "aqari_voice_\${System.currentTimeMillis()}.m4a")
+            val active = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(context) else MediaRecorder()
+            active.setAudioSource(MediaRecorder.AudioSource.MIC)
+            active.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            active.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            active.setAudioEncodingBitRate(96000)
+            active.setAudioSamplingRate(44100)
+            active.setOutputFile(file.absolutePath)
+            active.prepare()
+            active.start()
+            recorder = active
+            recordingFile = file
+            recording = true
+            audioData = null
+            error = ""
+        } catch (e: Exception) {
+            runCatching { recorder?.release() }
+            recorder = null
+            recording = false
+            error = e.message ?: "تعذر بدء التسجيل الصوتي"
+        }
     }
-    val audioPermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if(granted) launchVoiceRecognition() else error="يلزم السماح باستخدام الميكروفون للإدخال الصوتي."
-    }
-    val imagePicker= rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if(uri!=null) {
-            try {
-                val bitmap=context.contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it)}
-                if(bitmap!=null) {
-                    val output=java.io.ByteArrayOutputStream()
-                    bitmap.compress(Bitmap.CompressFormat.JPEG,82,output)
-                    imageData="data:image/jpeg;base64,"+Base64.encodeToString(output.toByteArray(),Base64.NO_WRAP)
+    val stopRecording: () -> Unit = {
+        try {
+            val active = recorder
+            val file = recordingFile
+            active?.stop()
+            active?.release()
+            recorder = null
+            recording = false
+            if (file != null && file.exists() && file.length() > 0L) {
+                if (file.length() > 8L * 1024L * 1024L) error = "المقطع طويل جداً؛ سجّل مقطعاً أقصر."
+                else {
+                    audioData = "data:audio/mp4;base64," + Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)
+                    error = ""
                 }
-            } catch(_:Exception) { imageData=null }
+            } else error = "المقطع الصوتي قصير جداً أو لم يُسجّل."
+        } catch (_: Exception) {
+            runCatching { recorder?.release() }
+            recorder = null
+            recording = false
+            error = "تعذر إنهاء التسجيل؛ جرّب مرة ثانية."
         }
     }
-    val cameraPicker=rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
-        if(bitmap!=null) {
-            try {
-                val output=java.io.ByteArrayOutputStream()
-                bitmap.compress(Bitmap.CompressFormat.JPEG,82,output)
-                imageData="data:image/jpeg;base64,"+Base64.encodeToString(output.toByteArray(),Base64.NO_WRAP)
-            } catch(_:Exception) { imageData=null }
-        }
+    val audioPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startRecording() else error = "يلزم السماح باستخدام الميكروفون لتسجيل رسالة صوتية."
     }
-    val cameraPermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if(granted) cameraPicker.launch(null) else error="يلزم السماح بالكاميرا لالتقاط صورة للعقار."
-    }
-    var history by remember{mutableStateOf(listOf<Pair<String,String>>())}
-    var sessions by remember{mutableStateOf(emptyList<Pair<String,String>>())}
-    var sessionId by remember{mutableStateOf("session_"+System.currentTimeMillis())}
-    var busy by remember{mutableStateOf(false)}
     LaunchedEffect(api.phone()) {
-        if(api.signedIn()) {
-            try {
-                val list=api.sessions()
-                sessions=(0 until list.length()).map { val item=list.getJSONObject(it); item.optString("id") to item.optString("title","محادثة") }
-            } catch(_:Exception) {}
-        }
+        if (api.signedIn()) try {
+            val list = api.sessions()
+            sessions = (0 until list.length()).map { val item = list.getJSONObject(it); item.optString("id") to item.optString("title", "محادثة") }
+        } catch (_: Exception) { }
     }
-    ScreenColumn(modifier) {
-        Text("المساعد العقاري الذكي",color=Gold,fontSize=21.sp,fontWeight=FontWeight.Bold)
-        Text("استشارات عقارية وقانونية سورية مع حفظ المحادثات عند تسجيل الدخول.",color=Muted,fontSize=12.sp)
-        Row(verticalAlignment=Alignment.CenterVertically) {
-            TextButton(onClick={history=emptyList();sessionId="session_"+System.currentTimeMillis();error=""}){Text("＋ محادثة جديدة",color=Gold)}
+    Column(modifier.fillMaxSize().background(Ink).padding(horizontal = 14.dp, vertical = 10.dp)) {
+        Text("المساعد العقاري الذكي", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Text("اسأل عن العقارات والعقود والإجراءات القانونية في سوريا.", color = Muted, fontSize = 12.sp)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { history = emptyList(); sessionId = "session_" + System.currentTimeMillis(); imageData = null; audioData = null; error = "" }) { Text("＋ محادثة جديدة", color = Gold) }
             Spacer(Modifier.weight(1f))
-            Text(if(api.signedIn())"المحادثات محفوظة بحسابك" else "سجّل الدخول لحفظ المحادثات",color=Muted,fontSize=10.sp)
+            Text(if (api.signedIn()) "حفظ المحادثات مفعّل" else "سجّل الدخول لحفظ محادثاتك", color = Muted, fontSize = 10.sp)
         }
-        if(sessions.isNotEmpty()) {
-            Text("المحادثات السابقة",color=Gold,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=8.dp))
-            sessions.forEach { (id,title) ->
-                GoldCard(title.ifBlank{"محادثة جديدة"},"اضغط لاستعادة المحادثة") {
+        if (sessions.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            sessions.take(4).forEach { (id, title) ->
+                OutlinedButton(onClick = {
                     scope.launch {
                         try {
-                            val arr=api.getChat(id)
-                            history=(0 until arr.length()).map { val item=arr.getJSONObject(it); item.optString("role") to item.optString("text") }
-                            sessionId=id
-                        } catch(e:Exception) { error=e.message ?: "تعذر تحميل المحادثة" }
+                            val arr = api.getChat(id)
+                            history = (0 until arr.length()).map { val item = arr.getJSONObject(it); ChatMessage(item.optString("role"), item.optString("text"), item.optString("audio").takeIf { value -> value.isNotBlank() }) }
+                            sessionId = id
+                            error = ""
+                        } catch (e: Exception) { error = e.message ?: "تعذر تحميل المحادثة" }
                     }
-                }
-                TextButton(onClick={
-                    scope.launch {
-                        try {
-                            api.deleteChat(id)
-                            sessions=sessions.filterNot{it.first==id}
-                            if(sessionId==id){history=emptyList();sessionId="session_"+System.currentTimeMillis()}
-                        } catch(e:Exception) { error=e.message ?: "تعذر حذف المحادثة" }
-                    }
-                }){Text("حذف المحادثة",color=Muted,fontSize=11.sp)}
+                }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) { Text(title.ifBlank { "محادثة" }.take(14), fontSize = 10.sp, color = Gold) }
             }
         }
-        if(history.isEmpty()) GoldCard("أهلاً بك في عقاري AI","أنا مستشارك العقاري الذكي. اسألني عن العقود أو الملكية أو الإجراءات العقارية في سوريا."){}
-        history.forEach { (role,text) ->
-            GoldCard(if(role=="assistant"||role=="model")"عقاري AI" else "أنت",text){}
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+            if (history.isEmpty()) item { GoldCard("أهلاً بك في عقاري AI", "أنا مستشارك العقاري الذكي. اسألني عن العقود أو الملكية أو الإجراءات العقارية في سوريا.") { } }
+            items(history) { message ->
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = if (message.role == "assistant" || message.role == "model") Alignment.Start else Alignment.End) {
+                    Text(if (message.role == "assistant" || message.role == "model") "عقاري AI" else "أنت", color = Gold, fontSize = 10.sp)
+                    Card(colors = CardDefaults.cardColors(containerColor = if (message.role == "assistant" || message.role == "model") Panel else Color(0xFF29231A)), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth(0.92f)) {
+                        Column(Modifier.padding(13.dp)) {
+                            if (message.text.isNotBlank()) Text(message.text, color = Color(0xFFF4F0E8), fontSize = 13.sp, lineHeight = 21.sp)
+                            if (message.audioData != null) AudioMessagePlayer(message.audioData)
+                        }
+                    }
+                }
+            }
+            if (busy) item { Text("عقاري AI يجهّز الرد…", color = Gold, modifier = Modifier.padding(8.dp)) }
         }
-        if(error.isNotBlank()) Text(error,color=Color(0xFFFF8A80))
-        if(imageData!=null) Text("✓ تم إرفاق صورة للتحليل",color=Gold,fontSize=12.sp)
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick={imagePicker.launch("image/*")},modifier=Modifier.weight(1f)){Text("🖼 المعرض")}
-            OutlinedButton(onClick={
-                if(context.checkSelfPermission(android.Manifest.permission.CAMERA)==android.content.pm.PackageManager.PERMISSION_GRANTED) cameraPicker.launch(null)
+        if (error.isNotBlank()) Text(error, color = Color(0xFFFF8A80), fontSize = 11.sp, modifier = Modifier.padding(vertical = 4.dp))
+        if (imageData != null) Text("✓ الصورة جاهزة للإرسال", color = Gold, fontSize = 11.sp)
+        if (audioData != null) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("🎙 المقطع الصوتي جاهز", color = Gold, fontSize = 12.sp)
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = { audioData = null }) { Text("إزالة", color = Muted) }
+            }
+            AudioMessagePlayer(audioData!!)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedButton(onClick = { imagePicker.launch("image/*") }, modifier = Modifier.weight(1f)) { Text("المعرض", fontSize = 11.sp) }
+            OutlinedButton(onClick = {
+                if (context.checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) cameraPicker.launch(null)
                 else cameraPermission.launch(android.Manifest.permission.CAMERA)
-            },modifier=Modifier.weight(1f)){Text("📷 الكاميرا")}
+            }, modifier = Modifier.weight(1f)) { Text("الكاميرا", fontSize = 11.sp) }
+            OutlinedButton(onClick = {
+                if (recording) stopRecording()
+                else if (context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) startRecording()
+                else audioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+            }, modifier = Modifier.weight(1f), colors = ButtonDefaults.outlinedButtonColors(contentColor = if (recording) Color(0xFFFF8A80) else Gold)) {
+                Text(if (recording) "إيقاف التسجيل" else "تسجيل صوت", fontSize = 11.sp)
+            }
         }
-        OutlinedButton(onClick={
-            if(context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED) launchVoiceRecognition()
-            else audioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
-        },modifier=Modifier.fillMaxWidth().padding(top=6.dp)){Text("🎙 الإدخال الصوتي")}
-        if(imageData!=null) TextButton(onClick={imageData=null}){Text("إزالة الصورة المرفقة",color=Muted)}
-        OutlinedTextField(input,{input=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text("اكتب سؤالك هنا")},minLines=3)
-        Button(onClick={
-            val question=input.trim()
-            if((question.isNotBlank()||imageData!=null)&&!busy) {
-                busy=true;error="";input=""
+        OutlinedTextField(input, { input = it }, Modifier.fillMaxWidth().padding(top = 7.dp), label = { Text("اكتب رسالتك…") }, minLines = 1, maxLines = 4)
+        Button(onClick = {
+            val question = input.trim()
+            val sentAudio = audioData
+            val sentImage = imageData
+            if ((question.isNotBlank() || sentImage != null || sentAudio != null) && !busy && !recording) {
+                busy = true
+                error = ""
+                input = ""
                 scope.launch {
                     try {
-                        val payload=JSONArray()
-                        history.forEach { (role,text)->payload.put(JSONObject().put("role",if(role=="assistant")"assistant" else "user").put("text",text)) }
-                        val answer=api.chat(question,payload,imageData)
-                        val updated=history+("user" to (if(question.isBlank())"📷 صورة مرفقة" else question))+("assistant" to answer)
-                        imageData=null
-                        history=updated
-                        if(api.signedIn()) {
-                            val save=JSONArray()
-                            updated.forEach { (role,text)->save.put(JSONObject().put("role",role).put("text",text)) }
-                            api.saveChat(sessionId,save,question.take(35))
-                            val list=api.sessions()
-                            sessions=(0 until list.length()).map { val item=list.getJSONObject(it); item.optString("id") to item.optString("title","محادثة") }
+                        val payload = JSONArray()
+                        history.forEach { item -> payload.put(JSONObject().put("role", if (item.role == "assistant" || item.role == "model") "assistant" else "user").put("text", item.text.ifBlank { "رسالة صوتية مرفقة" })) }
+                        val prompt = question.ifBlank { if (sentAudio != null) "استمع إلى الرسالة الصوتية المرفقة وأجب عنها." else "حلّل الصورة المرفقة." }
+                        val answer = api.chat(prompt, payload, sentImage, sentAudio)
+                        val updated = history + ChatMessage("user", if (question.isBlank()) (if (sentAudio != null) "رسالة صوتية" else "صورة مرفقة") else question, sentAudio) + ChatMessage("assistant", answer)
+                        history = updated
+                        imageData = null
+                        audioData = null
+                        if (api.signedIn()) {
+                            val save = JSONArray()
+                            updated.forEach { item ->
+                                val entry = JSONObject().put("role", item.role).put("text", item.text)
+                                item.audioData?.let { entry.put("audio", it) }
+                                save.put(entry)
+                            }
+                            api.saveChat(sessionId, save, question.ifBlank { "رسالة صوتية" }.take(35))
+                            val list = api.sessions()
+                            sessions = (0 until list.length()).map { val item = list.getJSONObject(it); item.optString("id") to item.optString("title", "محادثة") }
                         }
-                    } catch(e:Exception) { error=e.message ?: "تعذر الاتصال بالمساعد" }
-                    busy=false
+                    } catch (e: Exception) { error = e.message ?: "تعذر الاتصال بالمساعد"; input = question }
+                    busy = false
                 }
             }
-        },enabled=!busy,colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink),modifier=Modifier.fillMaxWidth().padding(top=10.dp)) {
-            Text(if(busy)"جارٍ التفكير…" else "إرسال السؤال")
+        }, enabled = !busy && !recording && (input.isNotBlank() || imageData != null || audioData != null), colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink), modifier = Modifier.fillMaxWidth().padding(top = 7.dp)) {
+            Text(if (busy) "جارٍ التفكير…" else "إرسال الرسالة")
         }
     }
 }
+
+@Composable
+private fun AudioMessagePlayer(audioData: String) {
+    val context = LocalContext.current
+    var playing by remember(audioData) { mutableStateOf(false) }
+    var player by remember(audioData) { mutableStateOf<MediaPlayer?>(null) }
+    DisposableEffect(audioData) { onDispose { runCatching { player?.release() } } }
+    OutlinedButton(onClick = {
+        try {
+            if (playing) {
+                player?.stop(); player?.release(); player = null; playing = false
+            } else {
+                val bytes = Base64.decode(audioData.substringAfter(",", audioData), Base64.DEFAULT)
+                val file = java.io.File(context.cacheDir, "aqari_play_\${audioData.hashCode()}.m4a")
+                file.writeBytes(bytes)
+                val next = MediaPlayer()
+                next.setDataSource(file.absolutePath)
+                next.setOnCompletionListener { playing = false; player = null; runCatching { next.release() } }
+                next.prepare(); next.start(); player = next; playing = true
+            }
+        } catch (_: Exception) { playing = false }
+    }) { Text(if (playing) "إيقاف الصوت" else "▶ تشغيل الرسالة الصوتية", color = Gold, fontSize = 11.sp) }
+}
+
 @Composable
 private fun AgenciesScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.CoroutineScope) {
     val context=LocalContext.current
