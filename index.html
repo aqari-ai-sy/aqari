@@ -882,7 +882,7 @@
 
     function addMessage(role, text) {
       const msg = document.createElement('div'); msg.className = `msg-row ${role === 'user' ? 'user' : 'bot'}`;
-      const bubble = document.createElement('div'); bubble.className = 'bubble';
+      const avatar = document.createElement('div'); avatar.className = 'avatar'; if (role === 'user') { const userAvatar = localStorage.getItem('aqari_user_avatar') || '👤'; avatar.innerHTML = `<img src="${userAvatar}" style="width:100%; height:100%; border-radius:50%; object-fit:cover;">`; } else { avatar.innerHTML = `<img src="./logo.png" style="width:100%; height:100%; object-fit:contain;">`; } msg.appendChild(avatar); const bubble = document.createElement('div'); bubble.className = 'bubble';
       const html = (text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
       bubble.innerHTML = html;
       if (role === 'assistant') {
