@@ -651,7 +651,7 @@ fun AuthScreen(
     var otpId by remember { mutableStateOf("") }
     var otp by remember { mutableStateOf("") }
     LaunchedEffect(result) { if (result.contains("تم تغيير كلمة المرور")) mode = "login" }
-    Column(Modifier.fillMaxSize().padding(18.dp)) {
+    Column(Modifier.fillMaxSize().imePadding().padding(18.dp)) {
         TextButton(onClick = onBack) { Text("← الرئيسية", color = GoldLight) }
         Text(
             when (mode) { "login" -> "تسجيل الدخول"; "register" -> "إنشاء حساب جديد"; else -> "استعادة كلمة المرور" },
@@ -719,7 +719,7 @@ fun ProfileScreen(
     var password by remember { mutableStateOf("") }
     var avatar by remember { mutableStateOf(prefs.getString("avatar", "م") ?: "م") }
     var fontSize by remember { mutableStateOf(prefs.getInt("font_size", 14).toFloat()) }
-    LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize().imePadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text("حسابي", color = GoldLight, fontSize = 23.sp, fontWeight = FontWeight.Bold)
             Text("إدارة بيانات حسابك وتخصيص مظهر التطبيق.", color = Muted, fontSize = 12.sp)
@@ -833,7 +833,7 @@ fun ToolDetailScreen(
     }
 
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxSize().imePadding().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
