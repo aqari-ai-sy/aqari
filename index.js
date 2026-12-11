@@ -17,9 +17,9 @@ if (!process.env.DATABASE_URL) { console.error('❌ DATABASE_URL مفقود'); p
 // إعداد عميل Gemini
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
-// الموديلات
-const MODEL_TEXT = 'gemini-2.5-flash-lite'; // سريع جداً للنصوص
-const MODEL_IMAGE = 'gemini-2.5-flash';     // أقوى للصور
+// الموديلات المعتمدة والمستقرة (ديسمبر 2026)
+const MODEL_TEXT = 'gemini-3.5-flash-lite'; // سريع جداً للنصوص
+const MODEL_IMAGE = 'gemini-3.5-flash';     // أقوى للصور
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
@@ -100,8 +100,6 @@ app.post('/api/chat', async (req, res) => {
     contents.push({ role: 'user', parts: currentParts });
 
     // اختيار الموديل المناسب (التبديل التلقائي)
-    // إذا في صورة: الموديل القوي (Flash)
-    // إذا نص بس: الموديل السريع (Flash-Lite)
     const selectedModel = image ? MODEL_IMAGE : MODEL_TEXT;
     console.log(`[Chat] استخدام الموديل: ${selectedModel} (نوع الرسالة: ${image ? 'صورة' : 'نص'})`);
 
@@ -146,7 +144,7 @@ app.post('/api/generate-ad', async (req, res) => {
 - لا تذكر أرقام دعم أو روابط في النسخ.`;
 
     const response = await ai.models.generateContent({
-      model: MODEL_TEXT, // نستخدم السريع للإعلانات
+      model: MODEL_TEXT,
       contents: prompt,
     });
 
@@ -179,7 +177,7 @@ ${details}
 - لا تذكر أرقام دعم أو روابط داخل العقد.`;
 
     const response = await ai.models.generateContent({
-      model: MODEL_TEXT, // نستخدم السريع للعقود
+      model: MODEL_TEXT,
       contents: prompt,
     });
 
@@ -191,7 +189,6 @@ ${details}
   }
 });
 
-// باقي المسارات (OTP، تسجيل الدخول، المحادثات، إلخ) تضل زي ما هي
 app.post('/api/send-otp', async (req, res) => {
   const { phone } = req.body;
   if (!phone) return res.status(400).json({ error: 'رقم الهاتف مطلوب' });
