@@ -483,9 +483,7 @@ function safeEqualText(a, b) {
 }
 function verifyAdminPassword(password) {
   try {
-    const [scheme, n, r, p, saltHex, hashHex] = ADMIN_PASSWORD_HASH.split('
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`✅ السيرفر شغال على المنفذ ${PORT}`);
+    const [scheme, n, r, p, saltHex, hashHex] = ADMIN_PASSWORD_HASH.split(String.fromCharCode(36)));
 });
 );
     if (scheme !== 'scrypt' || !saltHex || !hashHex) return false;
