@@ -1,5 +1,11 @@
 package com.aqari.ai
- 
+
+private val Ink = Color(0xFF101214)
+private val Panel = Color(0xFF1B1E20)
+private val Gold = Color(0xFFD7AD62)
+private val Muted = Color(0xFFAAA49A)
+private const val ApiBase = "https://aqari-backend-b6sk.onrender.com"
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
