@@ -64,8 +64,11 @@ class MainActivity : ComponentActivity() {
         window.statusBarColor = android.graphics.Color.rgb(11,12,14)
         window.navigationBarColor = android.graphics.Color.rgb(11,12,14)
         setContent {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                AqariTheme { AqariApp(this) }
+            // Keep app content inside Android system-bar safe areas (Android 15+ edge-to-edge).
+            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    AqariTheme { AqariApp(this) }
+                }
             }
         }
     }
@@ -245,11 +248,13 @@ private fun AqariApp(context: Context) {
     ) {
         Scaffold(
             containerColor=Ink,
+            contentWindowInsets=WindowInsets(0, 0, 0, 0),
             topBar={
                 CenterAlignedTopAppBar(
                     title={Text(pages.firstOrNull{it.id==current}?.title ?: "عقاري AI",fontSize=17.sp,fontWeight=FontWeight.Bold)},
                     navigationIcon={TextButton(onClick={scope.launch{drawerState.open()}}){Text("☰",color=Gold,fontSize=22.sp)}},
                     actions={TextButton(onClick={current="profile"}){Text(if(signedIn) "حسابي" else "دخول",color=Gold,fontSize=12.sp)}},
+                    windowInsets=WindowInsets(0, 0, 0, 0),
                     colors=TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor=Ink,titleContentColor=Color.White)
                 )
             },
