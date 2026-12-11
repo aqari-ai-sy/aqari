@@ -268,7 +268,51 @@ function formatAssistantMessage(value){
 }
 function addMsg(t,c){let d=document.createElement('div');d.className='msg '+c;if(c==='ai')d.innerHTML=formatAssistantMessage(t);else d.textContent=t;let m=document.getElementById('messages');m.appendChild(d);m.scrollTop=m.scrollHeight}
 function agencyState(title,message,icon='⌂',retry=false){const list=document.getElementById('agencyList');if(!list)return;list.innerHTML='';const box=document.createElement('div');box.className='agency-state';const mark=document.createElement('span');mark.className='agency-state-icon';mark.textContent=icon;const heading=document.createElement('strong');heading.textContent=title;const detail=document.createElement('span');detail.textContent=message;box.append(mark,heading,detail);if(retry){const button=document.createElement('button');button.className='btn gold';button.textContent='إعادة المحاولة';button.onclick=()=>loadAgencies(true);box.append(button)}list.append(box)}
-async function loadAgencies(force=false){const list=document.getElementById('agencyList');if(!list||(!force&&list.dataset.loaded==='1'))return;list.dataset.loaded='loading';agencyState('جارٍ تحميل المكاتب العقارية','لحظات ونجهّز لك الدليل…','⌂');const count=document.getElementById('agencyCount');if(count)count.textContent='جارٍ تحميل الدليل…';try{const data=await api('/api/agencies');const agencies=Array.isArray(data.agencies)?data.agencies:[];list.innerHTML='';if(!agencies.length){list.dataset.loaded='1';agencyState('لا توجد مكاتب منشورة حالياً','سيظهر هنا كل مكتب عقاري موثّق عند إضافته إلى الدليل.','⌂');if(count)count.textContent='0 مكتب';return}agencies.forEach(a=>{const card=document.createElement('article');card.className='agency-card';card.dataset.search=[a.name,a.region,a.description].filter(Boolean).join(' ').toLocaleLowerCase('ar');const top=document.createElement('div');top.className='agency-card-top';const logo=document.createElement('div');logo.className='agency-logo';logo.textContent='⌂';const body=document.createElement('div');body.className='agency-info';const name=document.createElement('h4');name.textContent=a.name||'مكتب عقاري';const region=document.createElement('div');region.className='agency-region';region.textContent='⌖ '+(a.region||'المنطقة غير محددة');const verified=document.createElement('span');verified.className='agency-verified';verified.textContent='✓ موثّق';top.append(logo,body,verified);body.append(name,region);if(a.description){const description=document.createElement('p');description.className='agency-description';description.textContent=a.description;body.append(description)}const footer=document.createElement('div');footer.className='agency-card-footer';const hint=document.createElement('span');hint.className='agency-contact-hint';hint.textContent=a.phone?'متاح للتواصل المباشر':'بيانات التواصل غير متاحة';footer.append(hint);const actions=document.createElement('div');actions.className='agency-actions';if(a.phone){const phone=String(a.phone).trim();const call=document.createElement('a');call.className='btn';call.textContent='اتصال';call.href='tel:'+phone;actions.append(call);const digits=phone.replace(/[^0-9]/g,'');if(digits){const wa=document.createElement('a');wa.className='btn gold';wa.textContent='واتساب';wa.href='https://wa.me/'+digits;wa.target='_blank';wa.rel='noopener';actions.append(wa)}}if(actions.childNodes.length)footer.append(actions);card.append(top,footer);list.append(card)});list.dataset.loaded='1';filterAgencies()}catch(e){list.dataset.loaded='';agencyState('تعذّر تحميل دليل المكاتب','تحقق من اتصال الإنترنت وحاول مرة أخرى. '+e.message,'!',true);if(count)count.textContent='تعذّر التحميل'}}
+async function loadAgencies(force=false){
+ const list=document.getElementById('agencyList');
+ if(!list||(!force&&list.dataset.loaded==='1'))return;
+ list.dataset.loaded='loading';
+ agencyState('جارٍ تحميل المكاتب العقارية','لحظات ونجهّز لك الدليل…','⌂');
+ const count=document.getElementById('agencyCount');
+ if(count)count.textContent='جارٍ تحميل الدليل…';
+ try{
+  const data=await api('/api/agencies');
+  const agencies=Array.isArray(data.agencies)?data.agencies:[];
+  list.replaceChildren();
+  if(!agencies.length){list.dataset.loaded='1';agencyState('لا توجد مكاتب منشورة حالياً','سيظهر هنا كل مكتب عقاري موثّق عند إضافته إلى الدليل.','⌂');if(count)count.textContent='0 مكتب';return}
+  agencies.forEach(a=>{
+   const card=document.createElement('article');card.className='agency-card';
+   card.dataset.search=[a.name,a.region,a.description,a.address,a.contact_person].filter(Boolean).join(' ').toLocaleLowerCase('ar');
+   const top=document.createElement('div');top.className='agency-card-top';
+   const logo=document.createElement('div');logo.className='agency-logo';
+   if(a.logo_url){const img=document.createElement('img');img.src=a.logo_url;img.alt='شعار '+(a.name||'المكتب');img.loading='lazy';img.style.cssText='width:100%;height:100%;object-fit:cover;border-radius:inherit';img.onerror=()=>{img.remove();logo.textContent='⌂'};logo.append(img)}else logo.textContent='⌂';
+   const body=document.createElement('div');body.className='agency-info';
+   const name=document.createElement('h4');name.textContent=a.name||'مكتب عقاري';
+   const region=document.createElement('div');region.className='agency-region';region.textContent='⌖ '+(a.region||'المنطقة غير محددة');
+   const verified=document.createElement('span');verified.className='agency-verified';verified.textContent='✓ موثّق';
+   top.append(logo,body,verified);body.append(name,region);
+   if(a.address){const address=document.createElement('p');address.className='agency-description';address.textContent='العنوان: '+a.address;body.append(address)}
+   if(a.description){const description=document.createElement('p');description.className='agency-description';description.textContent=a.description;body.append(description)}
+   if(a.working_hours){const hours=document.createElement('p');hours.className='agency-description';hours.textContent='أوقات الدوام: '+a.working_hours;body.append(hours)}
+   if(a.contact_person){const person=document.createElement('p');person.className='agency-description';person.textContent='المسؤول: '+a.contact_person;body.append(person)}
+   const footer=document.createElement('div');footer.className='agency-card-footer';
+   const hint=document.createElement('span');hint.className='agency-contact-hint';hint.textContent=a.phone?'متاح للتواصل المباشر':'بيانات التواصل غير متاحة';footer.append(hint);
+   const actions=document.createElement('div');actions.className='agency-actions';
+   const addLink=(text,href,cls='btn',blank=false)=>{if(!href)return;const link=document.createElement('a');link.className=cls;link.textContent=text;link.href=href;if(blank){link.target='_blank';link.rel='noopener noreferrer'}actions.append(link)};
+   if(a.phone)addLink('اتصال','tel:'+String(a.phone).trim());
+   const wa=String(a.whatsapp||a.phone||'').replace(/[^0-9]/g,'');if(wa)addLink('واتساب','https://wa.me/'+wa,'btn gold',true);
+   if(a.alternate_phone)addLink('رقم إضافي','tel:'+String(a.alternate_phone).trim());
+   if(a.email)addLink('بريد إلكتروني','mailto:'+a.email);
+   if(a.map_url)addLink('الموقع على الخريطة',a.map_url,'btn',true);
+   if(a.website)addLink('الموقع الإلكتروني',a.website,'btn',true);
+   if(a.facebook_url)addLink('فيسبوك',a.facebook_url,'btn',true);
+   if(a.instagram_url)addLink('إنستغرام',a.instagram_url,'btn',true);
+   if(actions.childNodes.length)footer.append(actions);
+   card.append(top,footer);list.append(card);
+  });
+  list.dataset.loaded='1';filterAgencies();
+ }catch(e){list.dataset.loaded='';agencyState('تعذّر تحميل دليل المكاتب','تحقق من اتصال الإنترنت وحاول مرة أخرى. '+e.message,'!',true);if(count)count.textContent='تعذّر التحميل'}
+}
 function filterAgencies(){const q=(document.getElementById('agencySearch')?.value||'').trim().toLocaleLowerCase('ar');const cards=[...document.querySelectorAll('#agencyList .agency-card')];let shown=0;cards.forEach(card=>{const match=(card.dataset.search||'').includes(q);card.style.display=match?'':'none';if(match)shown++});const count=document.getElementById('agencyCount');if(count&&document.getElementById('agencyList')?.dataset.loaded==='1')count.textContent=q?shown+' نتيجة':cards.length+' مكتب';let empty=document.getElementById('agencyNoResults');if(!shown&&cards.length){if(!empty){empty=document.createElement('div');empty.id='agencyNoResults';empty.className='agency-state';empty.textContent='ما لقينا مكاتب مطابقة لبحثك. جرّب اسم أو منطقة مختلفة.';document.getElementById('agencyList').append(empty)}empty.style.display='flex'}else if(empty)empty.style.display='none'}
 function updateCard(){let pairs=[['cTitle','pTitle'],['cArea','pArea'],['cPrice','pPrice'],['cDesc','pDesc']];pairs.forEach(([a,b])=>document.getElementById(b).textContent=document.getElementById(a).value);document.getElementById('pSize').textContent=(document.getElementById('cSize').value||'—')+' م²';document.getElementById('pRooms').textContent=(document.getElementById('cRooms').value||'—')+' غرف';document.getElementById('pPhone').textContent='للتواصل: '+(document.getElementById('cPhone').value||'—')}
 function previewUpload(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{let p=document.getElementById('cardPhoto');p.style.backgroundImage=`url(${r.result})`;p.style.backgroundSize='cover';p.textContent=''};r.readAsDataURL(f)}
