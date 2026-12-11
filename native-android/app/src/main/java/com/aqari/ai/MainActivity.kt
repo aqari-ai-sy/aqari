@@ -2,6 +2,17 @@ package com.aqari.ai
 
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.graphics.LinearGradient
+import android.graphics.Shader
+import android.graphics.pdf.PdfDocument
+import android.content.ContentValues
+import android.os.Environment
+import android.provider.MediaStore
+import android.widget.Toast
 import android.os.Bundle
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -979,6 +990,11 @@ fun ToolDetailScreen(
                         .setPrimaryClip(android.content.ClipData.newPlainText("Aqari AI", localResult))
                 }) { Text("نسخ بيانات البطاقة", color = GoldLight) }
                 Button(onClick = {
+                    runCatching { savePropertyCardPng(context, values.toMap()) }
+                        .onSuccess { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+                        .onFailure { Toast.makeText(context, it.message ?: "تعذر حفظ البطاقة", Toast.LENGTH_LONG).show() }
+                }, colors = ButtonDefaults.buttonColors(containerColor = Gold)) { Text("تنزيل البطاقة PNG", color = Bg) }
+                Button(onClick = {
                     val send = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"; putExtra(Intent.EXTRA_TEXT, localResult)
                     }
@@ -995,6 +1011,13 @@ fun ToolDetailScreen(
                     context.getSystemService(android.content.ClipboardManager::class.java)
                         .setPrimaryClip(android.content.ClipData.newPlainText("Aqari AI", result))
                 }) { Text("نسخ النتيجة", color = GoldLight) }
+                if (id == "contract") {
+                    Button(onClick = {
+                        runCatching { saveContractPdf(context, result) }
+                            .onSuccess { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+                            .onFailure { Toast.makeText(context, it.message ?: "تعذر حفظ PDF", Toast.LENGTH_LONG).show() }
+                    }, colors = ButtonDefaults.buttonColors(containerColor = Gold)) { Text("تحميل PDF", color = Bg) }
+                }
                 if (id == "adgen" || id == "contract") {
                     Button(onClick = {
                         val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, result) }
@@ -1018,6 +1041,130 @@ fun AppField(label: String, value: String, onChange: (String) -> Unit, secret: B
             OutlinedTextField(value = value, onValueChange = onChange, modifier = Modifier.fillMaxWidth(), minLines = if (multi) 3 else 1, maxLines = if (multi) 6 else 1, singleLine = !multi)
         }
     }
+}
+
+
+private fun savePropertyCardPng(context: android.content.Context, fields: Map<String, String>): String {
+    val bitmap = Bitmap.createBitmap(1080, 1350, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textDirection = Paint.DIRECTION_RTL }
+    canvas.drawColor(android.graphics.Color.rgb(11, 12, 14))
+    paint.shader = LinearGradient(0f, 0f, 1080f, 600f,
+        android.graphics.Color.rgb(48, 37, 21), android.graphics.Color.rgb(17, 19, 21), Shader.TileMode.CLAMP)
+    canvas.drawRoundRect(RectF(35f, 35f, 1045f, 1315f), 42f, 42f, paint)
+    paint.shader = null
+    paint.style = Paint.Style.STROKE
+    paint.strokeWidth = 4f
+    paint.color = android.graphics.Color.rgb(215, 173, 98)
+    canvas.drawRoundRect(RectF(35f, 35f, 1045f, 1315f), 42f, 42f, paint)
+    paint.style = Paint.Style.FILL
+    paint.color = android.graphics.Color.rgb(240, 212, 155)
+    paint.typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    paint.textAlign = Paint.Align.RIGHT
+    paint.textSize = 42f
+    canvas.drawText("عقاري AI · فرصة عقارية", 970f, 125f, paint)
+    paint.color = android.graphics.Color.WHITE
+    paint.textSize = 66f
+    canvas.drawText(fields["title"].orEmpty().ifBlank { "عقار مميز" }.take(28), 970f, 245f, paint)
+    paint.color = android.graphics.Color.rgb(215, 173, 98)
+    paint.textSize = 38f
+    canvas.drawText(fields["area"].orEmpty(), 970f, 320f, paint)
+    paint.color = android.graphics.Color.rgb(30, 33, 36)
+    canvas.drawRoundRect(RectF(85f, 390f, 995f, 1110f), 30f, 30f, paint)
+    paint.color = android.graphics.Color.rgb(240, 212, 155)
+    paint.textSize = 54f
+    paint.typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    canvas.drawText("السعر", 930f, 500f, paint)
+    paint.color = android.graphics.Color.WHITE
+    paint.textSize = 58f
+    canvas.drawText(fields["price"].orEmpty().ifBlank { "عند التواصل" }, 930f, 590f, paint)
+    paint.color = android.graphics.Color.rgb(240, 212, 155)
+    paint.textSize = 42f
+    canvas.drawText("المساحة: " + fields["size"].orEmpty() + " م²", 930f, 715f, paint)
+    canvas.drawText("عدد الغرف: " + fields["rooms"].orEmpty(), 930f, 800f, paint)
+    paint.color = android.graphics.Color.WHITE
+    paint.textSize = 34f
+    val description = fields["details"].orEmpty().take(110)
+    canvas.drawText(description, 930f, 920f, paint)
+    paint.color = android.graphics.Color.rgb(240, 212, 155)
+    paint.textSize = 34f
+    canvas.drawText("للتواصل: " + fields["phone"].orEmpty(), 930f, 1030f, paint)
+    paint.color = android.graphics.Color.rgb(154, 157, 163)
+    paint.textSize = 27f
+    canvas.drawText("منصة عقاري AI · المستشار العقاري الذكي", 970f, 1225f, paint)
+
+    val name = "Aqari_Property_" + System.currentTimeMillis() + ".png"
+    val uri: android.net.Uri?
+    if (android.os.Build.VERSION.SDK_INT >= 29) {
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, name)
+            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Aqari AI")
+        }
+        uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+        if (uri == null) error("تعذر إنشاء ملف الصورة")
+        context.contentResolver.openOutputStream(uri)?.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            ?: error("تعذر حفظ الصورة")
+    } else {
+        val dir = context.getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: error("مساحة التخزين غير متاحة")
+        val file = java.io.File(dir, name)
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+    bitmap.recycle()
+    return "تم حفظ بطاقة العقار كصورة PNG في مجلد الصور."
+}
+
+private fun saveContractPdf(context: android.content.Context, text: String): String {
+    val document = PdfDocument()
+    val lines = mutableListOf<String>()
+    text.lines().forEach { line ->
+        if (line.length <= 58) lines.add(line)
+        else line.chunked(58).forEach { lines.add(it) }
+    }
+    val chunks = lines.chunked(36).ifEmpty { listOf(listOf("مسودة عقد عقاري")) }
+    chunks.forEachIndexed { index, chunk ->
+        val info = PdfDocument.PageInfo.Builder(595, 842, index + 1).create()
+        val page = document.startPage(info)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.rgb(35, 35, 35)
+            textSize = 13f
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            textAlign = Paint.Align.RIGHT
+            textDirection = Paint.DIRECTION_RTL
+        }
+        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.rgb(150, 105, 40)
+            textSize = 19f
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            textAlign = Paint.Align.RIGHT
+            textDirection = Paint.DIRECTION_RTL
+        }
+        page.canvas.drawText("عقاري AI · مسودة استرشادية", 555f, 42f, titlePaint)
+        var y = 78f
+        chunk.forEach { line ->
+            page.canvas.drawText(line, 555f, y, paint)
+            y += 19f
+        }
+        page.canvas.drawText("صفحة " + (index + 1), 555f, 815f, paint)
+        document.finishPage(page)
+    }
+    val name = "Aqari_Contract_" + System.currentTimeMillis() + ".pdf"
+    if (android.os.Build.VERSION.SDK_INT >= 29) {
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, name)
+            put(MediaStore.Downloads.MIME_TYPE, "application/pdf")
+            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Aqari AI")
+        }
+        val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: error("تعذر إنشاء ملف PDF")
+        context.contentResolver.openOutputStream(uri)?.use { document.writeTo(it) }
+            ?: error("تعذر حفظ ملف PDF")
+    } else {
+        val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: error("مساحة التخزين غير متاحة")
+        java.io.File(dir, name).outputStream().use { document.writeTo(it) }
+    }
+    document.close()
+    return "تم حفظ مسودة العقد بصيغة PDF."
 }
 
 private fun handleTool(id: String, f: Map<String, String>, runTask: (suspend () -> String) -> Unit, setResult: (String) -> Unit) {
