@@ -669,6 +669,7 @@ private fun RateScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
 }
 @Composable
 private fun GeneratorScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.CoroutineScope,isContract:Boolean) {
+    val context=LocalContext.current
     var type by remember{mutableStateOf(if(isContract)"عقد بيع عقار" else "شقة سكنية")}
     var area by remember{mutableStateOf("")};var size by remember{mutableStateOf("")};var details by remember{mutableStateOf("")};var price by remember{mutableStateOf("")}
     var result by remember{mutableStateOf("")};var error by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)}
@@ -694,7 +695,14 @@ private fun GeneratorScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.corouti
         if(!isContract)OutlinedTextField(price,{price=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text("السعر")})
         Button(onClick={if(!busy){busy=true;error="";scope.launch{try{result=if(isContract)api.contract(type,(if(area.isNotBlank())"المنطقة: $area\n" else "")+details) else api.generateAd(area,"نوع العقار: $type؛ "+(if(size.isNotBlank())"المساحة: $size؛ " else "")+details,price)}catch(e:Exception){error=e.message?: "تعذر إنشاء النص"};busy=false}}},enabled=!busy,modifier=Modifier.fillMaxWidth().padding(top=12.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)){Text(if(busy)"جارٍ الإنشاء…" else "إنشاء")}
         if(error.isNotBlank())Text(error,color=Color(0xFFFF8A80),modifier=Modifier.padding(top=8.dp))
-        if(result.isNotBlank())GoldCard("النتيجة",result){}
+        if(result.isNotBlank()) {
+            GoldCard(if(isContract)"مسودة أولية قابلة للمراجعة" else "الإعلان الناتج",result){}
+            OutlinedButton(onClick={
+                val clipboard=context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText(if(isContract)"مسودة عقد" else "إعلان عقاري",result))
+                error="تم نسخ النص إلى الحافظة"
+            },modifier=Modifier.fillMaxWidth().padding(top=8.dp)) { Text("نسخ النص",color=Gold) }
+        }
     }
 }
 @Composable
