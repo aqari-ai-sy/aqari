@@ -1,7 +1,7 @@
 name: Build Aqari AI Android APK
 on:
   push:
-    branches: [android-native]
+    branches: [android-native, android-repair-2026-12-11]
     paths:
       - "android/**"
       - ".github/workflows/android-apk.yml"
