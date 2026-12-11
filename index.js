@@ -4,6 +4,7 @@ const { GoogleGenAI } = require('@google/genai');
 const bcrypt = require('bcryptjs');
 const axios = require('axios');
 const { Pool } = require('pg');
+const crypto = require('crypto');
 require('dotenv').config();
 
 const app = express();
@@ -16,6 +17,38 @@ if (!process.env.DATABASE_URL) { console.error('❌ DATABASE_URL مفقود'); p
 
 // إعداد عميل Gemini
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+
+// Signed, expiring account tokens for private chat-session endpoints.
+const TOKEN_SECRET = process.env.SESSION_SECRET || process.env.DATABASE_URL;
+function issueToken(phone) {
+  const payload = Buffer.from(JSON.stringify({ phone, exp: Date.now() + 30 * 24 * 60 * 60 * 1000 })).toString('base64url');
+  const signature = crypto.createHmac('sha256', TOKEN_SECRET).update(payload).digest('base64url');
+  return payload + '.' + signature;
+}
+function requireSession(req, res, next) {
+  const header = req.headers.authorization || '';
+  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+  const parts = token.split('.');
+  if (parts.length !== 2) return res.status(401).json({ error: 'سجّل الدخول لمتابعة هذه العملية' });
+  const expected = crypto.createHmac('sha256', TOKEN_SECRET).update(parts[0]).digest();
+  let supplied;
+  try { supplied = Buffer.from(parts[1], 'base64url'); } catch { return res.status(401).json({ error: 'جلسة غير صالحة' }); }
+  if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) return res.status(401).json({ error: 'جلسة غير صالحة' });
+  try {
+    const payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+    if (!payload.phone || !payload.exp || payload.exp < Date.now()) return res.status(401).json({ error: 'انتهت الجلسة، سجّل الدخول مجدداً' });
+    req.authPhone = payload.phone;
+    next();
+  } catch { return res.status(401).json({ error: 'جلسة غير صالحة' }); }
+}
+function requireOwnPhone(req, res) {
+  if (!req.body.phone || req.body.phone !== req.authPhone) {
+    res.status(403).json({ error: 'غير مصرح بالوصول إلى هذه المحادثات' });
+    return false;
+  }
+  return true;
+}
+
 
 // الموديلات المعتمدة والمستقرة (ديسمبر 2026)
 const MODEL_TEXT = 'gemini-3.5-flash-lite'; // سريع جداً للنصوص
@@ -224,7 +257,7 @@ app.post('/api/register', async (req, res) => {
       [phone, name.trim(), hashedPassword]
     );
 
-    res.json({ success: true, message: 'تم إنشاء الحساب بنجاح', phone, name: name.trim() });
+    res.json({ success: true, message: 'تم إنشاء الحساب بنجاح', phone, name: name.trim(), token: issueToken(phone) });
   } catch (error) {
     console.error('Register Error:', error.response?.data || error.message);
     res.status(500).json({ error: 'حدث خطأ أثناء إنشاء الحساب. قد يكون الرمز خاطئاً.' });
@@ -241,7 +274,7 @@ app.post('/api/login', async (req, res) => {
     const match = await bcrypt.compare(password, user.password_hash);
     if (!match) return res.status(400).json({ error: 'رقم الهاتف أو كلمة المرور غير صحيحة' });
 
-    res.json({ success: true, message: 'تم تسجيل الدخول', phone: user.phone, name: user.name || null });
+    res.json({ success: true, message: 'تم تسجيل الدخول', phone: user.phone, name: user.name || null, token: issueToken(user.phone) });
   } catch (error) {
     console.error('Login Error:', error);
     res.status(500).json({ error: 'حدث خطأ بالسيرفر' });
@@ -289,7 +322,8 @@ app.post('/api/reset-password', async (req, res) => {
   }
 });
 
-app.post('/api/get-sessions', async (req, res) => {
+app.post('/api/get-sessions', requireSession, async (req, res) => {
+  if (!requireOwnPhone(req, res)) return;
   const { phone } = req.body;
   if (!phone) return res.status(400).json({ error: 'رقم الهاتف مطلوب' });
   try {
@@ -309,7 +343,8 @@ app.post('/api/get-sessions', async (req, res) => {
   }
 });
 
-app.post('/api/get-chat', async (req, res) => {
+app.post('/api/get-chat', requireSession, async (req, res) => {
+  if (!requireOwnPhone(req, res)) return;
   const { phone, sessionId } = req.body;
   if (!phone || !sessionId) return res.status(400).json({ error: 'بيانات ناقصة' });
   try {
@@ -331,7 +366,8 @@ app.post('/api/get-chat', async (req, res) => {
   }
 });
 
-app.post('/api/save-chat', async (req, res) => {
+app.post('/api/save-chat', requireSession, async (req, res) => {
+  if (!requireOwnPhone(req, res)) return;
   const { phone, sessionId, history, title } = req.body;
   if (!phone || !sessionId || !Array.isArray(history)) return res.status(400).json({ error: 'بيانات ناقصة' });
   try {
@@ -339,7 +375,8 @@ app.post('/api/save-chat', async (req, res) => {
       `INSERT INTO chat_sessions (id, user_phone, title, history, updated_at)
        VALUES ($1, $2, $3, $4::jsonb, NOW())
        ON CONFLICT (id) DO UPDATE
-       SET title = EXCLUDED.title, history = EXCLUDED.history, updated_at = NOW()`,
+       SET title = EXCLUDED.title, history = EXCLUDED.history, updated_at = NOW()
+       WHERE chat_sessions.user_phone = EXCLUDED.user_phone`,
       [sessionId, phone, title || 'محادثة جديدة', JSON.stringify(history.slice(-200))]
     );
 
@@ -350,7 +387,8 @@ app.post('/api/save-chat', async (req, res) => {
   }
 });
 
-app.post('/api/clear-chat', async (req, res) => {
+app.post('/api/clear-chat', requireSession, async (req, res) => {
+  if (!requireOwnPhone(req, res)) return;
   const { phone, sessionId } = req.body;
   if (!phone || !sessionId) return res.status(400).json({ error: 'بيانات ناقصة' });
   try {
