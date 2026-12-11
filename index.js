@@ -434,7 +434,7 @@ app.post('/api/profile/avatar', requireSession, async (req, res) => {
   if (!requireOwnPhone(req, res)) return;
   try {
     const raw = String(req.body.avatarData || '');
-    const encoded = raw.replace(/^data:image\\/jpeg;base64,/i, '');
+    const encoded = raw.replace(/^data:image\/jpeg;base64,/i, '');
     if (!encoded || encoded.length > 700000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
       return res.status(400).json({ error: 'الصورة غير صالحة أو حجمها كبير' });
     }
