@@ -35,6 +35,24 @@
 .ad-showcase-copy{min-width:0}.ad-showcase-kicker{font-size:10px;color:var(--gold);margin-bottom:6px}.ad-showcase h3{font-size:15px;margin:0 0 5px}.ad-showcase p{font-size:11px;line-height:1.8;color:var(--muted);margin:0}
 .ad-showcase .btn{flex:0 0 auto;white-space:nowrap}
 @media(max-width:650px){.ad-showcase{align-items:flex-start;flex-direction:column;gap:12px}.ad-showcase .btn{width:100%;text-align:center}}
+/* New Year announcement ticker */
+.newyear-ticker{margin:16px 30px 0;border:1px solid #70552f;border-radius:14px;overflow:hidden;background:linear-gradient(100deg,#251b11,#171b1c 55%,#242016);box-shadow:0 8px 28px #0003}
+.newyear-ticker-track{display:flex;width:max-content;align-items:center;gap:34px;padding:12px 24px;white-space:nowrap;animation:newyear-scroll 20s linear infinite;color:#f4d99e;font-weight:700;font-size:14px}
+.newyear-ticker-track span{display:inline-flex;align-items:center;gap:10px}
+.newyear-ticker:hover .newyear-ticker-track{animation-play-state:paused}
+@keyframes newyear-scroll{to{transform:translateX(50%)}}
+.ad-campaigns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:18px 0 24px}
+.ad-campaign{position:relative;min-height:132px;padding:17px;border:1px solid #39342a;border-radius:16px;background:linear-gradient(145deg,#1d2021,#151719);overflow:hidden}
+.ad-campaign:after{content:"";position:absolute;left:-25px;bottom:-42px;width:105px;height:105px;border:1px solid #d7ad622b;border-radius:50%;box-shadow:0 0 0 13px #d7ad6208,0 0 0 27px #d7ad6205}
+.ad-campaign .campaign-tag{display:inline-block;color:#e5c98e;background:#d7ad6217;border:1px solid #d7ad6233;border-radius:20px;padding:4px 8px;font-size:9px;margin-bottom:10px}
+.ad-campaign h4{font-size:14px;margin:0 0 7px;color:#f2e6d0}
+.ad-campaign p{font-size:11px;line-height:1.8;color:var(--muted);margin:0;max-width:95%}
+.site-credit{margin:26px 30px 18px;padding:15px 10px;border-top:1px solid var(--line);text-align:center;color:var(--muted);font-size:11px;letter-spacing:.2px}
+.site-credit strong{color:var(--gold2);font-weight:700}
+@media(max-width:850px){.ad-campaigns{grid-template-columns:1fr 1fr}}
+@media(max-width:650px){.newyear-ticker{margin:12px 14px 0}.newyear-ticker-track{font-size:12px;animation-duration:16s}.ad-campaigns{grid-template-columns:1fr}.site-credit{margin:22px 14px 14px}}
+@media(prefers-reduced-motion:reduce){.newyear-ticker-track{animation:none;white-space:normal;justify-content:center;flex-wrap:wrap}}
+
 
 </style>
 </head>
@@ -65,13 +83,26 @@
 </aside>
 <main class="main">
  <header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-menu" onclick="toggleSidebar()">☰</button><span class="crumb" id="crumb">الرئيسية / لوحة التحكم</span></div><div class="top-actions"><span class="muted hide-mobile" id="connectionStatus">جارٍ فحص الاتصال…</span><button class="btn" id="loginBtn" onclick="openAuthModal()">تسجيل الدخول</button><span class="muted" id="userBadge" style="display:none"></span></div></header>
+ <div class="newyear-ticker" role="region" aria-label="تهنئة رأس السنة الجديدة">
+  <div class="newyear-ticker-track" aria-hidden="true">
+   <span>🎅 Happy New Year 2027 🎄</span><span>✨ كل عام وأنتم بخير ✨</span><span>🎅 Happy New Year 2027 🎄</span><span>✨ عام جديد مليان نجاح وأمانٍ حلوة ✨</span>
+  </div>
+ </div>
  <div class="content">
   <section class="page active" id="home">
    <div class="hero"><div class="eyebrow">SMART REAL ESTATE LEGAL ADVISOR</div><h2>قبل ما توقّع… خلّي عقاري AI يراجع معك الصورة كاملة.</h2><p>مستشارك القانوني العقاري الذكي لفهم العقود، مراجعة البنود، تبسيط الإجراءات، والتنبيه إلى المخاطر والأسئلة التي تستحق التحقق قبل أي خطوة عقارية.</p><div class="hero-buttons"><button class="btn gold" onclick="go('chat')">استشر المساعد الذكي ✧</button><button class="btn" onclick="go('legaltools')">استكشف الأدوات القانونية</button></div></div>
    <div class="stats"><div class="stat"><small>استشارات عقارية</small><strong>قانونية وذكية</strong></div><div class="stat"><small>فهم العقود</small><strong>وتبسيط البنود</strong></div><div class="stat"><small>أدوات عقارية</small><strong>للحساب والمقارنة</strong></div><div class="stat"><small>معلومات مالية</small><strong>أسعار صرف محدثة</strong></div></div>
-   <section class="ad-showcase" aria-label="مساحة إعلانية">
-    <div class="ad-showcase-copy"><div class="ad-showcase-kicker">مساحة إعلانية · AQARI AI</div><h3>خلّي إعلانك يوصل لعملاء جدد</h3><p>للعقارات والمتاجر والمطاعم والخدمات — ابعت تفاصيل إعلانك ونتواصل معك.</p></div>
-    <button class="btn gold" type="button" onclick="go('myads')">أضف إعلانك ←</button>
+   <section aria-label="حملات إعلانية سابقة">
+    <div class="section-head"><h3>من حملاتنا الإعلانية</h3><span class="muted">مساحة مختارة من أرشيف المنصة</span></div>
+    <div class="ad-campaigns">
+     <article class="ad-campaign"><span class="campaign-tag">حملة المنصة</span><h4>إعلان المنصة</h4><p>حملة تعريفية بمنصة عقاري AI وخدماتها.</p></article>
+     <article class="ad-campaign"><span class="campaign-tag">عقارات</span><h4>إعلان الكيان العقارات</h4><p>مساحة مخصصة لعرض الحملة العقارية والتعريف بها.</p></article>
+     <article class="ad-campaign"><span class="campaign-tag">حملة مميزة</span><h4>إعلان مندي مود</h4><p>مساحة لعرض الحملة كما كانت ضمن إعلانات الصفحة.</p></article>
+    </div>
+    <div class="ad-showcase">
+     <div class="ad-showcase-copy"><div class="ad-showcase-kicker">مساحة إعلانية · AQARI AI</div><h3>خلّي إعلانك يوصل لعملاء جدد</h3><p>للعقارات والمتاجر والمطاعم والخدمات — ابعت تفاصيل إعلانك ونتواصل معك.</p></div>
+     <button class="btn gold" type="button" onclick="go('myads')">أضف إعلانك ←</button>
+    </div>
    </section>
    <div class="section-head"><h3>كيف يساعدك عقاري AI؟</h3><span class="muted">مساحة عملك القانونية العقارية</span></div>
    <div class="tools-grid">
@@ -119,6 +150,7 @@
   <section class="page" id="exchange"><div class="eyebrow">CURRENCY CONVERTER</div><h1 class="page-title">سعر الصرف</h1><p class="sub">تحديث تلقائي من مصدر سعر الصرف المرتبط بخادم عقاري AI، مع عرض أسعار السوق والمصرف المركزي.</p><div class="panel" style="max-width:760px"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px"><div><strong style="color:var(--gold2)">أسعار الدولار المباشرة</strong><div class="muted" id="rateStatus" style="margin-top:5px">جارٍ الاتصال بمصدر الأسعار…</div></div><button class="btn gold" onclick="fetchLiraScopeRate()">↻ تحديث السعر</button></div><div id="dollarRate" style="font-size:14px;line-height:1.9"><div class="muted">جارٍ تحميل الأسعار…</div></div><div class="divider" style="height:1px;background:var(--line);margin:18px 0"></div><h3 style="font-size:15px;margin:0 0 12px">حاسبة التحويل</h3><div class="form-grid"><div class="field"><label>المبلغ بالدولار ($)</label><input id="usdAmount" type="number" min="0" step="any" value="" oninput="convertCurrency()"></div><div class="field"><label>ما يعادله بالليرة السورية – حسب سعر المبيع</label><input id="sypAmount" type="text" readonly placeholder="بانتظار السعر المباشر"></div><div class="field"><label>المبلغ بالليرة السورية</label><input id="sypInput" type="number" min="0" step="any" placeholder="أدخل المبلغ" oninput="convertFromSyp()"></div><div class="field"><label>ما يعادله بالدولار ($) – حسب سعر المبيع</label><input id="usdOutput" type="text" readonly placeholder="بانتظار السعر المباشر"></div></div><div class="muted" style="margin-top:13px">الحاسبة تستخدم سعر مبيع الدولار في السوق عند توفره. الأسعار المعروضة من المصدر المرتبط بخادم المنصة.</div></div></section>
   <section class="page" id="profile"><div class="eyebrow">YOUR ACCOUNT</div><h1 class="page-title">الملف الشخصي</h1><p class="sub">تخصيص مظهر المنصة على هذا الجهاز.</p><div class="panel" style="max-width:650px"><div style="display:flex;align-items:center;gap:15px;margin-bottom:22px"><div class="avatar" id="profileAvatar" style="width:68px;height:68px;font-size:25px;overflow:hidden">م</div><div><h3 id="profileDisplayName" style="margin:0 0 5px">ملفك الشخصي</h3><span class="muted" id="profileDisplayStatus">تصفح دون تسجيل الدخول</span><div style="margin-top:9px"><label class="btn" for="avatarUpload">اختيار صورة شخصية</label><input id="avatarUpload" type="file" accept="image/*" style="display:none" onchange="setAvatar(event)"></div></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:-8px 0 20px"><button class="btn" onclick="chooseAvatar('م')">م</button><button class="btn" onclick="chooseAvatar('⌂')">⌂</button><button class="btn" onclick="chooseAvatar('⚖')">⚖</button><button class="btn" onclick="chooseAvatar('✦')">✦</button><button class="btn" onclick="chooseAvatar('🏡')">🏡</button></div><div id="profileAccountStatus" class="panel" style="margin:12px 0;padding:12px">لم تسجل الدخول بعد. <button class="btn gold" onclick="openAuthModal()">تسجيل الدخول / إنشاء حساب</button></div><div class="panel" style="margin:12px 0;padding:14px"><h3 style="font-size:14px;margin:0 0 10px">تعديل بيانات الحساب</h3><div class="field"><label>الاسم الجديد</label><input id="accountNewName" placeholder="اسمك الكامل"></div><div class="field"><label>كلمة المرور للتأكيد</label><input id="accountPassword" type="password" placeholder="كلمة المرور الحالية"></div><button class="btn gold" style="margin-top:10px" onclick="updateAccountName()">حفظ الاسم</button></div><button class="btn" id="logoutBtn" style="display:none;margin:0 0 12px" onclick="logout()">تسجيل الخروج</button><p class="muted">تخصيصات العرض التالية تُحفظ على هذا الجهاز فقط. لا تُعرض هنا بيانات حساب غير مسجّل.</p><div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b>حجم الخط</b><strong id="fontSizeValue" style="color:var(--gold2)">14px</strong></div><p class="muted">حرّك المؤشر لتكبير أو تصغير النصوص في المنصة كلها.</p><input id="fontSizeSlider" type="range" min="12" max="22" step="1" value="14" style="width:100%;accent-color:#d7ad62" oninput="setFontSize(this.value)"><div class="muted" style="display:flex;justify-content:space-between"><span>أصغر</span><span>أكبر</span></div></div><button class="btn gold" style="margin-top:20px" onclick="savePreferences()">حفظ تفضيلات العرض</button></div></section>
  </div>
+ <footer class="site-credit">تصميم وتطوير بواسطة <strong>رضى تمام الكيلاني</strong></footer>
 </main>
 </div>
 <div class="overlay" id="overlay" onclick="if(event.target===this)closeModal()"><div class="modal"><h3 id="modalTitle"></h3><p id="modalText"></p><div class="modal-actions"><button class="btn gold" onclick="closeModal()">تمام</button><button class="btn" onclick="closeModal()">إغلاق</button></div></div></div>
