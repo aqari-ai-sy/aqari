@@ -257,6 +257,16 @@ fun AqariApp() {
                                     "تم إنشاء الحساب بنجاح"
                                 }
                             },
+                            onResetPassword = { p, otpId, otp, newPassword ->
+                                runTask {
+                                    val data = AqariApi.post("/api/reset-password", AqariApi.obj(
+                                        "phone" to normalizePhone(p), "verificationId" to otpId,
+                                        "code" to otp, "newPassword" to newPassword
+                                    ))
+                                    navigate("auth")
+                                    "تم تغيير كلمة المرور بنجاح. سجّل الدخول الآن."
+                                }
+                            },
                             busy = busy, result = toolResult
                         )
                         "profile" -> ProfileScreen(
@@ -511,30 +521,65 @@ fun ToolsScreen(onSelect: (String) -> Unit, legalOnly: Boolean = false) {
 fun AuthScreen(
     onBack: () -> Unit, onLogin: (String, String) -> Unit,
     onSendOtp: (String) -> Unit, onRegister: (String, String, String, String, String) -> Unit,
+    onResetPassword: (String, String, String, String) -> Unit,
     busy: Boolean, result: String
 ) {
     var mode by remember { mutableStateOf("login") }
-    var phone by remember { mutableStateOf("") }; var password by remember { mutableStateOf("") }
-    var name by remember { mutableStateOf("") }; var otpId by remember { mutableStateOf("") }; var otp by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    var otpId by remember { mutableStateOf("") }
+    var otp by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(18.dp)) {
-        TextButton(onClick = onBack) { Text("← رجوع", color = GoldLight) }
-        Text(if (mode == "login") "تسجيل الدخول" else "إنشاء حساب جديد", color = GoldLight, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        TextButton(onClick = onBack) { Text("← الرئيسية", color = GoldLight) }
+        Text(
+            when (mode) { "login" -> "تسجيل الدخول"; "register" -> "إنشاء حساب جديد"; else -> "استعادة كلمة المرور" },
+            color = GoldLight, fontSize = 23.sp, fontWeight = FontWeight.Bold
+        )
         Text("استخدم رقم هاتفك المسجل لدى عقاري AI.", color = Muted, fontSize = 12.sp)
         Spacer(Modifier.height(14.dp))
         AppField("رقم الهاتف مع رمز الدولة", phone, { phone = it })
-        if (mode == "register") {
-            AppField("الاسم الكامل", name, { name = it })
-            AppField("معرّف التحقق (يظهر بعد إرسال الرمز)", otpId, { otpId = it })
-            AppField("رمز التحقق", otp, { otp = it })
-        }
-        AppField("كلمة المرور", password, { password = it }, secret = true)
-        if (mode == "login") {
-            Button(onClick = { onLogin(phone.trim(), password) }, enabled = !busy && phone.isNotBlank() && password.isNotBlank(), modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold)) { Text("دخول", color = Bg) }
-            TextButton(onClick = { mode = "register" }, modifier = Modifier.fillMaxWidth()) { Text("إنشاء حساب جديد", color = GoldLight) }
-        } else {
-            Button(onClick = { onSendOtp(phone.trim()) }, enabled = !busy && phone.isNotBlank(), modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Panel2)) { Text("إرسال رمز التحقق", color = GoldLight) }
-            Button(onClick = { onRegister(phone.trim(), otpId.trim(), otp.trim(), password, name.trim()) }, enabled = !busy && phone.isNotBlank() && otpId.isNotBlank() && otp.isNotBlank() && password.length >= 6 && name.isNotBlank(), modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold)) { Text("إنشاء الحساب", color = Bg) }
-            TextButton(onClick = { mode = "login" }, modifier = Modifier.fillMaxWidth()) { Text("لدي حساب بالفعل", color = GoldLight) }
+        when (mode) {
+            "login" -> {
+                AppField("كلمة المرور", password, { password = it }, secret = true)
+                Button(
+                    onClick = { onLogin(phone.trim(), password) },
+                    enabled = !busy && phone.isNotBlank() && password.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Gold)
+                ) { Text("دخول", color = Bg) }
+                TextButton(onClick = { mode = "register" }, modifier = Modifier.fillMaxWidth()) { Text("إنشاء حساب جديد", color = GoldLight) }
+                TextButton(onClick = { mode = "forgot" }, modifier = Modifier.fillMaxWidth()) { Text("نسيت كلمة المرور؟", color = GoldLight) }
+            }
+            "register" -> {
+                AppField("الاسم الكامل", name, { name = it })
+                AppField("معرّف التحقق (انسخه من رسالة الإرسال)", otpId, { otpId = it })
+                AppField("رمز التحقق", otp, { otp = it })
+                AppField("كلمة المرور (6 أحرف على الأقل)", password, { password = it }, secret = true)
+                Button(onClick = { onSendOtp(phone.trim()) }, enabled = !busy && phone.isNotBlank(), modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Panel2)) {
+                    Text("إرسال رمز التحقق", color = GoldLight)
+                }
+                Button(
+                    onClick = { onRegister(phone.trim(), otpId.trim(), otp.trim(), password, name.trim()) },
+                    enabled = !busy && phone.isNotBlank() && otpId.isNotBlank() && otp.isNotBlank() && password.length >= 6 && name.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold)
+                ) { Text("إنشاء الحساب", color = Bg) }
+                TextButton(onClick = { mode = "login" }, modifier = Modifier.fillMaxWidth()) { Text("لدي حساب بالفعل", color = GoldLight) }
+            }
+            else -> {
+                AppField("معرّف التحقق", otpId, { otpId = it })
+                AppField("رمز التحقق", otp, { otp = it })
+                AppField("كلمة المرور الجديدة", password, { password = it }, secret = true)
+                Button(onClick = { onSendOtp(phone.trim()) }, enabled = !busy && phone.isNotBlank(), modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Panel2)) {
+                    Text("إرسال رمز الاستعادة", color = GoldLight)
+                }
+                Button(
+                    onClick = { onResetPassword(phone.trim(), otpId.trim(), otp.trim(), password) },
+                    enabled = !busy && phone.isNotBlank() && otpId.isNotBlank() && otp.isNotBlank() && password.length >= 6,
+                    modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold)
+                ) { Text("تغيير كلمة المرور", color = Bg) }
+                TextButton(onClick = { mode = "login" }, modifier = Modifier.fillMaxWidth()) { Text("العودة لتسجيل الدخول", color = GoldLight) }
+            }
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
         if (result.isNotBlank()) Text(result, color = GoldLight, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp))
