@@ -293,8 +293,8 @@ app.post('/api/login', async (req, res) => {
 });
 
 app.post('/api/update-name', async (req, res) => {
-  const { phone, password, newName } = req.body;
-  if (!phone || !password || !newName || !newName.trim()) return res.status(400).json({ error: 'البيانات ناقصة' });
+  const { phone, password, newName, newPhone } = req.body;
+  if (!phone || !password || (!newName && !newPhone)) return res.status(400).json({ error: 'البيانات ناقصة' });
 
   try {
     const result = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
@@ -304,11 +304,15 @@ app.post('/api/update-name', async (req, res) => {
     const match = await bcrypt.compare(password, user.password_hash);
     if (!match) return res.status(400).json({ error: 'كلمة المرور غير صحيحة' });
 
-    await pool.query('UPDATE users SET name = $1 WHERE phone = $2', [newName.trim(), phone]);
-    res.json({ success: true, message: 'تم تغيير الاسم بنجاح', name: newName.trim() });
+    const updatedName = String(newName || user.name || '').trim();
+    const updatedPhone = String(newPhone || phone).trim();
+    if (updatedName.length < 2 || !updatedPhone) return res.status(400).json({ error: 'تحقق من الاسم ورقم الهاتف' });
+    const updated = await pool.query('UPDATE users SET name = $1, phone = $2 WHERE phone = $3 RETURNING phone, name', [updatedName, updatedPhone, phone]);
+    res.json({ success: true, message: 'تم تحديث بيانات الحساب بنجاح', name: updated.rows[0].name, phone: updated.rows[0].phone, token: issueToken(updated.rows[0].phone) });
   } catch (error) {
-    console.error('Update Name Error:', error);
-    res.status(500).json({ error: 'حدث خطأ أثناء تغيير الاسم' });
+    if (error.code === '23505') return res.status(409).json({ error: 'رقم الهاتف مستخدم بالفعل لحساب آخر' });
+    console.error('Update Account Error:', error);
+    res.status(500).json({ error: 'حدث خطأ أثناء تحديث بيانات الحساب' });
   }
 });
 
