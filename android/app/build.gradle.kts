@@ -33,3 +33,20 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
+
+
+// Generate the launcher bitmap from the repository's original Aqari logo.
+val prepareLauncherIcon by tasks.registering {
+    val encodedLogo = layout.projectDirectory.file("src/main/assets/aqari-logo.jpg.b64")
+    val launcherLogo = layout.projectDirectory.file("src/main/res/drawable-nodpi/aqari_launcher.jpg")
+    inputs.file(encodedLogo)
+    outputs.file(launcherLogo)
+    doLast {
+        val encoded = encodedLogo.asFile.readText().filterNot { it.isWhitespace() }
+        launcherLogo.asFile.parentFile.mkdirs()
+        launcherLogo.asFile.writeBytes(java.util.Base64.getDecoder().decode(encoded))
+    }
+}
+tasks.named("preBuild").configure {
+    dependsOn(prepareLauncherIcon)
+}
