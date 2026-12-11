@@ -1,6 +1,12 @@
 package com.aqari.ai
 
 import android.content.Context
+import androidx.compose.ui.platform.LocalContext
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
+import android.util.Base64
+import android.graphics.BitmapFactory
+import android.graphics.Bitmap
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -121,8 +127,8 @@ private class AqariApi(context: Context) {
     suspend fun updateName(password:String,newName:String) {
         saveUser(post("/api/update-name",JSONObject().put("phone",phone()).put("password",password).put("newName",newName).put("newPhone",phone())))
     }
-    suspend fun chat(message: String, history: JSONArray = JSONArray()): String {
-        return post("/api/chat", JSONObject().put("message",message).put("image",JSONObject.NULL).put("phone",phone()).put("history",history)).optString("reply","لم يصل رد من المساعد.")
+    suspend fun chat(message: String, history: JSONArray = JSONArray(), imageData:String? = null): String {
+        return post("/api/chat", JSONObject().put("message",message).put("image",imageData?.let{it} ?: JSONObject.NULL).put("phone",phone()).put("history",history)).optString("reply","لم يصل رد من المساعد.")
     }
     suspend fun sessions(): JSONArray = post("/api/get-sessions",JSONObject().put("phone",phone())).optJSONArray("sessions") ?: JSONArray()
     suspend fun getChat(sessionId:String): JSONArray = post("/api/get-chat",JSONObject().put("phone",phone()).put("sessionId",sessionId)).optJSONArray("history") ?: JSONArray()
@@ -247,6 +253,20 @@ private fun HomeScreen(modifier:Modifier,signedIn:Boolean,onOpen:(String)->Unit)
 }
 @Composable
 private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.CoroutineScope) {
+    val context= LocalContext.current
+    var imageData by remember{mutableStateOf<String?>(null)}
+    val imagePicker= rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if(uri!=null) {
+            try {
+                val bitmap=context.contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it)}
+                if(bitmap!=null) {
+                    val output=java.io.ByteArrayOutputStream()
+                    bitmap.compress(Bitmap.CompressFormat.JPEG,82,output)
+                    imageData="data:image/jpeg;base64,"+Base64.encodeToString(output.toByteArray(),Base64.NO_WRAP)
+                }
+            } catch(_:Exception) { imageData=null }
+        }
+    }
     var input by remember{mutableStateOf("")}
     var history by remember{mutableStateOf(listOf<Pair<String,String>>())}
     var sessions by remember{mutableStateOf(emptyList<Pair<String,String>>())}
@@ -288,17 +308,23 @@ private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
             GoldCard(if(role=="assistant"||role=="model")"عقاري AI" else "أنت",text){}
         }
         if(error.isNotBlank()) Text(error,color=Color(0xFFFF8A80))
-        OutlinedTextField(input,{input=it},Modifier.fillMaxWidth().padding(top=12.dp),label={Text("اكتب سؤالك هنا")},minLines=3)
+        if(imageData!=null) Text("✓ تم إرفاق صورة للتحليل",color=Gold,fontSize=12.sp)
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick={imagePicker.launch("image/*")},modifier=Modifier.weight(1f)){Text("📷 إرفاق صورة")}
+            OutlinedButton(onClick={imageData=null},enabled=imageData!=null,modifier=Modifier.weight(1f)){Text("إزالة الصورة")}
+        }
+        OutlinedTextField(input,{input=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text("اكتب سؤالك هنا")},minLines=3)
         Button(onClick={
             val question=input.trim()
-            if(question.isNotBlank()&&!busy) {
+            if((question.isNotBlank()||imageData!=null)&&!busy) {
                 busy=true;error="";input=""
                 scope.launch {
                     try {
                         val payload=JSONArray()
                         history.forEach { (role,text)->payload.put(JSONObject().put("role",if(role=="assistant")"assistant" else "user").put("text",text)) }
-                        val answer=api.chat(question,payload)
-                        val updated=history+("user" to question)+("assistant" to answer)
+                        val answer=api.chat(question,payload,imageData)
+                        val updated=history+("user" to (if(question.isBlank())"📷 صورة مرفقة" else question))+("assistant" to answer)
+                        imageData=null
                         history=updated
                         if(api.signedIn()) {
                             val save=JSONArray()
@@ -332,9 +358,37 @@ private fun AgenciesScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutin
 }
 @Composable
 private fun RateScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.CoroutineScope) {
-    var result by remember{mutableStateOf("جارٍ تحديث الأسعار…")};var error by remember{mutableStateOf("")}
-    LaunchedEffect(Unit){try{val r=api.rate();result=r.toString(2)}catch(e:Exception){error=e.message?: "تعذر تحميل الأسعار"}}
-    ScreenColumn(modifier){Text("أسعار الصرف",color=Gold,fontSize=21.sp,fontWeight=FontWeight.Bold);if(error.isNotBlank())Text(error,color=Color(0xFFFF8A80));GoldCard("آخر بيانات المصدر",result){}}
+    var data by remember{mutableStateOf<JSONObject?>(null)}
+    var error by remember{mutableStateOf("")}
+    var usd by remember{mutableStateOf("")}
+    var syp by remember{mutableStateOf("")}
+    var refreshing by remember{mutableStateOf(false)}
+    val market=data?.optJSONArray("marketRates")
+    val cbs=data?.optJSONArray("cbsRates")
+    fun rate(arr:JSONArray?):JSONObject? { if(arr==null)return null; for(i in 0 until arr.length()){val o=arr.optJSONObject(i);if(o?.optString("currency")=="USD")return o};return null }
+    val marketUsd=rate(market);val cbsUsd=rate(cbs)
+    val sell=marketUsd?.optDouble("sell",0.0)?.takeIf{it>0}?:cbsUsd?.optDouble("sell",0.0)?.takeIf{it>0}?:0.0
+    fun money(v:Double)=String.format(java.util.Locale.US,"%,.0f",v)
+    fun refresh(){if(!refreshing){refreshing=true;error="";scope.launch{try{data=api.rate()}catch(e:Exception){error=e.message?:"تعذر تحميل الأسعار"};refreshing=false}}}
+    LaunchedEffect(Unit){refresh()}
+    ScreenColumn(modifier) {
+        Text("أسعار الصرف",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
+        Text("تحديث مباشر من LiraScope عبر خادم عقاري AI.",color=Muted,fontSize=12.sp)
+        Button(onClick={refresh()},enabled=!refreshing,colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink),modifier=Modifier.fillMaxWidth().padding(top=10.dp)){Text(if(refreshing)"جارٍ التحديث…" else "↻ تحديث الأسعار")}
+        if(error.isNotBlank())Text(error,color=Color(0xFFFF8A80))
+        if(marketUsd!=null) {
+            GoldCard("💵 سعر السوق","شراء الدولار: "+money(marketUsd.optDouble("buy"))+" ل.س\nمبيع الدولار: "+money(marketUsd.optDouble("sell"))+" ل.س"){}
+        }
+        if(cbsUsd!=null) {
+            GoldCard("🏛️ المصرف المركزي","شراء الدولار: "+money(cbsUsd.optDouble("buy"))+" ل.س\nمبيع الدولار: "+money(cbsUsd.optDouble("sell"))+" ل.س"){}
+        }
+        if(data!=null&&marketUsd==null&&cbsUsd==null)Text("لم يرجع المصدر أسعار الدولار.",color=Muted)
+        Text("حاسبة التحويل",color=Gold,fontWeight=FontWeight.Bold,fontSize=18.sp,modifier=Modifier.padding(top=18.dp))
+        NumericField(usd,{usd=it},"المبلغ بالدولار")
+        ResultCard("ما يعادله بالليرة السورية",if(sell>0&&(usd.toDoubleOrNull()?:-1.0)>=0)money((usd.toDoubleOrNull()?:0.0)*sell)+" ل.س" else "بانتظار سعر المبيع")
+        NumericField(syp,{syp=it},"المبلغ بالليرة السورية")
+        ResultCard("ما يعادله بالدولار",if(sell>0&&(syp.toDoubleOrNull()?:-1.0)>=0)"$"+String.format(java.util.Locale.US,"%,.2f",(syp.toDoubleOrNull()?:0.0)/sell) else "بانتظار سعر المبيع")
+    }
 }
 @Composable
 private fun GeneratorScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.CoroutineScope,isContract:Boolean) {
@@ -462,9 +516,9 @@ private fun NumericField(value:String,onValueChange:(String)->Unit,label:String)
 private fun ResultCard(title:String,value:String) { if(value.isNotBlank()) GoldCard(title,value){} }
 @Composable
 private fun CladdingScreen(modifier:Modifier) {
-    var area by remember{mutableStateOf("120")}
+    var area by remember{mutableStateOf("")}
     var base by remember{mutableStateOf("100")}
-    var level by remember{mutableStateOf("1.5")}
+    var level by remember{mutableStateOf("1.0")}
     val total=(area.toDoubleOrNull()?:0.0)*(base.toDoubleOrNull()?:0.0)*(level.toDoubleOrNull()?:1.0)
     ScreenColumn(modifier) {
         Text("حاسبة الإكساء التفصيلية",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
@@ -478,7 +532,7 @@ private fun CladdingScreen(modifier:Modifier) {
                 Text(label,color=Color.White)
             }
         }
-        ResultCard("التكلفة التقديرية",if(total>0) String.format(java.util.Locale.US,"%.2f $",total) else "أدخل قيماً صحيحة للمساحة والتكلفة.")
+        ResultCard("التكلفة التقديرية",if((area.toDoubleOrNull()?:0.0)>0&&(base.toDoubleOrNull()?:0.0)>0) "تكلفة المتر التقديرية: "+String.format(java.util.Locale.US,"%,.0f $",(base.toDoubleOrNull()?:0.0)*(level.toDoubleOrNull()?:1.0))+" — الإجمالي: "+String.format(java.util.Locale.US,"%,.0f $",total) else "أدخل مساحة وتكلفة صحيحتين.")
     }
 }
 @Composable
@@ -490,7 +544,8 @@ private fun SharesScreen(modifier:Modifier) {
     val a=totalArea.toDoubleOrNull()?:0.0
     val s=totalShares.toDoubleOrNull()?:0.0
     val v=entered.toDoubleOrNull()?:0.0
-    val result=if(a>0&&s>0&&v>0) if(mode=="area") "تعادل "+String.format(java.util.Locale.US,"%.2f",v*s/a)+" سهم" else "تعادل "+String.format(java.util.Locale.US,"%.2f",v*a/s)+" متر مربع" else ""
+    val one=if(s>0)a/s else 0.0
+    val result=if(a>0&&s>0&&v>0) "مساحة السهم الواحد: "+String.format(java.util.Locale.US,"%.2f",one)+" م² — النتيجة: "+(if(mode=="area")String.format(java.util.Locale.US,"%.4f",v/one)+" سهم" else String.format(java.util.Locale.US,"%.2f",v*one)+" م²")+" — النسبة: "+String.format(java.util.Locale.US,"%.2f",((if(mode=="area")v else v*one)/a*100))+"%" else ""
     ScreenColumn(modifier) {
         Text("حاسبة الأسهم العقارية",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
         NumericField(totalArea,{totalArea=it},"المساحة الإجمالية بالمتر")
@@ -507,18 +562,20 @@ private fun SharesScreen(modifier:Modifier) {
 }
 @Composable
 private fun CostCalculatorScreen(modifier:Modifier) {
-    var area by remember{mutableStateOf("100")}
-    var cost by remember{mutableStateOf("500")}
+    var area by remember{mutableStateOf("")}
+    var cost by remember{mutableStateOf("")}
     var extras by remember{mutableStateOf("0")}
-    val total=(area.toDoubleOrNull()?:0.0)*(cost.toDoubleOrNull()?:0.0)+(extras.toDoubleOrNull()?:0.0)
+    val base=(area.toDoubleOrNull()?:0.0)*(cost.toDoubleOrNull()?:0.0)
+    val total=base*(1+(extras.toDoubleOrNull()?:0.0)/100.0)
     ScreenColumn(modifier) {
         Text("حاسبة التكاليف العقارية",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
         Text("احسب التكلفة الإجمالية التقديرية بناءً على المساحة وتكلفة المتر والمصاريف الإضافية.",color=Muted,fontSize=12.sp)
         NumericField(area,{area=it},"المساحة بالمتر المربع")
         NumericField(cost,{cost=it},"تكلفة المتر الواحد")
         NumericField(extras,{extras=it},"مصاريف إضافية")
-        ResultCard("إجمالي التكلفة",if(total>0)String.format(java.util.Locale.US,"%.2f",total) else "أدخل بيانات صحيحة.")
-        if(total>0) ResultCard("متوسط التكلفة للمتر",String.format(java.util.Locale.US,"%.2f",total/(area.toDoubleOrNull()?:1.0)))
+        ResultCard("التكلفة الأساسية",if(base>0)String.format(java.util.Locale.US,"%,.0f $",base) else "أدخل مساحة وتكلفة صحيحتين.")
+        if(base>0) ResultCard("الاحتياط ("+(extras.toDoubleOrNull()?:0.0)+"%)",String.format(java.util.Locale.US,"%,.0f $",total-base))
+        if(base>0) ResultCard("الإجمالي التقديري",String.format(java.util.Locale.US,"%,.0f $",total))
     }
 }
 @Composable
