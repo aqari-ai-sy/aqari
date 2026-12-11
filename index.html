@@ -122,11 +122,7 @@
    <div class="stats"><div class="stat"><small>استشارات عقارية</small><strong>قانونية وذكية</strong></div><div class="stat"><small>فهم العقود</small><strong>وتبسيط البنود</strong></div><div class="stat"><small>أدوات عقارية</small><strong>للحساب والمقارنة</strong></div><div class="stat"><small>معلومات مالية</small><strong>أسعار صرف محدثة</strong></div></div>
    <section aria-label="إعلانات مميزة على المنصة">
     <div class="section-head"><h3>إعلانات مميزة</h3><span class="muted">مساحات إعلانية تظهر لزوار عقاري AI</span></div>
-    <div class="ad-campaigns">
-     <article class="ad-campaign"><span class="campaign-tag">إعلان عقاري</span><h4>الكيلاني العقارات</h4><p>تابع قناة الكيلاني العقارات على واتساب للتعرّف على العقارات والعروض الجديدة.</p><a class="campaign-action" href="https://whatsapp.com/channel/0029VbE5gYMG3R3qbeGbhy3V" target="_blank" rel="noopener">تابع قناة الكيلاني العقارات ↗</a></article>
-     <article class="ad-campaign"><span class="campaign-tag">أخبار وتحديثات</span><h4>منصة عقاري AI</h4><p>تابع قناة عقاري AI على واتساب لتصلك أخبار المنصة وآخر التحديثات والمزايا الجديدة.</p><a class="campaign-action" href="https://whatsapp.com/channel/0029VbDlA6yJUM2Shu3hiw1I" target="_blank" rel="noopener">تابع قناة عقاري AI ↗</a></article>
-     <article class="ad-campaign"><span class="campaign-tag">إعلان مطعم</span><h4>مندي مود</h4><p>مندي مود — متخصص بتقديم المندي فقط. تواصل مباشرة عبر واتساب للاستفسار والطلب.</p><a class="campaign-action" href="https://wa.me/963988146826" target="_blank" rel="noopener">راسل مندي مود على واتساب ↗</a></article>
-    </div>
+    <div class="ad-campaigns" id="adCampaigns" aria-live="polite"><div class="muted">جاري تحميل الإعلانات...</div></div>
     <div class="ad-showcase">
      <div class="ad-showcase-copy"><div class="ad-showcase-kicker">مساحة إعلانية · AQARI AI</div><h3>خلّي إعلانك يوصل لعملاء جدد</h3><p>للعقارات والمتاجر والمطاعم والخدمات — ابعت تفاصيل إعلانك ونتواصل معك.</p></div>
      <button class="btn gold" type="button" onclick="go('myads')">أضف إعلانك ←</button>
@@ -307,6 +303,24 @@ function downloadContractPdf(){if(!contractText){toast('أنشئ المسودة 
 function copyContractText(){navigator.clipboard?.writeText(contractText).then(()=>toast('تم نسخ المسودة')).catch(()=>toast('تعذر النسخ؛ حدّد النص وانسخه'))}
 function sendMyPropertyAd(event){const details=document.getElementById('myAdDetails').value.trim();if(!details){event?.preventDefault();toast('اكتب تفاصيل الإعلان أولاً');document.getElementById('myAdDetails').focus();return false}const message='إعلان جديد عبر عقاري AI\\n\\nتفاصيل الإعلان:\\n'+details;const url='https://wa.me/963950509594?text='+encodeURIComponent(message);const opened=window.open(url,'_blank','noopener');if(!opened)window.location.href=url;return false}
 function savePreferences(){const size=Number(document.getElementById('fontSizeSlider').value)||14;localStorage.setItem('aqari-font-size',String(size));toast('تم حفظ تفضيلات العرض على هذا الجهاز')}
+
+async function loadHomepageAds(){
+ const host=document.getElementById('adCampaigns');if(!host)return;
+ try{
+  const response=await fetch(BACKEND_URL+'/api/ads',{cache:'no-store'});
+  if(!response.ok)throw new Error('ads unavailable');
+  const data=await response.json();host.replaceChildren();
+  (Array.isArray(data.ads)?data.ads:[]).forEach(ad=>{
+   const card=document.createElement('article');card.className='ad-campaign';
+   const tag=document.createElement('span');tag.className='campaign-tag';tag.textContent=ad.tag||'إعلان';
+   const title=document.createElement('h4');title.textContent=ad.title||'إعلان';
+   const desc=document.createElement('p');desc.textContent=ad.description||'';
+   const link=document.createElement('a');link.className='campaign-action';link.href=ad.target_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=(ad.button_text||'اعرف المزيد')+' ↗';
+   card.append(tag,title,desc,link);host.append(card);
+  });
+  if(!host.children.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='لا توجد إعلانات مميزة حالياً.';host.append(empty)}
+ }catch(e){host.replaceChildren();const err=document.createElement('p');err.className='muted';err.textContent='تعذر تحميل الإعلانات حالياً.';host.append(err)}
+}
 function checkBackend(){const el=document.getElementById('connectionStatus');api('/health').then(d=>{if(el)el.textContent=d.database==='online'?'● الخادم وقاعدة البيانات متصلان':'● الخادم يعمل وقاعدة البيانات غير متاحة';if(el)el.style.color=d.database==='online'?'var(--green)':'var(--red)'}).catch(()=>{if(el)el.textContent='● تعذر الاتصال بالخادم';if(el)el.style.color='var(--red)'})}
 function applyAvatar(value){const photo=typeof value==='string'&&value.startsWith('data:image/');[document.getElementById('profileAvatar'),document.getElementById('sidebarUserAvatar')].filter(Boolean).forEach(a=>{a.style.backgroundImage=photo?'url('+value+')':'';a.style.backgroundSize='cover';a.style.backgroundPosition='center';a.textContent=photo?'':(value||'م')})}
 function openAvatarStore(){return new Promise((resolve,reject)=>{if(!('indexedDB' in window)){reject(new Error('IndexedDB غير مدعوم'));return}const request=indexedDB.open('aqari-profile-store',1);request.onupgradeneeded=()=>{if(!request.result.objectStoreNames.contains('preferences'))request.result.createObjectStore('preferences')};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error||new Error('تعذر فتح التخزين'))})}
@@ -395,7 +409,7 @@ function startVoiceInput(){const SR=window.SpeechRecognition||window.webkitSpeec
 function calcCladding(){const area=Number(document.getElementById('cladArea').value),level=Number(document.getElementById('cladLevel').value),base=Number(document.getElementById('cladBase').value);if(area<=0||base<=0){toast('أدخل مساحة وتكلفة صحيحتين');return}const total=area*base*level;const r=document.getElementById('cladResult');r.style.display='block';r.textContent='تكلفة المتر التقديرية: $'+(base*level).toLocaleString()+' — الإجمالي: $'+total.toLocaleString()}
 function calcShares(){const area=Number(document.getElementById('shareTotalArea').value),units=Number(document.getElementById('shareTotalUnits').value),value=Number(document.getElementById('shareInput').value),mode=document.getElementById('shareMode').value;if(area<=0||units<=0||value<=0){toast('أدخل جميع القيم بشكل صحيح');return}const one=area/units;const result=mode==='area'?(value/one).toFixed(4)+' سهم':(value*one).toFixed(2)+' م²';const r=document.getElementById('shareResult');r.style.display='block';r.textContent='مساحة السهم الواحد: '+one.toFixed(2)+' م² — النتيجة: '+result+' — النسبة: '+((mode==='area'?value:value*one)/area*100).toFixed(2)+'%'}
 function updateChecklistResult(){const items=[...document.querySelectorAll('.check-item')],done=items.filter(x=>x.checked).length,pct=items.length?Math.round(done/items.length*100):0;const r=document.getElementById('checkResult');r.style.display='block';r.textContent='أنجزت '+done+' من '+items.length+' ('+pct+'%). '+(pct===100?'اكتملت القائمة، مع ضرورة مراجعة المستندات رسمياً.':'ما زالت هناك نقاط تحتاج إلى تحقق.')}
-const savedFont=localStorage.getItem('aqari-font-size');if(savedFont)setFontSize(savedFont);loadProfileAvatar();refreshProfileIdentity();const activeUser=getCurrentUser();if(activeUser&&activeUser.token)showUserProfile(activeUser.phone,activeUser.name,activeUser.token);else if(activeUser)localStorage.removeItem('aqari_user');checkBackend();loadAgencies();fetchLiraScopeRate();
+const savedFont=localStorage.getItem('aqari-font-size');if(savedFont)setFontSize(savedFont);loadProfileAvatar();refreshProfileIdentity();const activeUser=getCurrentUser();if(activeUser&&activeUser.token)showUserProfile(activeUser.phone,activeUser.name,activeUser.token);else if(activeUser)localStorage.removeItem('aqari_user');checkBackend();loadAgencies();loadHomepageAds();fetchLiraScopeRate();
 </script>
 
 <script>
