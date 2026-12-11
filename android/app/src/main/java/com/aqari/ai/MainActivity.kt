@@ -399,7 +399,7 @@ private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
     }
     val startRecording: () -> Unit = {
         try {
-            val file = java.io.File(context.cacheDir, "aqari_voice_\${System.currentTimeMillis()}.m4a")
+            val file = java.io.File(context.cacheDir, "aqari_voice_${System.currentTimeMillis()}.m4a")
             val active = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(context) else MediaRecorder()
             active.setAudioSource(MediaRecorder.AudioSource.MIC)
             active.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
@@ -565,7 +565,7 @@ private fun AudioMessagePlayer(audioData: String) {
                 player?.stop(); player?.release(); player = null; playing = false
             } else {
                 val bytes = Base64.decode(audioData.substringAfter(",", audioData), Base64.DEFAULT)
-                val file = java.io.File(context.cacheDir, "aqari_play_\${audioData.hashCode()}.m4a")
+                val file = java.io.File(context.cacheDir, "aqari_play_${audioData.hashCode()}.m4a")
                 file.writeBytes(bytes)
                 val next = MediaPlayer()
                 next.setDataSource(file.absolutePath)
