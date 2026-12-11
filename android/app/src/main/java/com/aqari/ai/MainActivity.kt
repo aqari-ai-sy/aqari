@@ -1,39 +1,38 @@
 package com.aqari.ai
-
+ 
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.speech.RecognizerIntent
-import androidx.compose.ui.platform.LocalContext
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.activity.compose.rememberLauncherForActivityResult
-import android.util.Base64
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.LinearGradient
 import android.graphics.Shader
-import android.graphics.TypefaceFactory
-import android.graphics.Bitmap
+import android.graphics.Typeface
 import android.os.Bundle
+import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -48,12 +47,6 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
-
-private val Ink = Color(0xFF101214)
-private val Panel = Color(0xFF1B1E20)
-private val Gold = Color(0xFFD7AD62)
-private val Muted = Color(0xFFAAA49A)
-private val ApiBase = "https://aqari-backend-b6sk.onrender.com"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -717,36 +710,50 @@ private fun CompareScreen(modifier:Modifier) {
     var nameB by remember{mutableStateOf("العقار الثاني")}
     var areaB by remember{mutableStateOf("")}
     var priceB by remember{mutableStateOf("")}
-    val unitA=(priceA.toDoubleOrNull()?:0.0)/(areaA.toDoubleOrNull()?.takeIf{it>0}?:1.0)
-    val unitB=(priceB.toDoubleOrNull()?:0.0)/(areaB.toDoubleOrNull()?.takeIf{it>0}?:1.0)
+    val aArea=areaA.toDoubleOrNull()?:0.0
+    val bArea=areaB.toDoubleOrNull()?:0.0
+    val aPrice=priceA.toDoubleOrNull()?:0.0
+    val bPrice=priceB.toDoubleOrNull()?:0.0
+    val unitA=if(aArea>0)aPrice/aArea else 0.0
+    val unitB=if(bArea>0)bPrice/bArea else 0.0
     ScreenColumn(modifier) {
         Text("مقارنة العقارات",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
-        Text("أدخل المساحة والسعر لكل عقار لمقارنة تكلفة المتر.",color=Muted,fontSize=12.sp)
+        Text("أدخل بيانات عقارين لمعرفة الفرق والسعر التقريبي للمتر.",color=Muted,fontSize=12.sp)
         NumericField(nameA,{nameA=it},"اسم العقار الأول")
-        NumericField(areaA,{areaA=it},"مساحة العقار الأول")
         NumericField(priceA,{priceA=it},"سعر العقار الأول")
+        NumericField(areaA,{areaA=it},"مساحة العقار الأول")
         HorizontalDivider(color=Color(0xFF34383B),modifier=Modifier.padding(vertical=12.dp))
         NumericField(nameB,{nameB=it},"اسم العقار الثاني")
-        NumericField(areaB,{areaB=it},"مساحة العقار الثاني")
         NumericField(priceB,{priceB=it},"سعر العقار الثاني")
-        if((areaA.toDoubleOrNull()?:0.0)>0&&(areaB.toDoubleOrNull()?:0.0)>0&&(priceA.toDoubleOrNull()?:0.0)>0&&(priceB.toDoubleOrNull()?:0.0)>0) {
-            ResultCard("تكلفة المتر — "+nameA,String.format(java.util.Locale.US,"%.2f",unitA))
-            ResultCard("تكلفة المتر — "+nameB,String.format(java.util.Locale.US,"%.2f",unitB))
-    private fun createConceptImage():Bitmap {
+        NumericField(areaB,{areaB=it},"مساحة العقار الثاني")
+        if(aArea>0&&bArea>0&&aPrice>0&&bPrice>0) {
+            ResultCard(nameA,String.format(java.util.Locale.US,"%,.0f $ / م²",unitA))
+            ResultCard(nameB,String.format(java.util.Locale.US,"%,.0f $ / م²",unitB))
+            val best=if(unitA<unitB)nameA else if(unitB<unitA)nameB else "متساويان"
+            ResultCard("المقارنة","الأقل قيمة لكل متر: "+best+". لا تعتمد على السعر وحده؛ قارن الموقع والحالة القانونية وجودة البناء أيضاً.")
+        }
+    }
+}
+
+private fun createConceptImage():Bitmap {
     val bitmap=Bitmap.createBitmap(1400,760,Bitmap.Config.ARGB_8888)
     val canvas=Canvas(bitmap)
     val paint=Paint(Paint.ANTI_ALIAS_FLAG)
     paint.shader=LinearGradient(0f,0f,0f,760f,android.graphics.Color.rgb(24,35,49),android.graphics.Color.rgb(224,185,130),Shader.TileMode.CLAMP)
-    canvas.drawRect(0f,0f,1400f,760f,paint);paint.shader=null
+    canvas.drawRect(0f,0f,1400f,760f,paint)
+    paint.shader=null
     paint.color=0xFF333B40.toInt()
     for(i in 0..12){val x=i*118-20;val h=100+(i*47%130);canvas.drawRect(x.toFloat(),(430-h).toFloat(),(x+82).toFloat(),430f,paint)}
     paint.color=0xFF252A2C.toInt();canvas.drawRect(265f,300f,1055f,650f,paint)
-    paint.color=0xFFD7C6AA.toInt();val roof=android.graphics.Path().apply{moveTo(220f,315f);lineTo(650f,105f);lineTo(1100f,315f);close()};canvas.drawPath(roof,paint)
+    paint.color=0xFFD7C6AA.toInt()
+    val roof=android.graphics.Path().apply{moveTo(220f,315f);lineTo(650f,105f);lineTo(1100f,315f);close()}
+    canvas.drawPath(roof,paint)
     paint.color=0xFF343D42.toInt();canvas.drawRect(355f,365f,575f,545f,paint);canvas.drawRect(635f,365f,855f,545f,paint)
     paint.color=0xFF8DA2A6.toInt();canvas.drawRect(365f,375f,565f,535f,paint);canvas.drawRect(645f,375f,845f,535f,paint)
     paint.color=0xFF263A30.toInt();canvas.drawRect(0f,658f,1400f,760f,paint)
     return bitmap
 }
+
 @Composable
 private fun PropertyCardScreen(modifier:Modifier) {
     val context=LocalContext.current
@@ -761,14 +768,19 @@ private fun PropertyCardScreen(modifier:Modifier) {
     var exportBitmap by remember{mutableStateOf<Bitmap?>(null)}
     var status by remember{mutableStateOf("")}
     val photoPicker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){uri->
-        if(uri!=null) try{photo=context.contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it)}}catch(_:Exception){status="تعذر فتح الصورة"}
+        if(uri!=null) {
+            try { photo=context.contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it)} }
+            catch(_:Exception){status="تعذر فتح الصورة"}
+        }
     }
     val savePicker=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")){uri->
         val bitmap=exportBitmap
-        if(uri!=null&&bitmap!=null) try{
-            context.contentResolver.openOutputStream(uri)?.use{bitmap.compress(Bitmap.CompressFormat.PNG,100,it)}
-            status="تم حفظ بطاقة العقار كصورة PNG"
-        }catch(e:Exception){status=e.message?:"تعذر حفظ الصورة"}
+        if(uri!=null&&bitmap!=null) {
+            try {
+                context.contentResolver.openOutputStream(uri)?.use{bitmap.compress(Bitmap.CompressFormat.PNG,100,it)}
+                status="تم حفظ بطاقة العقار كصورة PNG"
+            } catch(e:Exception){status=e.message?:"تعذر حفظ الصورة"}
+        }
         exportBitmap=null
     }
     fun createCard():Bitmap {
@@ -816,15 +828,15 @@ private fun PropertyCardScreen(modifier:Modifier) {
         }
         Card(colors=CardDefaults.cardColors(containerColor=Panel),border=androidx.compose.foundation.BorderStroke(1.dp,Gold),modifier=Modifier.fillMaxWidth().padding(top=12.dp)) {
             Column(Modifier.fillMaxWidth()) {
-                if(photo!=null) Image(photo!!.asImageBitmap(),contentDescription="صورة العقار",modifier=Modifier.fillMaxWidth().height(180.dp),contentScale=androidx.compose.ui.layout.ContentScale.Crop)
+                if(photo!=null) Image(photo!!.asImageBitmap(),contentDescription="صورة العقار",modifier=Modifier.fillMaxWidth().height(180.dp),contentScale=ContentScale.Crop)
                 Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                Text("عقاري AI · فرصة عقارية",color=Gold,fontSize=11.sp)
-                Text(title.ifBlank{"عنوان العقار"},color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=8.dp))
-                Text(area.ifBlank{"المدينة والمنطقة"},color=Muted)
-                Text(price.ifBlank{"السعر"},color=Gold,fontSize=18.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=10.dp))
-                Text("المساحة: "+size.ifBlank{"—"}+" م²   •   الغرف: "+rooms.ifBlank{"—"},color=Muted,fontSize=12.sp)
-                Text(description.ifBlank{"وصف العقار"},color=Color.White,fontSize=12.sp,modifier=Modifier.padding(top=10.dp))
-                Text("للتواصل: "+phone.ifBlank{"—"},color=Gold,fontSize=12.sp,modifier=Modifier.padding(top=12.dp))
+                    Text("عقاري AI · فرصة عقارية",color=Gold,fontSize=11.sp)
+                    Text(title.ifBlank{"عنوان العقار"},color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=8.dp))
+                    Text(area.ifBlank{"المدينة والمنطقة"},color=Muted)
+                    Text(price.ifBlank{"السعر"},color=Gold,fontSize=18.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=10.dp))
+                    Text("المساحة: "+size.ifBlank{"—"}+" م²   •   الغرف: "+rooms.ifBlank{"—"},color=Muted,fontSize=12.sp)
+                    Text(description.ifBlank{"وصف العقار"},color=Color.White,fontSize=12.sp,modifier=Modifier.padding(top=10.dp))
+                    Text("للتواصل: "+phone.ifBlank{"—"},color=Gold,fontSize=12.sp,modifier=Modifier.padding(top=12.dp))
                 }
             }
         }
