@@ -286,6 +286,7 @@ private fun HomeScreen(modifier:Modifier,signedIn:Boolean,onOpen:(String)->Unit)
 @Composable
 private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.CoroutineScope) {
     val context= LocalContext.current
+    var input by remember{mutableStateOf("")}
     var imageData by remember{mutableStateOf<String?>(null)}
     val voicePicker=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if(result.resultCode==android.app.Activity.RESULT_OK) {
@@ -305,7 +306,6 @@ private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
             } catch(_:Exception) { imageData=null }
         }
     }
-    var input by remember{mutableStateOf("")}
     var history by remember{mutableStateOf(listOf<Pair<String,String>>())}
     var sessions by remember{mutableStateOf(emptyList<Pair<String,String>>())}
     var sessionId by remember{mutableStateOf("session_"+System.currentTimeMillis())}
