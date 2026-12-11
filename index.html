@@ -216,31 +216,6 @@ function filterAgencies(){let q=(document.getElementById('agencySearch')?.value|
 function updateCard(){let pairs=[['cTitle','pTitle'],['cArea','pArea'],['cPrice','pPrice'],['cDesc','pDesc']];pairs.forEach(([a,b])=>document.getElementById(b).textContent=document.getElementById(a).value);document.getElementById('pSize').textContent=(document.getElementById('cSize').value||'—')+' م²';document.getElementById('pRooms').textContent=(document.getElementById('cRooms').value||'—')+' غرف';document.getElementById('pPhone').textContent='للتواصل: '+(document.getElementById('cPhone').value||'—')}
 function previewUpload(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{let p=document.getElementById('cardPhoto');p.style.backgroundImage=`url(${r.result})`;p.style.backgroundSize='cover';p.textContent=''};r.readAsDataURL(f)}
 function printCard(){let content=document.getElementById('cardPreview').outerHTML,w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة للطباعة');return}w.document.write('<html lang="ar" dir="rtl"><meta charset="utf-8"><title>بطاقة العقار</title><body style="font-family:Tahoma;background:#fff;padding:25px">'+content+'
-<script>
-(()=> {
- const root=document.getElementById('snow-container');
- if(!root || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
- let timer=null;
- const maxFlakes=24;
- function addFlake(){
-   if(document.hidden || root.childElementCount>=maxFlakes) return;
-   const flake=document.createElement('span');
-   flake.className='snowflake';flake.textContent=Math.random()>.5?'❄':'·';
-   const duration=7+Math.random()*7;
-   flake.style.left=(Math.random()*100)+'vw';
-   flake.style.fontSize=(7+Math.random()*10)+'px';
-   flake.style.opacity=(.22+Math.random()*.42).toFixed(2);
-   flake.style.animationDuration=duration+'s';
-   root.appendChild(flake);
-   window.setTimeout(()=>flake.remove(),duration*1000+300);
- }
- function start(){if(timer===null)timer=window.setInterval(addFlake,480)}
- function stop(){if(timer!==null){window.clearInterval(timer);timer=null}}
- document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
- start();
-})();
-</script>
-
 </body></html>');w.document.close();w.print()}
 async function downloadCardImage(){
  const photo=document.getElementById('cardPhoto'),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),W=1200,P=54;
@@ -360,5 +335,30 @@ function calcCladding(){const area=Number(document.getElementById('cladArea').va
 function calcShares(){const area=Number(document.getElementById('shareTotalArea').value),units=Number(document.getElementById('shareTotalUnits').value),value=Number(document.getElementById('shareInput').value),mode=document.getElementById('shareMode').value;if(area<=0||units<=0||value<=0){toast('أدخل جميع القيم بشكل صحيح');return}const one=area/units;const result=mode==='area'?(value/one).toFixed(4)+' سهم':(value*one).toFixed(2)+' م²';const r=document.getElementById('shareResult');r.style.display='block';r.textContent='مساحة السهم الواحد: '+one.toFixed(2)+' م² — النتيجة: '+result+' — النسبة: '+((mode==='area'?value:value*one)/area*100).toFixed(2)+'%'}
 function updateChecklistResult(){const items=[...document.querySelectorAll('.check-item')],done=items.filter(x=>x.checked).length,pct=items.length?Math.round(done/items.length*100):0;const r=document.getElementById('checkResult');r.style.display='block';r.textContent='أنجزت '+done+' من '+items.length+' ('+pct+'%). '+(pct===100?'اكتملت القائمة، مع ضرورة مراجعة المستندات رسمياً.':'ما زالت هناك نقاط تحتاج إلى تحقق.')}
 const savedFont=localStorage.getItem('aqari-font-size');if(savedFont)setFontSize(savedFont);loadProfileAvatar();refreshProfileIdentity();const activeUser=getCurrentUser();if(activeUser&&activeUser.token)showUserProfile(activeUser.phone,activeUser.name,activeUser.token);else if(activeUser)localStorage.removeItem('aqari_user');checkBackend();loadAgencies();fetchLiraScopeRate();
+</script>
+
+<script>
+(()=> {
+ const root=document.getElementById('snow-container');
+ if(!root || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+ let timer=null;
+ const maxFlakes=24;
+ function addFlake(){
+   if(document.hidden || root.childElementCount>=maxFlakes) return;
+   const flake=document.createElement('span');
+   flake.className='snowflake';flake.textContent=Math.random()>.5?'❄':'·';
+   const duration=7+Math.random()*7;
+   flake.style.left=(Math.random()*100)+'vw';
+   flake.style.fontSize=(7+Math.random()*10)+'px';
+   flake.style.opacity=(.22+Math.random()*.42).toFixed(2);
+   flake.style.animationDuration=duration+'s';
+   root.appendChild(flake);
+   window.setTimeout(()=>flake.remove(),duration*1000+300);
+ }
+ function start(){if(timer===null)timer=window.setInterval(addFlake,480)}
+ function stop(){if(timer!==null){window.clearInterval(timer);timer=null}}
+ document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
+ start();
+})();
 </script>
 </body></html>
