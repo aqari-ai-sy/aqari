@@ -648,9 +648,9 @@ private fun CladdingScreen(modifier:Modifier) {
 }
 @Composable
 private fun SharesScreen(modifier:Modifier) {
-    var totalArea by remember{mutableStateOf("240")}
-    var totalShares by remember{mutableStateOf("2400")}
-    var entered by remember{mutableStateOf("120")}
+    var totalArea by remember{mutableStateOf("")}
+    var totalShares by remember{mutableStateOf("")}
+    var entered by remember{mutableStateOf("")}
     var mode by remember{mutableStateOf("area")}
     val a=totalArea.toDoubleOrNull()?:0.0
     val s=totalShares.toDoubleOrNull()?:0.0
@@ -732,7 +732,22 @@ private fun CompareScreen(modifier:Modifier) {
         if((areaA.toDoubleOrNull()?:0.0)>0&&(areaB.toDoubleOrNull()?:0.0)>0&&(priceA.toDoubleOrNull()?:0.0)>0&&(priceB.toDoubleOrNull()?:0.0)>0) {
             ResultCard("تكلفة المتر — "+nameA,String.format(java.util.Locale.US,"%.2f",unitA))
             ResultCard("تكلفة المتر — "+nameB,String.format(java.util.Locale.US,"%.2f",unitB))
-    @Composable
+    private fun createConceptImage():Bitmap {
+    val bitmap=Bitmap.createBitmap(1400,760,Bitmap.Config.ARGB_8888)
+    val canvas=Canvas(bitmap)
+    val paint=Paint(Paint.ANTI_ALIAS_FLAG)
+    paint.shader=LinearGradient(0f,0f,0f,760f,android.graphics.Color.rgb(24,35,49),android.graphics.Color.rgb(224,185,130),Shader.TileMode.CLAMP)
+    canvas.drawRect(0f,0f,1400f,760f,paint);paint.shader=null
+    paint.color=0xFF333B40.toInt()
+    for(i in 0..12){val x=i*118-20;val h=100+(i*47%130);canvas.drawRect(x.toFloat(),(430-h).toFloat(),(x+82).toFloat(),430f,paint)}
+    paint.color=0xFF252A2C.toInt();canvas.drawRect(265f,300f,1055f,650f,paint)
+    paint.color=0xFFD7C6AA.toInt();val roof=android.graphics.Path().apply{moveTo(220f,315f);lineTo(650f,105f);lineTo(1100f,315f);close()};canvas.drawPath(roof,paint)
+    paint.color=0xFF343D42.toInt();canvas.drawRect(355f,365f,575f,545f,paint);canvas.drawRect(635f,365f,855f,545f,paint)
+    paint.color=0xFF8DA2A6.toInt();canvas.drawRect(365f,375f,565f,535f,paint);canvas.drawRect(645f,375f,845f,535f,paint)
+    paint.color=0xFF263A30.toInt();canvas.drawRect(0f,658f,1400f,760f,paint)
+    return bitmap
+}
+@Composable
 private fun PropertyCardScreen(modifier:Modifier) {
     val context=LocalContext.current
     var title by remember{mutableStateOf("")}
@@ -795,10 +810,14 @@ private fun PropertyCardScreen(modifier:Modifier) {
         NumericField(rooms,{rooms=it},"عدد الغرف")
         NumericField(phone,{phone=it},"رقم التواصل / المكتب")
         OutlinedTextField(description,{description=it},Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text("وصف مختصر")},minLines=3)
-        Button(onClick={photoPicker.launch("image/*")},modifier=Modifier.fillMaxWidth().padding(top=8.dp),colors=ButtonDefaults.buttonColors(containerColor=Panel,contentColor=Gold)){Text("اختيار صورة العقار")}
-        if(photo!=null) Image(photo!!.asImageBitmap(),contentDescription="صورة العقار",modifier=Modifier.fillMaxWidth().height(180.dp))
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            Button(onClick={photoPicker.launch("image/*")},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Panel,contentColor=Gold)){Text("اختيار صورة")}
+            Button(onClick={photo=createConceptImage();status="تم إنشاء صورة تصورية محلية"},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Panel,contentColor=Gold)){Text("صورة تصورية")}
+        }
         Card(colors=CardDefaults.cardColors(containerColor=Panel),border=androidx.compose.foundation.BorderStroke(1.dp,Gold),modifier=Modifier.fillMaxWidth().padding(top=12.dp)) {
-            Column(Modifier.fillMaxWidth().padding(18.dp)) {
+            Column(Modifier.fillMaxWidth()) {
+                if(photo!=null) Image(photo!!.asImageBitmap(),contentDescription="صورة العقار",modifier=Modifier.fillMaxWidth().height(180.dp),contentScale=androidx.compose.ui.layout.ContentScale.Crop)
+                Column(Modifier.fillMaxWidth().padding(18.dp)) {
                 Text("عقاري AI · فرصة عقارية",color=Gold,fontSize=11.sp)
                 Text(title.ifBlank{"عنوان العقار"},color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=8.dp))
                 Text(area.ifBlank{"المدينة والمنطقة"},color=Muted)
@@ -806,6 +825,7 @@ private fun PropertyCardScreen(modifier:Modifier) {
                 Text("المساحة: "+size.ifBlank{"—"}+" م²   •   الغرف: "+rooms.ifBlank{"—"},color=Muted,fontSize=12.sp)
                 Text(description.ifBlank{"وصف العقار"},color=Color.White,fontSize=12.sp,modifier=Modifier.padding(top=10.dp))
                 Text("للتواصل: "+phone.ifBlank{"—"},color=Gold,fontSize=12.sp,modifier=Modifier.padding(top=12.dp))
+                }
             }
         }
         Button(onClick={exportBitmap=createCard();savePicker.launch("aqari-property-card.png")},modifier=Modifier.fillMaxWidth().padding(top=12.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)){Text("تنزيل البطاقة كصورة PNG")}
