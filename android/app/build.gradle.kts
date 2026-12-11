@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -44,7 +46,7 @@ val prepareLauncherIcon by tasks.registering {
     doLast {
         val encoded = encodedLogo.asFile.readText().filterNot { it.isWhitespace() }
         launcherLogo.asFile.parentFile.mkdirs()
-        launcherLogo.asFile.writeBytes(java.util.Base64.getDecoder().decode(encoded))
+        launcherLogo.asFile.writeBytes(Base64.getDecoder().decode(encoded))
     }
 }
 tasks.named("preBuild").configure {
