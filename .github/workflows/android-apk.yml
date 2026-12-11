@@ -1,34 +1,65 @@
 name: Build Aqari AI Android APK
+
 on:
-  push:
-    branches: [android-native]
-    paths:
-      - "android/**"
-      - ".github/workflows/android-apk.yml"
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - "index.html"
+      - ".github/workflows/android-apk.yml"
+
 permissions:
   contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
         with:
-          gradle-version: "8.9"
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm install --no-audit --no-fund
+
+      - name: Build exact website bundle and native bridges
+        working-directory: mobile
+        run: npm run build
+
+      - name: Add Android platform
+        working-directory: mobile
+        run: npx cap add android
+
+      - name: Sync Android plugins
+        working-directory: mobile
+        run: npx cap sync android
+
       - name: Build debug APK
-        working-directory: android
-        run: gradle :app:assembleDebug --stacktrace
-      - uses: actions/upload-artifact@v4
+        working-directory: mobile/android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
-          name: aqari-ai-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: aqari-ai-android-debug
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
