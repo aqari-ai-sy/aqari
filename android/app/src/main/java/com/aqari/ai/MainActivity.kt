@@ -111,6 +111,16 @@ private class AqariApi(context: Context) {
         }
     }
     suspend fun login(phone: String, password: String) = saveUser(post("/api/login", JSONObject().put("phone",phone).put("password",password)))
+    suspend fun sendOtp(phone:String):String = post("/api/send-otp",JSONObject().put("phone",phone)).optString("verificationId")
+    suspend fun register(phone:String,verificationId:String,code:String,password:String,name:String) {
+        saveUser(post("/api/register",JSONObject().put("phone",phone).put("verificationId",verificationId).put("code",code).put("password",password).put("name",name)))
+    }
+    suspend fun resetPassword(phone:String,verificationId:String,code:String,newPassword:String) {
+        post("/api/reset-password",JSONObject().put("phone",phone).put("verificationId",verificationId).put("code",code).put("newPassword",newPassword))
+    }
+    suspend fun updateName(password:String,newName:String) {
+        saveUser(post("/api/update-name",JSONObject().put("phone",phone()).put("password",password).put("newName",newName).put("newPhone",phone())))
+    }
     suspend fun chat(message: String, history: JSONArray = JSONArray()): String {
         return post("/api/chat", JSONObject().put("message",message).put("image",JSONObject.NULL).put("phone",phone()).put("history",history)).optString("reply","لم يصل رد من المساعد.")
     }
@@ -344,20 +354,78 @@ private fun GeneratorScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.corouti
 }
 @Composable
 private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onSignedIn:(Boolean)->Unit) {
-    var phone by remember{mutableStateOf("")};var password by remember{mutableStateOf("")};var error by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)}
-    ScreenColumn(modifier){
+    var mode by remember{mutableStateOf("login")}
+    var phone by remember{mutableStateOf("")}
+    var password by remember{mutableStateOf("")}
+    var confirm by remember{mutableStateOf("")}
+    var name by remember{mutableStateOf("")}
+    var code by remember{mutableStateOf("")}
+    var verificationId by remember{mutableStateOf("")}
+    var newName by remember{mutableStateOf(api.name().orEmpty())}
+    var currentPassword by remember{mutableStateOf("")}
+    var error by remember{mutableStateOf("")}
+    var busy by remember{mutableStateOf(false)}
+    ScreenColumn(modifier) {
         Text("حسابي",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
-        if(signedIn){
-            Text(api.name().orEmpty().ifBlank{api.phone().orEmpty()},color=Color.White,fontSize=17.sp)
+        if(signedIn) {
+            Text(api.name().orEmpty().ifBlank{api.phone().orEmpty()},color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Bold)
             Text(api.phone().orEmpty(),color=Muted)
-            Button(onClick={api.signOut();onSignedIn(false)},colors=ButtonDefaults.buttonColors(containerColor=Panel)){Text("تسجيل الخروج",color=Gold)}
-        }else{
-            Text("سجّل الدخول للوصول إلى حسابك ومحادثاتك.",color=Muted,fontSize=12.sp)
-            OutlinedTextField(phone,{phone=it},Modifier.fillMaxWidth().padding(top=14.dp),label={Text("رقم الهاتف")},singleLine=true)
-            OutlinedTextField(password,{password=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text("كلمة المرور")},visualTransformation=PasswordVisualTransformation(),singleLine=true)
-            if(error.isNotBlank())Text(error,color=Color(0xFFFF8A80))
-            val scope= rememberCoroutineScope()
-            Button(onClick={if(!busy){busy=true;scope.launch{try{api.login(phone,password);onSignedIn(true)}catch(e:Exception){error=e.message?: "تعذر تسجيل الدخول"};busy=false}}},enabled=!busy,modifier=Modifier.fillMaxWidth().padding(top=10.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)){Text(if(busy)"جارٍ الدخول…" else "تسجيل الدخول")}
+            Text("تعديل الاسم",color=Gold,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=18.dp))
+            NumericField(newName,{newName=it},"الاسم الجديد")
+            OutlinedTextField(currentPassword,{currentPassword=it},Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text("كلمة المرور الحالية")},visualTransformation=PasswordVisualTransformation(),singleLine=true)
+            Button(onClick={
+                if(!busy){busy=true;error="";rememberCoroutineScope().launch{
+                    try{api.updateName(currentPassword,newName);newName=api.name().orEmpty();currentPassword="";error="تم تحديث الاسم بنجاح"}
+                    catch(e:Exception){error=e.message?:"تعذر تحديث الاسم"};busy=false
+                }}
+            },enabled=!busy,colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink),modifier=Modifier.fillMaxWidth()){Text("حفظ الاسم")}
+            if(error.isNotBlank())Text(error,color=if(error.contains("بنجاح"))Gold else Color(0xFFFF8A80))
+            OutlinedButton(onClick={api.signOut();onSignedIn(false);mode="login"},modifier=Modifier.fillMaxWidth()){Text("تسجيل الخروج")}
+        } else {
+            Text("سجّل الدخول أو أنشئ حساباً جديداً للوصول إلى مزايا الحساب والمحادثات المحفوظة.",color=Muted,fontSize=12.sp)
+            Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                listOf("login" to "دخول","register" to "حساب جديد","forgot" to "نسيت كلمة المرور").forEach{(key,label)->
+                    TextButton(onClick={mode=key;error=""}){Text(label,color=if(mode==key)Gold else Muted)}
+                }
+            }
+            NumericField(phone,{phone=it},"رقم الهاتف")
+            if(mode=="register") NumericField(name,{name=it},"الاسم الكامل")
+            if(mode=="login"||mode=="register") {
+                OutlinedTextField(password,{password=it},Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text(if(mode=="login")"كلمة المرور" else "كلمة مرور جديدة")},visualTransformation=PasswordVisualTransformation(),singleLine=true)
+            } else {
+                OutlinedTextField(password,{password=it},Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text("كلمة المرور الجديدة")},visualTransformation=PasswordVisualTransformation(),singleLine=true)
+            }
+            if(mode!="login") {
+                if(mode=="register") OutlinedTextField(confirm,{confirm=it},Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text("تأكيد كلمة المرور")},visualTransformation=PasswordVisualTransformation(),singleLine=true)
+                Button(onClick={
+                    if(!busy){busy=true;error="";rememberCoroutineScope().launch{
+                        try{verificationId=api.sendOtp(phone);error="تم إرسال رمز التحقق إلى هاتفك"}
+                        catch(e:Exception){error=e.message?:"تعذر إرسال الرمز"};busy=false
+                    }}
+                },enabled=!busy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Panel,contentColor=Gold)){Text("إرسال رمز التحقق")}
+                NumericField(code,{code=it},"رمز التحقق")
+            }
+            if(error.isNotBlank())Text(error,color=if(error.startsWith("تم إرسال"))Gold else Color(0xFFFF8A80))
+            Button(onClick={
+                if(!busy){busy=true;error="";rememberCoroutineScope().launch{
+                    try{
+                        when(mode){
+                            "login"->{api.login(phone,password);onSignedIn(true)}
+                            "register"->{
+                                if(password.length<6||password!=confirm||name.trim().length<2) throw IllegalArgumentException("تحقق من الاسم وكلمتي المرور (6 أحرف على الأقل)")
+                                api.register(phone,verificationId,code,password,name.trim());onSignedIn(true)
+                            }
+                            else->{
+                                if(password.length<6) throw IllegalArgumentException("كلمة المرور يجب أن تكون 6 أحرف على الأقل")
+                                api.resetPassword(phone,verificationId,code,password);mode="login";password="";error="تم تغيير كلمة المرور"
+                            }
+                        }
+                    }catch(e:Exception){error=e.message?:"تعذر إتمام العملية"}
+                    busy=false
+                }}
+            },enabled=!busy,modifier=Modifier.fillMaxWidth().padding(top=8.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)){
+                Text(when{busy->"جارٍ التنفيذ…";mode=="login"->"تسجيل الدخول";mode=="register"->"إنشاء الحساب";else->"تغيير كلمة المرور"})
+            }
         }
     }
 }
