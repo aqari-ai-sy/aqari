@@ -1,6 +1,8 @@
 package com.aqari.ai
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -88,6 +90,14 @@ private class AqariApi(context: Context) {
     private val prefs = context.getSharedPreferences("aqari_native", Context.MODE_PRIVATE)
     private val client = OkHttpClient.Builder().connectTimeout(25,TimeUnit.SECONDS).readTimeout(70,TimeUnit.SECONDS).build()
     private val jsonType = "application/json; charset=utf-8".toMediaType()
+    private fun normalizePhone(value:String):String {
+        var p=value.trim().replace(" ","")
+        if(p.startsWith("+9630")) p="+963"+p.substring(5)
+        else if(p.startsWith("09")) p="+963"+p.substring(1)
+        else if(p.startsWith("9")) p="+963"+p
+        else if(!p.startsWith("+")) p="+963"+p
+        return p
+    }
     fun phone() = prefs.getString("phone", null)
     fun name() = prefs.getString("name", null)
     fun token() = prefs.getString("token", null)
@@ -116,13 +126,13 @@ private class AqariApi(context: Context) {
             result
         }
     }
-    suspend fun login(phone: String, password: String) = saveUser(post("/api/login", JSONObject().put("phone",phone).put("password",password)))
-    suspend fun sendOtp(phone:String):String = post("/api/send-otp",JSONObject().put("phone",phone)).optString("verificationId")
+    suspend fun login(phone: String, password: String) = saveUser(post("/api/login", JSONObject().put("phone",normalizePhone(phone)).put("password",password)))
+    suspend fun sendOtp(phone:String):String = post("/api/send-otp",JSONObject().put("phone",normalizePhone(phone))).optString("verificationId")
     suspend fun register(phone:String,verificationId:String,code:String,password:String,name:String) {
-        saveUser(post("/api/register",JSONObject().put("phone",phone).put("verificationId",verificationId).put("code",code).put("password",password).put("name",name)))
+        saveUser(post("/api/register",JSONObject().put("phone",normalizePhone(phone)).put("verificationId",verificationId).put("code",code).put("password",password).put("name",name)))
     }
     suspend fun resetPassword(phone:String,verificationId:String,code:String,newPassword:String) {
-        post("/api/reset-password",JSONObject().put("phone",phone).put("verificationId",verificationId).put("code",code).put("newPassword",newPassword))
+        post("/api/reset-password",JSONObject().put("phone",normalizePhone(phone)).put("verificationId",verificationId).put("code",code).put("newPassword",newPassword))
     }
     suspend fun updateName(password:String,newName:String) {
         saveUser(post("/api/update-name",JSONObject().put("phone",phone()).put("password",password).put("newName",newName).put("newPhone",phone())))
@@ -210,6 +220,7 @@ private fun AqariApp(context: Context) {
                 "contract" -> GeneratorScreen(Modifier.padding(padding),api,scope,true)
                 "profile" -> ProfileScreen(Modifier.padding(padding),api,signedIn,{signedIn=it})
                 "contact" -> ContactScreen(Modifier.padding(padding))
+                "myads" -> MyAdsScreen(Modifier.padding(padding))
                 "cladding" -> CladdingScreen(Modifier.padding(padding))
                 "shares" -> SharesScreen(Modifier.padding(padding))
                 "calculator" -> CostCalculatorScreen(Modifier.padding(padding))
@@ -486,11 +497,28 @@ private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onSign
 }
 @Composable
 private fun ContactScreen(modifier:Modifier) {
+    val context=LocalContext.current
     ScreenColumn(modifier){
         Text("تواصل معنا",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
-        GoldCard("البريد الإلكتروني","aqariaisy@gmail.com"){}
-        GoldCard("واتساب الدعم","+963950509594"){}
-        Text("نحن جاهزون لاستقبال استفساراتك ومقترحاتك.",color=Muted,fontSize=12.sp)
+        Text("عندك استفسار أو اقتراح أو واجهتك مشكلة؟",color=Muted,fontSize=12.sp)
+        Button(onClick={context.startActivity(Intent(Intent.ACTION_SENDTO,Uri.parse("mailto:aqariaisy@gmail.com")))},modifier=Modifier.fillMaxWidth().padding(top=14.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)){Text("✉ مراسلة البريد الإلكتروني")}
+        Button(onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/963950509594")))},modifier=Modifier.fillMaxWidth().padding(top=8.dp),colors=ButtonDefaults.buttonColors(containerColor=Panel,contentColor=Gold)){Text("☏ واتساب الدعم")}
+        Text("aqariaisy@gmail.com",color=Muted,modifier=Modifier.padding(top=12.dp))
+        Text("+963950509594",color=Muted)
+    }
+}
+@Composable
+private fun MyAdsScreen(modifier:Modifier) {
+    val context=LocalContext.current
+    var details by remember{mutableStateOf("")}
+    ScreenColumn(modifier) {
+        Text("إعلاناتكم",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
+        Text("أرسل إعلانك لفريق عقاري AI عبر واتساب، سواء كان عن عقار أو متجر أو خدمة.",color=Muted,fontSize=12.sp)
+        OutlinedTextField(details,{details=it},Modifier.fillMaxWidth().padding(top=14.dp),label={Text("تفاصيل الإعلان")},minLines=6)
+        Button(onClick={
+            val url="https://wa.me/963950509594?text="+Uri.encode("مرحباً، أود إرسال الإعلان التالي إلى عقاري AI:\n\n"+details)
+            context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))
+        },enabled=details.trim().isNotEmpty(),modifier=Modifier.fillMaxWidth().padding(top=12.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)){Text("إرسال الإعلان عبر واتساب")}
     }
 }
 @Composable
