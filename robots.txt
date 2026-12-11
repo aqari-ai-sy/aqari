@@ -1,0 +1,2 @@
+User-agent: *
+Disallow: /ops-room-7f2a9c.html
