@@ -425,9 +425,10 @@ private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
         if (granted) cameraPicker.launch(null) else error = "يلزم السماح بالكاميرا لالتقاط صورة."
     }
     val startRecording: () -> Unit = {
+        var active: MediaRecorder? = null
         try {
             val file = java.io.File(context.cacheDir, "aqari_voice_${System.currentTimeMillis()}.m4a")
-            val active = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(context) else MediaRecorder()
+            active = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(context) else MediaRecorder()
             active.setAudioSource(MediaRecorder.AudioSource.MIC)
             active.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
             active.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
@@ -442,7 +443,7 @@ private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
             audioData = null
             error = ""
         } catch (e: Exception) {
-            runCatching { recorder?.release() }
+            runCatching { active?.release() }
             recorder = null
             recording = false
             error = e.message ?: "تعذر بدء التسجيل الصوتي"
@@ -457,12 +458,18 @@ private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
             recorder = null
             recording = false
             if (file != null && file.exists() && file.length() > 0L) {
-                if (file.length() > 8L * 1024L * 1024L) error = "المقطع طويل جداً؛ سجّل مقطعاً أقصر."
-                else {
+                if (file.length() > 8L * 1024L * 1024L) {
+                    error = "المقطع طويل جداً؛ سجّل مقطعاً أقصر."
+                    file.delete()
+                } else {
                     audioData = "data:audio/mp4;base64," + Base64.encodeToString(file.readBytes(), Base64.NO_WRAP)
+                    file.delete()
                     error = ""
                 }
-            } else error = "المقطع الصوتي قصير جداً أو لم يُسجّل."
+            } else {
+                file?.delete()
+                error = "المقطع الصوتي قصير جداً أو لم يُسجّل."
+            }
         } catch (_: Exception) {
             runCatching { recorder?.release() }
             recorder = null
@@ -600,21 +607,50 @@ private fun AudioMessagePlayer(audioData: String) {
     val context = LocalContext.current
     var playing by remember(audioData) { mutableStateOf(false) }
     var player by remember(audioData) { mutableStateOf<MediaPlayer?>(null) }
-    DisposableEffect(audioData) { onDispose { runCatching { player?.release() } } }
+    var playbackFile by remember(audioData) { mutableStateOf<java.io.File?>(null) }
+    val latestPlayer = rememberUpdatedState(player)
+    val latestFile = rememberUpdatedState(playbackFile)
+    DisposableEffect(audioData) {
+        onDispose {
+            runCatching { latestPlayer.value?.release() }
+            runCatching { latestFile.value?.delete() }
+        }
+    }
     OutlinedButton(onClick = {
         try {
             if (playing) {
-                player?.stop(); player?.release(); player = null; playing = false
+                runCatching { player?.stop() }
+                runCatching { player?.release() }
+                runCatching { playbackFile?.delete() }
+                player = null
+                playbackFile = null
+                playing = false
             } else {
                 val bytes = Base64.decode(audioData.substringAfter(",", audioData), Base64.DEFAULT)
                 val file = java.io.File(context.cacheDir, "aqari_play_${audioData.hashCode()}.m4a")
                 file.writeBytes(bytes)
                 val next = MediaPlayer()
                 next.setDataSource(file.absolutePath)
-                next.setOnCompletionListener { playing = false; player = null; runCatching { next.release() } }
-                next.prepare(); next.start(); player = next; playing = true
+                next.setOnCompletionListener {
+                    playing = false
+                    player = null
+                    playbackFile = null
+                    runCatching { next.release() }
+                    runCatching { file.delete() }
+                }
+                next.prepare()
+                next.start()
+                player = next
+                playbackFile = file
+                playing = true
             }
-        } catch (_: Exception) { playing = false }
+        } catch (_: Exception) {
+            runCatching { player?.release() }
+            runCatching { playbackFile?.delete() }
+            player = null
+            playbackFile = null
+            playing = false
+        }
     }) { Text(if (playing) "إيقاف الصوت" else "▶ تشغيل الرسالة الصوتية", color = Gold, fontSize = 11.sp) }
 }
 
