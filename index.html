@@ -422,13 +422,21 @@
       <h2>صانع البطاقات الذكية</h2>
       <p style="text-align: center; color: var(--text-muted); margin-bottom: 15px;">صمّم بطاقة عقارية فخمة مع خلفية ولوغو خاص بك.</p>
       
-      <div style="background: rgba(218, 165, 32, 0.1); padding: 15px; border-radius: 10px; border: 1px dashed var(--gold); margin-bottom: 20px;">
-        <label class="form-label" style="color: var(--gold);">شعار المكتب (اللوجو والخلفية):</label>
+      <div style="background: rgba(218, 165, 32, 0.1); padding: 15px; border-radius: 10px; border: 1px dashed var(--gold); margin-bottom: 14px;">
+        <label class="form-label" style="color: var(--gold);">شعار المكتب:</label>
         <div style="display: flex; gap: 10px; align-items: center;">
           <input type="file" id="logoInput" accept="image/*" style="display: none;" onchange="handleLogoUpload(event)">
-          <button class="calc-btn" onclick="document.getElementById('logoInput').click()" style="margin: 0; padding: 10px; font-size: 0.9rem; width: auto;">📁 اختر ملف</button>
+          <button class="calc-btn" onclick="document.getElementById('logoInput').click()" style="margin: 0; padding: 10px; font-size: 0.9rem; width: auto;">📁 اختر الشعار</button>
         </div>
-        <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 5px;" id="logoStatus">سيتم حفظ الشعار واستخدامه كخلفية.</div>
+        <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 5px;" id="logoStatus">يظهر الشعار بشكل مستقل أعلى البطاقة.</div>
+      </div>
+      <div style="background: rgba(37, 99, 235, 0.08); padding: 15px; border-radius: 10px; border: 1px dashed var(--border-light); margin-bottom: 20px;">
+        <label class="form-label" style="color: var(--gold);">صورة غلاف العقار:</label>
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+          <input type="file" id="coverInput" accept="image/*" style="display: none;" onchange="handleCoverUpload(event)">
+          <button class="calc-btn" onclick="document.getElementById('coverInput').click()" style="margin: 0; padding: 10px; font-size: 0.9rem; width: auto;">🖼️ اختر صورة الغلاف</button>
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 5px;" id="coverStatus">اختر صورة العقار لتكون خلفية البطاقة.</div>
       </div>
 
       <div class="form-group">
@@ -1320,6 +1328,22 @@
         reader.readAsDataURL(file);
     }
 
+    function handleCoverUpload(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        if (!file.type || !file.type.startsWith('image/')) {
+            alert('الرجاء اختيار ملف صورة صالح.');
+            event.target.value = '';
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('previewBgImage').src = e.target.result;
+            document.getElementById('coverStatus').textContent = 'تم اختيار صورة الغلاف بنجاح.';
+        };
+        reader.readAsDataURL(file);
+    }
+
     function toggleCardFields() {
         const type = document.getElementById('cardPropertyType').value, sale = document.getElementById('cardType').value;
         document.getElementById('fieldsRooms').style.display = 'none'; document.getElementById('fieldsFinishing').style.display = 'none'; document.getElementById('fieldsDescription').style.display = 'none'; document.getElementById('fieldsTabu').style.display = 'none'; document.getElementById('groupArea').style.display = 'block';
@@ -1355,7 +1379,7 @@
         downloadBtn.textContent = '⏳ جاري التصدير...'; downloadBtn.disabled = true;
         try {
             const canvas = await html2canvas(cardElement, { scale: 2, useCORS: true, backgroundColor: '#0B0F0E' }), imgData = canvas.toDataURL('image/png'), preview = document.getElementById('cardPreview');
-            preview.innerHTML = `<img src="${imgData}" style="max-width:100%; border-radius:12px; margin-bottom:10px;">`;
+            preview.innerHTML = '';
             const btn = document.createElement('a'); btn.href = imgData; btn.download = 'بطاقة-عقار.png'; btn.className = 'calc-btn'; btn.textContent = '⬇️ تحميل البطاقة'; btn.style.display = 'inline-block'; btn.style.textDecoration = 'none'; preview.appendChild(btn);
             alert("تم توليد البطاقة بنجاح!");
         } catch (error) { alert('حدث خطأ أثناء توليد البطاقة: ' + error.message); }
