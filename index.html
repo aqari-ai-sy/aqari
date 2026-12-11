@@ -63,6 +63,7 @@
 <div class="app">
 <aside class="sidebar" id="sidebar">
  <div class="brand"><div class="logo">⌂</div><div><strong>عقاري AI</strong><small>منصتك العقارية الذكية</small></div></div>
+ <button class="user-mini" type="button" onclick="go('profile')" aria-label="فتح حسابي" style="width:100%;border:1px solid #39342a;border-radius:13px;background:#17191b;color:var(--text);text-align:right;cursor:pointer;margin:0 0 14px"><div class="avatar" id="sidebarUserAvatar">م</div><div style="min-width:0;flex:1"><b id="sidebarUserName" style="font-size:12px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">حسابي</b><small id="sidebarUserCaption">اضغط لفتح حسابك</small></div><span style="color:var(--gold)">‹</span></button>
  <div class="nav-label">القائمة الرئيسية</div>
  <nav class="nav">
   <button class="active" data-page="home"><span class="ico">◈</span>الرئيسية</button>
@@ -81,7 +82,7 @@
   <div class="nav-label">حسابك</div>
   <button data-page="profile"><span class="ico">♙</span>الملف الشخصي</button>
  </nav>
- <button class="user-mini" type="button" onclick="go('profile')" aria-label="فتح حسابي" style="width:100%;border:1px solid #39342a;border-radius:13px;background:#17191b;color:var(--text);text-align:right;cursor:pointer;margin:0 0 14px"><div class="avatar" id="sidebarUserAvatar">م</div><div style="min-width:0;flex:1"><b id="sidebarUserName" style="font-size:12px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">حسابي</b><small id="sidebarUserCaption">اضغط لفتح حسابك</small></div><span style="color:var(--gold)">‹</span></button>
+ 
 </aside>
 <main class="main">
  <header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-menu" onclick="toggleSidebar()">☰</button><span class="crumb" id="crumb">الرئيسية / لوحة التحكم</span></div><div class="top-actions"><span class="muted hide-mobile" id="connectionStatus">جارٍ فحص الاتصال…</span><button class="btn" id="loginBtn" onclick="openAuthModal()">تسجيل الدخول</button><span class="muted" id="userBadge" style="display:none"></span></div></header>
