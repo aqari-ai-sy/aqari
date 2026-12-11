@@ -991,8 +991,8 @@ private fun handleTool(id: String, f: Map<String, String>, runTask: (suspend () 
                 val area = n("totalArea"); val shares = n("totalShares"); val value = n("value")
                 if (area <= 0 || shares <= 0 || value <= 0) "أدخل المساحة وعدد الأسهم والقيمة بشكل صحيح." else {
                     val one = area / shares
-                    if (f["mode"] == "shares") "مساحة السهم الواحد: ${"%.4f".format(one)} م²\\nالمساحة المقابلة: ${"%.4f".format(value * one)} م²\\nالنسبة: ${"%.2f".format(value / shares * 100)}%"
-                    else "مساحة السهم الواحد: ${"%.4f".format(one)} م²\\nعدد الأسهم المقابل: ${"%.4f".format(value / one)} سهم\\nالنسبة: ${"%.2f".format(value / area * 100)}%"
+                    if (f["mode"] == "shares") "مساحة السهم الواحد: ${"%.4f".format(one)} م²\nالمساحة المقابلة: ${"%.4f".format(value * one)} م²\nالنسبة: ${"%.2f".format(value / shares * 100)}%"
+                    else "مساحة السهم الواحد: ${"%.4f".format(one)} م²\nعدد الأسهم المقابل: ${"%.4f".format(value / one)} سهم\\nالنسبة: ${"%.2f".format(value / area * 100)}%"
                 }
             }
             "compare" -> {
