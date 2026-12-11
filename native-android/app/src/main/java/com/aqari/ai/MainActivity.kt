@@ -295,7 +295,7 @@ fun AqariApp() {
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.62f)).clickable { drawerOpen = false })
                 Column(
                     Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(286.dp)
-                        .background(Color(0xFF101215)).clickable(enabled = false) {}
+                        .background(Color(0xFF101215)).clickable { }
                         .padding(horizontal = 14.dp, vertical = 16.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 18.dp)) {
@@ -448,7 +448,7 @@ fun ChatScreen(
     imageData: String?, onPickImage: () -> Unit, onCamera: () -> Unit, onRemoveImage: () -> Unit,
     onVoice: () -> Unit, busy: Boolean, onNew: () -> Unit, onSend: () -> Unit
 ) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 9.dp)) {
+    Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 12.dp, vertical = 9.dp)) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("✧", color = Gold, fontSize = 24.sp); Spacer(Modifier.width(9.dp))
             Column(Modifier.weight(1f)) { Text("المساعد العقاري الذكي", color = GoldLight, fontWeight = FontWeight.Bold); Text("اسأل عن العقارات والعقود والإجراءات", color = Muted, fontSize = 11.sp) }
@@ -596,8 +596,8 @@ fun ToolDetailScreen(
     val scope = rememberCoroutineScope()
 
     val formFields: List<Pair<String, String>> = when (id) {
-        "adgen" -> listOf("المنطقة" to "area", "المساحة" to "size", "السعر" to "price", "ميزات العقار" to "specs")
-        "contract" -> listOf("المدينة / المنطقة" to "region", "التفاصيل والشروط المتفق عليها (اختياري)" to "details")
+        "adgen" -> listOf("نوع العقار" to "type", "المنطقة" to "area", "المساحة" to "size", "السعر" to "price", "ميزات العقار" to "specs")
+        "contract" -> listOf("نوع المسودة" to "type", "المدينة / المنطقة" to "region", "التفاصيل والشروط المتفق عليها (اختياري)" to "details")
         "calculator" -> listOf("المساحة بالمتر المربع" to "area", "تكلفة المتر بالدولار" to "rate", "نسبة الاحتياط %" to "extra")
         "cladding" -> listOf("المساحة (م²)" to "area", "تكلفة المتر الأساسية ($)" to "base", "مستوى الإكساء: 1 اقتصادي، 1.5 متوسط، 2.2 جيد، 3 ممتاز" to "level")
         "shares" -> listOf("المساحة الإجمالية (م²)" to "totalArea", "عدد الأسهم الإجمالي" to "totalShares", "القيمة المراد تحويلها" to "value")
@@ -819,12 +819,12 @@ private fun handleTool(id: String, f: Map<String, String>, runTask: (suspend () 
         fun n(key: String) = f[key]?.trim()?.replace(",", ".")?.toDoubleOrNull() ?: 0.0
         when (id) {
             "adgen" -> {
-                val specs = listOf(f["specs"].orEmpty(), f["price"].orEmpty().takeIf { it.isNotBlank() }?.let { "السعر: $it" }.orEmpty()).filter { it.isNotBlank() }.joinToString(" • ")
+                val specs = listOf(("نوع العقار: " + f["type"].orEmpty()), ("المساحة: " + f["size"].orEmpty()), f["specs"].orEmpty(), f["price"].orEmpty().takeIf { it.isNotBlank() }?.let { "السعر: $it" }.orEmpty()).filter { it.isNotBlank() }.joinToString(" • ")
                 val data = AqariApi.post("/api/generate-ad", AqariApi.obj("area" to f["area"], "specs" to specs, "price" to f["price"]))
                 (data.optJSONArray("ads")?.let { arr -> (0 until arr.length()).joinToString("\n\n──────────\n\n") { arr.optString(it) } } ?: "لم يتم إنشاء الإعلان")
             }
             "contract" -> {
-                val data = AqariApi.post("/api/generate-contract", AqariApi.obj("type" to f["type"], "details" to f["details"]))
+                val data = AqariApi.post("/api/generate-contract", AqariApi.obj("type" to f["type"], "details" to listOf(f["region"].orEmpty(), f["details"].orEmpty()).filter { it.isNotBlank() }.joinToString("\n")))
                 data.optString("contract", "تعذر إنشاء المسودة")
             }
             "calculator" -> {
@@ -834,7 +834,11 @@ private fun handleTool(id: String, f: Map<String, String>, runTask: (suspend () 
             "cladding" -> "التكلفة التقديرية: ${"%.2f".format(n("area") * n("base") * n("level"))}"
             "shares" -> {
                 val area = n("totalArea"); val shares = n("totalShares"); val value = n("value")
-                if (area <= 0 || shares <= 0) "أدخل المساحة وعدد الأسهم بشكل صحيح." else "مساحة السهم الواحد: ${"%.4f".format(area / shares)} م²\nما يعادل القيمة المدخلة: ${"%.4f".format(value * area / shares)} م² (إذا كانت القيمة عدد أسهم)."
+                if (area <= 0 || shares <= 0 || value <= 0) "أدخل المساحة وعدد الأسهم والقيمة بشكل صحيح." else {
+                    val one = area / shares
+                    if (f["mode"] == "shares") "مساحة السهم الواحد: ${"%.4f".format(one)} م²\\nالمساحة المقابلة: ${"%.4f".format(value * one)} م²\\nالنسبة: ${"%.2f".format(value / shares * 100)}%"
+                    else "مساحة السهم الواحد: ${"%.4f".format(one)} م²\\nعدد الأسهم المقابل: ${"%.4f".format(value / one)} سهم\\nالنسبة: ${"%.2f".format(value / area * 100)}%"
+                }
             }
             "compare" -> {
                 val a = n("aPrice"); val aa = n("aArea"); val b = n("bPrice"); val ba = n("bArea")
