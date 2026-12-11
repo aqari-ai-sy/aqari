@@ -235,7 +235,26 @@
         flex-shrink: 0 !important;
     }
     
-</style>
+
+    /* Agency directory refresh */
+    .agency-directory{overflow:hidden}
+    .agency-directory-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--border-light)}
+    .agency-eyebrow{display:block;color:var(--gold);font-size:.72rem;font-weight:900;letter-spacing:1.8px;margin-bottom:5px}
+    .agency-directory-heading h2{font-size:1.35rem;margin:0 0 5px}
+    .agency-directory-heading p,.agency-directory-note{color:var(--text-muted);font-size:.86rem;line-height:1.8}
+    .agency-heading-icon{width:54px;height:54px;flex:0 0 54px;border-radius:17px;display:grid;place-items:center;background:rgba(184,134,11,.12);font-size:26px}
+    .agency-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end;gap:10px}
+    .agency-search-row .form-group{margin:0}
+    .agency-search-row .calc-btn,.agency-clear-btn{height:46px;white-space:nowrap}
+    .agency-clear-btn{border:1px solid var(--border-light);border-radius:10px;padding:0 15px;background:var(--bg-panel);color:var(--text-main);font-family:inherit;font-weight:800;cursor:pointer}
+    .agency-clear-btn:hover{border-color:var(--gold);color:var(--gold)}
+    .agency-directory-note{margin:13px 0 5px}
+    .agency-results-head{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px solid var(--border-light);border-radius:12px;background:var(--bg-body);font-size:.85rem;font-weight:800}
+    .agency-results-head strong{color:var(--gold)}
+    #agenciesResult .agency-card{min-width:0}
+    @media(max-width:560px){.agency-search-row{grid-template-columns:1fr 1fr}.agency-search-row .form-group{grid-column:1/-1}.agency-search-row .calc-btn,.agency-clear-btn{width:100%}.agency-directory-heading h2{font-size:1.15rem}}
+
+  </style>
 </head>
 <body>
 <div id="snow-container"></div>
@@ -307,11 +326,11 @@
 
   <section id="section-agencies" class="page-section">
     <button class="back-btn" onclick="switchPage('chat')">🔙 رجوع للمحادثة</button>
-    <div class="tool-card">
-      <h2>دليل المكاتب المعتمدة</h2>
-      <div class="form-group"><label class="form-label">المنطقة (اختياري)</label><input type="text" id="agencySearchRegion" class="form-input" placeholder="مثال: المزة"></div>
-      <button class="calc-btn" onclick="loadAgencies()">🔍 بحث</button>
-      <div id="agenciesResult"></div>
+    <div class="tool-card agency-directory">
+      <div class="agency-directory-heading"><div><span class="agency-eyebrow">AQARI DIRECTORY</span><h2>دليل المكاتب المعتمدة</h2><p>اعثر على المكتب المناسب وتواصل معه مباشرة.</p></div><span class="agency-heading-icon">🏢</span></div>
+      <div class="agency-search-row"><div class="form-group"><label class="form-label" for="agencySearchRegion">ابحث حسب المدينة أو المنطقة</label><input type="search" id="agencySearchRegion" class="form-input" placeholder="مثال: دمشق، المزة، حماة..." onkeydown="if(event.key==='Enter')loadAgencies()"></div><button class="calc-btn" onclick="loadAgencies()">🔍 بحث</button><button class="agency-clear-btn" type="button" onclick="clearAgencySearch()">مسح</button></div>
+      <div class="agency-directory-note">تظهر هنا المكاتب المسجلة في الدليل، مع حالة الاعتماد ووسائل التواصل المتاحة.</div>
+      <div id="agenciesResult" aria-live="polite"></div>
     </div>
   </section>
 
@@ -621,9 +640,9 @@
   <img id="imagePreview" src="" alt="Preview">
   <input type="file" id="imageInput" accept="image/*" style="display: none;" onchange="handleImageUpload(event)">
   <button class="action-btn send-btn" id="sendBtn" title="إرسال">➤</button>
+  <button class="action-btn" id="uploadBtn" title="إرفاق صورة" aria-label="إرفاق صورة">📎</button>
   <button class="action-btn" id="micBtn" title="تسجيل صوتي">🎙️</button>
   <input type="text" class="input-box" placeholder="اكتب استشارتك هنا..." id="chatInput">
-  <button class="action-btn" id="uploadBtn" title="إرفاق صورة">📎</button>
 </div>
 
 <div class="floating-ad" id="adContainer1">
@@ -1222,7 +1241,7 @@
           el.innerHTML = '<div class="agency-empty">🏢 لا توجد مكاتب معتمدة بهذه المنطقة حالياً.</div>';
           return;
         }
-        el.innerHTML = agencies.map(a => {
+        el.innerHTML = `<div class="agency-results-head"><span>نتائج البحث</span><strong>${agencies.length} مكتب${agencies.length===1?'':'ات'}</strong></div>` + agencies.map(a => {
           const name = escapeAgencyHtml(a.name || 'مكتب عقاري');
           const area = escapeAgencyHtml(a.region || 'المنطقة غير محددة');
           const description = escapeAgencyHtml(a.description || '');
@@ -1241,6 +1260,12 @@
         console.error('loadAgencies error:', e);
         el.innerHTML = '<div class="agency-error">⚠️ تعذّر تحميل دليل المكاتب حالياً. جرّب مرة ثانية بعد قليل.</div>';
       }
+    }
+
+    function clearAgencySearch() {
+      const field = document.getElementById('agencySearchRegion');
+      if (field) field.value = '';
+      loadAgencies();
     }
 
     function copyToClipboard(text) {
