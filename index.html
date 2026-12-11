@@ -1318,7 +1318,7 @@
         const reader = new FileReader();
         reader.onload = function(e) {
             savedLogoBase64 = e.target.result; localStorage.setItem('aqari_saved_logo', savedLogoBase64);
-            document.getElementById('previewLogo').src = savedLogoBase64; document.getElementById('previewBgImage').src = savedLogoBase64; document.getElementById('logoStatus').textContent = 'تم حفظ الشعار بنجاح، سيظهر دائماً.';
+            document.getElementById('previewLogo').src = savedLogoBase64; document.getElementById('logoStatus').textContent = 'تم حفظ الشعار بنجاح، سيظهر دائماً.';
         };
         reader.readAsDataURL(file);
     }
