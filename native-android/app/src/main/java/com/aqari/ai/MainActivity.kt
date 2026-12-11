@@ -57,6 +57,7 @@ class MainActivity : ComponentActivity() {
 
 data class ChatLine(val text: String, val fromUser: Boolean, val image: String? = null)
 data class ChatSession(val id: String, val title: String, val date: String)
+data class AdCampaign(val tag: String, val title: String, val description: String, val buttonText: String, val url: String)
 data class ToolItem(val id: String, val title: String, val detail: String, val icon: String)
 
 private val toolItems = listOf(
@@ -93,7 +94,16 @@ fun AqariApp() {
     var toolResult by remember { mutableStateOf("") }
     val history = remember { mutableStateListOf<ChatLine>() }
     var sessions by remember { mutableStateOf<List<ChatSession>>(emptyList()) }
+    var campaigns by remember { mutableStateOf<List<AdCampaign>>(emptyList()) }
     val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        runCatching { AqariApi.get("/api/ads") }.onSuccess { data ->
+            val arr = data.optJSONArray("ads") ?: JSONArray()
+            campaigns = (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { ad ->
+                AdCampaign(ad.optString("tag"), ad.optString("title"), ad.optString("description"), ad.optString("button_text"), ad.optString("target_url"))
+            } }
+        }
+    }
     LaunchedEffect(page, token, phone) {
         if (page == "chat" && !token.isNullOrBlank() && !phone.isNullOrBlank()) {
             runCatching { AqariApi.post("/api/get-sessions", AqariApi.obj("phone" to phone), token) }
@@ -197,6 +207,8 @@ fun AqariApp() {
                             onTools = { navigate("tools") },
                             onLegal = { navigate("legaltools") },
                             onAccount = { navigate("profile") },
+                            campaigns = campaigns,
+                            onOpenUrl = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) }.onFailure { status = "تعذر فتح الرابط" } },
                             onSelect = { navigate(it) }
                         )
                         "chat" -> ChatScreen(
@@ -437,7 +449,7 @@ private fun normalizePhone(raw: String): String {
 @Composable
 fun HomeScreen(
     onChat: () -> Unit, onTools: () -> Unit, onLegal: () -> Unit,
-    onAccount: () -> Unit, onSelect: (String) -> Unit
+    onAccount: () -> Unit, campaigns: List<AdCampaign>, onOpenUrl: (String) -> Unit, onSelect: (String) -> Unit
 ) {
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 15.dp, vertical = 13.dp),
@@ -470,6 +482,17 @@ fun HomeScreen(
                         Text(pair.second, color = Gold, fontSize = 20.sp)
                         Text(pair.first, color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
+                }
+            }
+        }
+        if (campaigns.isNotEmpty()) {
+            item { Text("إعلانات مميزة", color = GoldLight, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+            items(campaigns) { ad ->
+                Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp)).padding(15.dp)) {
+                    Text(ad.tag, color = Gold, fontSize = 10.sp)
+                    Text(ad.title, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
+                    Text(ad.description, color = Muted, fontSize = 12.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 5.dp))
+                    if (ad.url.startsWith("https://") || ad.url.startsWith("http://")) Button(onClick = { onOpenUrl(ad.url) }, colors = ButtonDefaults.buttonColors(containerColor = Gold), modifier = Modifier.padding(top = 8.dp)) { Text(ad.buttonText.ifBlank { "التفاصيل" }, color = Bg) }
                 }
             }
         }
@@ -508,7 +531,7 @@ fun ChatScreen(
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("✧", color = Gold, fontSize = 24.sp); Spacer(Modifier.width(9.dp))
             Column(Modifier.weight(1f)) { Text("المساعد العقاري الذكي", color = GoldLight, fontWeight = FontWeight.Bold); Text("اسأل عن العقارات والعقود والإجراءات", color = Muted, fontSize = 11.sp) }
-            TextButton(onClick = { showSessions = !showSessions; if (!showSessions.not()) onRefreshSessions() }) { Text("المحفوظة", color = GoldLight, fontSize = 10.sp) }
+            TextButton(onClick = { showSessions = !showSessions; if (showSessions) onRefreshSessions() }) { Text("المحفوظة", color = GoldLight, fontSize = 10.sp) }
             TextButton(onClick = onNew) { Text("جديدة +", color = GoldLight, fontSize = 10.sp) }
         }
         if (showSessions) {
