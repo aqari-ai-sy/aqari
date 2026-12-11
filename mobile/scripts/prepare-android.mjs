@@ -13,7 +13,12 @@ const dirs = await readdir(resRoot, { withFileTypes: true });
 for (const dir of dirs) {
   if (!dir.isDirectory() || !/^mipmap-/.test(dir.name)) continue;
   const targetDir = join(resRoot, dir.name);
-  for (const name of ['ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png']) {
+  // Adaptive-icon XML files already define ic_launcher and ic_launcher_round.
+  // Only replace their foreground bitmap; density folders get regular bitmaps.
+  const iconFiles = dir.name === 'mipmap-anydpi-v26'
+    ? ['ic_launcher_foreground.png']
+    : ['ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png'];
+  for (const name of iconFiles) {
     try { await copyFile(logo, join(targetDir, name)); } catch (_) {}
   }
 }
