@@ -21,6 +21,7 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
 .itemtop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.item h3{font-size:14px;margin:0 0 6px}.tag{font-size:10px;color:var(--gold)}.item p{font-size:11px;color:var(--muted);line-height:1.7}.url{font-size:10px;color:#d5bd8d;overflow-wrap:anywhere}
 .status{font-size:10px;padding:5px 8px;border-radius:20px;background:#1d3328;color:#9fdbb5}.status.off{background:#382626;color:#f2aaaa}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.tabs{display:flex;gap:10px;margin-top:14px}.tab{flex:1;background:#1c2024;border:1px solid #41464c;color:#d8d4ca}.tab.active{background:linear-gradient(135deg,#e8c782,#b9853c);color:#17130d;border-color:transparent}.item .meta{font-size:11px;color:var(--muted);line-height:1.8;overflow-wrap:anywhere}
 @media(max-width:600px){.wrap{margin:18px auto}.panel{padding:16px}.grid{grid-template-columns:1fr}.full{grid-column:auto}.itemtop{display:block}}
 </style></head>
 <body><main class="wrap">
@@ -33,7 +34,8 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
 <div class="actions"><button class="primary" id="loginBtn">دخول آمن</button></div><div id="loginNotice" class="notice"></div>
 </section>
 <section id="adminBox" class="hidden">
-<div class="panel top"><div><h2 style="margin:0">إدارة إعلانات الصفحة الرئيسية</h2><div class="muted">أضف إعلاناً أو عدّله أو أوقف ظهوره فوراً.</div></div><button class="secondary" id="logoutBtn">تسجيل الخروج</button></div>
+<div class="panel top"><div><h2 style="margin:0">مركز إدارة عقاري AI</h2><div class="muted">إدارة الإعلانات ودليل المكاتب من مكان واحد.</div></div><button class="secondary" id="logoutBtn">تسجيل الخروج</button></div><div class="tabs"><button class="tab active" id="tabAds">إعلانات الصفحة الرئيسية</button><button class="tab" id="tabOffices">دليل المكاتب العقارية</button></div>
+<div id="adsSection">
 <div class="panel">
 <h2 id="formTitle">إضافة إعلان جديد</h2><input id="adId" type="hidden">
 <div class="grid">
@@ -48,6 +50,32 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
 <div class="actions"><button class="primary" id="saveBtn">حفظ الإعلان</button><button class="secondary" id="clearBtn">إعلان جديد / مسح الحقول</button></div><div id="formNotice" class="notice"></div>
 </div>
 <div class="panel"><div class="top"><h2 style="margin:0">الإعلانات الحالية</h2><button class="secondary" id="refreshBtn">تحديث القائمة</button></div><div id="adsList" class="muted" style="margin-top:12px">جاري التحميل...</div></div>
+</div>
+<div id="officesSection" class="hidden">
+<div class="panel">
+<h2 id="officeFormTitle">إضافة مكتب جديد إلى الدليل</h2><input id="officeId" type="hidden">
+<div class="grid">
+<div><label>اسم المكتب *</label><input id="officeName" maxlength="160" placeholder="اسم المكتب العقاري"></div>
+<div><label>المحافظة / المنطقة *</label><input id="officeRegion" maxlength="100" placeholder="حماة"></div>
+<div><label>رقم التواصل الأساسي *</label><input id="officePhone" type="tel" maxlength="40" placeholder="+963..."></div>
+<div><label>رقم إضافي</label><input id="officeAltPhone" type="tel" maxlength="40"></div>
+<div><label>رقم واتساب</label><input id="officeWhatsapp" type="tel" maxlength="40" placeholder="+963..."></div>
+<div><label>اسم المسؤول / صاحب المكتب</label><input id="officeContact" maxlength="120"></div>
+<div class="full"><label>العنوان التفصيلي</label><input id="officeAddress" maxlength="300" placeholder="الشارع، الحي، أقرب نقطة دلالة"></div>
+<div><label>البريد الإلكتروني</label><input id="officeEmail" type="email" maxlength="160"></div>
+<div><label>الموقع الإلكتروني</label><input id="officeWebsite" type="url" placeholder="https://"></div>
+<div><label>رابط فيسبوك</label><input id="officeFacebook" type="url" placeholder="https://"></div>
+<div><label>رابط إنستغرام</label><input id="officeInstagram" type="url" placeholder="https://"></div>
+<div><label>رابط الموقع على الخريطة</label><input id="officeMap" type="url" placeholder="https://maps.google.com/..."></div>
+<div><label>رابط شعار المكتب</label><input id="officeLogo" type="url" placeholder="رابط صورة مباشر https://"></div>
+<div class="full"><label>أوقات الدوام</label><input id="officeHours" maxlength="200" placeholder="يومياً من 9 صباحاً حتى 6 مساءً"></div>
+<div class="full"><label>نبذة عن المكتب والخدمات</label><textarea id="officeDescription" maxlength="1000" placeholder="اكتب نبذة مختصرة عن المكتب وخدماته..."></textarea></div>
+<div class="full"><label><input id="officeVerified" type="checkbox" checked style="width:auto;vertical-align:middle"> مكتب موثّق ويظهر في الدليل</label><label><input id="officeFeatured" type="checkbox" style="width:auto;vertical-align:middle"> مكتب مميز (يظهر أولاً)</label></div>
+</div>
+<div class="actions"><button class="primary" id="saveOfficeBtn">حفظ المكتب</button><button class="secondary" id="clearOfficeBtn">إضافة مكتب جديد / مسح الحقول</button></div><div id="officeNotice" class="notice"></div>
+</div>
+<div class="panel"><div class="top"><h2 style="margin:0">المكاتب المسجلة</h2><button class="secondary" id="refreshOfficesBtn">تحديث القائمة</button></div><div id="officesList" class="muted" style="margin-top:12px">جاري تحميل المكاتب...</div></div>
+</div>
 </section></main>
 <script>
 const API='https://aqari-backend-b6sk.onrender.com';
@@ -56,7 +84,9 @@ const $=id=>document.getElementById(id);
 function notice(id,msg,error=false){const n=$(id);n.textContent=msg;n.className='notice'+(error?' error':'');n.style.display='block'}
 async function call(path,options={}){const headers={'Content-Type':'application/json',...(options.headers||{})};if(adminToken)headers.Authorization='Bearer '+adminToken;const r=await fetch(API+path,{...options,headers});const d=await r.json().catch(()=>({error:'استجابة غير مفهومة'}));if(!r.ok){if(r.status===401){adminToken='';sessionStorage.removeItem('aqari_admin_token');showLogin()}throw new Error(d.error||'حدث خطأ')}return d}
 function showLogin(){$('loginBox').classList.remove('hidden');$('adminBox').classList.add('hidden')}
-function showAdmin(){$('loginBox').classList.add('hidden');$('adminBox').classList.remove('hidden');loadAds()}
+function showAdmin(){$('loginBox').classList.add('hidden');$('adminBox').classList.remove('hidden');switchTab('ads');loadAds();loadOffices()}
+function switchTab(which){const ads=which==='ads';$('adsSection').classList.toggle('hidden',!ads);$('officesSection').classList.toggle('hidden',ads);$('tabAds').classList.toggle('active',ads);$('tabOffices').classList.toggle('active',!ads)}
+$('tabAds').onclick=()=>switchTab('ads');$('tabOffices').onclick=()=>switchTab('offices');
 $('loginBtn').onclick=async()=>{const b=$('loginBtn');b.disabled=true;try{const d=await call('/api/admin/login',{method:'POST',body:JSON.stringify({username:$('username').value,password:$('password').value})});adminToken=d.token;sessionStorage.setItem('aqari_admin_token',adminToken);$('password').value='';showAdmin()}catch(e){notice('loginNotice',e.message,true)}finally{b.disabled=false}};
 $('logoutBtn').onclick=()=>{adminToken='';sessionStorage.removeItem('aqari_admin_token');showLogin()};
 function clearForm(){$('adId').value='';$('tag').value='إعلان';$('title').value='';$('description').value='';$('buttonText').value='اعرف المزيد';$('targetUrl').value='';$('sortOrder').value='0';$('active').checked=true;$('formTitle').textContent='إضافة إعلان جديد';$('saveBtn').textContent='حفظ الإعلان'}
@@ -67,5 +97,14 @@ async function loadAds(){const host=$('adsList');host.textContent='جاري تح
 function editAd(ad){$('adId').value=ad.id;$('tag').value=ad.tag;$('title').value=ad.title;$('description').value=ad.description;$('buttonText').value=ad.button_text;$('targetUrl').value=ad.target_url;$('sortOrder').value=ad.sort_order;$('active').checked=ad.active;$('formTitle').textContent='تعديل الإعلان #'+ad.id;$('saveBtn').textContent='حفظ التعديلات';window.scrollTo({top:0,behavior:'smooth'})}
 async function toggleAd(ad){try{await call('/api/admin/ads',{method:'POST',body:JSON.stringify({...ad,action:'save',active:!ad.active})});await loadAds()}catch(e){alert(e.message)}}
 async function deleteAd(id){if(!confirm('متأكد من حذف الإعلان نهائياً؟'))return;try{await call('/api/admin/ads',{method:'POST',body:JSON.stringify({action:'delete',id})});await loadAds()}catch(e){alert(e.message)}}
+
+const officeFields={name:'officeName',region:'officeRegion',phone:'officePhone',alternate_phone:'officeAltPhone',whatsapp:'officeWhatsapp',contact_person:'officeContact',address:'officeAddress',email:'officeEmail',website:'officeWebsite',facebook_url:'officeFacebook',instagram_url:'officeInstagram',map_url:'officeMap',logo_url:'officeLogo',working_hours:'officeHours',description:'officeDescription'};
+function clearOffice(){Object.values(officeFields).forEach(id=>$(id).value='');$('officeId').value='';$('officeVerified').checked=true;$('officeFeatured').checked=false;$('officeFormTitle').textContent='إضافة مكتب جديد إلى الدليل';$('saveOfficeBtn').textContent='حفظ المكتب'}
+$('clearOfficeBtn').onclick=clearOffice;$('refreshOfficesBtn').onclick=loadOffices;
+$('saveOfficeBtn').onclick=async()=>{const b=$('saveOfficeBtn');b.disabled=true;const payload={action:'save',id:$('officeId').value||null,is_verified:$('officeVerified').checked,is_featured:$('officeFeatured').checked};Object.entries(officeFields).forEach(([key,id])=>payload[key]=$(id).value.trim());try{await call('/api/admin/agencies',{method:'POST',body:JSON.stringify(payload)});notice('officeNotice','تم حفظ المكتب بنجاح.');clearOffice();await loadOffices()}catch(e){notice('officeNotice',e.message,true)}finally{b.disabled=false}};
+async function loadOffices(){const host=$('officesList');if(!host)return;host.textContent='جاري تحميل المكاتب...';try{const d=await call('/api/admin/agencies');host.replaceChildren();if(!d.agencies.length){host.textContent='لا توجد مكاتب مسجلة.';return}d.agencies.forEach(office=>{const card=document.createElement('article');card.className='item';const top=document.createElement('div');top.className='itemtop';const copy=document.createElement('div');const title=document.createElement('h3');title.textContent=office.name;const meta=document.createElement('div');meta.className='meta';meta.textContent=[office.region,office.phone,office.address,office.email].filter(Boolean).join(' · ');const desc=document.createElement('p');desc.textContent=office.description||'';copy.append(title,meta,desc);const status=document.createElement('span');status.className='status'+(office.is_verified?'':' off');status.textContent=office.is_verified?'ظاهر بالدليل':'مخفي';top.append(copy,status);const actions=document.createElement('div');actions.className='actions';const edit=document.createElement('button');edit.className='secondary';edit.textContent='تعديل البيانات';edit.onclick=()=>editOffice(office);const toggle=document.createElement('button');toggle.className='secondary';toggle.textContent=office.is_verified?'إخفاء من الدليل':'إظهار في الدليل';toggle.onclick=()=>saveOfficePatch(office,{is_verified:!office.is_verified});const feature=document.createElement('button');feature.className='secondary';feature.textContent=office.is_featured?'إلغاء التمييز':'تمييز المكتب';feature.onclick=()=>saveOfficePatch(office,{is_featured:!office.is_featured});const del=document.createElement('button');del.className='danger';del.textContent='حذف';del.onclick=()=>deleteOffice(office.id);actions.append(edit,toggle,feature,del);card.append(top,actions);host.append(card)})}catch(e){host.textContent=e.message}}
+function editOffice(office){$('officeId').value=office.id;Object.entries(officeFields).forEach(([key,id])=>$(id).value=office[key]||'');$('officeVerified').checked=office.is_verified!==false;$('officeFeatured').checked=office.is_featured===true;$('officeFormTitle').textContent='تعديل بيانات المكتب #'+office.id;$('saveOfficeBtn').textContent='حفظ التعديلات';switchTab('offices');window.scrollTo({top:0,behavior:'smooth'})}
+async function saveOfficePatch(office,patch){const payload={...office,...patch,action:'save',id:office.id};try{await call('/api/admin/agencies',{method:'POST',body:JSON.stringify(payload)});await loadOffices()}catch(e){alert(e.message)}}
+async function deleteOffice(id){if(!confirm('متأكد من حذف المكتب نهائياً من الدليل؟'))return;try{await call('/api/admin/agencies',{method:'POST',body:JSON.stringify({action:'delete',id})});await loadOffices()}catch(e){alert(e.message)}}
 if(adminToken){call('/api/admin/ads').then(showAdmin).catch(showLogin)}else showLogin();
 </script></body></html>
