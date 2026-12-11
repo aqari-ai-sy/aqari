@@ -20,6 +20,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
@@ -38,3 +42,48 @@ jobs:
           path: native-android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Prepare existing Aqari signing key
+        id: signing
+        env:
+          AQARI_KEYSTORE_BASE64: ${{ secrets.AQARI_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$AQARI_KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "$AQARI_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/aqari-release.p12"
+            test -s "$RUNNER_TEMP/aqari-release.p12"
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build and sign native V1.0 release
+        if: steps.signing.outputs.available == 'true'
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          gradle assembleRelease
+          APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+            --ks "$RUNNER_TEMP/aqari-release.p12" \
+            --ks-type PKCS12 \
+            --ks-key-alias aqari \
+            --ks-pass env:KEYSTORE_PASSWORD \
+            --key-pass env:KEYSTORE_PASSWORD \
+            --out app/build/outputs/apk/release/aqari-ai-native-v1.0.apk \
+            "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/release/aqari-ai-native-v1.0.apk
+
+      - name: Upload signed native release
+        if: steps.signing.outputs.available == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: aqari-ai-native-v1-release-signed
+          path: native-android/app/build/outputs/apk/release/aqari-ai-native-v1.0.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Report missing signing credentials
+        if: steps.signing.outputs.available != 'true'
+        run: echo "No release key configured; debug APK was built but release signing was skipped."
