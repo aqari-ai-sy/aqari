@@ -12,8 +12,8 @@ android {
         applicationId = "com.aqari.ai"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 100
+        versionName = "1.00"
     }
     buildFeatures { compose = true }
     compileOptions {
