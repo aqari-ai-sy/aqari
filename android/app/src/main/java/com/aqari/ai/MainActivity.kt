@@ -502,8 +502,16 @@ private fun AgenciesScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutin
                 val phone=a.optString("phone")
                 if(phone.isNotBlank()) context.startActivity(Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+phone)))
             }
-            val phone=a.optString("phone")
-            if(phone.isNotBlank()) TextButton(onClick={context.startActivity(Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+phone)))}){Text("اتصال بالمكتب",color=Gold)}
+            val phone=a.optString("phone").trim()
+            if(phone.isNotBlank()) {
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick={context.startActivity(Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+phone)))},modifier=Modifier.weight(1f)) { Text("اتصال",color=Gold) }
+                    Button(onClick={
+                        val digits=phone.filter { it.isDigit() }
+                        if(digits.isNotBlank()) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+digits))) }
+                    },modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)) { Text("واتساب") }
+                }
+            }
         }
         if(data.isEmpty()&&error.isBlank()) Text("جارٍ تحميل الدليل أو لا توجد مكاتب منشورة.",color=Muted)
     }
