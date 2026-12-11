@@ -1130,7 +1130,7 @@ fun AppField(label: String, value: String, onChange: (String) -> Unit, secret: B
 private fun savePropertyCardPng(context: android.content.Context, fields: Map<String, String>, imageData: String?): String {
     val bitmap = Bitmap.createBitmap(1080, 1350, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textDirection = Paint.DIRECTION_RTL }
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     canvas.drawColor(android.graphics.Color.rgb(11, 12, 14))
     paint.shader = LinearGradient(0f, 0f, 1080f, 600f,
         android.graphics.Color.rgb(48, 37, 21), android.graphics.Color.rgb(17, 19, 21), Shader.TileMode.CLAMP)
@@ -1224,7 +1224,6 @@ private fun saveContractPdf(context: android.content.Context, text: String): Str
             textSize = 13f
             typeface = Typeface.create("sans-serif", Typeface.NORMAL)
             textAlign = Paint.Align.RIGHT
-            textDirection = Paint.DIRECTION_RTL
         }
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = android.graphics.Color.rgb(150, 105, 40)
