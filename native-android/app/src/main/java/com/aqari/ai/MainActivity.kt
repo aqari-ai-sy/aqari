@@ -113,6 +113,9 @@ fun AqariApp() {
     var campaigns by remember { mutableStateOf<List<AdCampaign>>(emptyList()) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
+        runCatching { AqariApi.get("/health") }
+            .onSuccess { health -> status = if (health.optBoolean("ok")) "الخادم متصل" else "الخادم غير جاهز" }
+            .onFailure { status = "غير متصل" }
         runCatching { AqariApi.get("/api/ads") }.onSuccess { data ->
             val arr = data.optJSONArray("ads") ?: JSONArray()
             campaigns = (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { ad ->
@@ -146,7 +149,7 @@ fun AqariApp() {
             val result = runCatching { block() }.getOrElse { "تعذر إتمام العملية: " + (it.message ?: "خطأ غير معروف") }
             toolResult = result
             busy = false
-            status = "متصل"
+            status = if (result.startsWith("تعذر")) "تحقق من الاتصال" else "متصل"
         }
     }
 
