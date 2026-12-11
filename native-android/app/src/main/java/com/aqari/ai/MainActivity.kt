@@ -67,7 +67,6 @@ class MainActivity : ComponentActivity() {
         window.navigationBarColor = android.graphics.Color.rgb(11, 12, 14)
         setContent { AqariApp() }
     }
-    }
 }
 
 data class ChatLine(val text: String, val fromUser: Boolean, val image: String? = null)
