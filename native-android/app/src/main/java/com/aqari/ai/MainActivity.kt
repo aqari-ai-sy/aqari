@@ -427,6 +427,7 @@ fun AqariApp() {
             }
         }
     }
+    }
 }
 
 private data class NavItem(val id: String, val title: String, val icon: String)
