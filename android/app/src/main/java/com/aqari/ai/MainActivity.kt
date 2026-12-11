@@ -234,7 +234,7 @@ private fun AqariApp(context: Context) {
                             onClick={current=page.id;scope.launch{drawerState.close()}},
                             modifier=Modifier.padding(horizontal=10.dp, vertical=1.dp),
                             colors=NavigationDrawerItemDefaults.colors(
-                                selectedContainerColor=Color(0x1FD7AD62), selectedTextColor=Color(0xFFF0D49B),
+                                selectedContainerColor=Color(0x1FD7AD62L), selectedTextColor=Color(0xFFF0D49B),
                                 unselectedTextColor=Color(0xFFB9BBC0)
                             )
                         )
