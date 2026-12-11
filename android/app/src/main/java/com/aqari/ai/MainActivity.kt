@@ -138,7 +138,7 @@ private class AqariApi(context: Context) {
         prefs.edit().putString("phone",data.optString("phone")).putString("name",data.optString("name"))
             .putString("token",data.optString("token")).apply()
     }
-    fun signOut() { prefs.edit().clear().apply() }
+    fun signOut() { prefs.edit().remove("phone").remove("name").remove("token").apply() }
     private fun execute(request: Request): JSONObject {
         try {
             return client.newCall(request).execute().use { response ->
@@ -282,7 +282,7 @@ private fun AqariApp(context: Context) {
                 CenterAlignedTopAppBar(
                     title={Text(pages.firstOrNull{it.id==current}?.title ?: "عقاري AI",fontSize=17.sp,fontWeight=FontWeight.Bold)},
                     navigationIcon={TextButton(onClick={scope.launch{drawerState.open()}}){Text("☰",color=Gold,fontSize=22.sp)}},
-                    actions={TextButton(onClick={current="profile";scope.launch{drawerState.close()}}){Text(if(signedIn) "حسابي" else "دخول",color=Gold,fontSize=12.sp)}},
+                    actions={TextButton(onClick={current=if(signedIn) "profile" else "login";scope.launch{drawerState.close()}}){Text(if(signedIn) "الملف الشخصي" else "دخول",color=Gold,fontSize=12.sp)}},
                     windowInsets=WindowInsets(0, 0, 0, 0),
                     colors=TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor=Ink,titleContentColor=Color.White)
                 )
@@ -295,7 +295,8 @@ private fun AqariApp(context: Context) {
                 "exchange" -> RateScreen(Modifier.padding(padding),api,scope)
                 "adgen" -> GeneratorScreen(Modifier.padding(padding),api,scope,false)
                 "contract" -> GeneratorScreen(Modifier.padding(padding),api,scope,true)
-                "profile" -> ProfileScreen(Modifier.padding(padding),api,signedIn,{signedIn=it},{drawerAvatar=it},fontSize,{fontSize=it;api.saveFontSize(it)})
+                "profile" -> ProfileScreen(Modifier.padding(padding),api,signedIn,{current="login"},{signedIn=false;drawerAvatar=api.avatar();current="home"},{drawerAvatar=it},fontSize,{fontSize=it;api.saveFontSize(it)})
+                "login" -> LoginScreen(Modifier.padding(padding),api,{signedIn=true;current="profile"})
                 "contact" -> ContactScreen(Modifier.padding(padding))
                 "myads" -> MyAdsScreen(Modifier.padding(padding))
                 "cladding" -> CladdingScreen(Modifier.padding(padding))
@@ -757,116 +758,156 @@ private fun GeneratorScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.corouti
     }
 }
 @Composable
-private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onSignedIn:(Boolean)->Unit,onAvatarChanged:(String?)->Unit,fontSize:Int,onFontSizeChange:(Int)->Unit) {
+private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onOpenLogin:()->Unit,onSignOut:()->Unit,onAvatarChanged:(String?)->Unit,fontSize:Int,onFontSizeChange:(Int)->Unit) {
+    val context=LocalContext.current
     val scope= rememberCoroutineScope()
-    val profileContext=LocalContext.current
     var avatarData by remember{mutableStateOf(api.avatar())}
+    var newName by remember{mutableStateOf(api.name().orEmpty())}
+    var currentPassword by remember{mutableStateOf("")}
+    var error by remember{mutableStateOf("")}
+    var busy by remember{mutableStateOf(false)}
     val avatarPicker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if(uri!=null) {
-            try {
-                val bitmap=profileContext.contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it)}
-                if(bitmap!=null) {
-                    val scaled=Bitmap.createScaledBitmap(bitmap,512,512,true)
-                    val out=java.io.ByteArrayOutputStream()
-                    scaled.compress(Bitmap.CompressFormat.JPEG,82,out)
-                    avatarData="data:image/jpeg;base64,"+Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP)
-                    api.saveAvatar(avatarData)
-                    onAvatarChanged(avatarData)
+        if(uri!=null) try {
+            val bitmap=context.contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it)}
+            if(bitmap!=null) {
+                val scaled=Bitmap.createScaledBitmap(bitmap,512,512,true)
+                val out=java.io.ByteArrayOutputStream()
+                scaled.compress(Bitmap.CompressFormat.JPEG,82,out)
+                avatarData="data:image/jpeg;base64,"+Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP)
+                api.saveAvatar(avatarData);onAvatarChanged(avatarData)
+            }
+        } catch(_:Exception) { error="تعذر تحميل الصورة؛ جرّب صورة ثانية." }
+    }
+    ScreenColumn(modifier) {
+        Text("الملف الشخصي",color=Gold,fontSize=24.sp,fontWeight=FontWeight.Bold)
+        if(!signedIn) {
+            Card(Modifier.fillMaxWidth().padding(top=14.dp),shape=RoundedCornerShape(24.dp),colors=CardDefaults.cardColors(containerColor=Panel)) {
+                Column(Modifier.fillMaxWidth().padding(22.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                    Box(Modifier.size(82.dp).clip(RoundedCornerShape(50)).background(Color(0xFF29231A)),contentAlignment=Alignment.Center) { Text("⌂",color=Gold,fontSize=34.sp,fontWeight=FontWeight.Bold) }
+                    Text("مساحتك الشخصية في عقاري AI",color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=14.dp))
+                    Text("سجّل الدخول لإدارة بياناتك وتفضيلاتك والوصول إلى محادثاتك المحفوظة.",color=Muted,fontSize=12.sp,lineHeight=20.sp,modifier=Modifier.padding(top=6.dp))
+                    Button(onClick=onOpenLogin,modifier=Modifier.fillMaxWidth().padding(top=16.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)) { Text("تسجيل الدخول أو إنشاء حساب") }
                 }
-            } catch(_:Exception) {}
+            }
+        } else {
+            Text("إدارة حسابك ومعلوماتك الشخصية",color=Muted,fontSize=12.sp,modifier=Modifier.padding(top=3.dp,bottom=14.dp))
+            Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(24.dp),colors=CardDefaults.cardColors(containerColor=Panel)) {
+                Column(Modifier.fillMaxWidth().padding(18.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                    val avatarBytes=avatarData?.substringAfter(",")?.let{try{Base64.decode(it,Base64.DEFAULT)}catch(_:Exception){null}}
+                    val avatarBitmap=avatarBytes?.let{BitmapFactory.decodeByteArray(it,0,it.size)}
+                    Box(Modifier.size(94.dp).clip(RoundedCornerShape(50)).background(Color(0xFF29231A)),contentAlignment=Alignment.Center) {
+                        if(avatarBitmap!=null) Image(avatarBitmap.asImageBitmap(),contentDescription="الصورة الشخصية",modifier=Modifier.fillMaxSize().clip(RoundedCornerShape(50)),contentScale=ContentScale.Crop)
+                        else Text(api.name().orEmpty().firstOrNull()?.toString() ?: "م",color=Gold,fontSize=32.sp,fontWeight=FontWeight.Bold)
+                    }
+                    Text(api.name().orEmpty().ifBlank{"مستخدم عقاري AI"},color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=12.dp))
+                    Text(api.phone().orEmpty(),color=Muted,fontSize=12.sp,modifier=Modifier.padding(top=3.dp))
+                    OutlinedButton(onClick={avatarPicker.launch("image/*")},modifier=Modifier.padding(top=12.dp),colors=ButtonDefaults.outlinedButtonColors(contentColor=Gold)) { Text("تغيير الصورة الشخصية") }
+                }
+            }
+            Text("معلومات الحساب",color=Gold,fontSize=15.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=20.dp,bottom=8.dp))
+            Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Panel)) {
+                Column(Modifier.fillMaxWidth().padding(15.dp)) {
+                    Text("الاسم الكامل",color=Muted,fontSize=11.sp)
+                    OutlinedTextField(newName,{newName=it},Modifier.fillMaxWidth().padding(top=4.dp),singleLine=true,placeholder={Text("اسمك")})
+                    Text("رقم الهاتف",color=Muted,fontSize=11.sp,modifier=Modifier.padding(top=12.dp))
+                    Text(api.phone().orEmpty(),color=Color.White,fontSize=14.sp,modifier=Modifier.padding(top=5.dp))
+                    OutlinedTextField(currentPassword,{currentPassword=it},Modifier.fillMaxWidth().padding(top=10.dp),label={Text("كلمة المرور الحالية لتأكيد التعديل")},visualTransformation=PasswordVisualTransformation(),singleLine=true)
+                    Button(onClick={
+                        if(!busy) { busy=true;error="";scope.launch {
+                            try {
+                                if(newName.trim().length<2) throw IllegalArgumentException("اكتب اسماً صحيحاً.")
+                                if(currentPassword.isBlank()) throw IllegalArgumentException("أدخل كلمة المرور الحالية لتأكيد التعديل.")
+                                api.updateName(currentPassword,newName.trim());newName=api.name().orEmpty();currentPassword="";error="تم تحديث بيانات الحساب بنجاح."
+                            } catch(e:Exception) { error=e.message ?: "تعذر تحديث البيانات." }
+                            busy=false
+                        }}
+                    },enabled=!busy,modifier=Modifier.fillMaxWidth().padding(top=10.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)) { Text(if(busy) "جارٍ الحفظ…" else "حفظ التعديلات") }
+                    if(error.isNotBlank()) Text(error,color=if(error.contains("بنجاح")) Gold else Color(0xFFFF8A80),fontSize=12.sp,modifier=Modifier.padding(top=8.dp))
+                }
+            }
+            Text("تفضيلات التطبيق",color=Gold,fontSize=15.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=20.dp,bottom=8.dp))
+            Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Panel)) {
+                Column(Modifier.fillMaxWidth().padding(15.dp)) {
+                    Text("حجم الخط",color=Color.White,fontWeight=FontWeight.SemiBold)
+                    Text("عدّل حجم النص بما يناسب شاشة جهازك.",color=Muted,fontSize=11.sp,modifier=Modifier.padding(top=3.dp))
+                    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                        Text("12",color=Muted,fontSize=10.sp)
+                        Slider(value=fontSize.toFloat(),onValueChange={onFontSizeChange(it.toInt())},valueRange=12f..34f,steps=21,modifier=Modifier.weight(1f),colors=SliderDefaults.colors(thumbColor=Gold,activeTrackColor=Gold))
+                        Text("34",color=Muted,fontSize=10.sp)
+                    }
+                    Text("الحجم الحالي: " + fontSize + "px",color=Muted,fontSize=11.sp)
+                    OutlinedButton(onClick={api.saveFontSize(fontSize)},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.outlinedButtonColors(contentColor=Gold)) { Text("حفظ تفضيلات العرض") }
+                }
+            }
+            OutlinedButton(onClick={api.signOut();onSignOut()},modifier=Modifier.fillMaxWidth().padding(top=20.dp),colors=ButtonDefaults.outlinedButtonColors(contentColor=Color(0xFFFF8A80))) { Text("تسجيل الخروج من الحساب") }
         }
     }
-    var mode by remember{mutableStateOf("login")}
+}
+@Composable
+private fun LoginScreen(modifier:Modifier,api:AqariApi,onSignedIn:()->Unit) {
+    val scope= rememberCoroutineScope()
+    var mode by remember{mutableStateOf("choose")}
     var phone by remember{mutableStateOf("")}
     var password by remember{mutableStateOf("")}
     var confirm by remember{mutableStateOf("")}
     var name by remember{mutableStateOf("")}
     var code by remember{mutableStateOf("")}
     var verificationId by remember{mutableStateOf("")}
-    var newName by remember{mutableStateOf(api.name().orEmpty())}
-    var currentPassword by remember{mutableStateOf("")}
     var error by remember{mutableStateOf("")}
     var busy by remember{mutableStateOf(false)}
     ScreenColumn(modifier) {
-        Text("حسابي",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
-        Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.padding(vertical=12.dp)) {
-            val avatarBytes=avatarData?.substringAfter(",")?.let{try{Base64.decode(it,Base64.DEFAULT)}catch(_:Exception){null}}
-            val avatarBitmap=avatarBytes?.let{BitmapFactory.decodeByteArray(it,0,it.size)}
-            if(avatarBitmap!=null) Image(avatarBitmap.asImageBitmap(),contentDescription="الصورة الشخصية",modifier=Modifier.size(68.dp).clip(RoundedCornerShape(50)))
-            else Card(Modifier.size(68.dp),colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(50)){Box(contentAlignment=Alignment.Center){Text("⌂",color=Gold,fontSize=26.sp)}}
-            Spacer(Modifier.width(12.dp))
-            Column {
-                Text(api.name().orEmpty().ifBlank{"ملفك الشخصي"},color=Color.White,fontWeight=FontWeight.Bold)
-                Text(if(signedIn)api.phone().orEmpty() else "تصفح دون تسجيل الدخول",color=Muted,fontSize=11.sp)
-                TextButton(onClick={avatarPicker.launch("image/*")}){Text("اختيار صورة شخصية",color=Gold)}
-            }
-        }
-        Text("تخصيص حجم الخط",color=Gold,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=14.dp))
-        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            Text("12",color=Muted,fontSize=10.sp)
-            Slider(value=fontSize.toFloat(),onValueChange={onFontSizeChange(it.toInt())},valueRange=12f..34f,steps=21,modifier=Modifier.weight(1f),colors=SliderDefaults.colors(thumbColor=Gold,activeTrackColor=Gold))
-            Text("34",color=Muted,fontSize=10.sp)
-        }
-        Text("حجم الخط الحالي: ${fontSize}px",color=Muted,fontSize=11.sp)
-        OutlinedButton(onClick={api.saveFontSize(fontSize)},modifier=Modifier.fillMaxWidth()) { Text("حفظ تفضيلات العرض",color=Gold) }
-        if(signedIn) {
-            Text(api.name().orEmpty().ifBlank{api.phone().orEmpty()},color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Bold)
-            Text(api.phone().orEmpty(),color=Muted)
-            Text("تعديل الاسم",color=Gold,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=18.dp))
-            NumericField(newName,{newName=it},"الاسم الجديد")
-            OutlinedTextField(currentPassword,{currentPassword=it},Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text("كلمة المرور الحالية")},visualTransformation=PasswordVisualTransformation(),singleLine=true)
-            Button(onClick={
-                if(!busy){busy=true;error="";scope.launch{
-                    try{api.updateName(currentPassword,newName);newName=api.name().orEmpty();currentPassword="";error="تم تحديث الاسم بنجاح"}
-                    catch(e:Exception){error=e.message?:"تعذر تحديث الاسم"};busy=false
-                }}
-            },enabled=!busy,colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink),modifier=Modifier.fillMaxWidth()){Text("حفظ الاسم")}
-            if(error.isNotBlank())Text(error,color=if(error.contains("بنجاح"))Gold else Color(0xFFFF8A80))
-            OutlinedButton(onClick={api.signOut();onSignedIn(false);mode="login"},modifier=Modifier.fillMaxWidth()){Text("تسجيل الخروج")}
-        } else {
-            Text("سجّل الدخول أو أنشئ حساباً جديداً للوصول إلى مزايا الحساب والمحادثات المحفوظة.",color=Muted,fontSize=12.sp)
-            Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                listOf("login" to "دخول","register" to "حساب جديد","forgot" to "نسيت كلمة المرور").forEach{(key,label)->
-                    TextButton(onClick={mode=key;error=""}){Text(label,color=if(mode==key)Gold else Muted)}
+        Text("الدخول إلى حسابك",color=Gold,fontSize=24.sp,fontWeight=FontWeight.Bold)
+        Text("أهلاً بك في عقاري AI",color=Muted,fontSize=12.sp,modifier=Modifier.padding(top=3.dp,bottom=16.dp))
+        Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(24.dp),colors=CardDefaults.cardColors(containerColor=Panel)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                if(mode=="choose") {
+                    Text("كيف تحب نبدأ؟",color=Color.White,fontSize=19.sp,fontWeight=FontWeight.Bold)
+                    Text("اختر الخدمة المطلوبة. الملف الشخصي قسم مستقل عن تسجيل الدخول.",color=Muted,fontSize=12.sp,lineHeight=19.sp,modifier=Modifier.padding(top=6.dp,bottom=16.dp))
+                    Button(onClick={mode="login";error=""},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)) { Text("تسجيل الدخول") }
+                    OutlinedButton(onClick={mode="register";error=""},modifier=Modifier.fillMaxWidth().padding(top=8.dp),colors=ButtonDefaults.outlinedButtonColors(contentColor=Gold)) { Text("إنشاء حساب جديد") }
+                } else {
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        TextButton(onClick={mode="choose";error=""}) { Text("رجوع",color=Gold) }
+                        Spacer(Modifier.width(8.dp))
+                        Text(if(mode=="login") "تسجيل الدخول" else if(mode=="register") "إنشاء حساب جديد" else "استعادة كلمة المرور",color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Bold)
+                    }
+                    NumericField(phone,{phone=it},"رقم الهاتف")
+                    if(mode=="register") NumericField(name,{name=it},"الاسم الكامل")
+                    OutlinedTextField(password,{password=it},Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text(if(mode=="login") "كلمة المرور" else "كلمة المرور الجديدة")},visualTransformation=PasswordVisualTransformation(),singleLine=true)
+                    if(mode!="login") {
+                        if(mode=="register") OutlinedTextField(confirm,{confirm=it},Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text("تأكيد كلمة المرور")},visualTransformation=PasswordVisualTransformation(),singleLine=true)
+                        Button(onClick={
+                            if(!busy) { busy=true;error="";scope.launch {
+                                try { verificationId=api.sendOtp(phone);error="تم إرسال رمز التحقق إلى هاتفك." }
+                                catch(e:Exception) { error=e.message ?: "تعذر إرسال رمز التحقق." }
+                                busy=false
+                            }}
+                        },enabled=!busy,modifier=Modifier.fillMaxWidth().padding(top=6.dp),colors=ButtonDefaults.buttonColors(containerColor=Panel,contentColor=Gold)) { Text("إرسال رمز التحقق") }
+                        NumericField(code,{code=it},"رمز التحقق")
+                    }
+                    if(mode=="login") TextButton(onClick={mode="forgot";error=""}) { Text("نسيت كلمة المرور؟",color=Gold) }
+                    if(error.isNotBlank()) Text(error,color=if(error.startsWith("تم إرسال")) Gold else Color(0xFFFF8A80),fontSize=12.sp,modifier=Modifier.padding(top=6.dp))
+                    Button(onClick={
+                        if(!busy) { busy=true;error="";scope.launch {
+                            try {
+                                when(mode) {
+                                    "login" -> { api.login(phone,password);onSignedIn() }
+                                    "register" -> {
+                                        if(password.length<6||password!=confirm||name.trim().length<2) throw IllegalArgumentException("تحقق من الاسم وتطابق كلمتي المرور (6 أحرف على الأقل).")
+                                        api.register(phone,verificationId,code,password,name.trim());onSignedIn()
+                                    }
+                                    else -> {
+                                        if(password.length<6) throw IllegalArgumentException("كلمة المرور يجب أن تكون 6 أحرف على الأقل.")
+                                        api.resetPassword(phone,verificationId,code,password);mode="login";password="";confirm="";code="";error="تم تغيير كلمة المرور. يمكنك تسجيل الدخول الآن."
+                                    }
+                                }
+                            } catch(e:Exception) { error=e.message ?: "تعذر إتمام العملية." }
+                            busy=false
+                        }}
+                    },enabled=!busy,modifier=Modifier.fillMaxWidth().padding(top=8.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)) {
+                        Text(if(busy) "جارٍ التنفيذ…" else when(mode) { "login" -> "تسجيل الدخول"; "register" -> "إنشاء الحساب"; else -> "تغيير كلمة المرور" })
+                    }
                 }
-            }
-            NumericField(phone,{phone=it},"رقم الهاتف")
-            if(mode=="register") NumericField(name,{name=it},"الاسم الكامل")
-            if(mode=="login"||mode=="register") {
-                OutlinedTextField(password,{password=it},Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text(if(mode=="login")"كلمة المرور" else "كلمة مرور جديدة")},visualTransformation=PasswordVisualTransformation(),singleLine=true)
-            } else {
-                OutlinedTextField(password,{password=it},Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text("كلمة المرور الجديدة")},visualTransformation=PasswordVisualTransformation(),singleLine=true)
-            }
-            if(mode!="login") {
-                if(mode=="register") OutlinedTextField(confirm,{confirm=it},Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text("تأكيد كلمة المرور")},visualTransformation=PasswordVisualTransformation(),singleLine=true)
-                Button(onClick={
-                    if(!busy){busy=true;error="";scope.launch{
-                        try{verificationId=api.sendOtp(phone);error="تم إرسال رمز التحقق إلى هاتفك"}
-                        catch(e:Exception){error=e.message?:"تعذر إرسال الرمز"};busy=false
-                    }}
-                },enabled=!busy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Panel,contentColor=Gold)){Text("إرسال رمز التحقق")}
-                NumericField(code,{code=it},"رمز التحقق")
-            }
-            if(error.isNotBlank())Text(error,color=if(error.startsWith("تم إرسال"))Gold else Color(0xFFFF8A80))
-            Button(onClick={
-                if(!busy){busy=true;error="";scope.launch{
-                    try{
-                        when(mode){
-                            "login"->{api.login(phone,password);onSignedIn(true)}
-                            "register"->{
-                                if(password.length<6||password!=confirm||name.trim().length<2) throw IllegalArgumentException("تحقق من الاسم وكلمتي المرور (6 أحرف على الأقل)")
-                                api.register(phone,verificationId,code,password,name.trim());onSignedIn(true)
-                            }
-                            else->{
-                                if(password.length<6) throw IllegalArgumentException("كلمة المرور يجب أن تكون 6 أحرف على الأقل")
-                                api.resetPassword(phone,verificationId,code,password);mode="login";password="";error="تم تغيير كلمة المرور"
-                            }
-                        }
-                    }catch(e:Exception){error=e.message?:"تعذر إتمام العملية"}
-                    busy=false
-                }}
-            },enabled=!busy,modifier=Modifier.fillMaxWidth().padding(top=8.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)){
-                Text(when{busy->"جارٍ التنفيذ…";mode=="login"->"تسجيل الدخول";mode=="register"->"إنشاء الحساب";else->"تغيير كلمة المرور"})
             }
         }
     }
