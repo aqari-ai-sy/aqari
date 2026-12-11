@@ -5,7 +5,7 @@
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:label="عقاري AI"
         android:icon="@drawable/aqari_launcher"
         android:roundIcon="@drawable/aqari_launcher"
