@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
@@ -131,6 +132,14 @@ private class AqariApi(context: Context) {
     fun token() = prefs.getString("token", null)
     fun avatar() = prefs.getString("avatar",null)
     fun saveAvatar(value:String?) { prefs.edit().putString("avatar",value).apply() }
+    suspend fun syncAvatar(): String? {
+        val data = post("/api/profile/avatar/get", JSONObject().put("phone", phone())).optString("avatarData", "")
+        return data.takeIf { it.startsWith("data:image/jpeg;base64,") }?.also { saveAvatar(it) }
+    }
+    suspend fun uploadAvatar(value:String) {
+        post("/api/profile/avatar", JSONObject().put("phone", phone()).put("avatarData", value))
+        saveAvatar(value)
+    }
     fun signedIn() = !phone().isNullOrBlank() && !token().isNullOrBlank()
     fun fontSize() = prefs.getInt("font_size", 14).coerceIn(12, 34)
     fun saveFontSize(value: Int) { prefs.edit().putInt("font_size", value.coerceIn(12, 34)).apply() }
@@ -818,6 +827,12 @@ private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onOpen
     var currentPassword by remember{mutableStateOf("")}
     var error by remember{mutableStateOf("")}
     var busy by remember{mutableStateOf(false)}
+    LaunchedEffect(signedIn) {
+        if(signedIn) try {
+            val remoteAvatar=api.syncAvatar()
+            if(remoteAvatar!=null) { avatarData=remoteAvatar;onAvatarChanged(remoteAvatar) }
+        } catch(e:Exception) { error=e.message ?: "تعذر مزامنة الصورة الشخصية." }
+    }
     val avatarPicker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if(uri!=null) try {
             val bitmap=context.contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it)}
@@ -825,8 +840,13 @@ private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onOpen
                 val scaled=Bitmap.createScaledBitmap(bitmap,512,512,true)
                 val out=java.io.ByteArrayOutputStream()
                 scaled.compress(Bitmap.CompressFormat.JPEG,82,out)
-                avatarData="data:image/jpeg;base64,"+Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP)
-                api.saveAvatar(avatarData);onAvatarChanged(avatarData)
+                val encoded="data:image/jpeg;base64,"+Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP)
+                scope.launch {
+                    busy=true;error=""
+                    try { api.uploadAvatar(encoded);avatarData=encoded;onAvatarChanged(encoded);error="تم رفع الصورة وحفظها على حسابك." }
+                    catch(e:Exception) { error=e.message ?: "تعذر رفع الصورة إلى الحساب." }
+                    busy=false
+                }
             }
         } catch(_:Exception) { error="تعذر تحميل الصورة؛ جرّب صورة ثانية." }
     }
