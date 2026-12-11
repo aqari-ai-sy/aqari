@@ -179,7 +179,50 @@
     .snowflake { position: absolute; top: -20px; color: #ffffff; font-family: Arial, sans-serif; text-shadow: 0 0 10px rgba(255,255,255,0.8); animation: fall linear forwards; }
     [data-theme="light"] .snowflake { color: #6B7280; text-shadow: 0 0 5px rgba(107, 114, 128, 0.5); }
     @keyframes fall { to { transform: translateY(105vh); } }
-  </style>
+  
+    /* --- تنسيق الشات المعتمد --- */
+    .msg-row.user { 
+        align-self: flex-end !important; 
+        flex-direction: row !important; /* في RTL بتبدأ من اليمين */
+        margin-left: auto !important; 
+        margin-right: 0 !important;
+    }
+    .msg-row.bot { 
+        align-self: flex-start !important; 
+        flex-direction: row-reverse !important; /* في RTL بتبدأ من اليسار */
+        margin-right: auto !important; 
+        margin-left: 0 !important;
+    }
+    .msg-row.user .avatar {
+        width: 35px !important;
+        height: 35px !important;
+        min-width: 35px !important;
+        flex: 0 0 35px !important;
+        border-radius: 50% !important;
+        overflow: hidden !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        background: var(--bg-panel) !important;
+        border: 1px solid var(--border-light) !important;
+        box-shadow: var(--shadow-main);
+        font-size: 19px;
+    }
+    .msg-row.user .avatar img {
+        display: block !important;
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+        border-radius: 50% !important;
+    }
+    .msg-row.bot .bot-icon {
+        width: 35px !important;
+        height: 35px !important;
+        min-width: 35px !important;
+        flex-shrink: 0 !important;
+    }
+    
+</style>
 </head>
 <body>
 <div id="snow-container"></div>
@@ -881,16 +924,41 @@
     const chatArea = document.getElementById('chatArea'), chatInput = document.getElementById('chatInput'), sendBtn = document.getElementById('sendBtn'), uploadBtn = document.getElementById('uploadBtn'), imageInput = document.getElementById('imageInput'), imagePreview = document.getElementById('imagePreview');
 
     function addMessage(role, text) {
-      const msg = document.createElement('div'); msg.className = `msg-row ${role === 'user' ? 'user' : 'bot'}`;
-      const bubble = document.createElement('div'); bubble.className = 'bubble';
-      const html = (text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+      const msg = document.createElement('div');
+      msg.className = `msg-row ${role === 'user' ? 'user' : 'bot'}`;
+
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      const html = (text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\n/g, '<br>');
       bubble.innerHTML = html;
+
       if (role === 'assistant') {
-        const icon = document.createElement('div'); icon.className = 'bot-icon';
+        const icon = document.createElement('div');
+        icon.className = 'bot-icon';
         icon.innerHTML = '<img src="./logo.png" alt="AI" onerror="this.style.display=\'none\'; this.parentElement.textContent=\'⚖️\';">';
         msg.appendChild(icon);
+      } else if (role === 'user') {
+        const avatar = document.createElement('div');
+        avatar.className = 'avatar';
+        const img = document.createElement('img');
+        img.alt = 'صورة المستخدم';
+        img.src = localStorage.getItem('aqari_user_avatar') || './avatars/avatar1.png';
+        img.onerror = function () {
+          this.remove();
+          avatar.textContent = '👤';
+        };
+        avatar.appendChild(img);
+        msg.appendChild(avatar);
       }
-      msg.appendChild(bubble); chatArea.appendChild(msg); chatArea.scrollTop = chatArea.scrollHeight;
+
+      msg.appendChild(bubble);
+      chatArea.appendChild(msg);
+      chatArea.scrollTop = chatArea.scrollHeight;
     }
 
     function showTyping() {
