@@ -130,20 +130,20 @@
     #propertyCardElement .card-top-bar { position: relative; z-index: 3; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(201,162,39,0.3); }
     #propertyCardElement .logo-container img { width: 66px; height: 66px; border-radius: 50%; border: 3px solid #C9A227; object-fit: cover; background: #fff; }
     #propertyCardElement .location-badge { background: rgba(201,162,39,0.15); color: #C9A227; border: 1px solid #C9A227; padding: 7px 18px; border-radius: 20px; font-size: 19px; font-weight: bold; }
-    #propertyCardElement .card-main-content { position: relative; z-index: 3; padding: 18px 24px; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
-    #propertyCardElement .property-type-text { font-size: 31px; font-weight: 800; text-align: center; margin-bottom: 0; }
-    #propertyCardElement .main-title { font-size: 27px; font-weight: 800; text-align: center; margin-bottom: 5px; }
-    #propertyCardElement .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-    #propertyCardElement .info-item { background: rgba(255,255,255,0.08); backdrop-filter: blur(10px); padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.15); text-align: center; }
-    #propertyCardElement .info-label { font-size: 14px; color: #9CA3AF; margin-bottom: 3px; }
-    #propertyCardElement .info-value { font-size: 19px; font-weight: bold; }
+    #propertyCardElement .card-main-content { position: relative; z-index: 3; padding: 9px 18px 6px; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 5px; }
+    #propertyCardElement .property-type-text { font-size: 24px; font-weight: 800; text-align: center; margin-bottom: 0; line-height: 1.15; }
+    #propertyCardElement .main-title { font-size: 21px; font-weight: 800; text-align: center; margin-bottom: 1px; line-height: 1.2; }
+    #propertyCardElement .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    #propertyCardElement .info-item { background: rgba(255,255,255,0.08); backdrop-filter: blur(10px); padding: 6px 7px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.15); text-align: center; }
+    #propertyCardElement .info-label { font-size: 11px; color: #9CA3AF; margin-bottom: 1px; line-height: 1.2; }
+    #propertyCardElement .info-value { font-size: 15px; font-weight: bold; line-height: 1.25; }
     #propertyCardElement .info-item.full-width { grid-column: span 2; }
-    #propertyCardElement .price-tag { background: linear-gradient(135deg, #C9A227, #b08d1d); color: #000; font-size: 34px; font-weight: 900; text-align: center; padding: 11px; border-radius: 15px; margin-top: 4px; }
-    #propertyCardElement .card-bottom-bar { position: relative; z-index: 3; padding: 12px 22px; background: rgba(11,15,14,0.9); border-top: 1px solid rgba(201,162,39,0.3); display: flex; align-items: center; justify-content: space-between; }
-    #propertyCardElement .contact-info { display: flex; flex-direction: column; }
-    #propertyCardElement .contact-phone { font-size: 23px; font-weight: bold; color: #fff; direction: ltr; }
-    #propertyCardElement .contact-label { font-size: 14px; color: #C9A227; margin-bottom: 4px; }
-    #propertyCardElement .qr-code { width: 76px; height: 76px; border-radius: 10px; border: 3px solid #fff; background: #fff; padding: 3px; }
+    #propertyCardElement .price-tag { background: linear-gradient(135deg, #C9A227, #b08d1d); color: #000; font-size: 27px; font-weight: 900; text-align: center; padding: 7px 9px; border-radius: 12px; margin-top: auto; margin-bottom: 0; flex: 0 0 auto; line-height: 1.2; }
+    #propertyCardElement .card-bottom-bar { position: relative; z-index: 3; padding: 6px 16px; background: rgba(11,15,14,0.9); border-top: 1px solid rgba(201,162,39,0.3); display: flex; align-items: center; justify-content: space-between; flex: 0 0 auto; }
+    #propertyCardElement .contact-info { display: flex; flex-direction: column; min-width: 0; }
+    #propertyCardElement .contact-phone { font-size: 17px; font-weight: bold; color: #fff; direction: ltr; }
+    #propertyCardElement .contact-label { font-size: 11px; color: #C9A227; margin-bottom: 2px; }
+    #propertyCardElement .qr-code { width: 54px; height: 54px; border-radius: 8px; border: 2px solid #fff; background: #fff; padding: 2px; }
     #propertyCardElement .platform-footer { position: relative; z-index: 3; background: #050706; padding: 9px 22px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(201,162,39,0.2); }
     #propertyCardElement .platform-text { color: #9CA3AF; font-size: 13px; font-weight: bold; }
     #propertyCardElement .platform-text span { color: #C9A227; }
@@ -306,6 +306,7 @@
   </section>
 
   <section id="section-agencies" class="page-section">
+    <button class="back-btn" onclick="switchPage('chat')">🔙 رجوع للمحادثة</button>
     <div class="tool-card">
       <h2>دليل المكاتب المعتمدة</h2>
       <div class="form-group"><label class="form-label">المنطقة (اختياري)</label><input type="text" id="agencySearchRegion" class="form-input" placeholder="مثال: المزة"></div>
