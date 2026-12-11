@@ -19,6 +19,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -30,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -73,23 +75,23 @@ private fun AqariTheme(content: @Composable () -> Unit) {
 }
 private data class AqariPage(val id: String, val title: String, val group: String)
 private val pages = listOf(
-    AqariPage("home","الرئيسية","عام"),
-    AqariPage("chat","المساعد العقاري الذكي","عام"),
-    AqariPage("agencies","دليل المكاتب العقارية","عام"),
-    AqariPage("legaltools","الأدوات العقارية القانونية","قانوني"),
-    AqariPage("tools","كل الأدوات","أدوات"),
-    AqariPage("cladding","حاسبة الإكساء","أدوات"),
-    AqariPage("shares","الأسهم العقارية","أدوات"),
-    AqariPage("checklist","قائمة الفحص","قانوني"),
-    AqariPage("card","بطاقة العقار","أدوات"),
-    AqariPage("compare","مقارنة العقارات","قانوني"),
-    AqariPage("calculator","حاسبة العقارات","أدوات"),
-    AqariPage("adgen","مولّد الإعلانات العقارية","أدوات"),
-    AqariPage("contract","مسودات العقود","قانوني"),
-    AqariPage("myads","إعلاناتكم","دعم"),
-    AqariPage("contact","تواصل معنا","دعم"),
-    AqariPage("exchange","أسعار الصرف","أدوات"),
-    AqariPage("profile","حسابي","حساب")
+    AqariPage("home","الرئيسية","الرئيسية"),
+    AqariPage("chat","المساعد الذكي","الرئيسية"),
+    AqariPage("agencies","دليل المكاتب","الرئيسية"),
+    AqariPage("legaltools","الأدوات القانونية","الرئيسية"),
+    AqariPage("tools","كل الأدوات","الأدوات"),
+    AqariPage("card","بطاقة العقار","الأدوات"),
+    AqariPage("compare","مقارنة العقارات","الأدوات"),
+    AqariPage("calculator","حاسبة التكاليف","الأدوات"),
+    AqariPage("cladding","حاسبة الإكساء","الأدوات"),
+    AqariPage("shares","حاسبة الأسهم","الأدوات"),
+    AqariPage("checklist","قائمة الفحص","الأدوات"),
+    AqariPage("adgen","كاتب الإعلانات","الأدوات"),
+    AqariPage("contract","مسودات العقود","الأدوات"),
+    AqariPage("exchange","أسعار الصرف","الأدوات"),
+    AqariPage("contact","تواصل معنا","الدعم"),
+    AqariPage("myads","إعلاناتكم","الدعم"),
+    AqariPage("profile","الملف الشخصي","الحساب")
 )
 private class AqariApi(context: Context) {
     private val prefs = context.getSharedPreferences("aqari_native", Context.MODE_PRIVATE)
@@ -176,30 +178,53 @@ private fun AqariApp(context: Context) {
         drawerState = drawerState,
         drawerContent = {
             ModalDrawerSheet(drawerContainerColor=Panel) {
-                Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal=16.dp, vertical=20.dp)) {
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Box(Modifier.size(43.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Color(0xFFF0D49B),Color(0xFFA97832)))),contentAlignment=Alignment.Center) {
+                            Text("⌂",color=Ink,fontSize=25.sp,fontWeight=FontWeight.Bold)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text("عقاري AI",color=Color(0xFFF4F0E8),fontSize=19.sp,fontWeight=FontWeight.Bold)
+                            Text("المستشار العقاري الذكي",color=Muted,fontSize=10.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(18.dp))
+                    HorizontalDivider(color=Color(0xFF292D32))
+                    Spacer(Modifier.height(14.dp))
                     val bytes=drawerAvatar?.substringAfter(",")?.let{try{Base64.decode(it,Base64.DEFAULT)}catch(_:Exception){null}}
                     val bmp=bytes?.let{BitmapFactory.decodeByteArray(it,0,it.size)}
                     Row(verticalAlignment=Alignment.CenterVertically) {
-                        if(bmp!=null) Image(bmp.asImageBitmap(),contentDescription="صورة الحساب",modifier=Modifier.size(52.dp).clip(RoundedCornerShape(50)))
-                        else Text("⌂",color=Gold,fontSize=32.sp,modifier=Modifier.size(52.dp))
+                        if(bmp!=null) Image(bmp.asImageBitmap(),contentDescription="صورة الحساب",modifier=Modifier.size(42.dp).clip(RoundedCornerShape(50)))
+                        else Text("م",color=Gold,fontSize=19.sp,modifier=Modifier.size(42.dp).background(Color(0xFF29231A),RoundedCornerShape(50)))
                         Spacer(Modifier.width(10.dp))
                         Column {
-                            Text(api.name().orEmpty().ifBlank{"عقاري AI"},color=Gold,fontSize=18.sp,fontWeight=FontWeight.Bold)
-                            Text(if(signedIn) api.phone().orEmpty() else "تصفح دون تسجيل الدخول",color=Muted,fontSize=11.sp)
+                            Text(api.name().orEmpty().ifBlank{"حسابي"},color=Color(0xFFF4F0E8),fontSize=13.sp,fontWeight=FontWeight.Bold)
+                            Text(if(signedIn) api.phone().orEmpty() else "اضغط لفتح حسابك",color=Muted,fontSize=10.sp)
                         }
                     }
                 }
-                HorizontalDivider(color=Color(0xFF34383B))
-                pages.forEach { page ->
-                    NavigationDrawerItem(
-                        label={Text(page.title)}, selected=current==page.id,
-                        onClick={current=page.id;scope.launch{drawerState.close()}},
-                        modifier=Modifier.padding(horizontal=10.dp, vertical=2.dp),
-                        colors=NavigationDrawerItemDefaults.colors(
-                            selectedContainerColor=Color(0xFF3A2D19), selectedTextColor=Gold,
-                            unselectedTextColor=Color(0xFFECE7DE)
+                HorizontalDivider(color=Color(0xFF292D32))
+                listOf("الرئيسية","الأدوات","الدعم","الحساب").forEach { group ->
+                    val label=when(group) {
+                        "الرئيسية" -> "القائمة الرئيسية"
+                        "الأدوات" -> "مركز الأدوات"
+                        "الدعم" -> "الدعم والمساعدة"
+                        else -> "حسابك"
+                    }
+                    Text(label,color=Color(0xFF747982),fontSize=10.sp,modifier=Modifier.padding(start=22.dp,end=12.dp,top=13.dp,bottom=6.dp))
+                    pages.filter { it.group==group }.forEach { page ->
+                        NavigationDrawerItem(
+                            label={Text(page.title,fontSize=13.sp)},
+                            selected=current==page.id,
+                            onClick={current=page.id;scope.launch{drawerState.close()}},
+                            modifier=Modifier.padding(horizontal=10.dp, vertical=1.dp),
+                            colors=NavigationDrawerItemDefaults.colors(
+                                selectedContainerColor=Color(0x1FD7AD62), selectedTextColor=Color(0xFFF0D49B),
+                                unselectedTextColor=Color(0xFFB9BBC0)
+                            )
                         )
-                    )
+                    }
                 }
             }
         }
@@ -214,18 +239,6 @@ private fun AqariApp(context: Context) {
                     colors=TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor=Ink,titleContentColor=Color.White)
                 )
             },
-            bottomBar={
-                NavigationBar(containerColor=Panel,contentColor=Gold) {
-                    listOf("home","chat","tools","profile").forEach { id ->
-                        val p=pages.first{it.id==id}
-                        NavigationBarItem(selected=current==id,onClick={current=id},
-                            icon={Text(when(id){"home"->"⌂";"chat"->"✦";"tools"->"▦";else->"●"},color=if(current==id)Gold else Muted)},
-                            label={Text(p.title,fontSize=9.sp)},colors=NavigationBarItemDefaults.colors(
-                                selectedIconColor=Gold,selectedTextColor=Gold,indicatorColor=Color(0xFF3A2D19),
-                                unselectedIconColor=Muted,unselectedTextColor=Muted))
-                    }
-                }
-            }
         ) { padding ->
             when(current) {
                 "home" -> HomeScreen(Modifier.padding(padding),signedIn){current=it}
@@ -265,16 +278,58 @@ private fun GoldCard(title:String, subtitle:String, onClick:()->Unit) {
 @Composable
 private fun HomeScreen(modifier:Modifier,signedIn:Boolean,onOpen:(String)->Unit) {
     ScreenColumn(modifier) {
-        Text("المستشار العقاري السوري الذكي",color=Muted,fontSize=12.sp)
-        Spacer(Modifier.height(10.dp))
-        Text("أهلاً بك في عقاري AI",color=Gold,fontSize=24.sp,fontWeight=FontWeight.Bold)
-        Text("كل ما تحتاجه في عالم العقارات السورية، في تطبيق واحد.",color=Color.White,fontSize=13.sp)
-        Spacer(Modifier.height(18.dp))
-        GoldCard("✦ استشر المساعد الذكي","اسأل عن العقارات والقوانين والسوق السوري.",){onOpen("chat")}
-        GoldCard("⌂ دليل المكاتب العقارية","اعثر على مكتبك وتواصل معه مباشرة.",){onOpen("agencies")}
-        GoldCard("⚖ الأدوات العقارية القانونية","قارن وراجع المستندات واستخدم الأدوات القانونية.",){onOpen("legaltools")}
-        Text("كل الأدوات",color=Gold,fontWeight=FontWeight.Bold,fontSize=17.sp,modifier=Modifier.padding(top=18.dp))
-        pages.filter{it.group=="أدوات"}.forEach { GoldCard(it.title,"افتح الأداة واستخدمها مباشرة."){onOpen(it.id)} }
+        Column(
+            Modifier.fillMaxWidth()
+                .background(Brush.linearGradient(listOf(Color(0xFF201B13),Color(0xFF171719),Color(0xFF111315))),RoundedCornerShape(24.dp))
+                .border(1.dp,Color(0xFF5C482B),RoundedCornerShape(24.dp))
+                .padding(24.dp)
+        ) {
+            Text("SMART REAL ESTATE LEGAL ADVISOR",color=Gold,fontSize=10.sp,letterSpacing=1.2.sp)
+            Spacer(Modifier.height(12.dp))
+            Text("قبل ما توقّع… خلّي عقاري AI يراجع معك الصورة كاملة.",color=Color(0xFFF4F0E8),fontSize=24.sp,fontWeight=FontWeight.Bold,lineHeight=36.sp)
+            Spacer(Modifier.height(10.dp))
+            Text("مستشارك القانوني العقاري الذكي لفهم العقود، مراجعة البنود، تبسيط الإجراءات، والتنبيه إلى المخاطر والأسئلة التي تستحق التحقق قبل أي خطوة عقارية.",color=Color(0xFFB9B3A7),fontSize=13.sp,lineHeight=23.sp)
+            Spacer(Modifier.height(18.dp))
+            Row(horizontalArrangement=Arrangement.spacedBy(9.dp)) {
+                Button(onClick={onOpen("chat")},colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)) { Text("استشر المساعد الذكي ✧",fontSize=11.sp) }
+                OutlinedButton(onClick={onOpen("legaltools")},colors=ButtonDefaults.outlinedButtonColors(contentColor=Color(0xFFF4F0E8))) { Text("الأدوات القانونية",fontSize=11.sp) }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            listOf("استشارات عقارية" to "قانونية وذكية","فهم العقود" to "وتبسيط البنود").forEach { (label,value) ->
+                Column(Modifier.weight(1f).background(Panel,RoundedCornerShape(16.dp)).border(1.dp,Color(0xFF292D32),RoundedCornerShape(16.dp)).padding(13.dp)) {
+                    Text(label,color=Muted,fontSize=10.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text(value,color=Color(0xFFF0D49B),fontSize=15.sp,fontWeight=FontWeight.Bold)
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            listOf("أدوات عقارية" to "للحساب والمقارنة","معلومات مالية" to "أسعار صرف محدثة").forEach { (label,value) ->
+                Column(Modifier.weight(1f).background(Panel,RoundedCornerShape(16.dp)).border(1.dp,Color(0xFF292D32),RoundedCornerShape(16.dp)).padding(13.dp)) {
+                    Text(label,color=Muted,fontSize=10.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text(value,color=Color(0xFFF0D49B),fontSize=15.sp,fontWeight=FontWeight.Bold)
+                }
+            }
+        }
+        Spacer(Modifier.height(22.dp))
+        Text("إعلانات مميزة",color=Color(0xFFF4F0E8),fontSize=17.sp,fontWeight=FontWeight.Bold)
+        Text("مساحات إعلانية تظهر لزوار عقاري AI",color=Muted,fontSize=10.sp,modifier=Modifier.padding(top=4.dp,bottom=10.dp))
+        GoldCard("خلّي إعلانك يوصل لعملاء جدد","للعقارات والمتاجر والمطاعم والخدمات — ابعت تفاصيل إعلانك ونتواصل معك.") { onOpen("myads") }
+        Spacer(Modifier.height(12.dp))
+        Text("كيف يساعدك عقاري AI؟",color=Color(0xFFF4F0E8),fontSize=17.sp,fontWeight=FontWeight.Bold)
+        Text("مساحة عملك القانونية العقارية",color=Muted,fontSize=10.sp,modifier=Modifier.padding(top=4.dp,bottom=8.dp))
+        GoldCard("⚖ فهم العقد العقاري","بسّط صياغة العقد وافهم الالتزامات والحقوق قبل التوقيع.") { onOpen("contract") }
+        GoldCard("⌕ مراجعة البنود والمخاطر","اكتشف البنود الغامضة والنقاط التي تحتاج إلى تحقق قانوني.") { onOpen("chat") }
+        GoldCard("▤ تجهيز مسودة عقد","رتّب البيانات الأساسية في مسودة أولية قابلة للمراجعة.") { onOpen("contract") }
+        Spacer(Modifier.height(14.dp))
+        Text("مركز الأدوات",color=Color(0xFFF4F0E8),fontSize=17.sp,fontWeight=FontWeight.Bold)
+        pages.filter{it.group=="الأدوات"}.forEach { page ->
+            GoldCard(page.title,"افتح الأداة واستخدمها مباشرة.") { onOpen(page.id) }
+        }
     }
 }
 @Composable
@@ -282,6 +337,7 @@ private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
     val context= LocalContext.current
     var input by remember{mutableStateOf("")}
     var imageData by remember{mutableStateOf<String?>(null)}
+    var error by remember{mutableStateOf("")}
     val voicePicker=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if(result.resultCode==android.app.Activity.RESULT_OK) {
             val spoken=result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
@@ -330,7 +386,6 @@ private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
     var sessions by remember{mutableStateOf(emptyList<Pair<String,String>>())}
     var sessionId by remember{mutableStateOf("session_"+System.currentTimeMillis())}
     var busy by remember{mutableStateOf(false)}
-    var error by remember{mutableStateOf("")}
     LaunchedEffect(api.phone()) {
         if(api.signedIn()) {
             try {
