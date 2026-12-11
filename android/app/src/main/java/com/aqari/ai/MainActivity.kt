@@ -27,6 +27,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,9 +61,13 @@ private const val ApiBase = "https://aqari-backend-b6sk.onrender.com"
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(16,18,20)
-        window.navigationBarColor = android.graphics.Color.rgb(16,18,20)
-        setContent { AqariTheme { AqariApp(this) } }
+        window.statusBarColor = android.graphics.Color.rgb(11,12,14)
+        window.navigationBarColor = android.graphics.Color.rgb(11,12,14)
+        setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                AqariTheme { AqariApp(this) }
+            }
+        }
     }
 }
 @Composable
@@ -179,8 +185,16 @@ private fun AqariApp(context: Context) {
         drawerContent = {
             ModalDrawerSheet(drawerContainerColor=Panel) {
                 Column(Modifier.fillMaxWidth().padding(horizontal=16.dp, vertical=20.dp)) {
+                    val logoBitmap=remember(context) {
+                        runCatching {
+                            val encoded=context.assets.open("aqari-logo.jpg.b64").bufferedReader().use { it.readText() }
+                            val bytes=Base64.decode(encoded,Base64.DEFAULT)
+                            BitmapFactory.decodeByteArray(bytes,0,bytes.size)?.asImageBitmap()
+                        }.getOrNull()
+                    }
                     Row(verticalAlignment=Alignment.CenterVertically) {
-                        Box(Modifier.size(43.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Color(0xFFF0D49B),Color(0xFFA97832)))),contentAlignment=Alignment.Center) {
+                        if(logoBitmap!=null) Image(logoBitmap,contentDescription="شعار عقاري AI",modifier=Modifier.size(43.dp).clip(RoundedCornerShape(14.dp)),contentScale=ContentScale.Crop)
+                        else Box(Modifier.size(43.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(listOf(Color(0xFFF0D49B),Color(0xFFA97832)))),contentAlignment=Alignment.Center) {
                             Text("⌂",color=Ink,fontSize=25.sp,fontWeight=FontWeight.Bold)
                         }
                         Spacer(Modifier.width(12.dp))
