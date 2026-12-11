@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -132,24 +133,31 @@ private class AqariApi(context: Context) {
             .putString("token",data.optString("token")).apply()
     }
     fun signOut() { prefs.edit().clear().apply() }
-    suspend fun get(path: String): JSONObject = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url(ApiBase + path).get().build()
-        client.newCall(request).execute().use { response ->
-            val raw = response.body?.string().orEmpty()
-            if (!response.isSuccessful) throw IllegalStateException(JSONObject(raw).optString("error","تعذر الاتصال بالخادم"))
-            JSONObject(raw)
+    private fun execute(request: Request): JSONObject {
+        try {
+            return client.newCall(request).execute().use { response ->
+                val raw = response.body?.string().orEmpty()
+                val result = try {
+                    if (raw.isBlank()) JSONObject() else JSONObject(raw)
+                } catch (_: Exception) {
+                    JSONObject().put("error", raw.take(240).ifBlank { "استجابة غير مفهومة من الخادم" })
+                }
+                if (!response.isSuccessful) {
+                    throw IllegalStateException(result.optString("error", "تعذر الاتصال بالخادم"))
+                }
+                result
+            }
+        } catch (e: java.net.UnknownHostException) {
+            throw IllegalStateException("تعذّر الوصول إلى خادم عقاري AI. تحقق من اتصال الإنترنت أو إعدادات DNS ثم حاول مجدداً.", e)
         }
+    }
+    suspend fun get(path: String): JSONObject = withContext(Dispatchers.IO) {
+        execute(Request.Builder().url(ApiBase + path).get().build())
     }
     suspend fun post(path: String, body: JSONObject): JSONObject = withContext(Dispatchers.IO) {
         val builder = Request.Builder().url(ApiBase + path).post(body.toString().toRequestBody(jsonType))
         token()?.takeIf { it.isNotBlank() }?.let { builder.addHeader("Authorization", "Bearer " + it) }
-        val request = builder.build()
-        client.newCall(request).execute().use { response ->
-            val raw = response.body?.string().orEmpty()
-            val result = if (raw.isBlank()) JSONObject() else JSONObject(raw)
-            if (!response.isSuccessful) throw IllegalStateException(result.optString("error","حدث خطأ في الطلب"))
-            result
-        }
+        execute(builder.build())
     }
     suspend fun login(phone: String, password: String) = saveUser(post("/api/login", JSONObject().put("phone",normalizePhone(phone)).put("password",password)))
     suspend fun sendOtp(phone:String):String = post("/api/send-otp",JSONObject().put("phone",normalizePhone(phone))).optString("verificationId")
@@ -376,6 +384,15 @@ private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
     var busy by remember { mutableStateOf(false) }
     var recording by remember { mutableStateOf(false) }
     var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
+    val latestRecorder = rememberUpdatedState(recorder)
+    DisposableEffect(Unit) {
+        onDispose {
+            latestRecorder.value?.let { active ->
+                runCatching { active.stop() }
+                runCatching { active.release() }
+            }
+        }
+    }
     var recordingFile by remember { mutableStateOf<java.io.File?>(null) }
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) try {
@@ -452,7 +469,7 @@ private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
             sessions = (0 until list.length()).map { val item = list.getJSONObject(it); item.optString("id") to item.optString("title", "محادثة") }
         } catch (_: Exception) { }
     }
-    Column(modifier.fillMaxSize().background(Ink).padding(horizontal = 14.dp, vertical = 10.dp)) {
+    Column(modifier.fillMaxSize().background(Ink).padding(horizontal = 14.dp, vertical = 10.dp).imePadding()) {
         Text("المساعد العقاري الذكي", color = Gold, fontSize = 21.sp, fontWeight = FontWeight.Bold)
         Text("اسأل عن العقارات والعقود والإجراءات القانونية في سوريا.", color = Muted, fontSize = 12.sp)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -460,7 +477,7 @@ private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
             Spacer(Modifier.weight(1f))
             Text(if (api.signedIn()) "حفظ المحادثات مفعّل" else "سجّل الدخول لحفظ محادثاتك", color = Muted, fontSize = 10.sp)
         }
-        if (sessions.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (sessions.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             sessions.take(4).forEach { (id, title) ->
                 OutlinedButton(onClick = {
                     scope.launch {
@@ -797,7 +814,7 @@ private fun GenericScreen(modifier:Modifier,id:String,onOpen:(String)->Unit) {
         Text("واجهة أندرويد أصلية لهذه الأداة. يجري نقل وظائفها وتفاصيلها من المنصة الحالية مع الحفاظ على نفس الهوية.",color=Muted,fontSize=12.sp,lineHeight=20.sp)
         when(id){
             "legaltools"->{GoldCard("مقارنة العقود والبنود","أداة المقارنة القانونية."){onOpen("compare")};GoldCard("قائمة الفحص","قائمة مراجعة العقار."){onOpen("checklist")};GoldCard("مسودات العقود","أنشئ مسودة عقد."){onOpen("contract")}}
-            "tools"->{pages.filter{it.group=="أدوات"||it.group=="قانوني"}.forEach{GoldCard(it.title,"افتح الأداة."){onOpen(it.id)}}}
+            "tools"->{pages.filter{it.group=="الأدوات"&&it.id!="tools"}.forEach{GoldCard(it.title,"افتح الأداة."){onOpen(it.id)}}}
             else->{GoldCard(page?.title ?: "الأداة","سيتم استكمال الوظيفة الأصلية لهذه الصفحة في مراحل النقل التالية."){}}
         }
     }
