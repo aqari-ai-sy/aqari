@@ -382,31 +382,62 @@ private fun normalizePhone(raw: String): String {
 }
 
 @Composable
-fun HomeScreen(onChat: () -> Unit, onTools: () -> Unit, onAccount: () -> Unit) {
-    LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+fun HomeScreen(
+    onChat: () -> Unit, onTools: () -> Unit, onLegal: () -> Unit,
+    onAccount: () -> Unit, onSelect: (String) -> Unit
+) {
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 15.dp, vertical = 13.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
         item {
-            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(22.dp)).padding(22.dp)) {
+            Column(Modifier.fillMaxWidth().background(
+                androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF302515), Panel, Color(0xFF111315))),
+                RoundedCornerShape(22.dp)
+            ).padding(22.dp)) {
                 Text("SMART REAL ESTATE LEGAL ADVISOR", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(12.dp))
-                Text("قبل ما توقّع… خلّي عقاري AI يراجع معك الصورة كاملة.", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold, lineHeight = 34.sp)
+                Text("قبل ما توقّع… خلّي عقاري AI يراجع معك الصورة كاملة.", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold, lineHeight = 35.sp)
                 Spacer(Modifier.height(10.dp))
-                Text("مستشارك القانوني العقاري الذكي لفهم العقود، مراجعة البنود، وتبسيط الإجراءات.", color = Muted, fontSize = 13.sp, lineHeight = 23.sp)
+                Text("مستشارك العقاري والقانوني الذكي لفهم العقود، مراجعة البنود، تبسيط الإجراءات والتنبيه للمخاطر.", color = Muted, fontSize = 13.sp, lineHeight = 23.sp)
                 Spacer(Modifier.height(17.dp))
-                Button(onClick = onChat, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold)) { Text("استشر المساعد الذكي ✧", color = Bg, fontWeight = FontWeight.Bold) }
-                OutlinedButton(onClick = onTools, modifier = Modifier.fillMaxWidth()) { Text("استكشف كل الأدوات") }
-                TextButton(onClick = onAccount, modifier = Modifier.fillMaxWidth()) { Text("تسجيل الدخول / إنشاء حساب", color = GoldLight) }
+                Button(onClick = onChat, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold)) {
+                    Text("استشر المساعد الذكي ✧", color = Bg, fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton(onClick = onLegal, modifier = Modifier.fillMaxWidth()) { Text("استكشف الأدوات القانونية") }
+                TextButton(onClick = onTools, modifier = Modifier.fillMaxWidth()) { Text("كل الأدوات العقارية", color = GoldLight) }
+                TextButton(onClick = onAccount, modifier = Modifier.fillMaxWidth()) { Text("حسابي / تسجيل الدخول", color = Muted) }
+            }
+        }
+        item {
+            Text("كيف يساعدك عقاري AI؟", color = GoldLight, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("استشارات قانونية" to "⚖", "فهم العقود" to "▤", "حساب ومقارنة" to "∑").forEach { pair ->
+                    Column(Modifier.weight(1f).background(Panel, RoundedCornerShape(14.dp)).padding(12.dp)) {
+                        Text(pair.second, color = Gold, fontSize = 20.sp)
+                        Text(pair.first, color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         }
         item { Text("أدواتك العقارية", color = GoldLight, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
-        items(toolItems.take(6)) { item ->
-            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp)).padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+        items(toolItems.filter { it.id in listOf("card", "compare", "calculator", "cladding", "shares", "checklist", "adgen", "contract", "agencies", "exchange") }) { item ->
+            Row(
+                Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp))
+                    .clickable { onSelect(item.id) }.padding(15.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(item.icon, color = Gold, fontSize = 22.sp, modifier = Modifier.width(42.dp))
                 Column(Modifier.weight(1f)) {
                     Text(item.title, color = Ink, fontWeight = FontWeight.Bold)
                     Text(item.detail, color = Muted, fontSize = 11.sp)
                 }
-                IconButton(onClick = onTools) { Icon(Icons.Default.ChevronLeft, null, tint = Gold) }
+                Icon(Icons.Default.ChevronLeft, null, tint = Gold)
             }
+        }
+        item {
+            OutlinedButton(onClick = { onSelect("agencies") }, modifier = Modifier.fillMaxWidth()) { Text("تصفح دليل المكاتب العقارية") }
+            Text("اسحب الشاشة لليسار لفتح القائمة الجانبية", color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
         }
     }
 }
@@ -450,14 +481,27 @@ fun ChatScreen(
 }
 
 @Composable
-fun ToolsScreen(onSelect: (String) -> Unit) {
-    LazyColumn(Modifier.fillMaxSize().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Text("مركز الأدوات العقارية", color = GoldLight, fontSize = 22.sp, fontWeight = FontWeight.Bold); Text("كل الأدوات ظاهرة أمامك، بدون قوائم مخفية.", color = Muted, fontSize = 12.sp) }
-        items(toolItems) { item ->
-            Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp)).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+fun ToolsScreen(onSelect: (String) -> Unit, legalOnly: Boolean = false) {
+    val items = if (legalOnly) toolItems.filter { it.id in listOf("compare", "checklist", "contract") } else toolItems
+    LazyColumn(Modifier.fillMaxSize().padding(15.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+        item {
+            Text(if (legalOnly) "الأدوات العقارية القانونية" else "مركز الأدوات العقارية", color = GoldLight, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(if (legalOnly) "أدوات لمراجعة البنود والتحقق وإعداد المسودات." else "كل أدوات المنصة ظاهرة وقابلة للفتح من هنا.", color = Muted, fontSize = 12.sp)
+        }
+        items(items) { item ->
+            Row(
+                Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp))
+                    .clickable { onSelect(item.id) }.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Text(item.icon, color = Gold, fontSize = 23.sp, modifier = Modifier.width(44.dp))
-                Column(Modifier.weight(1f)) { Text(item.title, color = Ink, fontWeight = FontWeight.Bold); Text(item.detail, color = Muted, fontSize = 11.sp) }
-                Button(onClick = { onSelect(item.id) }, colors = ButtonDefaults.buttonColors(containerColor = Gold), contentPadding = PaddingValues(horizontal = 13.dp, vertical = 7.dp)) { Text("فتح", color = Bg) }
+                Column(Modifier.weight(1f)) {
+                    Text(item.title, color = Ink, fontWeight = FontWeight.Bold)
+                    Text(item.detail, color = Muted, fontSize = 11.sp)
+                }
+                Button(onClick = { onSelect(item.id) }, colors = ButtonDefaults.buttonColors(containerColor = Gold), contentPadding = PaddingValues(horizontal = 13.dp, vertical = 7.dp)) {
+                    Text("فتح", color = Bg)
+                }
             }
         }
     }
