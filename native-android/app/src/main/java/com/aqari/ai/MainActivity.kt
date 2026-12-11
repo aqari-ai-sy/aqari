@@ -791,6 +791,13 @@ fun ToolDetailScreen(
     val title = toolItems.firstOrNull { it.id == id }?.title ?: id
     val values = remember(id) { mutableStateMapOf<String, String>() }
     var rateText by remember { mutableStateOf("") }
+    var marketBuy by remember { mutableStateOf("") }
+    var marketSell by remember { mutableStateOf("") }
+    var cbsBuy by remember { mutableStateOf("") }
+    var cbsSell by remember { mutableStateOf("") }
+    var rateStatus by remember { mutableStateOf("لم يتم تحديث الأسعار بعد") }
+    var usdAmount by remember { mutableStateOf("") }
+    var sypInput by remember { mutableStateOf("") }
     var agencies by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var agencyQuery by remember { mutableStateOf("") }
     var localResult by remember(id) { mutableStateOf("") }
@@ -895,17 +902,60 @@ fun ToolDetailScreen(
             }
             "exchange" -> {
                 item {
-                    Button(onClick = {
-                        scope.launch {
-                            rateText = runCatching { AqariApi.get("/api/get-rate").toString(2) }
-                                .getOrElse { "تعذر جلب الأسعار: " + (it.message ?: "") }
+                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp)).padding(15.dp)) {
+                        Text("أسعار الدولار المباشرة", color = GoldLight, fontWeight = FontWeight.Bold)
+                        Text(rateStatus, color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp, bottom = 12.dp))
+                        Button(onClick = {
+                            scope.launch {
+                                rateStatus = "جارٍ تحديث السعر من المصدر المرتبط…"
+                                runCatching {
+                                    val data = AqariApi.get("/api/get-rate")
+                                    fun usd(key: String): JSONObject? {
+                                        val arr = data.optJSONArray(key) ?: return null
+                                        for (i in 0 until arr.length()) {
+                                            val item = arr.optJSONObject(i) ?: continue
+                                            if (item.optString("currency") == "USD") return item
+                                        }
+                                        return null
+                                    }
+                                    val market = usd("marketRates")
+                                    val cbs = usd("cbsRates")
+                                    if (market == null && cbs == null) error("لم يرجع المصدر أسعار الدولار")
+                                    marketBuy = market?.optString("buy").orEmpty()
+                                    marketSell = market?.optString("sell").orEmpty()
+                                    cbsBuy = cbs?.optString("buy").orEmpty()
+                                    cbsSell = cbs?.optString("sell").orEmpty()
+                                    rateStatus = "تم التحديث من خادم عقاري AI"
+                                }.onFailure { rateStatus = "تعذر جلب السعر: " + (it.message ?: "خطأ اتصال") }
+                            }
+                        }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold)) {
+                            Text("↻ تحديث السعر", color = Bg)
                         }
-                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold)) {
-                        Text("↻ تحديث سعر الصرف", color = Bg)
+                        if (marketBuy.isNotBlank() || cbsBuy.isNotBlank()) {
+                            if (marketBuy.isNotBlank()) {
+                                Text("💵 سعر السوق", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 13.dp))
+                                Text("شراء الدولار: " + marketBuy + " ل.س", color = Ink, modifier = Modifier.padding(top = 5.dp))
+                                Text("مبيع الدولار: " + marketSell + " ل.س", color = Ink)
+                            }
+                            if (cbsBuy.isNotBlank()) {
+                                Text("🏛️ المصرف المركزي", color = Gold, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 13.dp))
+                                Text("شراء الدولار: " + cbsBuy + " ل.س", color = Ink, modifier = Modifier.padding(top = 5.dp))
+                                Text("مبيع الدولار: " + cbsSell + " ل.س", color = Ink)
+                            }
+                        }
                     }
-                    if (rateText.isNotBlank()) Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
-                        Text("بيانات المصدر", color = GoldLight, fontWeight = FontWeight.Bold)
-                        Text(rateText, color = Ink, fontSize = 12.sp, lineHeight = 20.sp)
+                }
+                item {
+                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp)).padding(15.dp)) {
+                        Text("حاسبة التحويل", color = GoldLight, fontWeight = FontWeight.Bold)
+                        AppField("المبلغ بالدولار ($)", usdAmount, { usdAmount = it })
+                        val sell = marketSell.replace(",", "").toDoubleOrNull() ?: cbsSell.replace(",", "").toDoubleOrNull() ?: 0.0
+                        val convertedSyp = (usdAmount.toDoubleOrNull() ?: 0.0) * sell
+                        Text("ما يعادله بالليرة السورية: " + if (sell > 0 && usdAmount.isNotBlank()) String.format("%,.0f", convertedSyp) + " ل.س" else "بانتظار السعر المباشر", color = GoldLight, fontWeight = FontWeight.Bold)
+                        AppField("المبلغ بالليرة السورية", sypInput, { sypInput = it })
+                        val convertedUsd = (sypInput.toDoubleOrNull() ?: 0.0) / if (sell > 0) sell else 1.0
+                        Text("ما يعادله بالدولار: " + if (sell > 0 && sypInput.isNotBlank()) "$" + String.format("%,.2f", convertedUsd) else "بانتظار السعر المباشر", color = GoldLight, fontWeight = FontWeight.Bold)
+                        Text("تستخدم الحاسبة سعر مبيع الدولار في السوق عند توفره، وإلا سعر المصرف المركزي.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 10.dp))
                     }
                 }
             }
