@@ -1,11 +1,5 @@
 package com.aqari.ai
 
-private val Ink = Color(0xFF101214)
-private val Panel = Color(0xFF1B1E20)
-private val Gold = Color(0xFFD7AD62)
-private val Muted = Color(0xFFAAA49A)
-private const val ApiBase = "https://aqari-backend-b6sk.onrender.com"
-
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -54,6 +48,12 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
+private val Ink = Color(0xFF101214)
+private val Panel = Color(0xFF1B1E20)
+private val Gold = Color(0xFFD7AD62)
+private val Muted = Color(0xFFAAA49A)
+private const val ApiBase = "https://aqari-backend-b6sk.onrender.com"
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,7 +62,6 @@ class MainActivity : ComponentActivity() {
         setContent { AqariTheme { AqariApp(this) } }
     }
 }
-
 @Composable
 private fun AqariTheme(content: @Composable () -> Unit) {
     val colors = darkColorScheme(
@@ -72,7 +71,6 @@ private fun AqariTheme(content: @Composable () -> Unit) {
     )
     MaterialTheme(colorScheme = colors, content = content)
 }
-
 private data class AqariPage(val id: String, val title: String, val group: String)
 private val pages = listOf(
     AqariPage("home","الرئيسية","عام"),
@@ -93,7 +91,6 @@ private val pages = listOf(
     AqariPage("exchange","أسعار الصرف","أدوات"),
     AqariPage("profile","حسابي","حساب")
 )
-
 private class AqariApi(context: Context) {
     private val prefs = context.getSharedPreferences("aqari_native", Context.MODE_PRIVATE)
     private val client = OkHttpClient.Builder().connectTimeout(25,TimeUnit.SECONDS).readTimeout(70,TimeUnit.SECONDS).build()
@@ -166,7 +163,6 @@ private class AqariApi(context: Context) {
     }
     suspend fun contract(type:String,details:String):String = post("/api/generate-contract",JSONObject().put("type",type).put("details",details)).optString("contract","")
 }
-
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 private fun AqariApp(context: Context) {
@@ -252,7 +248,6 @@ private fun AqariApp(context: Context) {
         }
     }
 }
-
 @Composable
 private fun ScreenColumn(modifier:Modifier=Modifier, content:@Composable ColumnScope.()->Unit) {
     Column(modifier.fillMaxSize().background(Ink).verticalScroll(rememberScrollState()).padding(18.dp),content=content)
@@ -616,8 +611,6 @@ private fun GenericScreen(modifier:Modifier,id:String,onOpen:(String)->Unit) {
         }
     }
 }
-
-
 @Composable
 private fun NumericField(value:String,onValueChange:(String)->Unit,label:String) {
     OutlinedTextField(value,onValueChange,Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text(label)},singleLine=true)
@@ -740,7 +733,6 @@ private fun CompareScreen(modifier:Modifier) {
         }
     }
 }
-
 private fun createConceptImage():Bitmap {
     val bitmap=Bitmap.createBitmap(1400,760,Bitmap.Config.ARGB_8888)
     val canvas=Canvas(bitmap)
@@ -759,7 +751,6 @@ private fun createConceptImage():Bitmap {
     paint.color=0xFF263A30.toInt();canvas.drawRect(0f,658f,1400f,760f,paint)
     return bitmap
 }
-
 @Composable
 private fun PropertyCardScreen(modifier:Modifier) {
     val context=LocalContext.current
