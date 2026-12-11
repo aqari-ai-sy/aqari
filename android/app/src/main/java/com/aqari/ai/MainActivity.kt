@@ -705,22 +705,33 @@ private fun AgenciesScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutin
         Text("دليل المكاتب العقارية",color=Gold,fontSize=21.sp,fontWeight=FontWeight.Bold)
         OutlinedTextField(search,{search=it},Modifier.fillMaxWidth().padding(vertical=12.dp),label={Text("ابحث باسم المكتب أو المنطقة")},singleLine=true)
         if(error.isNotBlank()) Text(error,color=Color(0xFFFF8A80))
-        val filtered=data.filter{it.optString("name").contains(search,true)||it.optString("region").contains(search,true)}
+        val filtered=data.filter{listOf("name","region","description","address","contact_person").any{key->it.optString(key).contains(search,true)}}
         Text("${filtered.size} مكتب",color=Muted,fontSize=11.sp)
         filtered.forEach { a ->
-            GoldCard(a.optString("name","مكتب عقاري"),a.optString("region","المنطقة غير محددة")+"\n"+a.optString("description","")+(if(a.optBoolean("is_verified"))"\n✓ مكتب موثّق" else "")) {
-                val phone=a.optString("phone")
-                if(phone.isNotBlank()) context.startActivity(Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+phone)))
-            }
             val phone=a.optString("phone").trim()
-            if(phone.isNotBlank()) {
-                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick={context.startActivity(Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+phone)))},modifier=Modifier.weight(1f)) { Text("اتصال",color=Gold) }
-                    Button(onClick={
-                        val digits=phone.filter { it.isDigit() }
-                        if(digits.isNotBlank()) runCatching { context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/"+digits))) }
-                    },modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)) { Text("واتساب") }
-                }
+            val whatsapp=(a.optString("whatsapp").ifBlank{phone}).filter{it.isDigit()}
+            val details=listOf(
+                a.optString("region").takeIf{it.isNotBlank()},
+                a.optString("address").takeIf{it.isNotBlank()}?.let{"العنوان: $it"},
+                a.optString("description").takeIf{it.isNotBlank()},
+                a.optString("contact_person").takeIf{it.isNotBlank()}?.let{"المسؤول: $it"},
+                a.optString("working_hours").takeIf{it.isNotBlank()}?.let{"الدوام: $it"},
+                if(a.optBoolean("is_verified")) "✓ مكتب موثّق" else null
+            ).filterNotNull().joinToString("\n")
+            GoldCard(a.optString("name","مكتب عقاري"),details) {
+                if(phone.isNotBlank()) context.startActivity(Intent(Intent.ACTION_DIAL,Uri.parse("tel:$phone")))
+            }
+            val buttons=mutableListOf<Pair<String,()->Unit>>()
+            if(phone.isNotBlank()) buttons.add("اتصال" to {context.startActivity(Intent(Intent.ACTION_DIAL,Uri.parse("tel:$phone")))})
+            if(whatsapp.isNotBlank()) buttons.add("واتساب" to {runCatching{context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/$whatsapp")))}})
+            val email=a.optString("email")
+            if(email.isNotBlank()) buttons.add("بريد إلكتروني" to {context.startActivity(Intent(Intent.ACTION_SENDTO,Uri.parse("mailto:$email")))})
+            val map=a.optString("map_url")
+            if(map.isNotBlank()) buttons.add("الخريطة" to {context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(map)))})
+            val website=a.optString("website")
+            if(website.isNotBlank()) buttons.add("الموقع" to {context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(website)))})
+            if(buttons.isNotEmpty()) Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                buttons.take(3).forEach { (label,action) -> OutlinedButton(onClick=action,modifier=Modifier.weight(1f)) { Text(label,color=Gold) } }
             }
         }
         if(data.isEmpty()&&error.isBlank()) Text("جارٍ تحميل الدليل أو لا توجد مكاتب منشورة.",color=Muted)
