@@ -650,6 +650,7 @@ fun AuthScreen(
     var name by remember { mutableStateOf("") }
     var otpId by remember { mutableStateOf("") }
     var otp by remember { mutableStateOf("") }
+    LaunchedEffect(result) { if (result.contains("تم تغيير كلمة المرور")) mode = "login" }
     Column(Modifier.fillMaxSize().padding(18.dp)) {
         TextButton(onClick = onBack) { Text("← الرئيسية", color = GoldLight) }
         Text(
