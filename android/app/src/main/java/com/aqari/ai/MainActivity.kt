@@ -34,6 +34,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -116,7 +117,9 @@ private class AqariApi(context: Context) {
     private val jsonType = "application/json; charset=utf-8".toMediaType()
     private fun normalizePhone(value:String):String {
         var p=value.trim().replace(" ","")
-        if(p.startsWith("+9630")) p="+963"+p.substring(5)
+        if(p.startsWith("00963")) p="+"+p.substring(2)
+        else if(p.startsWith("963")) p="+"+p
+        else if(p.startsWith("+9630")) p="+963"+p.substring(5)
         else if(p.startsWith("09")) p="+963"+p.substring(1)
         else if(p.startsWith("9")) p="+963"+p
         else if(!p.startsWith("+")) p="+963"+p
@@ -127,7 +130,9 @@ private class AqariApi(context: Context) {
     fun token() = prefs.getString("token", null)
     fun avatar() = prefs.getString("avatar",null)
     fun saveAvatar(value:String?) { prefs.edit().putString("avatar",value).apply() }
-    fun signedIn() = !phone().isNullOrBlank()
+    fun signedIn() = !phone().isNullOrBlank() && !token().isNullOrBlank()
+    fun fontSize() = prefs.getInt("font_size", 14).coerceIn(12, 34)
+    fun saveFontSize(value: Int) { prefs.edit().putInt("font_size", value.coerceIn(12, 34)).apply() }
     fun saveUser(data: JSONObject) {
         prefs.edit().putString("phone",data.optString("phone")).putString("name",data.optString("name"))
             .putString("token",data.optString("token")).apply()
@@ -197,10 +202,13 @@ private fun AqariApp(context: Context) {
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     var signedIn by remember { mutableStateOf(api.signedIn()) }
     var drawerAvatar by remember { mutableStateOf(api.avatar()) }
+    var fontSize by remember { mutableIntStateOf(api.fontSize()) }
+    val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     BackHandler(enabled = current != "home" || drawerState.isOpen) {
         if (drawerState.isOpen) scope.launch { drawerState.close() } else current = "home"
     }
+    CompositionLocalProvider(LocalDensity provides density.copy(fontScale = fontSize / 14f)) {
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
@@ -286,7 +294,7 @@ private fun AqariApp(context: Context) {
                 "exchange" -> RateScreen(Modifier.padding(padding),api,scope)
                 "adgen" -> GeneratorScreen(Modifier.padding(padding),api,scope,false)
                 "contract" -> GeneratorScreen(Modifier.padding(padding),api,scope,true)
-                "profile" -> ProfileScreen(Modifier.padding(padding),api,signedIn,{signedIn=it},{drawerAvatar=it})
+                "profile" -> ProfileScreen(Modifier.padding(padding),api,signedIn,{signedIn=it},{drawerAvatar=it},fontSize,{fontSize=it;api.saveFontSize(it)})
                 "contact" -> ContactScreen(Modifier.padding(padding))
                 "myads" -> MyAdsScreen(Modifier.padding(padding))
                 "cladding" -> CladdingScreen(Modifier.padding(padding))
@@ -298,6 +306,7 @@ private fun AqariApp(context: Context) {
                 else -> GenericScreen(Modifier.padding(padding),current){current=it}
             }
         }
+    }
     }
 }
 @Composable
@@ -660,21 +669,35 @@ private fun RateScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
 @Composable
 private fun GeneratorScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.CoroutineScope,isContract:Boolean) {
     var type by remember{mutableStateOf(if(isContract)"عقد بيع عقار" else "شقة سكنية")}
-    var area by remember{mutableStateOf("")};var details by remember{mutableStateOf("")};var price by remember{mutableStateOf("")}
+    var area by remember{mutableStateOf("")};var size by remember{mutableStateOf("")};var details by remember{mutableStateOf("")};var price by remember{mutableStateOf("")}
     var result by remember{mutableStateOf("")};var error by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)}
     ScreenColumn(modifier){
         Text(if(isContract)"مسودات العقود" else "مولّد الإعلانات العقارية",color=Gold,fontSize=21.sp,fontWeight=FontWeight.Bold)
-        OutlinedTextField(type,{type=it},Modifier.fillMaxWidth().padding(top=12.dp),label={Text("النوع")})
-        OutlinedTextField(if(isContract)area else area,{area=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text(if(isContract)"المنطقة" else "المنطقة")})
-        OutlinedTextField(details,{details=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text("التفاصيل والمواصفات")},minLines=4)
+        OutlinedTextField(type,{type=it},Modifier.fillMaxWidth().padding(top=12.dp),label={Text(if(isContract)"نوع العقد" else "نوع العقار")})
+        if(isContract) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                listOf("عقد إيجار عقار","عقد بيع عقار","اتفاق وعد بالبيع","عقد استثمار عقاري","اتفاق تسوية عقارية").forEach { option ->
+                    FilterChip(selected=type==option,onClick={type=option},label={Text(option,fontSize=10.sp)},colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Color(0xFF3B3020),selectedLabelColor=Gold))
+                }
+            }
+        } else {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                listOf("شقة سكنية","منزل مستقل","محل تجاري","مكتب","أرض").forEach { option ->
+                    FilterChip(selected=type==option,onClick={type=option},label={Text(option,fontSize=10.sp)},colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Color(0xFF3B3020),selectedLabelColor=Gold))
+                }
+            }
+        }
+        OutlinedTextField(area,{area=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text("المدينة / المنطقة")})
+        if(!isContract) OutlinedTextField(size,{size=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text("المساحة (مثال: 150 م²)")})
+        OutlinedTextField(details,{details=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text(if(isContract)"التفاصيل والشروط المتفق عليها (اختياري)" else "الميزات والمواصفات")},minLines=4)
         if(!isContract)OutlinedTextField(price,{price=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text("السعر")})
-        Button(onClick={if(!busy){busy=true;error="";scope.launch{try{result=if(isContract)api.contract(type,(if(area.isNotBlank())"المنطقة: $area\n" else "")+details) else api.generateAd(area,"نوع العقار: $type؛ "+details,price)}catch(e:Exception){error=e.message?: "تعذر إنشاء النص"};busy=false}}},enabled=!busy,modifier=Modifier.fillMaxWidth().padding(top=12.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)){Text(if(busy)"جارٍ الإنشاء…" else "إنشاء")}
+        Button(onClick={if(!busy){busy=true;error="";scope.launch{try{result=if(isContract)api.contract(type,(if(area.isNotBlank())"المنطقة: $area\n" else "")+details) else api.generateAd(area,"نوع العقار: $type؛ "+(if(size.isNotBlank())"المساحة: $size؛ " else "")+details,price)}catch(e:Exception){error=e.message?: "تعذر إنشاء النص"};busy=false}}},enabled=!busy,modifier=Modifier.fillMaxWidth().padding(top=12.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)){Text(if(busy)"جارٍ الإنشاء…" else "إنشاء")}
         if(error.isNotBlank())Text(error,color=Color(0xFFFF8A80),modifier=Modifier.padding(top=8.dp))
         if(result.isNotBlank())GoldCard("النتيجة",result){}
     }
 }
 @Composable
-private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onSignedIn:(Boolean)->Unit,onAvatarChanged:(String?)->Unit) {
+private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onSignedIn:(Boolean)->Unit,onAvatarChanged:(String?)->Unit,fontSize:Int,onFontSizeChange:(Int)->Unit) {
     val scope= rememberCoroutineScope()
     val profileContext=LocalContext.current
     var avatarData by remember{mutableStateOf(api.avatar())}
@@ -718,6 +741,14 @@ private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onSign
                 TextButton(onClick={avatarPicker.launch("image/*")}){Text("اختيار صورة شخصية",color=Gold)}
             }
         }
+        Text("تخصيص حجم الخط",color=Gold,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=14.dp))
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+            Text("12",color=Muted,fontSize=10.sp)
+            Slider(value=fontSize.toFloat(),onValueChange={onFontSizeChange(it.toInt())},valueRange=12f..34f,steps=21,modifier=Modifier.weight(1f),colors=SliderDefaults.colors(thumbColor=Gold,activeTrackColor=Gold))
+            Text("34",color=Muted,fontSize=10.sp)
+        }
+        Text("حجم الخط الحالي: ${fontSize}px",color=Muted,fontSize=11.sp)
+        OutlinedButton(onClick={api.saveFontSize(fontSize)},modifier=Modifier.fillMaxWidth()) { Text("حفظ تفضيلات العرض",color=Gold) }
         if(signedIn) {
             Text(api.name().orEmpty().ifBlank{api.phone().orEmpty()},color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Bold)
             Text(api.phone().orEmpty(),color=Muted)
