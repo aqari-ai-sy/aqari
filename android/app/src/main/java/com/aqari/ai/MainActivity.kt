@@ -3,6 +3,7 @@ package com.aqari.ai
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.speech.RecognizerIntent
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -266,6 +267,12 @@ private fun HomeScreen(modifier:Modifier,signedIn:Boolean,onOpen:(String)->Unit)
 private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.CoroutineScope) {
     val context= LocalContext.current
     var imageData by remember{mutableStateOf<String?>(null)}
+    val voicePicker=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if(result.resultCode==android.app.Activity.RESULT_OK) {
+            val spoken=result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            if(!spoken.isNullOrBlank()) input=if(input.isBlank())spoken else input+" "+spoken
+        }
+    }
     val imagePicker= rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if(uri!=null) {
             try {
@@ -322,8 +329,18 @@ private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
         if(imageData!=null) Text("✓ تم إرفاق صورة للتحليل",color=Gold,fontSize=12.sp)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick={imagePicker.launch("image/*")},modifier=Modifier.weight(1f)){Text("📷 إرفاق صورة")}
-            OutlinedButton(onClick={imageData=null},enabled=imageData!=null,modifier=Modifier.weight(1f)){Text("إزالة الصورة")}
+            OutlinedButton(onClick={
+                try {
+                    val intent=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                        putExtra(RecognizerIntent.EXTRA_LANGUAGE,"ar-SA")
+                        putExtra(RecognizerIntent.EXTRA_PROMPT,"تحدث الآن")
+                    }
+                    voicePicker.launch(intent)
+                } catch(_:Exception) { error="الإدخال الصوتي غير متاح على هذا الجهاز" }
+            },modifier=Modifier.weight(1f)){Text("🎙 إدخال صوتي")}
         }
+        if(imageData!=null) TextButton(onClick={imageData=null}){Text("إزالة الصورة المرفقة",color=Muted)}
         OutlinedTextField(input,{input=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text("اكتب سؤالك هنا")},minLines=3)
         Button(onClick={
             val question=input.trim()
@@ -355,6 +372,7 @@ private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
 }
 @Composable
 private fun AgenciesScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.CoroutineScope) {
+    val context=LocalContext.current
     var data by remember{mutableStateOf(emptyList<JSONObject>())};var search by remember{mutableStateOf("")};var error by remember{mutableStateOf("")}
     LaunchedEffect(Unit){try{val a=api.agencies();data=(0 until a.length()).map{a.getJSONObject(it)}}catch(e:Exception){error=e.message?: "تعذر تحميل الدليل"}}
     ScreenColumn(modifier) {
@@ -363,7 +381,14 @@ private fun AgenciesScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutin
         if(error.isNotBlank()) Text(error,color=Color(0xFFFF8A80))
         val filtered=data.filter{it.optString("name").contains(search,true)||it.optString("region").contains(search,true)}
         Text("${filtered.size} مكتب",color=Muted,fontSize=11.sp)
-        filtered.forEach { a -> GoldCard(a.optString("name","مكتب عقاري"),a.optString("region","المنطقة غير محددة")+"\n"+a.optString("description")){} }
+        filtered.forEach { a ->
+            GoldCard(a.optString("name","مكتب عقاري"),a.optString("region","المنطقة غير محددة")+"\n"+a.optString("description","")+(if(a.optBoolean("is_verified"))"\n✓ مكتب موثّق" else "")) {
+                val phone=a.optString("phone")
+                if(phone.isNotBlank()) context.startActivity(Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+phone)))
+            }
+            val phone=a.optString("phone")
+            if(phone.isNotBlank()) TextButton(onClick={context.startActivity(Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+phone)))}){Text("اتصال بالمكتب",color=Gold)}
+        }
         if(data.isEmpty()&&error.isBlank()) Text("جارٍ تحميل الدليل أو لا توجد مكاتب منشورة.",color=Muted)
     }
 }
@@ -412,7 +437,7 @@ private fun GeneratorScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.corouti
         OutlinedTextField(if(isContract)area else area,{area=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text(if(isContract)"المنطقة" else "المنطقة")})
         OutlinedTextField(details,{details=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text("التفاصيل والمواصفات")},minLines=4)
         if(!isContract)OutlinedTextField(price,{price=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text("السعر")})
-        Button(onClick={if(!busy){busy=true;error="";scope.launch{try{result=if(isContract)api.contract(type,(if(area.isNotBlank())"المنطقة: $area\n" else "")+details) else api.generateAd(area,details,price)}catch(e:Exception){error=e.message?: "تعذر إنشاء النص"};busy=false}}},enabled=!busy,modifier=Modifier.fillMaxWidth().padding(top=12.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)){Text(if(busy)"جارٍ الإنشاء…" else "إنشاء")}
+        Button(onClick={if(!busy){busy=true;error="";scope.launch{try{result=if(isContract)api.contract(type,(if(area.isNotBlank())"المنطقة: $area\n" else "")+details) else api.generateAd(area,"نوع العقار: $type؛ "+details,price)}catch(e:Exception){error=e.message?: "تعذر إنشاء النص"};busy=false}}},enabled=!busy,modifier=Modifier.fillMaxWidth().padding(top=12.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)){Text(if(busy)"جارٍ الإنشاء…" else "إنشاء")}
         if(error.isNotBlank())Text(error,color=Color(0xFFFF8A80),modifier=Modifier.padding(top=8.dp))
         if(result.isNotBlank())GoldCard("النتيجة",result){}
     }
