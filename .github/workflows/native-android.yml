@@ -23,6 +23,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      - name: Apply official Aqari launcher icon
+        working-directory: .
+        run: |
+          mkdir -p native-android/app/src/main/res/mipmap-hdpi
+          cp logo.jpg native-android/app/src/main/res/mipmap-hdpi/ic_launcher.jpg
+
       - name: Build native V1.0 debug APK
         run: gradle assembleDebug
       - name: Upload native APK
