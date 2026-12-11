@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="aqari-publish-version" content="1038fd9" />
+  <meta name="aqari-publish-version" content="v4-visual-merge" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
@@ -258,7 +258,30 @@
     #agenciesResult .agency-card{min-width:0}
     @media(max-width:560px){.agency-search-row{grid-template-columns:1fr 1fr}.agency-search-row .form-group{grid-column:1/-1}.agency-search-row .calc-btn,.agency-clear-btn{width:100%}.agency-directory-heading h2{font-size:1.15rem}}
 
-  </style>
+  /* AQARI AI v4 visual merge */
+:root{--bg-body:#0b0c0e;--bg-panel:#131518;--text-main:#f4f0e8;--text-muted:#9a9da3;--gold:#d7ad62;--gold-light:#f0d49b;--bubble-user:#44351e;--bubble-user-text:#fff;--bubble-bot:#191c20;--bubble-bot-text:#f4f0e8;--border-light:#292d32;--shadow-main:0 8px 26px rgba(0,0,0,.22);--shadow-heavy:0 18px 48px rgba(0,0,0,.38)}
+body{background:radial-gradient(ellipse at 80% -10%,#302515 0,transparent 36%),var(--bg-body);color:var(--text-main)}
+.top-header,.site-footer,.sidebar,.sidebar-header,.input-wrapper,.tool-card,.session-item{background:var(--bg-panel);border-color:var(--border-light)}
+.top-header{box-shadow:0 8px 28px #0004}.brand-title,.sidebar-header h3,.tool-card h2,.result-val{color:var(--gold-light)}
+.login-btn,.tools-dropdown-btn{border-color:var(--gold);color:var(--gold-light)}
+.login-btn:hover,.tools-btn:hover{background:#d7ad621c;color:var(--gold-light)}
+.theme-btn,.tools-btn,.back-btn,.form-input,.input-box{background:#101215;color:var(--text-main);border-color:var(--border-light)}
+.main-container{background:transparent}.page-section,.tool-page{color:var(--text-main)}
+.bubble,.tool-card,.agency-card{box-shadow:var(--shadow-main)}
+.msg-row.bot .bubble{background:#191c20;border-color:#30353a;color:#f4f0e8}
+.msg-row.user .bubble{background:#44351e;color:#fff;border-bottom-right-radius:5px}
+.input-box:focus,.form-input:focus{border-color:var(--gold);box-shadow:0 0 0 3px #d7ad6219}
+.action-btn{background:#15181b;color:#e7e1d5;border-color:#343940}
+.send-btn,.calc-btn,.new-chat-btn,.save-btn,.auth-btn{background:linear-gradient(135deg,#e8c782,#b9853c);color:#17130d}
+.tool-card,.agency-card{background:linear-gradient(145deg,#171a1e,#111316);border:1px solid #292d32;border-radius:18px}
+.agency-card{padding:19px}.agency-card::before{background:linear-gradient(90deg,#d7ad62,transparent)}
+.agency-card:hover{border-color:#987744;transform:translateY(-2px);box-shadow:0 16px 38px #0006}
+.agency-contact{background:#101215;border-color:#30353a}
+.agency-verified{color:#76c69a;background:#76c69a16;border-color:#76c69a44}
+.result-box{background:#201b13;border-color:#85683b;color:#f0d49b}
+.form-label,.sidebar-section-title{color:#a9a39a}.site-footer{color:#9a9da3}
+@media(max-width:650px){.top-header{padding-inline:12px}.brand-title{font-size:1.08rem}.tool-card{padding:16px}.agency-card{padding:15px}.input-wrapper{gap:7px}.action-btn{width:42px;height:42px}}
+</style>
 </head>
 <body>
 <div id="snow-container"></div>
