@@ -1,1484 +1,180 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="aqari-publish-version" content="v4-visual-merge" />
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <meta http-equiv="Pragma" content="no-cache" />
-  <meta http-equiv="Expires" content="0" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>عقاري AI — المستشار القانوني العقاري السوري</title>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet" />
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-  <style>
-    :root {
-      --bg-body: #F8F9FA; --bg-panel: #FFFFFF; --text-main: #111827; --text-muted: #6B7280;
-      --gold: #B8860B; --gold-light: #DAA520; --bubble-user: #111827; --bubble-user-text: #FFFFFF;
-      --bubble-bot: #FFFFFF; --bubble-bot-text: #111827; --border-light: #E5E7EB;
-      --shadow-main: 0 10px 25px -5px rgba(0, 0, 0, 0.05); --shadow-heavy: 0 20px 40px -10px rgba(0, 0, 0, 0.1);
-      --font-size-base: 16px;
-    }
-    [data-theme="dark"] {
-      --bg-body: #0A0A0A; --bg-panel: #171717; --text-main: #F9FAFB; --text-muted: #9CA3AF;
-      --gold: #DAA520; --gold-light: #FFD700; --bubble-user: #DAA520; --bubble-user-text: #000000;
-      --bubble-bot: #262626; --bubble-bot-text: #F9FAFB; --border-light: #333333;
-      --shadow-main: 0 10px 25px -5px rgba(0, 0, 0, 0.5); --shadow-heavy: 0 20px 40px -10px rgba(0, 0, 0, 0.7);
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    body { font-family: 'Cairo', sans-serif; background-color: var(--bg-body); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; overflow: hidden; transition: 0.3s; font-size: var(--font-size-base); }
-    
-    .top-header { height: 70px; background-color: var(--bg-panel); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-bottom: 1px solid var(--border-light); z-index: 100; box-shadow: var(--shadow-main); position: relative; flex-shrink: 0; }
-    .header-left { display: flex; align-items: center; gap: 10px; }
-    .header-right { display: flex; align-items: center; gap: 10px; }
-    .brand-title { font-weight: 900; font-size: 1.3rem; color: var(--gold); letter-spacing: 1px; display: flex; align-items: center; gap: 8px; }
-    .brand-title img { width: 35px; height: 35px; border-radius: 50%; object-fit: cover; }
-    .login-btn { background: transparent; border: 2px solid var(--gold); color: var(--gold); padding: 6px 15px; border-radius: 20px; font-weight: bold; font-family: 'Cairo'; cursor: pointer; transition: 0.3s; font-size: 0.9rem; }
-    .login-btn:hover { background: var(--gold); color: #000; }
-    .theme-btn { background: none; border: 2px solid var(--border-light); color: var(--text-main); border-radius: 50%; width: 40px; height: 40px; font-size: 1.2rem; cursor: pointer; transition: 0.3s; display: flex; align-items: center; justify-content: center; }
-    .user-profile-badge { display: none; align-items: center; gap: 8px; background: rgba(218, 165, 32, 0.1); border: 1px solid var(--gold); padding: 5px 10px; border-radius: 20px; cursor: pointer; }
-    .user-profile-badge.active { display: flex; }
-    .user-profile-badge img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; }
-    .user-profile-badge span { font-weight: bold; font-size: 0.9rem; color: var(--gold); }
-
-    .sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 1005; display: none; opacity: 0; transition: opacity 0.3s; }
-    .sidebar-overlay.active { display: block; opacity: 1; }
-    .sidebar { position: fixed; top: 0; right: -320px; width: 300px; height: 100%; background: var(--bg-panel); z-index: 1010; transition: right 0.3s ease; box-shadow: -5px 0 25px rgba(0,0,0,0.5); display: flex; flex-direction: column; }
-    .sidebar.active { right: 0; }
-    .sidebar-header { padding: 20px; background: var(--bg-body); border-bottom: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
-    .sidebar-header h3 { color: var(--gold); margin: 0; font-size: 1.2rem; }
-    .close-sidebar { background: none; border: none; font-size: 1.5rem; color: var(--text-muted); cursor: pointer; }
-    .sidebar-content { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; }
-    
-    .new-chat-btn { background: linear-gradient(135deg, var(--gold), var(--gold-light)); color: #000; border: none; padding: 12px; border-radius: 10px; font-weight: bold; font-family: 'Cairo'; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 1rem; }
-    .sidebar-section-title { color: var(--text-muted); font-size: 0.8rem; margin: 10px 0 5px 0; border-bottom: 1px solid var(--border-light); padding-bottom: 5px; }
-    .session-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-radius: 8px; background: var(--bg-body); cursor: pointer; transition: 0.2s; }
-    .session-item:hover { background: rgba(218, 165, 32, 0.1); }
-    .session-title { font-size: 0.85rem; font-weight: 600; color: var(--text-main); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
-    .session-delete { background: none; border: none; color: #ef4444; font-size: 1.1rem; cursor: pointer; padding: 5px; }
-
-    .tools-dropdown-btn { background: var(--bg-body); border: 1px solid var(--gold); color: var(--gold); padding: 12px; border-radius: 10px; text-align: right; font-family: 'Cairo'; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: 0.2s; }
-    .tools-btn { background: var(--bg-body); border: 1px solid var(--border-light); color: var(--text-main); padding: 12px; border-radius: 10px; text-align: right; font-family: 'Cairo'; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: 0.2s; }
-    .tools-btn:hover { border-color: var(--gold); color: var(--gold); }
-    .tools-list { display: none; flex-direction: column; gap: 8px; padding-right: 15px; margin-top: 5px; }
-    .tools-list.active { display: flex; }
-
-    .main-container { flex: 1; overflow-y: auto; position: relative; display: flex; flex-direction: column; }
-    .page-section { display: none; padding: 20px; flex: 1; overflow-y: auto; }
-    .page-section.active { display: block; }
-    #section-chat.active { display: flex; flex-direction: column; gap: 0; }
-    #section-chat .chat-area { flex: 1 1 auto; min-height: 220px; height: auto; }
-    .site-footer { flex: 0 0 auto; margin-top: 12px; padding: 12px 16px 16px; border-top: 1px solid var(--border-light); text-align: center; font-size: 0.82rem; color: var(--text-muted); background: var(--bg-panel); border-radius: 12px 12px 0 0; }
-    .site-footer span { color: var(--gold); font-weight: 800; }
-
-    .chat-area { height: 100%; display: flex; flex-direction: column; gap: 20px; background-image: radial-gradient(var(--border-light) 1px, transparent 1px); background-size: 20px 20px; padding-bottom: 10px; }
-    .msg-row { display: flex; align-items: flex-end; gap: 12px; max-width: 85%; animation: slideUp 0.3s ease; }
-    @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-    .msg-row.user { align-self: flex-start; }
-    .msg-row.bot { align-self: flex-end; flex-direction: row-reverse; }
-    .bubble { padding: 15px 20px; border-radius: 24px; line-height: 1.6; box-shadow: var(--shadow-main); word-wrap: break-word; }
-    .msg-row.user .bubble { background-color: var(--bubble-user); color: var(--bubble-user-text); border-bottom-right-radius: 4px; font-weight: 600; }
-    .msg-row.bot .bubble { background-color: var(--bubble-bot); color: var(--bubble-bot-text); border-bottom-left-radius: 4px; border: 1px solid var(--border-light); }
-    .bot-icon { width: 40px; height: 40px; border-radius: 50%; background: var(--gold); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; box-shadow: var(--shadow-main); flex-shrink: 0; overflow: hidden; }
-    .bot-icon img { width: 100%; height: 100%; object-fit: cover; }
-
-    .input-wrapper { padding: 10px 15px 20px; background-color: var(--bg-panel); border-top: 1px solid var(--border-light); display: flex; gap: 10px; align-items: center; z-index: 999; width: 100%; flex-shrink: 0; position: sticky; bottom: 0; }
-    @media (max-width: 768px) { .input-wrapper { padding-bottom: max(20px, env(safe-area-inset-bottom)); } }
-    .input-box { flex: 1; padding: 12px 18px; border-radius: 25px; border: 1px solid var(--border-light); background-color: var(--bg-body); color: var(--text-main); font-family: 'Cairo', sans-serif; font-size: 1rem; outline: none; transition: 0.3s; }
-    .input-box:focus { border-color: var(--gold); }
-    .action-btn { width: 45px; height: 45px; border-radius: 50%; background: var(--bg-body); color: var(--text-main); border: 1px solid var(--border-light); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; transition: 0.3s; flex-shrink: 0; }
-    .action-btn:hover { background: var(--border-light); }
-    .send-btn { background: linear-gradient(135deg, var(--gold), var(--gold-light)); color: #000; border: none; box-shadow: 0 4px 15px rgba(218, 165, 32, 0.4); }
-    .send-btn:active { transform: scale(0.9); }
-    #imagePreview { max-width: 80px; border-radius: 8px; display: none; margin-bottom: 10px; border: 1px solid var(--border-light); }
-    .mic-recording { background: #ef4444 !important; color: #fff !important; border-color: #ef4444 !important; animation: pulseMic 1s infinite; }
-    @keyframes pulseMic { 0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } }
-
-    .tool-page { display: none; padding: 20px; animation: fadeIn 0.3s; }
-    .tool-page.active { display: block; }
-    .back-btn { background: var(--bg-panel); border: 1px solid var(--border-light); color: var(--text-main); padding: 10px 15px; border-radius: 10px; cursor: pointer; margin-bottom: 20px; font-family: 'Cairo'; font-weight: bold; display: flex; align-items: center; gap: 8px; }
-    .tool-card { background: var(--bg-panel); border: 1px solid var(--border-light); border-radius: 20px; padding: 20px; box-shadow: var(--shadow-main); margin-bottom: 20px; position: relative; }
-    .tool-card h2 { color: var(--gold); text-align: center; margin-bottom: 15px; font-size: 1.3rem; }
-    .form-group { margin-bottom: 15px; text-align: right; }
-    .form-label { display: block; font-size: 0.9rem; margin-bottom: 5px; color: var(--text-muted); font-weight: 600; }
-    .form-input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border-light); background-color: var(--bg-body); color: var(--text-main); font-family: 'Cairo'; outline: none; }
-    .calc-btn { width: 100%; padding: 14px; background: linear-gradient(135deg, var(--gold), var(--gold-light)); color: #000; border: none; border-radius: 10px; font-weight: bold; font-size: 1rem; cursor: pointer; margin-top: 10px; }
-    .result-box { margin-top: 20px; padding: 15px; background: rgba(218, 165, 32, 0.1); border: 1px solid var(--gold); border-radius: 12px; display: none; }
-    .result-box.show { display: block; }
-    .result-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-weight: bold; }
-    .result-val { color: var(--gold); }
-
-    #agenciesResult { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; margin-top: 22px; align-items: stretch; }
-    .agency-card { position: relative; background: linear-gradient(145deg, var(--bg-panel), var(--bg-body)); border: 1px solid var(--border-light); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow-main); overflow: hidden; transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
-    .agency-card::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--gold), transparent); }
-    .agency-card:hover { transform: translateY(-2px); border-color: var(--gold); box-shadow: var(--shadow-heavy); }
-    .agency-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-    .agency-card-name { color: var(--gold); font-weight: 900; font-size: 1.08rem; line-height: 1.5; }
-    .agency-verified { color: #10B981; font-size: .76rem; font-weight: 800; background: rgba(16,185,129,.1); border: 1px solid rgba(16,185,129,.25); border-radius: 999px; padding: 4px 9px; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
-    .agency-meta { display: flex; align-items: center; gap: 8px; color: var(--text-muted); font-size: .88rem; }
-    .agency-description { color: var(--text-muted); font-size: .88rem; line-height: 1.8; padding-top: 8px; border-top: 1px solid var(--border-light); }
-    .agency-contact { background: rgba(255,255,255,0.035); border: 1px solid var(--border-light); border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; }
-    .agency-phone-display { color: var(--text-main); font-weight: 800; font-size: .92rem; direction: ltr; }
-    .agency-actions { display: flex; gap: 8px; flex-shrink: 0; }
-    .agency-btn { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; text-decoration: none; color: #fff; font-size: 1.1rem; transition: transform .15s ease, filter .15s ease; }
-    .agency-btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
-    .agency-btn-call { background: #2563EB; }
-    .agency-btn-wa { background: #25D366; color: #000; }
-    .agency-empty, .agency-error, .agency-loading { grid-column: 1 / -1; text-align: center; padding: 24px 16px; border: 1px dashed var(--border-light); border-radius: 14px; color: var(--text-muted); background: var(--bg-body); }
-    @media (max-width: 520px) { #agenciesResult { grid-template-columns: 1fr; } .agency-card { padding: 16px; } }
-
-    #propertyCardElement { width: min(540px, 100%); height: 760px; background: #0B0F0E; border-radius: 20px; overflow: hidden; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 4px solid #C9A227; display: flex; flex-direction: column; transform-origin: top center; margin: 0 auto; }
-    #propertyCardElement .bg-img-container { position: absolute; inset: 0; z-index: 1; }
-    #propertyCardElement .bg-img-container img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.25) blur(2px); }
-    #propertyCardElement .overlay-gradient { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(11,15,14,0.85) 0%, rgba(11,15,14,0.4) 40%, rgba(11,15,14,0.95) 100%); z-index: 2; }
-    #propertyCardElement .card-top-bar { position: relative; z-index: 3; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(201,162,39,0.3); }
-    #propertyCardElement .logo-container img { width: 66px; height: 66px; border-radius: 50%; border: 3px solid #C9A227; object-fit: cover; background: #fff; }
-    #propertyCardElement .location-badge { background: rgba(201,162,39,0.15); color: #C9A227; border: 1px solid #C9A227; padding: 7px 18px; border-radius: 20px; font-size: 19px; font-weight: bold; }
-    #propertyCardElement .card-main-content { position: relative; z-index: 3; padding: 9px 18px 6px; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 5px; }
-    #propertyCardElement .property-type-text { font-size: 24px; font-weight: 800; text-align: center; margin-bottom: 0; line-height: 1.15; }
-    #propertyCardElement .main-title { font-size: 21px; font-weight: 800; text-align: center; margin-bottom: 1px; line-height: 1.2; }
-    #propertyCardElement .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
-    #propertyCardElement .info-item { background: rgba(255,255,255,0.08); backdrop-filter: blur(10px); padding: 6px 7px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.15); text-align: center; }
-    #propertyCardElement .info-label { font-size: 11px; color: #9CA3AF; margin-bottom: 1px; line-height: 1.2; }
-    #propertyCardElement .info-value { font-size: 15px; font-weight: bold; line-height: 1.25; }
-    #propertyCardElement .info-item.full-width { grid-column: span 2; }
-    #propertyCardElement .price-tag { background: linear-gradient(135deg, #C9A227, #b08d1d); color: #000; font-size: 27px; font-weight: 900; text-align: center; padding: 7px 9px; border-radius: 12px; margin-top: auto; margin-bottom: 0; flex: 0 0 auto; line-height: 1.2; }
-    #propertyCardElement .card-bottom-bar { position: relative; z-index: 3; padding: 6px 16px; background: rgba(11,15,14,0.9); border-top: 1px solid rgba(201,162,39,0.3); display: flex; align-items: center; justify-content: space-between; flex: 0 0 auto; }
-    #propertyCardElement .contact-info { display: flex; flex-direction: column; min-width: 0; }
-    #propertyCardElement .contact-phone { font-size: 17px; font-weight: bold; color: #fff; direction: ltr; }
-    #propertyCardElement .contact-label { font-size: 11px; color: #C9A227; margin-bottom: 2px; }
-    #propertyCardElement .qr-code { width: 54px; height: 54px; border-radius: 8px; border: 2px solid #fff; background: #fff; padding: 2px; }
-    #propertyCardElement .platform-footer { position: relative; z-index: 3; background: #050706; padding: 9px 22px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid rgba(201,162,39,0.2); }
-    #propertyCardElement .platform-text { color: #9CA3AF; font-size: 13px; font-weight: bold; }
-    #propertyCardElement .platform-text span { color: #C9A227; }
-    #propertyCardElement .platform-qr { width: 55px; height: 55px; border-radius: 5px; background: #fff; padding: 2px; }
-
-    .slider-container { background-color: var(--bg-body); padding: 20px; border-radius: 15px; margin-bottom: 20px; border: 1px solid var(--border-light); }
-    .slider-header { display: flex; justify-content: space-between; margin-bottom: 15px; font-weight: 600; }
-    .slider-header span { color: var(--gold); font-size: 1.1rem; }
-    input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
-    input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 8px; cursor: pointer; background: var(--border-light); border-radius: 5px; }
-    input[type=range]::-webkit-slider-thumb { height: 24px; width: 24px; border-radius: 50%; background: var(--gold); cursor: pointer; -webkit-appearance: none; margin-top: -8px; border: 2px solid var(--bg-panel); }
-    .avatar-grid { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 20px; }
-    .avatar-option { width: 50px; height: 50px; border-radius: 50%; cursor: pointer; border: 3px solid transparent; transition: 0.3s; object-fit: cover; background: var(--border-light); }
-    .avatar-option.selected { border-color: var(--gold); }
-    .save-btn { width: 100%; padding: 14px; background: linear-gradient(135deg, var(--gold), var(--gold-light)); color: #000; border: none; border-radius: 10px; font-weight: bold; font-size: 1rem; cursor: pointer; margin-top: 10px; }
-    .logout-btn { width: 100%; padding: 12px; margin-top: 15px; background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 10px; font-weight: bold; font-family: 'Cairo'; cursor: pointer; transition: 0.3s; }
-    #passwordSection { display: none; margin-top: 15px; padding-top: 15px; border-top: 1px dashed var(--border-light); animation: fadeIn 0.3s; }
-
-    .floating-ad { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 400px; background: var(--bg-panel); border: 2px solid var(--gold); border-radius: 15px; padding: 15px; z-index: 9999; box-shadow: var(--shadow-heavy); display: none; text-align: center; animation: slideDown 0.5s ease; }
-    .floating-ad.active { display: block; }
-    @keyframes slideDown { from { top: -100px; opacity: 0; } to { top: 80px; opacity: 1; } }
-    .ad-close { position: absolute; top: -10px; right: -10px; background: #ef4444; color: #fff; border: none; border-radius: 50%; width: 25px; height: 25px; cursor: pointer; }
-    .floating-ad h4 { color: var(--gold); font-size: 1.1rem; margin-bottom: 10px; }
-    .floating-ad p { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 10px; }
-    .floating-ad a { display: inline-block; background: #25D366; color: #000; padding: 8px 20px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 0.9rem; }
-
-    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(5px); z-index: 3000; display: none; align-items: center; justify-content: center; padding: 20px; }
-    .modal-overlay.active { display: flex; }
-    .auth-modal { background-color: var(--bg-panel); border-radius: 25px; width: 100%; max-width: 400px; padding: 30px; box-shadow: var(--shadow-heavy); border: 1px solid var(--border-light); animation: scaleIn 0.3s ease; max-height: 90vh; overflow-y: auto; text-align: center; position: relative; }
-    @keyframes scaleIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-    .close-modal { position: absolute; top: 15px; left: 15px; background: none; border: none; font-size: 1.5rem; color: var(--text-muted); cursor: pointer; }
-    .auth-modal h3 { color: var(--gold); margin-bottom: 20px; font-size: 1.4rem; }
-    .auth-input { width: 100%; padding: 14px; border-radius: 10px; border: 1px solid var(--border-light); background-color: var(--bg-body); color: var(--text-main); font-family: 'Cairo'; font-size: 1rem; margin-bottom: 15px; text-align: center; }
-    .auth-btn { width: 100%; padding: 14px; background: linear-gradient(135deg, var(--gold), var(--gold-light)); color: #000; border: none; border-radius: 10px; font-weight: bold; font-size: 1rem; cursor: pointer; margin-top: 5px; }
-    .auth-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .auth-btn-outline { width: 100%; padding: 14px; background: transparent; border: 1px solid var(--border-light); border-radius: 10px; font-weight: bold; font-size: 1rem; cursor: pointer; color: var(--text-muted); margin-top: 10px; }
-    .auth-error { color: #ef4444; font-size: 0.85rem; margin-top: 10px; display: none; }
-    .auth-success { color: #10B981; font-size: 0.85rem; margin-top: 10px; display: none; }
-    .auth-hint { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 15px; }
-    .auth-link { color: var(--gold); font-size: 0.85rem; cursor: pointer; text-decoration: underline; margin-top: 15px; display: inline-block; }
-    .support-link { display: block; text-align: center; font-size: 0.85rem; color: #ef4444; text-decoration: none; margin-top: 15px; font-weight: bold; opacity: 0.8; transition: 0.3s; }
-    .support-link:hover { opacity: 1; text-decoration: underline; }
-
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-    #snow-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none !important; z-index: 9998; overflow: hidden; }
-    .snowflake { position: absolute; top: -20px; color: #ffffff; font-family: Arial, sans-serif; text-shadow: 0 0 10px rgba(255,255,255,0.8); animation: fall linear forwards; }
-    [data-theme="light"] .snowflake { color: #6B7280; text-shadow: 0 0 5px rgba(107, 114, 128, 0.5); }
-    @keyframes fall { to { transform: translateY(105vh); } }
-  
-    /* --- تنسيق الشات المعتمد --- */
-    .msg-row.user { 
-        align-self: flex-end !important; 
-        flex-direction: row !important; /* في RTL بتبدأ من اليمين */
-        margin-left: auto !important; 
-        margin-right: 0 !important;
-    }
-    .msg-row.bot { 
-        align-self: flex-start !important; 
-        flex-direction: row-reverse !important; /* في RTL بتبدأ من اليسار */
-        margin-right: auto !important; 
-        margin-left: 0 !important;
-    }
-    .msg-row.user .avatar {
-        width: 35px !important;
-        height: 35px !important;
-        min-width: 35px !important;
-        flex: 0 0 35px !important;
-        border-radius: 50% !important;
-        overflow: hidden !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        background: var(--bg-panel) !important;
-        border: 1px solid var(--border-light) !important;
-        box-shadow: var(--shadow-main);
-        font-size: 19px;
-    }
-    .msg-row.user .avatar img {
-        display: block !important;
-        width: 100% !important;
-        height: 100% !important;
-        object-fit: cover !important;
-        border-radius: 50% !important;
-    }
-    .msg-row.bot .bot-icon {
-        width: 35px !important;
-        height: 35px !important;
-        min-width: 35px !important;
-        flex-shrink: 0 !important;
-    }
-    
-
-    /* Agency directory refresh */
-    .agency-directory{overflow:hidden}
-    .agency-directory-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--border-light)}
-    .agency-eyebrow{display:block;color:var(--gold);font-size:.72rem;font-weight:900;letter-spacing:1.8px;margin-bottom:5px}
-    .agency-directory-heading h2{font-size:1.35rem;margin:0 0 5px}
-    .agency-directory-heading p,.agency-directory-note{color:var(--text-muted);font-size:.86rem;line-height:1.8}
-    .agency-heading-icon{width:54px;height:54px;flex:0 0 54px;border-radius:17px;display:grid;place-items:center;background:rgba(184,134,11,.12);font-size:26px}
-    .agency-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end;gap:10px}
-    .agency-search-row .form-group{margin:0}
-    .agency-search-row .calc-btn,.agency-clear-btn{height:46px;white-space:nowrap}
-    .agency-clear-btn{border:1px solid var(--border-light);border-radius:10px;padding:0 15px;background:var(--bg-panel);color:var(--text-main);font-family:inherit;font-weight:800;cursor:pointer}
-    .agency-clear-btn:hover{border-color:var(--gold);color:var(--gold)}
-    .agency-directory-note{margin:13px 0 5px}
-    .agency-results-head{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px solid var(--border-light);border-radius:12px;background:var(--bg-body);font-size:.85rem;font-weight:800}
-    .agency-results-head strong{color:var(--gold)}
-    #agenciesResult .agency-card{min-width:0}
-    @media(max-width:560px){.agency-search-row{grid-template-columns:1fr 1fr}.agency-search-row .form-group{grid-column:1/-1}.agency-search-row .calc-btn,.agency-clear-btn{width:100%}.agency-directory-heading h2{font-size:1.15rem}}
-
-  /* AQARI AI v4 visual merge */
-:root{--bg-body:#0b0c0e;--bg-panel:#131518;--text-main:#f4f0e8;--text-muted:#9a9da3;--gold:#d7ad62;--gold-light:#f0d49b;--bubble-user:#44351e;--bubble-user-text:#fff;--bubble-bot:#191c20;--bubble-bot-text:#f4f0e8;--border-light:#292d32;--shadow-main:0 8px 26px rgba(0,0,0,.22);--shadow-heavy:0 18px 48px rgba(0,0,0,.38)}
-body{background:radial-gradient(ellipse at 80% -10%,#302515 0,transparent 36%),var(--bg-body);color:var(--text-main)}
-.top-header,.site-footer,.sidebar,.sidebar-header,.input-wrapper,.tool-card,.session-item{background:var(--bg-panel);border-color:var(--border-light)}
-.top-header{box-shadow:0 8px 28px #0004}.brand-title,.sidebar-header h3,.tool-card h2,.result-val{color:var(--gold-light)}
-.login-btn,.tools-dropdown-btn{border-color:var(--gold);color:var(--gold-light)}
-.login-btn:hover,.tools-btn:hover{background:#d7ad621c;color:var(--gold-light)}
-.theme-btn,.tools-btn,.back-btn,.form-input,.input-box{background:#101215;color:var(--text-main);border-color:var(--border-light)}
-.main-container{background:transparent}.page-section,.tool-page{color:var(--text-main)}
-.bubble,.tool-card,.agency-card{box-shadow:var(--shadow-main)}
-.msg-row.bot .bubble{background:#191c20;border-color:#30353a;color:#f4f0e8}
-.msg-row.user .bubble{background:#44351e;color:#fff;border-bottom-right-radius:5px}
-.input-box:focus,.form-input:focus{border-color:var(--gold);box-shadow:0 0 0 3px #d7ad6219}
-.action-btn{background:#15181b;color:#e7e1d5;border-color:#343940}
-.send-btn,.calc-btn,.new-chat-btn,.save-btn,.auth-btn{background:linear-gradient(135deg,#e8c782,#b9853c);color:#17130d}
-.tool-card,.agency-card{background:linear-gradient(145deg,#171a1e,#111316);border:1px solid #292d32;border-radius:18px}
-.agency-card{padding:19px}.agency-card::before{background:linear-gradient(90deg,#d7ad62,transparent)}
-.agency-card:hover{border-color:#987744;transform:translateY(-2px);box-shadow:0 16px 38px #0006}
-.agency-contact{background:#101215;border-color:#30353a}
-.agency-verified{color:#76c69a;background:#76c69a16;border-color:#76c69a44}
-.result-box{background:#201b13;border-color:#85683b;color:#f0d49b}
-.form-label,.sidebar-section-title{color:#a9a39a}.site-footer{color:#9a9da3}
-@media(max-width:650px){.top-header{padding-inline:12px}.brand-title{font-size:1.08rem}.tool-card{padding:16px}.agency-card{padding:15px}.input-wrapper{gap:7px}.action-btn{width:42px;height:42px}}
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0b0c0e">
+<title>عقاري AI | المستشار القانوني العقاري السوري</title>
+<style>
+:root{--ui-font-size:14px;--bg:#0b0c0e;--panel:#131518;--panel2:#191c20;--line:#292d32;--gold:#d7ad62;--gold2:#f0d49b;--text:#f4f0e8;--muted:#9a9da3;--green:#76c69a;--red:#e17c7c;--r:18px}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#302515 0,transparent 36%),var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;font-size:var(--ui-font-size);min-height:100vh}button,input,textarea,select{font:inherit}button{cursor:pointer}
+.app{display:flex;min-height:100vh}.sidebar{width:258px;background:#101215;border-left:1px solid var(--line);padding:22px 16px;position:fixed;right:0;top:0;bottom:0;z-index:20;display:flex;flex-direction:column;transition:.25s}.brand{display:flex;align-items:center;gap:12px;padding:5px 8px 25px}.logo{width:43px;height:43px;border-radius:14px;background:linear-gradient(145deg,#f0d49b,#a97832);color:#17130d;display:grid;place-items:center;font-size:23px;font-weight:bold;box-shadow:0 7px 24px #d7ad6233}.brand strong{font-size:19px;letter-spacing:.2px}.brand small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.nav-label{color:#747982;font-size:10px;padding:13px 12px 7px}.nav button{width:100%;display:flex;align-items:center;gap:12px;border:0;background:transparent;color:#b9bbc0;padding:12px;border-radius:12px;text-align:right;margin:2px 0;font-size:13px}.nav button .ico{width:22px;text-align:center;color:var(--gold);font-size:17px}.nav button.active,.nav button:hover{background:linear-gradient(90deg,#d7ad621c,#d7ad6208);color:var(--gold2);outline:1px solid #d7ad6225}.side-bottom{margin-top:auto;border-top:1px solid var(--line);padding-top:15px}.user-mini{display:flex;align-items:center;gap:10px;padding:9px}.avatar{width:35px;height:35px;border-radius:50%;background:#29231a;color:var(--gold2);display:grid;place-items:center}.user-mini small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.main{margin-right:258px;width:calc(100% - 258px);min-height:100vh}.topbar{height:72px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px;background:#0d0f11d9;position:sticky;top:0;z-index:10;backdrop-filter:blur(15px)}.crumb{color:var(--muted);font-size:12px}.top-actions{display:flex;gap:9px;align-items:center}.icon-btn,.btn{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:10px 13px;border-radius:12px;font-size:12px}.btn.gold{background:linear-gradient(135deg,#e8c782,#b9853c);border:0;color:#17130d;font-weight:bold}.btn:hover,.icon-btn:hover{border-color:var(--gold);transform:translateY(-1px)}.content{max-width:1200px;margin:auto;padding:30px}.page{display:none;animation:fade .25s}.page.active{display:block}@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:1px;margin-bottom:10px}.page-title{font-size:28px;margin:0 0 9px}.sub{color:var(--muted);font-size:13px;line-height:1.8;margin:0 0 24px}.hero{background:linear-gradient(115deg,#201b13,#171719 55%,#111315);border:1px solid #5c482b;border-radius:24px;padding:28px;position:relative;overflow:hidden;margin-bottom:22px}.hero:after{content:"⌂";position:absolute;left:35px;top:-45px;font-size:220px;color:#d7ad620d}.hero h2{font-size:25px;max-width:580px;line-height:1.6;margin:0 0 10px}.hero p{color:#b9b3a7;font-size:13px;line-height:1.9;max-width:570px}.hero-buttons{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:23px}.stat,.card,.tool-card,.chatbox,.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}.stat{padding:17px}.stat small{color:var(--muted);font-size:11px}.stat strong{display:block;font-size:22px;color:var(--gold2);margin-top:10px}.section-head{display:flex;align-items:center;justify-content:space-between;margin:22px 0 14px}.section-head h3{font-size:16px;margin:0}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.property{overflow:hidden}.property-img{height:145px;background:linear-gradient(135deg,#3b3327,#17191b);display:grid;place-items:center;font-size:46px;position:relative}.tag{position:absolute;top:12px;right:12px;background:#101215d9;color:var(--gold2);padding:6px 9px;border-radius:20px;font-size:10px}.property-body{padding:15px}.property-body h4{margin:0 0 8px;font-size:14px}.muted{color:var(--muted);font-size:11px}.price{font-size:17px;color:var(--gold2);font-weight:bold;margin:12px 0}.meta{display:flex;gap:12px;color:var(--muted);font-size:10px;flex-wrap:wrap}.property-actions{display:flex;gap:8px;margin-top:14px}.property-actions button{flex:1}
+.tools-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.tool-card{padding:18px;text-align:right;transition:.2s}.tool-card:hover{border-color:#8c6d3c;transform:translateY(-2px)}.tool-icon{width:42px;height:42px;border-radius:13px;background:#d7ad6219;color:var(--gold);display:grid;place-items:center;font-size:21px;margin-bottom:13px}.tool-card h4{margin:0 0 7px;font-size:14px}.tool-card p{margin:0;color:var(--muted);font-size:11px;line-height:1.7}.tool-card button{margin-top:14px}
+.chat-layout{display:grid;grid-template-columns:1fr 245px;gap:15px}.chatbox{height:570px;display:flex;flex-direction:column;overflow:hidden}.chat-head{padding:16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}.online{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 9px var(--green)}.chat-messages{padding:20px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:13px}.msg{max-width:82%;padding:12px 14px;border-radius:15px;font-size:12px;line-height:1.9}.msg.ai{background:#1c2023;border:1px solid #30353a;align-self:flex-start;border-top-right-radius:4px}.msg.user{background:#44351e;border:1px solid #70552c;align-self:flex-end;border-top-left-radius:4px}.chat-input{padding:13px;border-top:1px solid var(--line);display:flex;gap:8px}.chat-input input{flex:1;min-width:0;background:#0c0e10;border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--text);outline:none}.chat-side{padding:17px}.chat-side h4{margin:0 0 13px;font-size:13px}.suggest{display:block;width:100%;text-align:right;padding:11px;border:1px solid var(--line);border-radius:11px;background:#101215;color:#c8c5bd;margin:8px 0;font-size:11px}
+.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}.field label{display:block;color:#b5b7bc;font-size:11px;margin-bottom:7px}.field input,.field textarea,.field select{width:100%;background:#0c0e10;border:1px solid var(--line);border-radius:11px;padding:12px;color:var(--text);outline:none}.field textarea{min-height:90px;resize:vertical}.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--gold)}.panel{padding:20px;margin-bottom:15px}.result{background:#201b13;border:1px dashed #85683b;border-radius:13px;padding:16px;margin-top:14px;color:var(--gold2);font-size:13px;line-height:1.9;display:none}.agency{padding:17px;display:flex;gap:13px;align-items:center}.agency-logo{width:48px;height:48px;border-radius:14px;background:#2a2419;display:grid;place-items:center;color:var(--gold);font-size:20px;flex-shrink:0}.agency h4{margin:0 0 6px;font-size:13px}.agency .grow{flex:1}.agency-actions{display:flex;gap:7px;flex-wrap:wrap}.searchbar{display:flex;gap:9px;margin-bottom:15px}.searchbar input{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--text)}
+.overlay{position:fixed;inset:0;background:#000b;z-index:50;display:none;align-items:center;justify-content:center;padding:18px}.modal{width:min(480px,100%);background:#15181b;border:1px solid #4a3a22;border-radius:20px;padding:23px;box-shadow:0 20px 80px #0009}.modal h3{margin:0 0 8px}.modal p{color:var(--muted);font-size:12px;line-height:1.8}.modal-actions{display:flex;gap:8px;margin-top:18px}.toast{position:fixed;bottom:22px;left:22px;background:#242820;border:1px solid #566746;color:#d6efc9;padding:12px 17px;border-radius:12px;font-size:12px;opacity:0;transform:translateY(10px);transition:.25s;z-index:80;pointer-events:none}.toast.show{opacity:1;transform:none}.mobile-menu{display:none}
+@media(max-width:900px){.sidebar{width:235px}.main{margin-right:235px;width:calc(100% - 235px)}.stats{grid-template-columns:repeat(2,1fr)}.grid,.tools-grid{grid-template-columns:repeat(2,1fr)}.chat-layout{grid-template-columns:1fr}.chat-side{display:none}}
+@media(max-width:650px){.sidebar{transform:translateX(100%);width:270px;box-shadow:-15px 0 45px #0008}.sidebar.open{transform:translateX(0)}.main{margin:0;width:100%}.topbar{height:62px;padding:0 14px}.mobile-menu{display:inline-flex}.content{padding:18px 14px 35px}.page-title{font-size:23px}.hero{padding:21px}.hero h2{font-size:21px}.stats{gap:9px}.stat{padding:13px}.stat strong{font-size:19px}.grid,.tools-grid{grid-template-columns:1fr}.property-img{height:165px}.chatbox{height:calc(100vh - 185px);min-height:450px}.form-grid{grid-template-columns:1fr}.agency{align-items:flex-start}.agency-actions{width:100%}.section-head{gap:10px}.top-actions .hide-mobile{display:none}}
 </style>
 </head>
 <body>
-<div id="snow-container"></div>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+ <div class="brand"><div class="logo">⌂</div><div><strong>عقاري AI</strong><small>منصتك العقارية الذكية</small></div></div>
+ <div class="nav-label">القائمة الرئيسية</div>
+ <nav class="nav">
+  <button class="active" data-page="home"><span class="ico">◈</span>الرئيسية</button>
+  <button data-page="chat"><span class="ico">✧</span>المساعد الذكي</button>
+    <button data-page="agencies"><span class="ico">▦</span>دليل المكاتب</button>
+  <div class="nav-label">مركز الأدوات</div>
+  <button data-page="tools"><span class="ico">⚒</span>كل الأدوات</button>
+  <button data-page="card"><span class="ico">▣</span>بطاقة العقار</button>
+  <button data-page="compare"><span class="ico">⇄</span>مقارنة العقود والبنود</button>
+  <button data-page="calculator"><span class="ico">∑</span>حاسبة التكاليف</button>
+  <button data-page="adgen"><span class="ico">✎</span>كاتب الإعلانات</button>
+  <button data-page="exchange"><span class="ico">＄</span>سعر الصرف</button>
+  <button data-page="ads"><span class="ico">▣</span>إعلاناتكم</button>
+  <button data-page="complaints"><span class="ico">✉</span>الشكاوى والمقترحات</button>
+  <div class="nav-label">حسابك</div>
+  <button data-page="legacy"><span class="ico">✦</span>كل الميزات القانونية المتقدمة</button>
+  <button data-page="profile"><span class="ico">♙</span>الملف الشخصي</button>
+  <button data-page="auth"><span class="ico">⇥</span>تسجيل الدخول / حساب جديد</button>
+ </nav>
+ <div class="side-bottom"><div class="user-mini"><div class="avatar">م</div><div><b style="font-size:12px">زائر عقاري</b><small>المستشار القانوني العقاري السوري</small></div></div></div>
+</aside>
+<main class="main">
+ <header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-menu" onclick="toggleSidebar()">☰</button><span class="crumb" id="crumb">الرئيسية / لوحة التحكم</span></div><div class="top-actions"><button class="icon-btn hide-mobile" onclick="toast('كل شيء هادئ… لا توجد إشعارات جديدة')">♧</button><button class="icon-btn" onclick="go('auth')">دخول / تسجيل</button><button class="btn gold" onclick="go('card')">＋ أضف عقارك</button></div></header>
+ <div class="content">
+  <section class="page active" id="home">
+   <div class="hero"><div class="eyebrow">SMART REAL ESTATE LEGAL ADVISOR</div><h2>قبل ما توقّع… خلّي عقاري AI يراجع معك الصورة كاملة.</h2><p>مستشارك القانوني العقاري الذكي لفهم العقود، مراجعة البنود، تبسيط الإجراءات، والتنبيه إلى المخاطر والأسئلة التي تستحق التحقق قبل أي خطوة عقارية.</p><div class="hero-buttons"><button class="btn gold" onclick="go('chat')">استشر المساعد الذكي ✧</button><button class="btn" onclick="go('tools')">استكشف الأدوات القانونية</button></div></div>
+   <div class="stats"><div class="stat"><small>مراجعة العقود</small><strong>24/7</strong></div><div class="stat"><small>أدوات قانونية</small><strong>10</strong></div><div class="stat"><small>خطوات أوضح</small><strong>360°</strong></div><div class="stat"><small>خصوصية المحادثة</small><strong style="color:var(--green)">أولوية</strong></div></div>
+   <div class="section-head"><h3>كيف يساعدك عقاري AI؟</h3><span class="muted">مساحة عملك القانونية العقارية</span></div>
+   <div class="tools-grid">
+    <div class="tool-card"><div class="tool-icon">⚖</div><h4>فهم العقد العقاري</h4><p>بسّط صياغة العقد وافهم الالتزامات والحقوق قبل التوقيع.</p><button class="btn gold" onclick="quickAsk('ساعدني على فهم عقد بيع عقار وما البنود التي يجب الانتباه لها؟');go('chat')">ابدأ الاستشارة ←</button></div>
+    <div class="tool-card"><div class="tool-icon">⌕</div><h4>مراجعة البنود والمخاطر</h4><p>اكتشف البنود الغامضة والنقاط التي تحتاج إلى تحقق قانوني.</p><button class="btn" onclick="quickAsk('ما البنود والمخاطر التي يجب مراجعتها في عقد بيع عقار؟');go('chat')">راجع البنود ←</button></div>
+    <div class="tool-card"><div class="tool-icon">▤</div><h4>تجهيز مسودة عقد</h4><p>رتّب البيانات الأساسية في مسودة أولية قابلة للمراجعة.</p><button class="btn" onclick="openModal('مسودة عقد عقاري','يمكنك استخدام أداة نموذج العقد لإعداد مسودة أولية. يجب مراجعتها من محامٍ مختص قبل اعتمادها أو توقيعها.')">افتح الأداة ←</button></div>
+   </div>
+  </section>
+  <section class="page" id="chat"><div class="eyebrow">AQARI AI ASSISTANT</div><h1 class="page-title">المساعد العقاري الذكي</h1><p class="sub">اسأل عن العقارات، الأسعار، الإعلانات أو الإجراءات. هذه المحادثة تجريبية في هذه النسخة.</p><div class="chat-layout"><div class="chatbox"><div class="chat-head"><div class="avatar">✧</div><div><b style="font-size:13px">عقاري AI</b><div class="muted"><span class="online" style="display:inline-block"></span> جاهز للمساعدة</div></div><span style="margin-right:auto;color:var(--gold);font-size:11px">مساعدك العقاري</span></div><div class="chat-messages" id="messages"><div class="msg ai">أهلاً وسهلاً بك! 👋 أنا مستشارك القانوني العقاري الذكي. فيني ساعدك تفهم العقود والبنود والإجراءات، وتنتبه للنقاط التي تحتاج مراجعة مختص. شو حابب نعمل اليوم؟</div></div><div class="chat-input"><button class="icon-btn" onclick="toast('الإدخال الصوتي غير متاح في المعاينة')">🎙</button><input id="chatText" placeholder="اكتب سؤالك هون..." onkeydown="if(event.key==='Enter')sendChat()"><button class="btn gold" onclick="sendChat()">إرسال ↑</button></div></div><aside class="panel chat-side"><h4>جرّب تسألني</h4><button class="suggest" onclick="quickAsk('اكتب لي إعلاناً لشقة للبيع في دمشق')">✎ اكتب إعلان عقاري</button><button class="suggest" onclick="quickAsk('كيف أحسب تكلفة إكساء شقة 120 متر؟')">∑ احسب تكلفة الإكساء</button><button class="suggest" onclick="quickAsk('ما أهم النقاط التي أفحصها قبل شراء منزل؟')">✓ قائمة فحص قبل الشراء</button><button class="suggest" onclick="quickAsk('كيف أقارن بين عقارين؟')">⇄ قارن بين عقارين</button><p class="muted" style="line-height:1.8;margin-top:20px">ملاحظة: الردود في هذا الملف تجريبية وليست متصلة بنموذج ذكاء اصطناعي مباشر.</p></aside></div></section>
+  <section class="page" id="agencies"><div class="eyebrow">AGENCY DIRECTORY</div><h1 class="page-title">دليل المكاتب العقارية</h1><p class="sub">اعثر على مكتبك العقاري وتواصل معه مباشرة.</p><div class="searchbar"><input id="agencySearch" placeholder="ابحث باسم المكتب أو المدينة..." oninput="filterAgencies()"><button class="btn gold" onclick="openModal('إضافة مكتب','إضافة المكاتب الحقيقية تحتاج إلى ربط قاعدة البيانات. هذه معاينة للواجهة فقط.')">＋ أضف مكتبك</button></div><div id="agencyList" style="display:grid;gap:11px">
+   <div class="card agency" data-search="الخاني للعقارات دمشق"><div class="agency-logo">⌂</div><div class="grow"><h4>الخاني للعقارات</h4><div class="muted">دمشق · وساطة وبيع وشراء</div><div class="muted" style="margin-top:6px">★ 4.9 · مكتب موثّق تجريبياً</div></div><div class="agency-actions"><button class="btn" onclick="toast('رقم التواصل غير مضاف في المعاينة')">اتصال</button><button class="btn gold" onclick="toast('واتساب غير موصول في المعاينة')">واتساب</button></div></div>
+   <div class="card agency" data-search="دار الشام العقارية دمشق"><div class="agency-logo">▦</div><div class="grow"><h4>دار الشام العقارية</h4><div class="muted">دمشق · تسويق عقاري</div><div class="muted" style="margin-top:6px">★ 4.7 · بيانات تجريبية</div></div><div class="agency-actions"><button class="btn" onclick="toast('رقم التواصل غير مضاف')">اتصال</button><button class="btn gold" onclick="toast('واتساب غير موصول')">واتساب</button></div></div>
+   <div class="card agency" data-search="بوابة حلب العقارية حلب"><div class="agency-logo">⌂</div><div class="grow"><h4>بوابة حلب العقارية</h4><div class="muted">حلب · بيع وإيجار</div><div class="muted" style="margin-top:6px">★ 4.8 · بيانات تجريبية</div></div><div class="agency-actions"><button class="btn" onclick="toast('رقم التواصل غير مضاف')">اتصال</button><button class="btn gold" onclick="toast('واتساب غير موصول')">واتساب</button></div></div>
+  </div></section>
+  <section class="page" id="tools"><div class="eyebrow">SMART TOOLKIT</div><h1 class="page-title">مركز الأدوات العقارية</h1><p class="sub">مجموعة أدوات عملية تختصر عليك الوقت وتساعدك باتخاذ القرار.</p><div class="tools-grid">
+   <div class="tool-card"><div class="tool-icon">▣</div><h4>بطاقة العقار</h4><p>صمّم بطاقة عرض أنيقة وجاهزة للمشاركة.</p><button class="btn gold" onclick="go('card')">افتح الأداة ←</button></div>
+   <div class="tool-card"><div class="tool-icon">⇄</div><h4>مقارنة العقارات</h4><p>رتّب بيانات خيارين أو بندين وقارن الفروقات الأساسية بينهما.</p><button class="btn" onclick="go('compare')">افتح الأداة ←</button></div>
+   <div class="tool-card"><div class="tool-icon">∑</div><h4>حاسبة الإكساء</h4><p>قدّر تكلفة الإكساء وفق المساحة ومستوى التشطيب.</p><button class="btn" onclick="go('calculator')">افتح الأداة ←</button></div>
+   <div class="tool-card"><div class="tool-icon">✎</div><h4>كاتب الإعلانات</h4><p>جهّز نصاً تسويقياً لعقارك خلال ثوانٍ.</p><button class="btn" onclick="go('adgen')">افتح الأداة ←</button></div>
+   <div class="tool-card"><div class="tool-icon">＄</div><h4>سعر الصرف</h4><p>أسعار السوق والمصرف المركزي بالعملتين القديمة والجديدة، مع تحويل مباشر.</p><button class="btn" onclick="go('exchange')">افتح الأداة ←</button></div>
+   <div class="tool-card"><div class="tool-icon">▣</div><h4>إعلاناتكم</h4><p>للتواصل بشأن الإعلان والترويج عبر المنصة.</p><button class="btn" onclick="go('ads')">التفاصيل ←</button></div>
+   <div class="tool-card"><div class="tool-icon">✉</div><h4>الشكاوى والمقترحات</h4><p>نستقبل ملاحظاتكم وشكاويكم عبر قنوات التواصل الرسمية.</p><button class="btn" onclick="go('complaints')">تواصل معنا ←</button></div>
+   <div class="tool-card"><div class="tool-icon">✓</div><h4>قائمة فحص العقار</h4><p>نقاط مهمة قبل الشراء أو الاستئجار.</p><button class="btn" onclick="openModal('قائمة فحص العقار','افحص الملكية والطابو، سلامة البناء، التمديدات، الرطوبة، الخدمات، الجوار، والاتفاق المالي قبل توقيع أي عقد.')">افتح الأداة ←</button></div>
+   <div class="tool-card"><div class="tool-icon">▤</div><h4>نموذج عقد مبدئي</h4><p>أنشئ مسودة أولية للبيانات الأساسية.</p><button class="btn" onclick="openModal('نموذج العقد','المسودة التجريبية لا تُعد استشارة قانونية أو عقداً صالحاً للتوقيع. راجع محامياً مختصاً.')">افتح الأداة ←</button></div>
+  </div></section>
+  <section class="page" id="card"><div class="eyebrow">PROPERTY CARD STUDIO</div><h1 class="page-title">مصمّم بطاقة العقار</h1><p class="sub">أدخل بيانات العقار وشاهد معاينة فورية للبطاقة.</p><div class="panel"><div class="form-grid">
+   <div class="field"><label>عنوان العقار</label><input id="cTitle" value="شقة فاخرة بإطلالة مفتوحة" oninput="updateCard()"></div><div class="field"><label>المنطقة</label><input id="cArea" value="دمشق · مشروع دمر" oninput="updateCard()"></div>
+   <div class="field"><label>السعر</label><input id="cPrice" value="$185,000" oninput="updateCard()"></div><div class="field"><label>المساحة (م²)</label><input id="cSize" type="number" value="145" oninput="updateCard()"></div>
+   <div class="field"><label>عدد الغرف</label><input id="cRooms" type="number" value="3" oninput="updateCard()"></div><div class="field"><label>رقم التواصل / المكتب</label><input id="cPhone" placeholder="أدخل رقم التواصل" oninput="updateCard()"></div>
+   <div class="field" style="grid-column:1/-1"><label>وصف مختصر</label><textarea id="cDesc" oninput="updateCard()">إكساء ممتاز، موقع هادئ وقريب من الخدمات.</textarea></div>
+   <div class="field" style="grid-column:1/-1"><label>صورة العقار (اختياري)</label><input type="file" id="cImage" accept="image/*" onchange="previewUpload(event)"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" class="btn gold" onclick="generateProImage()">✦ ولّد صورة عقارية احترافية</button><button type="button" class="btn" onclick="resetCardImage()">إعادة الصورة الافتراضية</button></div><div class="muted" style="margin-top:7px">ارفع صورة العقار أو أنشئ صورة تصورية، ثم حمّل البطاقة كصورة PNG/JPG.</div></div>
+  </div></div><div class="panel" style="max-width:620px;margin:auto"><div id="cardPreview" style="border:1px solid #67502d;border-radius:17px;overflow:hidden;background:#111315"><div id="cardPhoto" style="height:190px;background:linear-gradient(135deg,#403625,#17191b);display:grid;place-items:center;font-size:55px">🏡</div><div style="padding:18px"><div class="eyebrow">عقاري AI · فرصة عقارية</div><h3 id="pTitle" style="margin:0 0 7px">شقة فاخرة بإطلالة مفتوحة</h3><div class="muted" id="pArea">دمشق · مشروع دمر</div><div class="price" id="pPrice">$185,000</div><div class="meta"><span id="pSize">145 م²</span><span id="pRooms">3 غرف</span></div><p class="muted" id="pDesc" style="line-height:1.8">إكساء ممتاز، موقع هادئ وقريب من الخدمات.</p><div style="border-top:1px solid var(--line);padding-top:12px;color:var(--gold2);font-size:12px" id="pPhone">للتواصل: —</div></div></div><div style="display:flex;gap:8px;margin-top:13px"><button class="btn gold" onclick="downloadCardImage()">⬇ تحميل البطاقة كصورة</button><button class="btn" onclick="updateCard();toast('تم تحديث معاينة البطاقة')">تحديث</button></div></div></section>
+  <section class="page" id="compare"><div class="eyebrow">PROPERTY COMPARISON</div><h1 class="page-title">مقارنة البنود والبيانات</h1><p class="sub">أدخل بيانات عقارين لتعرف الفرق بينهما والسعر التقريبي للمتر.</p><div class="form-grid"><div class="panel"><h3 style="font-size:14px;color:var(--gold2)">الخيار الأول</h3><div class="field"><label>اسم العقار</label><input id="aName" value="الخيار الأول"></div><div class="field"><label>السعر</label><input id="aPrice" type="number" value="185000"></div><div class="field"><label>المساحة</label><input id="aArea" type="number" value="145"></div></div><div class="panel"><h3 style="font-size:14px;color:var(--gold2)">الخيار الثاني</h3><div class="field"><label>اسم العقار</label><input id="bName" value="الخيار الثاني"></div><div class="field"><label>السعر</label><input id="bPrice" type="number" value="160000"></div><div class="field"><label>المساحة</label><input id="bArea" type="number" value="130"></div></div></div><button class="btn gold" onclick="compare()">قارن البيانات</button><div class="result" id="compareResult"></div></section>
+  <section class="page" id="calculator"><div class="eyebrow">RENOVATION ESTIMATOR</div><h1 class="page-title">حاسبة تكلفة الإكساء</h1><p class="sub">تقدير تقريبي حسب أسعار المتر التي كانت معتمدة في نسختك الأصلية. القيم بالدولار الأمريكي.</p><div class="panel" style="max-width:650px"><div class="form-grid"><div class="field"><label>المساحة بالمتر المربع</label><input id="calcArea" type="number" value="120" min="1"></div><div class="field"><label>مستوى التشطيب</label><select id="calcType"><option value="100">عادي / اقتصادي — 100$ للمتر</option><option value="150" selected>جيد / متوسط — 150$ للمتر</option><option value="250">سوبر ديلوكس / فاخر — 250$ للمتر</option></select></div></div><button class="btn gold" style="margin-top:15px" onclick="calculate()">احسب التكلفة</button><div class="result" id="calcResult"></div><p class="muted" style="margin-top:12px;line-height:1.8">هذه أسعار تقريبية استرشادية وليست عرض سعر ملزماً؛ قد تختلف حسب المواد والمنطقة وأجور التنفيذ.</p></div></section>
+  <section class="page" id="adgen"><div class="eyebrow">REAL ESTATE COPYWRITER</div><h1 class="page-title">كاتب الإعلانات العقارية</h1><p class="sub">أدخل أهم المعلومات واحصل على نص إعلان مرتب قابل للنسخ.</p><div class="panel"><div class="form-grid"><div class="field"><label>نوع العقار</label><select id="adType"><option>شقة سكنية</option><option>منزل مستقل</option><option>محل تجاري</option><option>مكتب</option><option>أرض</option></select></div><div class="field"><label>المنطقة</label><input id="adArea" placeholder="مثلاً: دمشق - المزة"></div><div class="field"><label>المساحة</label><input id="adSize" placeholder="مثلاً: 150 م²"></div><div class="field"><label>السعر</label><input id="adPrice" placeholder="السعر بالدولار الأمريكي ($)"></div><div class="field" style="grid-column:1/-1"><label>ميزات العقار</label><textarea id="adFeatures" placeholder="الإكساء، الطابق، عدد الغرف، القرب من الخدمات..."></textarea></div></div><button class="btn gold" style="margin-top:14px" onclick="generateAd()">إنشاء الإعلان ✨</button><div class="result" id="adResult"></div><button class="btn" id="copyAd" style="display:none;margin-top:10px" onclick="copyAdText()">نسخ الإعلان</button></div></section>
+  <section class="page" id="exchange"><div class="eyebrow">CURRENCY CONVERTER</div><h1 class="page-title">سعر الصرف</h1><p class="sub">الأسعار تُسحب من المصدر المرتبط بخادم المنصة. نعرض القيمة بالليرة القديمة والجديدة، والحسابات تتم بالجديدة.</p><div class="panel" style="max-width:800px"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px"><div><strong style="color:var(--gold2)">أسعار الدولار المباشرة</strong><div class="muted" id="rateStatus" style="margin-top:5px">جارٍ الاتصال بمصدر الأسعار…</div></div><button class="btn gold" onclick="fetchLiraScopeRate()">↻ تحديث السعر</button></div><div id="dollarRate" style="font-size:14px;line-height:1.9"><div class="muted">جارٍ تحميل الأسعار…</div></div><div class="divider" style="height:1px;background:var(--line);margin:18px 0"></div><h3 style="font-size:15px;margin:0 0 12px">حاسبة التحويل — بالليرة السورية الجديدة</h3><div class="form-grid"><div class="field"><label>المبلغ بالدولار ($)</label><input id="usdAmount" type="number" min="0" step="any" value="100" oninput="convertCurrency()"></div><div class="field"><label>الناتج بالليرة السورية الجديدة</label><input id="sypAmount" type="text" readonly placeholder="بانتظار السعر المباشر"></div><div class="field"><label>المبلغ بالليرة السورية الجديدة</label><input id="sypInput" type="number" min="0" step="any" placeholder="أدخل المبلغ بالجديدة" oninput="convertFromSyp()"></div><div class="field"><label>ما يعادله بالدولار ($)</label><input id="usdOutput" type="text" readonly placeholder="بانتظار السعر المباشر"></div></div><div style="border:1px solid #85683b;background:#201b13;border-radius:12px;padding:13px;margin-top:14px;color:var(--gold2);font-size:12px;line-height:1.9">تنويه: ناتج الحاسبة محسوب ومعروض بالليرة السورية الجديدة. تم تحويل السعر الوارد من المصدر بالليرة القديمة إلى الجديدة على أساس حذف صفرين (كل 100 ليرة قديمة = ليرة جديدة).</div></div></section>
+  <section class="page" id="ads"><div class="eyebrow">ADVERTISE WITH AQARI AI</div><h1 class="page-title">إعلاناتكم</h1><p class="sub">للاستفسار عن الإعلان أو طلب مساحة إعلانية على المنصة، تواصلوا معنا عبر القنوات التالية.</p><div class="panel" style="max-width:650px"><h3 style="color:var(--gold2);margin-top:0">📢 احجز إعلانك معنا</h3><p class="sub" style="margin-bottom:18px">يسعدنا استقبال طلبات الإعلان والتعاون التجاري. أرسل تفاصيل إعلانك عبر واتساب أو البريد الإلكتروني، وسنتواصل معك.</p><div class="field" style="margin-bottom:12px"><label>رقم التواصل</label><a class="btn" style="display:block;text-align:center;text-decoration:none" href="https://wa.me/963950509594">+963 950 509 594 · واتساب</a></div><div class="field"><label>البريد الإلكتروني</label><a class="btn" style="display:block;text-align:center;text-decoration:none" href="mailto:aqariaisy@gmail.com">aqariaisy@gmail.com</a></div></div></section>
+  <section class="page" id="complaints"><div class="eyebrow">SUPPORT & FEEDBACK</div><h1 class="page-title">الشكاوى والمقترحات</h1><p class="sub">رأيك مهم، وإذا واجهتك مشكلة أو عندك اقتراح لتطوير عقاري AI، تواصل معنا مباشرة.</p><div class="panel" style="max-width:650px"><h3 style="color:var(--gold2);margin-top:0">✉️ نحن نسمعك</h3><div class="field" style="margin-bottom:12px"><label>رقم التواصل</label><a class="btn" style="display:block;text-align:center;text-decoration:none" href="https://wa.me/963950509594?text=لدي%20شكوى%20أو%20اقتراح%20بخصوص%20منصة%20عقاري%20AI">+963 950 509 594 · إرسال شكوى عبر واتساب</a></div><div class="field"><label>البريد الإلكتروني</label><a class="btn" style="display:block;text-align:center;text-decoration:none" href="mailto:aqariaisy@gmail.com?subject=شكوى%20أو%20مقترح%20-%20عقاري%20AI">aqariaisy@gmail.com</a></div></div></section>
+  <section class="page" id="auth"><div class="eyebrow">ACCOUNT ACCESS</div><h1 class="page-title">تسجيل الدخول وإنشاء حساب</h1><p class="sub">سجّل برقم هاتفك. إذا كان الرقم سورياً ويبدأ بـ 09 سنحوّله تلقائياً إلى +963، أما الأرقام الدولية فنحافظ على رمز بلدها.</p><div class="panel" style="max-width:560px"><div style="display:flex;gap:8px;margin-bottom:18px"><button class="btn gold" id="loginTab" onclick="switchAuth('login')">تسجيل الدخول</button><button class="btn" id="registerTab" onclick="switchAuth('register')">حساب جديد</button></div><div id="loginForm"><div class="field" style="margin-bottom:12px"><label>رقم الهاتف</label><input id="loginPhone" type="tel" dir="ltr" placeholder="09xxxxxxxx أو +44…"></div><div class="field"><label>كلمة المرور</label><input id="loginPassword" type="password" dir="ltr" placeholder="كلمة المرور"></div><button class="btn gold" style="margin-top:15px" onclick="handleLogin()">دخول</button><div class="muted" id="loginStatus" style="margin-top:12px"></div></div><div id="registerForm" style="display:none"><div class="field" style="margin-bottom:12px"><label>رقم الهاتف مع رمز الدولة إذا كنت خارج سوريا</label><input id="regPhone" type="tel" dir="ltr" placeholder="09xxxxxxxx أو +44…"></div><button class="btn" id="sendOtpBtn" onclick="requestRegisterOtp()">إرسال رمز التحقق</button><div id="registerOtpFields" style="display:none;margin-top:14px"><div class="field" style="margin-bottom:10px"><label>رمز التحقق المرسل إليك</label><input id="regOtp" inputmode="numeric" maxlength="6" dir="ltr"></div><div class="field" style="margin-bottom:10px"><label>الاسم الكامل</label><input id="regName"></div><div class="field" style="margin-bottom:10px"><label>كلمة المرور</label><input id="regPassword" type="password" dir="ltr"></div><div class="field"><label>تأكيد كلمة المرور</label><input id="regConfirmPassword" type="password" dir="ltr"></div><button class="btn gold" style="margin-top:14px" onclick="handleRegister()">إنشاء الحساب</button></div><div class="muted" id="registerStatus" style="margin-top:12px"></div></div></div></section>
+  <section class="page" id="profile"><div class="eyebrow">YOUR ACCOUNT</div><h1 class="page-title">الملف الشخصي</h1><p class="sub">إدارة بيانات حسابك وتخصيص مظهر المنصة.</p><div class="panel" style="max-width:650px"><div style="display:flex;align-items:center;gap:15px;margin-bottom:22px"><div class="avatar" id="profileAvatar" style="width:68px;height:68px;font-size:25px;overflow:hidden">م</div><div><h3 style="margin:0 0 5px">زائر عقاري</h3><span class="muted">حساب تجريبي</span><div style="margin-top:9px"><label class="btn" for="avatarUpload">اختيار صورة شخصية</label><input id="avatarUpload" type="file" accept="image/*" style="display:none" onchange="setAvatar(event)"></div></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:-8px 0 20px"><button class="btn" onclick="chooseAvatar('م')">م</button><button class="btn" onclick="chooseAvatar('⌂')">⌂</button><button class="btn" onclick="chooseAvatar('⚖')">⚖</button><button class="btn" onclick="chooseAvatar('✦')">✦</button><button class="btn" onclick="chooseAvatar('🏡')">🏡</button></div><div class="form-grid"><div class="field"><label>الاسم</label><input value="زائر عقاري"></div><div class="field"><label>البريد الإلكتروني</label><input placeholder="name@example.com"></div><div class="field"><label>رقم الهاتف</label><input placeholder="+... "></div><div class="field"><label>نوع الحساب</label><select><option>مستخدم</option><option>مكتب عقاري</option></select></div></div><div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b>حجم الخط</b><strong id="fontSizeValue" style="color:var(--gold2)">14px</strong></div><p class="muted">حرّك المؤشر لتكبير أو تصغير النصوص في المنصة كلها.</p><input id="fontSizeSlider" type="range" min="12" max="22" step="1" value="14" style="width:100%;accent-color:#d7ad62" oninput="setFontSize(this.value)"><div class="muted" style="display:flex;justify-content:space-between"><span>أصغر</span><span>أكبر</span></div></div><button class="btn gold" style="margin-top:20px" onclick="toast('تم حفظ التغييرات محلياً للعرض فقط')">حفظ التغييرات</button><button class="btn" style="margin-top:15px" onclick="openModal('تسجيل الخروج','هذه نسخة تجريبية ولا يوجد حساب فعلي مسجّل.')">تسجيل الخروج</button></div></section>
 
-<header class="top-header">
-  <div class="header-left">
-    <button class="theme-btn" onclick="toggleSidebar()" style="margin-left: 10px;">☰</button>
-    <div class="brand-title">
-      <img src="./logo.png" alt="Logo" onerror="this.style.display='none'">
-      عقاري AI
-    </div>
-  </div>
-  <div class="header-right">
-    <button class="login-btn" id="loginBtn" onclick="openAuthModal('login')">دخول</button>
-    <div class="user-profile-badge" id="userProfile" onclick="switchPage('profile')">
-      <img id="headerAvatar" src="" alt="Avatar" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22%23DAA520%22><circle cx=%2212%22 cy=%228%22 r=%224%22/><path d=%22M12 14c-4 0-8 2-8 6v2h16v-2c0-4-4-6-8-6z%22/></svg>'">
-      <span id="userPhone">مستخدم</span>
-    </div>
-    <button class="theme-btn" id="themeBtn">🌙</button>
-  </div>
-</header>
-
-<!-- Sidebar -->
-<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
-<div class="sidebar" id="sidebar">
-  <div class="sidebar-header">
-    <h3>القائمة</h3>
-    <button class="close-sidebar" onclick="toggleSidebar()">×</button>
-  </div>
-  <div class="sidebar-content">
-    <button class="new-chat-btn" onclick="startNewChat(); toggleSidebar();">➕ محادثة جديدة</button>
-    
-    <div class="sidebar-section-title" id="sessionsTitle" style="display:none;">المحادثات السابقة</div>
-    <div id="sidebarSessions" style="display:flex; flex-direction:column; gap:8px;"></div>
-
-    <div class="sidebar-section-title" style="margin-top:15px;">الأدوات</div>
-    <button class="tools-dropdown-btn" onclick="document.getElementById('toolsDropdown').classList.toggle('active'); this.querySelector('span:last-child').textContent = document.getElementById('toolsDropdown').classList.contains('active') ? '▲' : '▼';">
-        <span>الأدوات</span>
-        <span>▼</span>
-    </button>
-    <div class="tools-list" id="toolsDropdown">
-        <button class="tools-btn" onclick="openToolPage('tool-cladding'); toggleSidebar();">🧮 حاسبة الإكساء</button>
-        <button class="tools-btn" onclick="openToolPage('tool-stocks'); toggleSidebar();">📊 حاسبة الأسهم</button>
-        <button class="tools-btn" onclick="openToolPage('tool-checklist'); toggleSidebar();">⚠️ فحص الإشارات</button>
-        <button class="tools-btn" onclick="openToolPage('tool-rate'); toggleSidebar();">💵 سعر الصرف</button>
-        <button class="tools-btn" onclick="openToolPage('tool-adgen'); toggleSidebar();">📢 مولّد الإعلانات</button>
-        <button class="tools-btn" onclick="openToolPage('tool-contract'); toggleSidebar();">📝 مولّد العقود</button>
-        <button class="tools-btn" onclick="openToolPage('tool-card'); toggleSidebar();">📸 بطاقة العقار</button>
-        <button class="tools-btn" onclick="openToolPage('tool-compare'); toggleSidebar();">⚖️ مقارنة عقارين</button>
-        <button class="tools-btn" onclick="switchPage('agencies'); toggleSidebar();">🏢 دليل المكاتب</button>
-    </div>
-
-    <div class="sidebar-section-title" style="margin-top:15px;">الحساب والدعم</div>
-    <button class="tools-btn" onclick="switchPage('profile'); toggleSidebar();">👤 حسابي</button>
-    <button class="tools-btn" onclick="openToolPage('tool-contact'); toggleSidebar();">📞 تواصل معنا</button>
-    <button class="tools-btn" onclick="openToolPage('tool-ads-contact'); toggleSidebar();">📢 للإعلانات</button>
-  </div>
+  <section class="page" id="legacy">
+   <div class="eyebrow">AQARI AI · FULL WORKSPACE</div>
+   <h1 class="page-title">مساحة العمل القانونية الكاملة</h1>
+   <p class="sub">كل أدوات النسخة السابقة محفوظة هنا: إنشاء العقود وتصدير PDF، سجل المحادثات، الحسابات، الإكساء، الأسهم، قوائم التحقق، المقارنة، وبطاقات العقارات.</p>
+   <div style="width:100%;height:calc(100vh - 205px);min-height:680px;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#0b0c0e">
+    <iframe title="عقاري AI — مساحة العمل القانونية الكاملة" src="./legacy.html?v=full-merge-20261211" style="width:100%;height:100%;border:0;background:#0b0c0e" loading="lazy" allow="clipboard-read; clipboard-write"></iframe>
+   </div>
+  </section>
+ </div>
+</main>
 </div>
-
-<div class="main-container">
-  <section id="section-chat" class="page-section active">
-    <div class="chat-area" id="chatArea">
-      <div class="msg-row bot">
-        <div class="bot-icon"><img src="./logo.png" alt="AI" onerror="this.style.display='none'; this.parentElement.textContent='⚖️';"></div>
-        <div class="bubble">مرحباً بك في <strong>عقاري AI</strong>.<br>أنا مستشارك القانوني العقاري. كيف فيني ساعدك اليوم؟</div>
-      </div>
-    </div>
-  </section>
-
-  <section id="section-agencies" class="page-section">
-    <button class="back-btn" onclick="switchPage('chat')">🔙 رجوع للمحادثة</button>
-    <div class="tool-card agency-directory">
-      <div class="agency-directory-heading"><div><span class="agency-eyebrow">AQARI DIRECTORY</span><h2>دليل المكاتب المعتمدة</h2><p>اعثر على المكتب المناسب وتواصل معه مباشرة.</p></div><span class="agency-heading-icon">🏢</span></div>
-      <div class="agency-search-row"><div class="form-group"><label class="form-label" for="agencySearchRegion">ابحث حسب المدينة أو المنطقة</label><input type="search" id="agencySearchRegion" class="form-input" placeholder="مثال: دمشق، المزة، حماة..." onkeydown="if(event.key==='Enter')loadAgencies()"></div><button class="calc-btn" onclick="loadAgencies()">🔍 بحث</button><button class="agency-clear-btn" type="button" onclick="clearAgencySearch()">مسح</button></div>
-      <div class="agency-directory-note">تظهر هنا المكاتب المسجلة في الدليل، مع حالة الاعتماد ووسائل التواصل المتاحة.</div>
-      <div id="agenciesResult" aria-live="polite"></div>
-    </div>
-  </section>
-
-  <section id="tool-cladding" class="page-section tool-page">
-    <button class="back-btn" onclick="switchPage('chat')">🔙 رجوع للمحادثة</button>
-    <div class="tool-card">
-      <h2>حاسبة تكلفة الإكساء</h2>
-      <div class="form-group"><label class="form-label">المساحة (متر مربع)</label><input type="number" id="calcArea" class="form-input" placeholder="مثال: 120"></div>
-      <div class="form-group"><label class="form-label">مستوى التشطيب</label>
-        <select id="calcType" class="form-input">
-          <option value="1">عادي (اقتصادي)</option>
-          <option value="1.5">جيد (متوسط)</option>
-          <option value="2.5">سوبر ديلوكس (فخم)</option>
-        </select>
-      </div>
-      <button class="calc-btn" onclick="calcCladding()">احسب التكلفة</button>
-      <div class="result-box" id="claddingResult">
-        <div class="result-row"><span>التكلفة التقديرية للمتر:</span> <span class="result-val" id="costPerMeter">-</span></div>
-        <div class="result-row"><span>الإجمالي التقريبي:</span> <span class="result-val" id="totalCost">-</span></div>
-        <button class="auth-btn-outline" id="exportCladdingPdfBtn" style="margin-top:10px; display:none;" onclick="exportCladdingPDF()">📄 تصدير كـ PDF</button>
-      </div>
-    </div>
-  </section>
-
-  <section id="tool-stocks" class="page-section tool-page">
-    <button class="back-btn" onclick="switchPage('chat')">🔙 رجوع للمحادثة</button>
-    <div class="tool-card">
-      <h2>حاسبة الأسهم العقارية</h2>
-      <div class="form-group"><label class="form-label">المساحة الإجمالية (م²)</label><input type="number" id="totalPropertyArea" class="form-input" placeholder="مثال: 2400"></div>
-      <div class="form-group"><label class="form-label">عدد الأسهم الكلية</label><input type="number" id="totalPropertyShares" class="form-input" placeholder="مثال: 3"></div>
-      <div class="form-group" style="display: flex; gap: 15px; justify-content: center; margin: 15px 0;">
-        <label style="display: flex; align-items: center; gap: 5px;"><input type="radio" name="stockMode" value="metersToShares" checked onchange="toggleStocksInput()"> عندي متر</label>
-        <label style="display: flex; align-items: center; gap: 5px;"><input type="radio" name="stockMode" value="sharesToMeters" onchange="toggleStocksInput()"> عندي أسهم</label>
-      </div>
-      <div class="form-group"><label class="form-label" id="dynamicInputLabel">مساحتك (م²)</label><input type="number" id="userDynamicInput" class="form-input" placeholder="أدخل الرقم هنا..."></div>
-      <button class="calc-btn" onclick="calcShares()">احسب الحصة</button>
-      <div class="result-box" id="stocksResult">
-        <div class="result-row"><span>مساحة السهم الواحد:</span> <span class="result-val" id="oneShareArea">-</span></div>
-        <div class="result-row"><span id="resultLabel">عدد أسهمك:</span> <span class="result-val" id="finalResult">-</span></div>
-        <div class="result-row"><span>نسبة حصتك:</span> <span class="result-val" id="sharePercentage">-</span></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="tool-checklist" class="page-section tool-page">
-    <button class="back-btn" onclick="switchPage('chat')">🔙 رجوع للمحادثة</button>
-    <div class="tool-card">
-      <h2>فحص الإشارات العقارية</h2>
-      <div id="checklistItems" style="text-align: right; margin-bottom: 20px;">
-        <label style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px; cursor: pointer;"><input type="checkbox" class="check-item" onchange="updateChecklistResult()" style="width: 20px; height: 20px;"> هل شفت سند الملكية الأصلي (الطابو)؟</label>
-        <label style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px; cursor: pointer;"><input type="checkbox" class="check-item" onchange="updateChecklistResult()" style="width: 20px; height: 20px;"> هل تأكدت إنه ما في إشارات حجز؟</label>
-        <label style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px; cursor: pointer;"><input type="checkbox" class="check-item" onchange="updateChecklistResult()" style="width: 20px; height: 20px;"> هل تطابق اسم البائع مع الطابو؟</label>
-        <label style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px; cursor: pointer;"><input type="checkbox" class="check-item" onchange="updateChecklistResult()" style="width: 20px; height: 20px;"> هل في وكالة قانونية معتمدة؟</label>
-        <label style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px; cursor: pointer;"><input type="checkbox" class="check-item" onchange="updateChecklistResult()" style="width: 20px; height: 20px;"> هل تأكدت من براءة الذمة؟</label>
-        <label style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px; cursor: pointer;"><input type="checkbox" class="check-item" onchange="updateChecklistResult()" style="width: 20px; height: 20px;"> هل في أي نزاع قضائي أو حجز؟</label>
-      </div>
-      <button class="calc-btn" onclick="updateChecklistResult()">تحديث النتيجة</button>
-      <div class="result-box" id="checklistResultBox">
-        <div class="result-row"><span>نسبة جاهزيتك:</span> <span class="result-val" id="checklistPercentage">0%</span></div>
-        <div class="result-row"><span>الحالة:</span> <span id="checklistStatus">-</span></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="tool-rate" class="page-section tool-page">
-    <button class="back-btn" onclick="switchPage('chat')">🔙 رجوع للمحادثة</button>
-    <div class="tool-card">
-      <h2>سعر صرف الدولار</h2>
-      <div class="rate-box" style="text-align: center; margin: 20px 0;">
-        <div id="dollarRate" style="font-size: 1.5rem; color: var(--gold); font-weight: bold;">جاري التحميل...</div>
-      </div>
-      <button class="calc-btn" onclick="fetchLiraScopeRate()">تحديث السعر</button>
-    </div>
-  </section>
-
-  <section id="tool-adgen" class="page-section tool-page">
-    <button class="back-btn" onclick="switchPage('chat')">🔙 رجوع للمحادثة</button>
-    <div class="tool-card">
-      <h2>مولّد وصف الإعلان</h2>
-      <div class="form-group"><label class="form-label">المنطقة</label><input type="text" id="adArea" class="form-input" placeholder="مثال: المزة"></div>
-      <div class="form-group"><label class="form-label">المواصفات</label><textarea id="adSpecs" class="form-input" rows="3" placeholder="طابق 3، 120م..."></textarea></div>
-      <div class="form-group"><label class="form-label">السعر</label><input type="text" id="adPrice" class="form-input" placeholder="مثال: 150,000$"></div>
-      <button class="calc-btn" onclick="generateAd()">✨ ولّد 3 إعلانات</button>
-      <div id="adResults" style="margin-top:20px;"></div>
-    </div>
-  </section>
-
-  <section id="tool-contract" class="page-section tool-page">
-    <button class="back-btn" onclick="switchPage('chat')">🔙 رجوع للمحادثة</button>
-    <div class="tool-card">
-      <h2>مولّد العقود</h2>
-      <div class="form-group">
-        <label class="form-label">نوع العقد</label>
-        <select id="contractType" class="form-input">
-          <option value="عقد إيجار شقة">عقد إيجار شقة</option>
-          <option value="عقد بيع عقار">عقد بيع عقار</option>
-          <option value="وكالة خاصة بالبيع">وكالة خاصة بالبيع</option>
-        </select>
-      </div>
-      <div class="form-group"><label class="form-label">التفاصيل</label><textarea id="contractDetails" class="form-input" rows="4" placeholder="مثال: شقة مفروشة في المزة..."></textarea></div>
-      <button class="calc-btn" onclick="generateContract()">📝 توليد المسودة</button>
-      <div id="contractResult" style="margin-top:20px;"></div>
-    </div>
-  </section>
-
-  <section id="tool-card" class="page-section tool-page">
-    <button class="back-btn" onclick="switchPage('chat')">🔙 رجوع للمحادثة</button>
-    <div class="tool-card">
-      <h2>صانع البطاقات الذكية</h2>
-      <p style="text-align: center; color: var(--text-muted); margin-bottom: 15px;">صمّم بطاقة عقارية فخمة مع خلفية ولوغو خاص بك.</p>
-      
-      <div style="background: rgba(218, 165, 32, 0.1); padding: 15px; border-radius: 10px; border: 1px dashed var(--gold); margin-bottom: 14px;">
-        <label class="form-label" style="color: var(--gold);">شعار المكتب:</label>
-        <div style="display: flex; gap: 10px; align-items: center;">
-          <input type="file" id="logoInput" accept="image/*" style="display: none;" onchange="handleLogoUpload(event)">
-          <button class="calc-btn" onclick="document.getElementById('logoInput').click()" style="margin: 0; padding: 10px; font-size: 0.9rem; width: auto;">📁 اختر الشعار</button>
-        </div>
-        <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 5px;" id="logoStatus">يظهر الشعار بشكل مستقل أعلى البطاقة.</div>
-      </div>
-      <div style="background: rgba(37, 99, 235, 0.08); padding: 15px; border-radius: 10px; border: 1px dashed var(--border-light); margin-bottom: 20px;">
-        <label class="form-label" style="color: var(--gold);">صورة غلاف العقار:</label>
-        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-          <input type="file" id="coverInput" accept="image/*" style="display: none;" onchange="handleCoverUpload(event)">
-          <button class="calc-btn" onclick="document.getElementById('coverInput').click()" style="margin: 0; padding: 10px; font-size: 0.9rem; width: auto;">🖼️ اختر صورة الغلاف</button>
-        </div>
-        <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 5px;" id="coverStatus">اختر صورة العقار لتكون خلفية البطاقة.</div>
-      </div>
-
-      <div class="form-group">
-        <label class="form-label">نوع العقار</label>
-        <select id="cardPropertyType" class="form-input" onchange="toggleCardFields()">
-          <option value="شقة">شقة</option>
-          <option value="محل">محل</option>
-          <option value="أرض زراعية">أرض زراعية</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label class="form-label">لون خط البطاقة</label>
-        <input type="color" id="cardTextColor" class="form-input" value="#ffffff" style="height: 50px; padding: 5px;" oninput="updateCardPreview()">
-      </div>
-      <div class="form-group"><label class="form-label">عنوان العقار</label><input type="text" id="cardTitle" class="form-input" placeholder="مثال: شقة فاخرة في المزة" oninput="updateCardPreview()"></div>
-      
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-        <div class="form-group">
-          <label class="form-label">بيع / إجار</label>
-          <select id="cardType" class="form-input" onchange="toggleCardFields()">
-            <option value="للبيع">للبيع</option>
-            <option value="للإيجار">للإيجار</option>
-          </select>
-        </div>
-        <div class="form-group" id="groupArea">
-          <label class="form-label">المساحة (م²)</label>
-          <input type="text" id="cardArea" class="form-input" placeholder="مثال: 120" oninput="updateCardPreview()">
-        </div>
-      </div>
-      
-      <div class="form-group" id="fieldsRooms" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-        <div class="form-group"><label class="form-label">عدد الغرف</label><input type="text" id="cardRooms" class="form-input" placeholder="مثال: 3" oninput="updateCardPreview()"></div>
-        <div class="form-group"><label class="form-label">الطابق</label><input type="text" id="cardFloor" class="form-input" placeholder="مثال: 3" oninput="updateCardPreview()"></div>
-      </div>
-      <div class="form-group" id="fieldsFinishing">
-        <label class="form-label">الإكساء</label>
-        <input type="text" id="cardFinishing" class="form-input" placeholder="مثال: سوبر ديلوكس" oninput="updateCardPreview()">
-      </div>
-      <div class="form-group" id="fieldsDescription" style="display: none;">
-        <label class="form-label">الوصف</label>
-        <input type="text" id="cardDescription" class="form-input" placeholder="مثال: أرض مزروعة زيتون" oninput="updateCardPreview()">
-      </div>
-      <div class="form-group" id="fieldsTabu">
-        <label class="form-label">الطابو</label>
-        <input type="text" id="cardTabu" class="form-input" placeholder="مثال: طابو أخضر" oninput="updateCardPreview()">
-      </div>
-      <div class="form-group"><label class="form-label">السعر</label><input type="text" id="cardPrice" class="form-input" placeholder="مثال: 150,000$" oninput="updateCardPreview()"></div>
-      <div class="form-group"><label class="form-label">رقم تواصل المكتب</label><input type="tel" id="cardPhone" class="form-input" placeholder="مثال: +963950509594" dir="ltr" oninput="updateCardPreview()"></div>
-      
-      <button class="calc-btn" onclick="generatePropertyCard()" style="font-size: 1.1rem; padding: 15px;">📸 توليد وتحميل الصورة</button>
-      <div id="cardPreview" style="margin-top:20px; text-align:center;"></div>
-
-      <div style="margin-top: 30px; display: flex; justify-content: center; overflow-x: auto; padding-bottom: 20px;">
-        <div id="propertyCardElement">
-          <div class="bg-img-container"><img id="previewBgImage" src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80" alt="Background"></div>
-          <div class="overlay-gradient"></div>
-          <div class="card-top-bar">
-            <div class="logo-container"><img id="previewLogo" src="https://cdn-icons-png.flaticon.com/512/609/609803.png" alt="Logo"></div>
-            <div class="location-badge" id="previewType">للبيع</div>
-          </div>
-          <div class="card-main-content">
-            <div class="property-type-text" id="previewPropertyType" style="color: #ffffff;">شقة</div>
-            <div class="main-title" id="previewTitle" style="color: #ffffff;">عنوان العقار هنا</div>
-            <div class="info-grid" id="previewInfoGrid">
-              <div class="info-item" id="itemArea"><div class="info-label">المساحة</div><div class="info-value" id="previewArea" style="color: #ffffff;">-</div></div>
-              <div class="info-item" id="itemRooms"><div class="info-label">الغرف</div><div class="info-value" id="previewRooms" style="color: #ffffff;">-</div></div>
-              <div class="info-item" id="itemFloor"><div class="info-label">الطابق</div><div class="info-value" id="previewFloor" style="color: #ffffff;">-</div></div>
-              <div class="info-item" id="itemFinishing"><div class="info-label">الإكساء</div><div class="info-value" id="previewFinishing" style="color: #ffffff;">-</div></div>
-              <div class="info-item full-width" id="itemDescription" style="display: none;"><div class="info-label">الوصف</div><div class="info-value" id="previewDescription" style="color: #ffffff;">-</div></div>
-              <div class="info-item full-width" id="itemTabu"><div class="info-label">الطابو</div><div class="info-value" id="previewTabu" style="color: #ffffff;">-</div></div>
-            </div>
-            <div class="price-tag" id="previewPrice">السعر</div>
-          </div>
-          <div class="card-bottom-bar">
-            <div class="contact-info"><div class="contact-label">للتواصل مع المكتب</div><div class="contact-phone" id="previewPhone">-</div></div>
-            <img id="previewQr" class="qr-code" src="" alt="QR Code">
-          </div>
-          <div class="platform-footer">
-            <div class="platform-text">تم الإنشاء بواسطة منصة <span>عقاري AI</span></div>
-            <img class="platform-qr" src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=https://aqari-ai-sy.github.io" alt="Platform QR">
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="tool-compare" class="page-section tool-page">
-    <button class="back-btn" onclick="switchPage('chat')">🔙 رجوع للمحادثة</button>
-    <div class="tool-card">
-      <h2>المفاضلة بين عقارين</h2>
-      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-        <div style="flex: 1; min-width: 150px; background: var(--bg-body); padding: 10px; border-radius: 10px;">
-          <h4 style="text-align: center;">العقار (A)</h4>
-          <div class="form-group"><label class="form-label">المساحة</label><input type="number" id="areaA" class="form-input" placeholder="120"></div>
-          <div class="form-group"><label class="form-label">السعر ($)</label><input type="number" id="priceA" class="form-input" placeholder="100000"></div>
-        </div>
-        <div style="flex: 1; min-width: 150px; background: var(--bg-body); padding: 10px; border-radius: 10px;">
-          <h4 style="text-align: center;">العقار (B)</h4>
-          <div class="form-group"><label class="form-label">المساحة</label><input type="number" id="areaB" class="form-input" placeholder="100"></div>
-          <div class="form-group"><label class="form-label">السعر ($)</label><input type="number" id="priceB" class="form-input" placeholder="60000"></div>
-        </div>
-      </div>
-      <button class="calc-btn" onclick="compareProperties()">قارن العقارين</button>
-      <div class="result-box" id="compareResultBox">
-        <div class="result-row"><span>سعر المتر A:</span> <span class="result-val" id="pricePerMeterA">-</span></div>
-        <div class="result-row"><span>سعر المتر B:</span> <span class="result-val" id="pricePerMeterB">-</span></div>
-        <div id="compareConclusion" style="margin-top: 15px; text-align: center; font-weight: bold;"></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="tool-contact" class="page-section tool-page">
-    <button class="back-btn" onclick="switchPage('chat')">🔙 رجوع للمحادثة</button>
-    <div class="tool-card">
-      <h2>تواصل معنا</h2>
-      <div style="text-align: center;">
-        <a href="mailto:aqariaisy@gmail.com" style="display: block; color: var(--gold); margin-bottom: 15px; font-weight: bold; font-size: 1.1rem;">📧 aqariaisy@gmail.com</a>
-        <a href="https://wa.me/963950509594" target="_blank" style="display: block; background: #25D366; color: #000; padding: 12px; border-radius: 10px; text-decoration: none; font-weight: bold;">تواصل عبر الواتساب</a>
-      </div>
-    </div>
-  </section>
-
-  <section id="tool-ads-contact" class="page-section tool-page">
-    <button class="back-btn" onclick="switchPage('chat')">🔙 رجوع للمحادثة</button>
-    <div class="tool-card">
-      <h2>للإعلانات</h2>
-      <p style="text-align: center; margin-bottom: 15px; color: var(--text-muted);">إذا كنت ترغب بالإعلان على المنصة أو التعاون التجاري، تواصل معنا عبر:</p>
-      <div style="text-align: center;">
-        <a href="mailto:aqariaisy@gmail.com" style="display: block; color: var(--gold); margin-bottom: 15px; font-weight: bold; font-size: 1.1rem;">📧 aqariaisy@gmail.com</a>
-        <a href="https://wa.me/963950509594" target="_blank" style="display: block; background: #25D366; color: #000; padding: 12px; border-radius: 10px; text-decoration: none; font-weight: bold;">تواصل عبر الواتساب</a>
-      </div>
-    </div>
-  </section>
-
-  <section id="section-profile" class="page-section">
-    <div class="tool-card">
-      <button onclick="switchPage('chat')" style="position: absolute; top: 15px; left: 15px; background: none; border: none; font-size: 1.5rem; color: var(--text-muted); cursor: pointer;">✖</button>
-      <h2>حسابي</h2>
-      <div style="text-align: center; margin-bottom: 20px;">
-        <div id="profileDisplayName" style="font-size: 1.2rem; font-weight: bold; color: var(--gold);">مستخدم عقاري</div>
-      </div>
-      
-      <div class="slider-container">
-        <div class="slider-header"><label>حجم الخط</label><span id="fontSizeLabel">16 px</span></div>
-        <input type="range" id="fontSlider" min="12" max="26" value="16" step="1">
-      </div>
-      
-      <label class="form-label" style="margin-bottom: 10px; display: block; text-align: right;">اختر صورتك الرمزية</label>
-      <div class="avatar-grid" id="avatarGrid">
-        <img src="./avatars/avatar1.png" class="avatar-option" onclick="selectAvatar(this.src, this)" onerror="this.style.display='none'">
-        <img src="./avatars/avatar2.png" class="avatar-option" onclick="selectAvatar(this.src, this)" onerror="this.style.display='none'">
-        <img src="./avatars/avatar3.png" class="avatar-option" onclick="selectAvatar(this.src, this)" onerror="this.style.display='none'">
-        <img src="./avatars/avatar4.png" class="avatar-option" onclick="selectAvatar(this.src, this)" onerror="this.style.display='none'">
-        <img src="./avatars/avatar5.png" class="avatar-option" onclick="selectAvatar(this.src, this)" onerror="this.style.display='none'">
-        <img src="./avatars/avatar6.png" class="avatar-option" onclick="selectAvatar(this.src, this)" onerror="this.style.display='none'">
-        <img src="./avatars/avatar7.png" class="avatar-option" onclick="selectAvatar(this.src, this)" onerror="this.style.display='none'">
-        <img src="./avatars/avatar8.png" class="avatar-option" onclick="selectAvatar(this.src, this)" onerror="this.style.display='none'">
-      </div>
-
-      <div class="form-group">
-        <label class="form-label">تغيير الاسم</label>
-        <input type="text" id="nameInput" class="form-input" value="مستخدم عقاري">
-      </div>
-      <button class="save-btn" id="saveNameBtn">حفظ الاسم</button>
-      
-      <div id="passwordSection">
-        <div class="form-group" style="margin-top: 15px;">
-          <label class="form-label">كلمة المرور للتأكيد</label>
-          <input type="password" id="passwordInput" class="form-input" placeholder="كلمة المرور">
-        </div>
-        <button class="save-btn" onclick="confirmSaveName()">تأكيد التغيير</button>
-      </div>
-      
-      <button class="logout-btn" id="logoutBtn" onclick="logout()">🚪 تسجيل الخروج</button>
-    </div>
-  </section>
-
-</div>
-
-<div class="input-wrapper" id="chatInputWrapper">
-  <img id="imagePreview" src="" alt="Preview">
-  <input type="file" id="imageInput" accept="image/*" style="display: none;" onchange="handleImageUpload(event)">
-  <button class="action-btn send-btn" id="sendBtn" title="إرسال">➤</button>
-  <button class="action-btn" id="uploadBtn" title="إرفاق صورة" aria-label="إرفاق صورة">📎</button>
-  <button class="action-btn" id="micBtn" title="تسجيل صوتي">🎙️</button>
-  <input type="text" class="input-box" placeholder="اكتب استشارتك هنا..." id="chatInput">
-</div>
-
-<div class="floating-ad" id="adContainer1">
-  <button class="ad-close" onclick="document.getElementById('adContainer1').classList.remove('active')">×</button>
-  <h4>🏢 الكيلاني للعقارات</h4>
-  <p>مكتب عقاري معتمد - حماة</p>
-  <a href="https://whatsapp.com/channel/0029VbE5gYMG3R3qbeGbhy3V" target="_blank">انضم للقناة</a>
-</div>
-
-<div class="floating-ad" id="adContainer2">
-  <button class="ad-close" onclick="document.getElementById('adContainer2').classList.remove('active')">×</button>
-  <h4>🤖 عقاري AI</h4>
-  <p>صفحة المنصة لمتابعة آخر التحديثات</p>
-  <a href="https://whatsapp.com/channel/0029VbDlA6yJUM2Shu3hiw1I" target="_blank">انضم للقناة</a>
-</div>
-
-<div class="floating-ad" id="adContainer3">
-  <button class="ad-close" onclick="document.getElementById('adContainer3').classList.remove('active')">×</button>
-  <h4>🍲 مندي مود</h4>
-  <p>أشهى المأكولات السورية</p>
-  <a href="https://wa.me/963988146826" target="_blank">اطلب الآن</a>
-</div>
-
-<div class="modal-overlay" id="authModal">
-  <div class="auth-modal">
-    <button class="close-modal" onclick="closeAuthModal()">×</button>
-    <div id="viewLogin">
-      <h3>تسجيل الدخول</h3>
-      <input type="tel" id="loginPhone" class="auth-input" placeholder="رقم الهاتف (مثال: 0950509594)" dir="ltr">
-      <input type="password" id="loginPassword" class="auth-input" placeholder="كلمة المرور" dir="ltr">
-      <button class="auth-btn" id="loginSubmitBtn" onclick="handleLogin()">دخول</button>
-      <div class="auth-error" id="loginError"></div>
-      <span class="auth-link" onclick="switchAuthView('forgot')">هل نسيت كلمة السر؟</span>
-      <button class="auth-btn-outline" onclick="switchAuthView('register')">إنشاء حساب جديد</button>
-      <a href="https://wa.me/963950509594?text=واجهت%20مشكلة%20في%20تسجيل%20الدخول" target="_blank" class="support-link">واجهت مشكلة؟ تواصل معنا</a>
-    </div>
-    <div id="viewRegister" style="display: none;">
-      <h3>حساب جديد</h3>
-      <div class="auth-hint" id="registerHint">سيصلك رمز التحقق على الواتساب</div>
-      <input type="tel" id="regPhone" class="auth-input" placeholder="رقم الهاتف (مثال: 0944332211)" dir="ltr">
-      <button class="auth-btn-outline" id="sendOtpBtn" onclick="requestOTP('register')">إرسال رمز التحقق</button>
-      <div id="regOtpSection" style="display: none; margin-top: 15px;">
-        <input type="text" id="regName" class="auth-input" placeholder="اسمك الكامل" dir="rtl">
-        <input type="text" id="regOtp" class="auth-input" placeholder="رمز التحقق (6 أرقام)" maxlength="6" dir="ltr">
-        <input type="password" id="regPassword" class="auth-input" placeholder="كلمة المرور الجديدة" dir="ltr">
-        <input type="password" id="regConfirmPassword" class="auth-input" placeholder="تأكيد كلمة المرور" dir="ltr">
-        <button class="auth-btn" id="regSubmitBtn" onclick="handleRegister()">إنشاء الحساب</button>
-        <button class="auth-btn-outline" onclick="resendOTP('register')" style="margin-top: 5px;">🔄 إعادة إرسال الرمز</button>
-      </div>
-      <div class="auth-error" id="regError"></div>
-      <div class="auth-success" id="regSuccess"></div>
-      <button class="auth-btn-outline" style="margin-top: 15px;" onclick="switchAuthView('login')">لدي حساب بالفعل</button>
-      <a href="https://wa.me/963950509594?text=واجهت%20مشكلة%20في%20استلام%20رمز%20التحقق" target="_blank" class="support-link">لم يصلك الرمز؟ تواصل معنا</a>
-    </div>
-    <div id="viewForgot" style="display: none;">
-      <h3>استعادة الحساب</h3>
-      <input type="tel" id="forgotPhone" class="auth-input" placeholder="رقم الهاتف" dir="ltr">
-      <button class="auth-btn-outline" id="forgotSendOtpBtn" onclick="requestOTP('forgot')">إرسال رمز التحقق</button>
-      <div id="forgotOtpSection" style="display: none; margin-top: 15px;">
-        <input type="text" id="forgotOtp" class="auth-input" placeholder="رمز التحقق (6 أرقام)" maxlength="6" dir="ltr">
-        <input type="password" id="forgotPassword" class="auth-input" placeholder="كلمة المرور الجديدة" dir="ltr">
-        <button class="auth-btn" id="forgotSubmitBtn" onclick="handleForgotPassword()">حفظ كلمة المرور</button>
-        <button class="auth-btn-outline" onclick="resendOTP('forgot')" style="margin-top: 5px;">🔄 إعادة إرسال الرمز</button>
-      </div>
-      <div class="auth-error" id="forgotError"></div>
-      <div class="auth-success" id="forgotSuccess"></div>
-      <button class="auth-btn-outline" style="margin-top: 15px;" onclick="switchAuthView('login')">العودة لتسجيل الدخول</button>
-      <a href="https://wa.me/963950509594?text=واجهت%20مشكلة%20في%20استلام%20رمز%20التحقق" target="_blank" class="support-link">لم يصلك الرمز؟ تواصل معنا</a>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="accountModal">
-  <div class="auth-modal">
-    <button class="close-modal" onclick="closeAccountModal()">×</button>
-    <h3>👤 حسابي</h3>
-    <p>معلومات حسابك الشخصي</p>
-    <div style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-light); border-radius: 12px; padding: 15px; margin-bottom: 20px; text-align: right;">
-      <div style="margin-bottom: 10px; color: var(--text-muted); font-size: 0.85rem;">رقم الهاتف</div>
-      <div id="accountPhoneDisplay" style="color: var(--emerald); font-weight: bold; direction: ltr; text-align: left; font-size: 1rem;">-</div>
-    </div>
-    <div style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-light); border-radius: 12px; padding: 15px; margin-bottom: 20px; text-align: right;">
-      <div style="margin-bottom: 10px; color: var(--text-muted); font-size: 0.85rem;">الاسم الحالي</div>
-      <div id="accountNameDisplay" style="color: var(--gold); font-weight: bold; font-size: 1rem;">-</div>
-    </div>
-    <div style="border-top: 1px solid var(--border-light); padding-top: 20px; margin-top: 10px;">
-      <div style="margin-top: 15px; margin-bottom: 15px; text-align: right;">
-        <label class="form-label" style="color: var(--text-secondary); margin-bottom: 8px;">اختر صورتك الرمزية:</label>
-        <div id="avatarGrid" style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
-          <img src="./avatars/avatar1.png" class="avatar-option" onclick="selectAvatar(this.src)" style="width: 50px; height: 50px; border-radius: 50%; cursor: pointer; border: 2px solid transparent;">
-          <img src="./avatars/avatar2.png" class="avatar-option" onclick="selectAvatar(this.src)" style="width: 50px; height: 50px; border-radius: 50%; cursor: pointer; border: 2px solid transparent;">
-          <img src="./avatars/avatar3.png" class="avatar-option" onclick="selectAvatar(this.src)" style="width: 50px; height: 50px; border-radius: 50%; cursor: pointer; border: 2px solid transparent;">
-          <img src="./avatars/avatar4.png" class="avatar-option" onclick="selectAvatar(this.src)" style="width: 50px; height: 50px; border-radius: 50%; cursor: pointer; border: 2px solid transparent;">
-          <img src="./avatars/avatar5.png" class="avatar-option" onclick="selectAvatar(this.src)" style="width: 50px; height: 50px; border-radius: 50%; cursor: pointer; border: 2px solid transparent;">
-          <img src="./avatars/avatar6.png" class="avatar-option" onclick="selectAvatar(this.src)" style="width: 50px; height: 50px; border-radius: 50%; cursor: pointer; border: 2px solid transparent;">
-          <img src="./avatars/avatar7.png" class="avatar-option" onclick="selectAvatar(this.src)" style="width: 50px; height: 50px; border-radius: 50%; cursor: pointer; border: 2px solid transparent;">
-          <img src="./avatars/avatar8.png" class="avatar-option" onclick="selectAvatar(this.src)" style="width: 50px; height: 50px; border-radius: 50%; cursor: pointer; border: 2px solid transparent;">
-        </div>
-      </div>
-      <label class="form-label" style="color: var(--text-secondary); margin-bottom: 8px;">تغيير الاسم</label>
-      <input type="text" id="newNameInput" class="auth-input" placeholder="الاسم الجديد" dir="rtl">
-      <label class="form-label" style="color: var(--text-secondary); margin-bottom: 8px; margin-top: 10px;">كلمة المرور للتأكيد</label>
-      <div class="password-wrapper">
-        <input type="password" id="confirmPasswordInput" class="auth-input" placeholder="كلمة المرور" dir="ltr">
-      </div>
-      <button class="auth-btn" id="updateNameBtn" onclick="handleUpdateName()" style="margin-top: 15px;">حفظ التغييرات</button>
-      <div class="auth-error" id="accountError"></div>
-      <div class="auth-success" id="accountSuccess"></div>
-    </div>
-  </div>
-</div>
-
-
-  <script>
-    'use strict';
-
-    const BACKEND_URL = 'https://aqari-backend-b6sk.onrender.com';
-    let currentVerificationId = null, chatHistory = [], base64Image = null, isRecording = false, recognition = null;
-    let savedLogoBase64 = localStorage.getItem('aqari_saved_logo') || null;
-    let currentSessionId = null, isResending = false;
-
-    // Theme
-    const themeBtn = document.getElementById('themeBtn');
-    const currentTheme = localStorage.getItem('theme') || 'dark';
-    document.documentElement.setAttribute('data-theme', currentTheme);
-    themeBtn.textContent = currentTheme === 'dark' ? '☀️' : '🌙';
-    themeBtn.addEventListener('click', () => {
-      const theme = document.documentElement.getAttribute('data-theme');
-      const newTheme = theme === 'dark' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', newTheme);
-      themeBtn.textContent = newTheme === 'dark' ? '☀️' : '🌙';
-      localStorage.setItem('theme', newTheme);
-    });
-
-    function toggleSidebar() {
-      document.getElementById('sidebar').classList.toggle('active');
-      document.getElementById('sidebarOverlay').classList.toggle('active');
-    }
-
-    function switchPage(pageId) {
-      document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
-      const target = document.getElementById('section-' + pageId);
-      if (target) target.classList.add('active');
-      
-      const inputWrapper = document.getElementById('chatInputWrapper');
-      inputWrapper.style.display = (pageId === 'chat') ? 'flex' : 'none';
-    }
-
-    function openToolPage(toolId) {
-      document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
-      const target = document.getElementById(toolId);
-      if (target) target.classList.add('active');
-      document.getElementById('chatInputWrapper').style.display = 'none';
-    }
-
-    function openAuthModal(view = 'login') { document.getElementById('authModal').classList.add('active'); switchAuthView(view); }
-    function closeAuthModal() { document.getElementById('authModal').classList.remove('active'); }
-    function switchAuthView(view) {
-      document.getElementById('viewLogin').style.display = 'none'; document.getElementById('viewRegister').style.display = 'none'; document.getElementById('viewForgot').style.display = 'none'; document.querySelectorAll('.auth-error, .auth-success').forEach(el => el.style.display = 'none');
-      if (view === 'login') document.getElementById('viewLogin').style.display = 'block';
-      if (view === 'register') document.getElementById('viewRegister').style.display = 'block';
-      if (view === 'forgot') document.getElementById('viewForgot').style.display = 'block';
-    }
-
-    function formatPhoneNumber(phone) {
-      let formatted = (phone || '').trim().replace(/\s/g, '');
-      if (formatted.startsWith('+9630')) formatted = '+963' + formatted.substring(5);
-      else if (formatted.startsWith('+963')) { /* جاهز */ }
-      else if (formatted.startsWith('09')) formatted = '+963' + formatted.substring(1);
-      else if (formatted.startsWith('9')) formatted = '+963' + formatted;
-      else if (!formatted.startsWith('+')) formatted = '+963' + formatted;
-      return formatted;
-    }
-
-    async function handleLogin() {
-      const phone = document.getElementById('loginPhone').value, password = document.getElementById('loginPassword').value;
-      const errorEl = document.getElementById('loginError'), btn = document.getElementById('loginSubmitBtn');
-      if (!phone || !password) { errorEl.textContent = 'الرجاء إدخال الرقم وكلمة المرور'; errorEl.style.display = 'block'; return; }
-      btn.disabled = true; btn.textContent = 'جاري الدخول...'; errorEl.style.display = 'none';
-      try {
-        const res = await fetch(`${BACKEND_URL}/api/login`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: formatPhoneNumber(phone), password }) });
-        const data = await res.json(); if (!res.ok) throw new Error(data.error || 'رقم الهاتف أو كلمة المرور غير صحيحة');
-        closeAuthModal(); showUserProfile(data.phone, data.name);
-      } catch (err) { errorEl.textContent = err.message; errorEl.style.display = 'block'; }
-      finally { btn.disabled = false; btn.textContent = 'دخول'; }
-    }
-
-    async function requestOTP(context) {
-      let phone, btn, section;
-      if (context === 'register') { phone = document.getElementById('regPhone').value; btn = document.getElementById('sendOtpBtn'); section = document.getElementById('regOtpSection'); }
-      else { phone = document.getElementById('forgotPhone').value; btn = document.getElementById('forgotSendOtpBtn'); section = document.getElementById('forgotOtpSection'); }
-      if (!phone || phone.length < 9) { alert('الرجاء إدخال رقم هاتف صحيح'); return; }
-      btn.disabled = true; btn.textContent = 'جاري الإرسال...';
-      try {
-        const res = await fetch(`${BACKEND_URL}/api/send-otp`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: formatPhoneNumber(phone) }) });
-        const data = await res.json(); if (!res.ok) throw new Error(data.error || 'فشل إرسال الرمز');
-        currentVerificationId = data.verificationId; section.style.display = 'block'; btn.style.display = 'none';
-        alert('✅ تم إرسال رمز التحقق بنجاح!\nسيصلك الرمز على الواتساب.');
-      } catch (err) { alert(err.message); btn.disabled = false; btn.textContent = 'إرسال رمز التحقق'; }
-    }
-
-    async function resendOTP(context) {
-      if (isResending) return alert('الرجاء الانتظار قليلاً قبل المحاولة مرة أخرى');
-      isResending = true;
-      let phone = context === 'register' ? document.getElementById('regPhone').value : document.getElementById('forgotPhone').value;
-      if (!phone || phone.length < 9) { alert('الرجاء إدخال رقم هاتف صحيح'); isResending = false; return; }
-      try {
-        const res = await fetch(`${BACKEND_URL}/api/send-otp`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: formatPhoneNumber(phone) }) });
-        const data = await res.json(); if (!res.ok) throw new Error(data.error || 'فشل إرسال الرمز');
-        currentVerificationId = data.verificationId; alert('✅ تم إعادة إرسال الرمز بنجاح!\nسيصلك الرمز على الواتساب.');
-      } catch (err) { alert(err.message); } finally { setTimeout(() => { isResending = false; }, 30000); }
-    }
-
-    async function handleRegister() {
-      const phone = document.getElementById('regPhone').value, code = document.getElementById('regOtp').value, name = document.getElementById('regName').value.trim(), pass = document.getElementById('regPassword').value, confirmPass = document.getElementById('regConfirmPassword').value;
-      const errorEl = document.getElementById('regError'), btn = document.getElementById('regSubmitBtn');
-      if (code.length !== 6) { errorEl.textContent = 'الرمز يجب أن يكون 6 أرقام'; errorEl.style.display = 'block'; return; }
-      if (!name || name.length < 2) { errorEl.textContent = 'الرجاء إدخال اسمك الكامل'; errorEl.style.display = 'block'; return; }
-      if (pass !== confirmPass) { errorEl.textContent = 'كلمتا المرور غير متطابقتين'; errorEl.style.display = 'block'; return; }
-      if (pass.length < 6) { errorEl.textContent = 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'; errorEl.style.display = 'block'; return; }
-      btn.disabled = true; btn.textContent = 'جاري التحقق...'; errorEl.style.display = 'none';
-      try {
-        const res = await fetch(`${BACKEND_URL}/api/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: formatPhoneNumber(phone), verificationId: currentVerificationId, code, password: pass, name }) });
-        const data = await res.json(); if (!res.ok) throw new Error(data.error || 'فشل إنشاء الحساب');
-        currentVerificationId = null; closeAuthModal(); showUserProfile(data.phone, data.name); alert(`أهلاً ${data.name}! تم إنشاء حسابك بنجاح 🎉`);
-      } catch (err) { errorEl.textContent = err.message; errorEl.style.display = 'block'; }
-      finally { btn.disabled = false; btn.textContent = 'إنشاء الحساب'; }
-    }
-
-    async function handleForgotPassword() {
-      const phone = document.getElementById('forgotPhone').value, code = document.getElementById('forgotOtp').value, newPass = document.getElementById('forgotPassword').value;
-      const errorEl = document.getElementById('forgotError'), btn = document.getElementById('forgotSubmitBtn');
-      if (code.length !== 6) { errorEl.textContent = 'الرمز يجب أن يكون 6 أرقام'; errorEl.style.display = 'block'; return; }
-      if (newPass.length < 6) { errorEl.textContent = 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'; errorEl.style.display = 'block'; return; }
-      btn.disabled = true; btn.textContent = 'جاري الحفظ...'; errorEl.style.display = 'none';
-      try {
-        const res = await fetch(`${BACKEND_URL}/api/reset-password`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: formatPhoneNumber(phone), verificationId: currentVerificationId, code, newPassword: newPass }) });
-        const data = await res.json(); if (!res.ok) throw new Error(data.error || 'فشل تغيير كلمة المرور');
-        currentVerificationId = null; alert('تم تغيير كلمة المرور بنجاح! يمكنك الآن تسجيل الدخول.'); switchAuthView('login');
-      } catch (err) { errorEl.textContent = err.message; errorEl.style.display = 'block'; }
-      finally { btn.disabled = false; btn.textContent = 'حفظ كلمة المرور'; }
-    }
-
-    function getCurrentUser() {
-      const saved = localStorage.getItem('aqari_user'); 
-      if (!saved) return null;
-      try { return JSON.parse(saved); } catch (e) { return { phone: saved, name: null }; }
-    }
-
-    function showUserProfile(phone, name) {
-      localStorage.setItem('aqari_user', JSON.stringify({ phone, name }));
-      document.getElementById('loginBtn').style.display = 'none';
-      const badge = document.getElementById('userProfile'); badge.classList.add('active');
-      document.getElementById('userPhone').textContent = name || 'مستخدم';
-      document.getElementById('profileDisplayName').textContent = name || 'مستخدم';
-      document.getElementById('nameInput').value = name || '';
-      let savedAvatar = localStorage.getItem('aqari_user_avatar');
-      if (!savedAvatar) { savedAvatar = './avatars/avatar1.png'; localStorage.setItem('aqari_user_avatar', savedAvatar); }
-      document.getElementById('headerAvatar').src = savedAvatar;
-      document.getElementById('logoutBtn').style.display = 'block';
-      switchPage('chat'); startNewChat(); if (typeof toggleCardFields === 'function') toggleCardFields();
-      loadSessionsList();
-    }
-
-    function logout() {
-      localStorage.removeItem('aqari_user');
-      document.getElementById('loginBtn').style.display = 'block';
-      document.getElementById('userProfile').classList.remove('active');
-      document.getElementById('profileDisplayName').textContent = 'مستخدم عقاري';
-      document.getElementById('nameInput').value = 'مستخدم عقاري';
-      document.getElementById('passwordSection').style.display = 'none';
-      document.getElementById('saveNameBtn').textContent = 'حفظ الاسم';
-      chatHistory = []; document.getElementById('chatArea').innerHTML = ''; startNewChat(); switchPage('chat');
-    }
-
-    function selectAvatar(src, element) {
-      localStorage.setItem('aqari_user_avatar', src);
-      document.querySelectorAll('.avatar-option').forEach(img => img.style.borderColor = 'transparent');
-      if(element) element.style.borderColor = 'var(--gold)';
-      document.getElementById('headerAvatar').src = src;
-      alert("تم اختيار الصورة بنجاح!");
-    }
-
-    const saveNameBtn = document.getElementById('saveNameBtn');
-    const passwordSection = document.getElementById('passwordSection');
-    saveNameBtn.addEventListener('click', () => {
-      if (passwordSection.style.display === 'none' || passwordSection.style.display === '') { passwordSection.style.display = 'block'; saveNameBtn.textContent = 'إلغاء'; }
-      else { passwordSection.style.display = 'none'; saveNameBtn.textContent = 'حفظ الاسم'; }
-    });
-
-    async function confirmSaveName() {
-      const user = getCurrentUser(); if (!user) return alert('الرجاء تسجيل الدخول أولاً');
-      const newName = document.getElementById('nameInput').value.trim(), pass = document.getElementById('passwordInput').value;
-      if (!newName || newName.length < 2) { alert('الرجاء إدخال اسم صحيح'); return; }
-      if (pass === '') { alert('الرجاء إدخال كلمة المرور للتأكيد'); return; }
-      try {
-        const res = await fetch(`${BACKEND_URL}/api/update-name`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone, password: pass, newName }) });
-        const data = await res.json(); if (!res.ok) throw new Error(data.error || 'فشل تغيير الاسم');
-        user.name = data.name; localStorage.setItem('aqari_user', JSON.stringify(user));
-        document.getElementById('userPhone').textContent = data.name;
-        document.getElementById('profileDisplayName').textContent = data.name;
-        alert('✅ تم تغيير الاسم بنجاح'); passwordSection.style.display = 'none'; saveNameBtn.textContent = 'حفظ الاسم'; document.getElementById('passwordInput').value = '';
-      } catch (err) { alert(err.message); }
-    }
-
-    const fontSlider = document.getElementById('fontSlider'), fontSizeLabel = document.getElementById('fontSizeLabel');
-    let currentFont = localStorage.getItem('fontSize') || 16;
-    fontSlider.value = currentFont;
-    document.body.style.setProperty('--font-size-base', currentFont + 'px');
-    fontSizeLabel.textContent = currentFont + ' px';
-    fontSlider.addEventListener('input', (e) => {
-      const newSize = e.target.value;
-      document.body.style.setProperty('--font-size-base', newSize + 'px');
-      fontSizeLabel.textContent = newSize + ' px';
-      localStorage.setItem('fontSize', newSize);
-    });
-
-    const chatArea = document.getElementById('chatArea'), chatInput = document.getElementById('chatInput'), sendBtn = document.getElementById('sendBtn'), uploadBtn = document.getElementById('uploadBtn'), imageInput = document.getElementById('imageInput'), imagePreview = document.getElementById('imagePreview');
-
-    function addMessage(role, text) {
-      const msg = document.createElement('div');
-      msg.className = `msg-row ${role === 'user' ? 'user' : 'bot'}`;
-
-      const bubble = document.createElement('div');
-      bubble.className = 'bubble';
-      const html = (text || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-        .replace(/\n/g, '<br>');
-      bubble.innerHTML = html;
-
-      if (role === 'assistant') {
-        const icon = document.createElement('div');
-        icon.className = 'bot-icon';
-        icon.innerHTML = '<img src="./logo.png" alt="AI" onerror="this.style.display=\'none\'; this.parentElement.textContent=\'⚖️\';">';
-        msg.appendChild(icon);
-      } else if (role === 'user') {
-        const avatar = document.createElement('div');
-        avatar.className = 'avatar';
-        const img = document.createElement('img');
-        img.alt = 'صورة المستخدم';
-        img.src = localStorage.getItem('aqari_user_avatar') || './avatars/avatar1.png';
-        img.onerror = function () {
-          this.remove();
-          avatar.textContent = '👤';
-        };
-        avatar.appendChild(img);
-        msg.appendChild(avatar);
-      }
-
-      msg.appendChild(bubble);
-      chatArea.appendChild(msg);
-      chatArea.scrollTop = chatArea.scrollHeight;
-    }
-
-    function showTyping() {
-      const row = document.createElement('div'); row.className = 'msg-row bot'; row.id = 'typing';
-      row.innerHTML = `<div class="bot-icon"><img src="./logo.png" onerror="this.style.display='none'; this.parentElement.textContent='⚖️';"></div><div class="bubble">جاري الكتابة...</div>`;
-      chatArea.appendChild(row); chatArea.scrollTop = chatArea.scrollHeight;
-    }
-    function hideTyping() { const t = document.getElementById('typing'); if (t) t.remove(); }
-
-    uploadBtn.addEventListener('click', () => imageInput.click());
-    function handleImageUpload(event) {
-      const file = event.target.files[0]; if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (event) => { base64Image = event.target.result; imagePreview.src = base64Image; imagePreview.style.display = 'block'; };
-      reader.readAsDataURL(file);
-    }
-
-    async function sendMessage() {
-      const text = chatInput.value.trim();
-      if (!text && !base64Image) return;
-      addMessage('user', text || "📷 صورة مرفقة"); chatHistory.push({ role: 'user', text: text });
-      chatInput.value = ''; const imgToSend = base64Image; base64Image = null;
-      imagePreview.style.display = 'none'; imageInput.value = '';
-      sendBtn.disabled = true; showTyping();
-      try {
-        let userPhone = null; const savedUser = getCurrentUser(); if (savedUser) userPhone = savedUser.phone;
-        const res = await fetch(`${BACKEND_URL}/api/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: text, image: imgToSend, history: chatHistory, phone: userPhone }) });
-        if (!res.ok) throw new Error('فشل الاتصال');
-        const data = await res.json(); const reply = data.reply || 'عذراً، حدث خطأ ما.';
-        hideTyping(); addMessage('assistant', reply); chatHistory.push({ role: 'assistant', text: reply });
-        if (!currentSessionId) currentSessionId = 'session_' + Date.now();
-        saveChatHistory();
-      } catch (error) {
-        hideTyping(); addMessage('assistant', '⚠️ تعذر الاتصال بالخادم. تأكد أن السيرفر شغال وجرب مرة أخرى.');
-      } finally { sendBtn.disabled = false; }
-    }
-
-    sendBtn.addEventListener('click', sendMessage);
-    chatInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') sendMessage(); });
-
-    function startNewChat() {
-      chatArea.innerHTML = ''; chatHistory = []; currentSessionId = 'session_' + Date.now();
-      const user = getCurrentUser(); const userName = (user && user.name) ? ` ${user.name}` : '';
-      addMessage('assistant', `مرحباً${userName} في **عقاري AI** 👋\n\nأنا مستشارك القانوني العقاري. كيف يمكنني مساعدتك اليوم؟`);
-    }
-
-    async function saveChatHistory() {
-      const user = getCurrentUser(); if (!user || !user.phone || !currentSessionId || chatHistory.length === 0) return;
-      let title = 'محادثة جديدة'; const firstUserMsg = chatHistory.find(msg => msg.role === 'user');
-      if (firstUserMsg && firstUserMsg.text) title = firstUserMsg.text.substring(0, 30) + (firstUserMsg.text.length > 30 ? '...' : '');
-      try {
-        await fetch(`${BACKEND_URL}/api/save-chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone, sessionId: currentSessionId, history: chatHistory, title }) });
-        loadSessionsList();
-      } catch (e) { console.error(e); }
-    }
-
-    async function loadSessionsList() {
-      const user = getCurrentUser(); if (!user || !user.phone) return;
-      try {
-        const res = await fetch(`${BACKEND_URL}/api/get-sessions`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone }) });
-        const data = await res.json(); if (!data.success) return;
-        const container = document.getElementById('sidebarSessions'); container.innerHTML = '';
-        const title = document.getElementById('sessionsTitle');
-        if (data.sessions.length === 0) { container.innerHTML = '<div style="color:var(--text-muted); font-size:0.8rem; text-align:center;">لا توجد محادثات سابقة</div>'; }
-        else {
-          if(title) title.style.display = 'block';
-          data.sessions.forEach(session => {
-            const item = document.createElement('div'); item.className = 'session-item';
-            item.innerHTML = `<div class="session-title" onclick="openSession('${session.id}'); toggleSidebar();">${session.title}</div><button class="session-delete" onclick="deleteSession(event, '${session.id}')" title="حذف">🗑</button>`;
-            container.appendChild(item);
-          });
-        }
-      } catch (e) { console.error(e); }
-    }
-
-    async function openSession(sessionId) {
-      const user = getCurrentUser(); if (!user) return; currentSessionId = sessionId;
-      try {
-        const res = await fetch(`${BACKEND_URL}/api/get-chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone, sessionId }) });
-        const data = await res.json(); if (!res.ok) throw new Error(data.error); chatArea.innerHTML = ''; chatHistory = [];
-        if (data.history && data.history.length > 0) { data.history.forEach(msg => { addMessage(msg.role, msg.text, true); chatHistory.push({ role: msg.role, text: msg.text }); }); }
-        chatArea.scrollTop = chatArea.scrollHeight;
-      } catch (e) { console.error(e); }
-    }
-
-    async function deleteSession(event, sessionId) {
-      event.stopPropagation(); if (!confirm('هل أنت متأكد من حذف هذه المحادثة؟')) return;
-      const user = getCurrentUser(); if (!user || !user.phone) return;
-      try {
-        await fetch(`${BACKEND_URL}/api/clear-chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone, sessionId }) });
-        if (currentSessionId === sessionId) startNewChat(); loadSessionsList();
-      } catch (e) { console.error(e); }
-    }
-
-    const micBtn = document.getElementById('micBtn');
-    function resetMicButton() { micBtn.classList.remove('mic-recording'); micBtn.textContent = '🎙️'; micBtn.title = 'تسجيل صوتي'; isRecording = false; }
-    function startVoiceInput() {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) { alert('متصفحك لا يدعم الإدخال الصوتي.\nجرب Google Chrome أو Microsoft Edge على HTTPS.'); return; }
-      if (isRecording) { if (recognition) { try { recognition.stop(); } catch (e) { /* ignore */ } } return; }
-      if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') { alert('⚠️ المايك يعمل فقط على HTTPS أو localhost.\nارفع الموقع على استضافة تدعم HTTPS.'); return; }
-      try {
-        recognition = new SpeechRecognition(); recognition.lang = 'ar-SA'; recognition.continuous = false; recognition.interimResults = false; recognition.maxAlternatives = 1;
-        micBtn.classList.add('mic-recording'); micBtn.textContent = '⏹'; micBtn.title = 'إيقاف التسجيل'; isRecording = true;
-        recognition.onresult = function (event) {
-          const transcript = event.results[0][0].transcript.trim();
-          if (transcript) { chatInput.value = transcript; setTimeout(() => { sendMessage(); }, 100); }
-        };
-        recognition.onerror = function (event) {
-          console.warn('Speech error:', event.error);
-          if (event.error === 'not-allowed' || event.error === 'service-not-allowed') { alert('لازم تسمح للموقع بالوصول للمايك من إعدادات المتصفح.'); }
-          else if (event.error === 'no-speech') { alert('ما تم التقاط صوت. جرّب مرة تانية وتأكد من المايك.'); }
-          else if (event.error === 'network') { alert('مشكلة في الاتصال بالشبكة. تحقق من الإنترنت.'); }
-          else if (event.error !== 'aborted') { alert('حدث خطأ في التعرف على الصوت: ' + event.error); }
-          resetMicButton();
-        };
-        recognition.onend = function () { resetMicButton(); };
-        recognition.start();
-      } catch (e) { console.error('Mic start error:', e); resetMicButton(); alert('تعذر بدء التسجيل. جرّب مرة أخرى.'); }
-    }
-    micBtn.addEventListener('click', startVoiceInput);
-
-    function calcCladding() {
-      const area = parseFloat(document.getElementById('calcArea').value) || 0, multiplier = parseFloat(document.getElementById('calcType').value);
-      if (area <= 0) { alert('أدخل مساحة صحيحة'); return; }
-      const perMeter = 100 * multiplier;
-      document.getElementById('costPerMeter').textContent = '$' + perMeter.toFixed(0);
-      document.getElementById('totalCost').textContent = '$' + (area * perMeter).toFixed(0);
-      document.getElementById('claddingResult').classList.add('show');
-      document.getElementById('exportCladdingPdfBtn').style.display = 'block';
-    }
-
-    function toggleStocksInput() {
-      const mode = document.querySelector('input[name="stockMode"]:checked').value;
-      if (mode === 'metersToShares') { document.getElementById('dynamicInputLabel').textContent = 'مساحتك (متر مربع)'; document.getElementById('userDynamicInput').placeholder = 'مثال: 50'; }
-      else { document.getElementById('dynamicInputLabel').textContent = 'عدد أسهمك'; document.getElementById('userDynamicInput').placeholder = 'مثال: 2'; }
-      document.getElementById('stocksResult').classList.remove('show');
-    }
-
-    function calcShares() {
-      const totalArea = parseFloat(document.getElementById('totalPropertyArea').value) || 0, totalShares = parseFloat(document.getElementById('totalPropertyShares').value) || 0, userInput = parseFloat(document.getElementById('userDynamicInput').value) || 0;
-      const mode = document.querySelector('input[name="stockMode"]:checked').value;
-      if (totalArea <= 0 || totalShares <= 0 || userInput <= 0) { alert('الرجاء إدخال جميع الأرقام المطلوبة بشكل صحيح'); return; }
-      const oneShareArea = totalArea / totalShares;
-      let finalResultText = '', userAreaForPercent = 0;
-      if (mode === 'metersToShares') { finalResultText = (userInput / oneShareArea).toFixed(4) + ' سهم'; userAreaForPercent = userInput; document.getElementById('resultLabel').textContent = 'عدد أسهمك:'; }
-      else { finalResultText = (userInput * oneShareArea).toFixed(2) + ' متر مربع'; userAreaForPercent = userInput * oneShareArea; document.getElementById('resultLabel').textContent = 'مساحتك:'; }
-      document.getElementById('oneShareArea').textContent = oneShareArea.toFixed(2) + ' متر';
-      document.getElementById('finalResult').textContent = finalResultText;
-      document.getElementById('sharePercentage').textContent = ((userAreaForPercent / totalArea) * 100).toFixed(2) + ' %';
-      document.getElementById('stocksResult').classList.add('show');
-    }
-
-    function updateChecklistResult() {
-      const checkboxes = document.querySelectorAll('.check-item');
-      let checkedCount = 0; checkboxes.forEach(cb => { if (cb.checked) checkedCount++; });
-      const percent = Math.round((checkedCount / checkboxes.length) * 100);
-      const percentEl = document.getElementById('checklistPercentage'), statusEl = document.getElementById('checklistStatus');
-      percentEl.textContent = percent + '%'; document.getElementById('checklistResultBox').classList.add('show');
-      if (percent === 100) { statusEl.textContent = 'جاهز للشراء ✅'; statusEl.style.color = 'green'; }
-      else if (percent >= 50) { statusEl.textContent = 'ناقص شوية ⚠️'; statusEl.style.color = '#ff9800'; }
-      else { statusEl.textContent = 'خطر ⛔'; statusEl.style.color = '#ef4444'; }
-    }
-
-    async function fetchLiraScopeRate() {
-      const rateEl = document.getElementById('dollarRate'); if (!rateEl) return; rateEl.textContent = 'جاري التحديث...';
-      try {
-        const res = await fetch(`${BACKEND_URL}/api/get-rate`); if (!res.ok) throw new Error('فشل الاتصال');
-        const data = await res.json(); 
-        const marketUSD = data.marketRates?.find(r => r.currency === 'USD');
-        const cbsUSD = data.cbsRates?.find(r => r.currency === 'USD');
-        
-        let html = '';
-        if (marketUSD) html += `<div style="margin-bottom: 10px;"><div style="color: var(--gold); font-size: 0.9rem;">💵 السوق السوداء</div><div style="display: flex; justify-content: space-between;"><span>شراء:</span><span>${parseInt(marketUSD.buy).toLocaleString()} ل.س</span></div><div style="display: flex; justify-content: space-between;"><span>مبيع:</span><span>${parseInt(marketUSD.sell).toLocaleString()} ل.س</span></div></div>`;
-        if (cbsUSD) html += `<div style="border-top: 1px solid var(--border-light); padding-top: 10px;"><div style="color: var(--gold); font-size: 0.9rem;">🏛️ المصرف المركزي</div><div style="display: flex; justify-content: space-between;"><span>شراء:</span><span>${parseInt(cbsUSD.buy).toLocaleString()} ل.س</span></div><div style="display: flex; justify-content: space-between;"><span>مبيع:</span><span>${parseInt(cbsUSD.sell).toLocaleString()} ل.س</span></div></div>`;
-        
-        if (html) { rateEl.innerHTML = html; } else { throw new Error('لا يوجد سعر'); }
-      } catch (e) { rateEl.textContent = 'تعذر الجلب'; }
-    }
-
-    async function generateAd() {
-      const area = document.getElementById('adArea').value.trim(), specs = document.getElementById('adSpecs').value.trim(), price = document.getElementById('adPrice').value.trim();
-      if (!area || !specs) return alert('املأ المنطقة والمواصفات');
-      const el = document.getElementById('adResults'); el.innerHTML = '⏳ جاري التوليد...';
-      try {
-        const res = await fetch(`${BACKEND_URL}/api/generate-ad`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ area, specs, price }) });
-        const data = await res.json(); if (!res.ok) throw new Error(data.error);
-        el.innerHTML = data.ads.map((ad, i) => `<div style="margin-bottom:10px; background:var(--bg-body); padding:15px; border-radius:10px;"><div style="color:var(--gold); font-weight:bold;">نسخة ${i + 1}</div><div style="white-space:pre-wrap; margin-bottom:12px; font-size:0.95rem;">${ad.replace(/</g,'&lt;')}</div><button class="calc-btn" onclick="navigator.clipboard.writeText(this.previousElementSibling.innerText)">📋 نسخ</button></div>`).join('');
-      } catch (e) { el.innerHTML = `<div style="color:red;">${e.message}</div>`; }
-    }
-
-    // --- تعديل مولّد العقود ---
-    async function generateContract() {
-      const type = document.getElementById('contractType').value, details = document.getElementById('contractDetails').value.trim();
-      if (!details) return alert('املأ التفاصيل');
-      const el = document.getElementById('contractResult'); el.innerHTML = '⏳ جاري التوليد...';
-      try {
-        const res = await fetch(`${BACKEND_URL}/api/generate-contract`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type, details }) });
-        const data = await res.json(); if (!res.ok) throw new Error(data.error);
-        
-        // إزالة الجملة الاسترشادية
-        let cleanContract = data.contract.replace(/\*?هذه مسودة استرشادية ولا تغني عن مراجعة محامٍ مختص\.\*?/g, '').trim();
-        
-        // تنسيق النص للعرض
-        let formattedContract = cleanContract.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
-
-        // إضافة أزرار النسخ والـ PDF
-        el.innerHTML = `<div class="card" style="background:rgba(255,255,255,0.05); padding:20px;" id="contractBody"><div style="white-space:normal; line-height:1.9;">${formattedContract}</div></div><div style="display:flex; gap:8px; margin-top:10px;"><button class="auth-btn-outline" onclick="copyFromParent(this)" style="flex:1;">📋 نسخ</button><button class="auth-btn-outline" onclick="exportToPDF('contractBody','عقد.pdf')" style="flex:1;">📄 PDF</button></div>`;
-      } catch (e) { el.innerHTML = `<div style="color:red;">${e.message}</div>`; }
-    }
-
-    function compareProperties() {
-      const areaA = parseFloat(document.getElementById('areaA').value) || 0, priceA = parseFloat(document.getElementById('priceA').value) || 0, areaB = parseFloat(document.getElementById('areaB').value) || 0, priceB = parseFloat(document.getElementById('priceB').value) || 0;
-      if (areaA <= 0 || priceA <= 0 || areaB <= 0 || priceB <= 0) { alert('الرجاء إدخال كل الأرقام للعقارين'); return; }
-      const pricePerMeterA = priceA / areaA, pricePerMeterB = priceB / areaB;
-      document.getElementById('pricePerMeterA').textContent = '$' + pricePerMeterA.toFixed(2);
-      document.getElementById('pricePerMeterB').textContent = '$' + pricePerMeterB.toFixed(2);
-      const conclusionEl = document.getElementById('compareConclusion');
-      if (pricePerMeterA < pricePerMeterB) { conclusionEl.innerHTML = `العقار الأول (A) أحسن!`; conclusionEl.style.color = 'green'; }
-      else if (pricePerMeterB < pricePerMeterA) { conclusionEl.innerHTML = `العقار التاني (B) أحسن!`; conclusionEl.style.color = 'green'; }
-      else { conclusionEl.innerHTML = 'العقارين بنفس سعر المتر.'; conclusionEl.style.color = 'orange'; }
-      document.getElementById('compareResultBox').classList.add('show');
-    }
-
-    function escapeAgencyHtml(value) {
-      return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-    }
-
-    async function loadAgencies() {
-      const region = document.getElementById('agencySearchRegion').value.trim();
-      const el = document.getElementById('agenciesResult');
-      el.innerHTML = '<div class="agency-loading">⏳ جاري البحث عن المكاتب...</div>';
-      try {
-        const url = new URL(`${BACKEND_URL}/api/agencies`);
-        if (region) url.searchParams.set('region', region);
-        const res = await fetch(url);
-        if (!res.ok) throw new Error('Agency request failed: ' + res.status);
-        const data = await res.json();
-        const agencies = Array.isArray(data.agencies) ? data.agencies : [];
-        if (!agencies.length) {
-          el.innerHTML = '<div class="agency-empty">🏢 لا توجد مكاتب معتمدة بهذه المنطقة حالياً.</div>';
-          return;
-        }
-        el.innerHTML = `<div class="agency-results-head"><span>نتائج البحث</span><strong>${agencies.length} مكتب${agencies.length===1?'':'ات'}</strong></div>` + agencies.map(a => {
-          const name = escapeAgencyHtml(a.name || 'مكتب عقاري');
-          const area = escapeAgencyHtml(a.region || 'المنطقة غير محددة');
-          const description = escapeAgencyHtml(a.description || '');
-          const rawPhone = String(a.phone || '');
-          const cleanPhone = rawPhone.replace(/[^0-9]/g, '');
-          const waNumber = cleanPhone.startsWith('963') ? cleanPhone : (cleanPhone.startsWith('0') ? '963' + cleanPhone.slice(1) : cleanPhone);
-          const waLink = cleanPhone ? `https://wa.me/${waNumber}` : '';
-          const callLink = cleanPhone ? `tel:${cleanPhone}` : '';
-          const isVerified = a.is_verified === true;
-          const contact = cleanPhone
-            ? `<div class="agency-contact"><span class="agency-phone-display" dir="ltr">📱 ${escapeAgencyHtml(rawPhone)}</span><div class="agency-actions"><a href="${callLink}" title="اتصال مباشر" aria-label="اتصال مباشر" class="agency-btn agency-btn-call">📞</a><a href="${waLink}" target="_blank" rel="noopener noreferrer" title="محادثة واتساب" aria-label="محادثة واتساب" class="agency-btn agency-btn-wa"><svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true" focusable="false"><path fill="currentColor" d="M20.52 3.48A11.86 11.86 0 0 0 12.08 0C5.5 0 .15 5.35.15 11.93c0 2.1.55 4.15 1.6 5.96L0 24l6.27-1.64a11.9 11.9 0 0 0 5.8 1.48h.01c6.58 0 11.93-5.35 11.93-11.93 0-3.19-1.24-6.19-3.49-8.43ZM12.08 21.8h-.01a9.88 9.88 0 0 1-5.03-1.37l-.36-.21-3.72.98.99-3.63-.24-.37a9.86 9.86 0 0 1-1.52-5.27c0-5.45 4.44-9.89 9.9-9.89 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.9 6.99c0 5.46-4.44 9.9-9.9 9.9Zm5.43-7.41c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.47-.89-.79-1.49-1.76-1.66-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.49s1.07 2.89 1.22 3.09c.15.2 2.1 3.2 5.09 4.49.71.31 1.27.5 1.7.64.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2.01-1.42.25-.7.25-1.3.17-1.42-.07-.13-.27-.2-.57-.35Z"/></svg></a></div></div>`
-            : '<div class="agency-contact"><span class="agency-phone-display">لا يوجد رقم تواصل مسجل</span></div>';
-          return `<article class="agency-card"><div class="agency-card-head"><div class="agency-card-name">🏢 ${name}</div>${isVerified ? '<span class="agency-verified">✓ مكتب موثوق</span>' : ''}</div><div class="agency-meta">📍 <span>${area}</span></div>${description ? `<p class="agency-description">${description}</p>` : ''}${contact}</article>`;
-        }).join('');
-      } catch (e) {
-        console.error('loadAgencies error:', e);
-        el.innerHTML = '<div class="agency-error">⚠️ تعذّر تحميل دليل المكاتب حالياً. جرّب مرة ثانية بعد قليل.</div>';
-      }
-    }
-
-    function clearAgencySearch() {
-      const field = document.getElementById('agencySearchRegion');
-      if (field) field.value = '';
-      loadAgencies();
-    }
-
-    function copyToClipboard(text) {
-      navigator.clipboard.writeText(text).then(() => {
-        alert('✅ تم النسخ بنجاح!');
-      }).catch(err => {
-        alert('❌ فشل النسخ، يرجى المحاولة يدوياً.');
-      });
-    }
-
-    function copyFromParent(btn) {
-      const parent = btn.closest('.card') || btn.parentElement.parentElement;
-      const textDiv = parent.querySelector('div[style*="white-space"]') || parent.querySelector('div:nth-child(2)');
-      if (!textDiv) return;
-      copyToClipboard(textDiv.innerText);
-    }
-
-    async function exportToPDF(elementId, filename = 'نتيجة.pdf') {
-      const el = document.getElementById(elementId); 
-      if (!el) return alert('ما في محتوى');
-
-      try {
-        const canvas = await html2canvas(el, { 
-          backgroundColor: '#0B0F0E', 
-          scale: 2, 
-          windowWidth: el.scrollWidth, 
-          windowHeight: el.scrollHeight,
-          logging: false
-        }); 
-
-        const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF('p', 'mm', 'a4');
-
-        const pdfW = pdf.internal.pageSize.getWidth();
-        const pdfH = pdf.internal.pageSize.getHeight();
-
-        const imgW = pdfW;
-        const imgH = (canvas.height * imgW) / canvas.width;
-
-        if (imgH <= pdfH) {
-          const imgData = canvas.toDataURL('image/png');
-          pdf.addImage(imgData, 'PNG', 0, 0, imgW, imgH);
-        } else {
-          const pageCanvas = document.createElement('canvas');
-          const pageCtx = pageCanvas.getContext('2d');
-          const pageHeightPx = Math.floor((pdfH * canvas.width) / imgW);
-          let renderedHeight = 0;
-          let pageNum = 0;
-
-          while (renderedHeight < canvas.height) {
-            if (pageNum > 0) { pdf.addPage(); }
-            const remainingHeight = canvas.height - renderedHeight;
-            const currentPageHeight = Math.min(pageHeightPx, remainingHeight);
-            pageCanvas.width = canvas.width;
-            pageCanvas.height = currentPageHeight;
-            pageCtx.fillStyle = '#0B0F0E';
-            pageCtx.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
-            pageCtx.drawImage(canvas, 0, renderedHeight, canvas.width, currentPageHeight, 0, 0, pageCanvas.width, currentPageHeight);
-            const pageImgData = pageCanvas.toDataURL('image/png');
-            const pageImgH = (currentPageHeight * imgW) / canvas.width;
-            pdf.addImage(pageImgData, 'PNG', 0, 0, imgW, pageImgH);
-            renderedHeight += currentPageHeight;
-            pageNum++;
-          }
-        }
-        pdf.save(filename);
-      } catch (error) {
-        alert('حدث خطأ أثناء تصدير PDF: ' + error.message);
-      }
-    }
-
-    function exportCladdingPDF() {
-      const el = document.getElementById('claddingResult'); if (!el) return alert('احسب أولاً');
-      const wrapper = document.createElement('div'); wrapper.style.cssText = 'background:#0B0F0E; padding:30px; color:#fff; font-family:Cairo,sans-serif;';
-      wrapper.innerHTML = `<div style="text-align:center; margin-bottom:20px;"><div style="color:#C9A227; font-size:24px; font-weight:bold;">عقاري AI</div><div style="color:#9CA3AF; font-size:14px;">حاسبة تكلفة الإكساء</div></div>${el.outerHTML}<div style="text-align:center; margin-top:30px; color:#9CA3AF; font-size:12px;">aqari-ai-sy.goatcounter.com</div>`;
-      document.body.appendChild(wrapper); wrapper.id = 'pdfTempWrapper'; exportToPDF('pdfTempWrapper', 'حاسبة-الإكساء.pdf').then(() => wrapper.remove());
-    }
-
-    function handleLogoUpload(event) {
-        const file = event.target.files[0]; if (!file) return;
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            savedLogoBase64 = e.target.result; localStorage.setItem('aqari_saved_logo', savedLogoBase64);
-            document.getElementById('previewLogo').src = savedLogoBase64; document.getElementById('logoStatus').textContent = 'تم حفظ الشعار بنجاح، سيظهر دائماً.';
-        };
-        reader.readAsDataURL(file);
-    }
-
-    function handleCoverUpload(event) {
-        const file = event.target.files && event.target.files[0];
-        if (!file) return;
-        if (!file.type || !file.type.startsWith('image/')) {
-            alert('الرجاء اختيار ملف صورة صالح.');
-            event.target.value = '';
-            return;
-        }
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            document.getElementById('previewBgImage').src = e.target.result;
-            document.getElementById('coverStatus').textContent = 'تم اختيار صورة الغلاف بنجاح.';
-        };
-        reader.readAsDataURL(file);
-    }
-
-    function toggleCardFields() {
-        const type = document.getElementById('cardPropertyType').value, sale = document.getElementById('cardType').value;
-        document.getElementById('fieldsRooms').style.display = 'none'; document.getElementById('fieldsFinishing').style.display = 'none'; document.getElementById('fieldsDescription').style.display = 'none'; document.getElementById('fieldsTabu').style.display = 'none'; document.getElementById('groupArea').style.display = 'block';
-        if (type === 'شقة') {
-            document.getElementById('fieldsRooms').style.display = 'grid'; document.getElementById('fieldsFinishing').style.display = 'block';
-            if (sale === 'للإيجار') { document.getElementById('groupArea').style.display = 'none'; } else { document.getElementById('fieldsTabu').style.display = 'block'; }
-        } else if (type === 'محل') {
-            document.getElementById('fieldsFinishing').style.display = 'block';
-            if (sale === 'للبيع') { document.getElementById('fieldsTabu').style.display = 'block'; }
-        } else if (type === 'أرض زراعية') {
-            document.getElementById('fieldsDescription').style.display = 'block';
-            if (sale === 'للبيع') { document.getElementById('fieldsTabu').style.display = 'block'; }
-        }
-        updateCardPreview();
-    }
-
-    function updateCardPreview() {
-        const type = document.getElementById('cardPropertyType').value, sale = document.getElementById('cardType').value, color = document.getElementById('cardTextColor').value;
-        document.getElementById('previewPropertyType').textContent = type; document.getElementById('previewType').textContent = sale; document.getElementById('previewTitle').textContent = document.getElementById('cardTitle').value || 'عنوان العقار هنا'; document.getElementById('previewPrice').textContent = document.getElementById('cardPrice').value || 'السعر'; document.getElementById('previewPhone').textContent = document.getElementById('cardPhone').value || '-'; document.getElementById('previewArea').textContent = document.getElementById('cardArea').value ? document.getElementById('cardArea').value + ' م²' : '-'; document.getElementById('previewRooms').textContent = document.getElementById('cardRooms').value || '-'; document.getElementById('previewFloor').textContent = document.getElementById('cardFloor').value || '-'; document.getElementById('previewFinishing').textContent = document.getElementById('cardFinishing').value || '-'; document.getElementById('previewDescription').textContent = document.getElementById('cardDescription').value || '-'; document.getElementById('previewTabu').textContent = document.getElementById('cardTabu').value || '-';
-        ['previewPropertyType', 'previewTitle', 'previewArea', 'previewRooms', 'previewFloor', 'previewFinishing', 'previewDescription', 'previewTabu'].forEach(id => { const el = document.getElementById(id); if (el) el.style.color = color; });
-        document.getElementById('itemArea').style.display = (type === 'شقة' && sale === 'للإيجار') ? 'none' : 'block';
-        if (type === 'شقة') { document.getElementById('itemRooms').style.display = 'block'; document.getElementById('itemFloor').style.display = 'block'; document.getElementById('itemFinishing').style.display = 'block'; document.getElementById('itemDescription').style.display = 'none'; }
-        else if (type === 'محل') { document.getElementById('itemRooms').style.display = 'none'; document.getElementById('itemFloor').style.display = 'none'; document.getElementById('itemFinishing').style.display = 'block'; document.getElementById('itemDescription').style.display = 'none'; }
-        else if (type === 'أرض زراعية') { document.getElementById('itemRooms').style.display = 'none'; document.getElementById('itemFloor').style.display = 'none'; document.getElementById('itemFinishing').style.display = 'none'; document.getElementById('itemDescription').style.display = 'block'; }
-        document.getElementById('itemTabu').style.display = (sale === 'للبيع') ? 'block' : 'none';
-        const phone = document.getElementById('cardPhone').value.trim();
-        if (phone) { document.getElementById('previewQr').src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=https://wa.me/${phone.replace(/[^0-9]/g, '')}`; }
-    }
-
-    async function generatePropertyCard() {
-        const phone = document.getElementById('cardPhone').value.trim(); if (!phone) return alert('الرجاء إدخال رقم تواصل المكتب أولاً');
-        const cardElement = document.getElementById('propertyCardElement'), downloadBtn = document.querySelector('button[onclick="generatePropertyCard()"]'), originalText = downloadBtn.textContent;
-        downloadBtn.textContent = '⏳ جاري التصدير...'; downloadBtn.disabled = true;
-        try {
-            const canvas = await html2canvas(cardElement, { scale: 2, useCORS: true, backgroundColor: '#0B0F0E' }), imgData = canvas.toDataURL('image/png'), preview = document.getElementById('cardPreview');
-            preview.innerHTML = '';
-            const btn = document.createElement('a'); btn.href = imgData; btn.download = 'بطاقة-عقار.png'; btn.className = 'calc-btn'; btn.textContent = '⬇️ تحميل البطاقة'; btn.style.display = 'inline-block'; btn.style.textDecoration = 'none'; preview.appendChild(btn);
-            alert("تم توليد البطاقة بنجاح!");
-        } catch (error) { alert('حدث خطأ أثناء توليد البطاقة: ' + error.message); }
-        finally { downloadBtn.textContent = originalText; downloadBtn.disabled = false; }
-    }
-
-    function startAdsSequence() {
-      const showAd = (ad) => { if (!ad) return; ad.classList.add('active'); setTimeout(() => { ad.classList.remove('active'); }, 5000); };
-      showAd(document.getElementById('adContainer1'));
-      setTimeout(() => { showAd(document.getElementById('adContainer2')); }, 25000);
-      setTimeout(() => { showAd(document.getElementById('adContainer3')); }, 50000);
-    }
-
-    window.addEventListener('load', () => {
-      if (savedLogoBase64) {
-          document.getElementById('previewLogo').src = savedLogoBase64;
-          document.getElementById('logoStatus').textContent = 'تم تحميل الشعار المحفوظ بنجاح.';
-      }
-      toggleCardFields();
-      const savedUser = getCurrentUser();
-      if (savedUser) { showUserProfile(savedUser.phone, savedUser.name); }
-      else { document.getElementById('loginBtn').style.display = 'block'; document.getElementById('userProfile').classList.remove('active'); startNewChat(); }
-      fetchLiraScopeRate();
-      startAdsSequence();
-      loadSessionsList();
-    });
-
-    // Snowflake logic
-    document.addEventListener("DOMContentLoaded", function() {
-      const snowContainer = document.getElementById('snow-container');
-      if(!snowContainer) return;
-      function createSnowflake() {
-        const snowflake = document.createElement('div');
-        snowflake.classList.add('snowflake');
-        snowflake.innerHTML = '❄';
-        snowflake.style.fontSize = (Math.random() * 15 + 10) + 'px';
-        snowflake.style.left = Math.random() * 100 + 'vw';
-        const fallDuration = Math.random() * 7 + 5;
-        snowflake.style.animationDuration = fallDuration + 's';
-        snowflake.style.opacity = Math.random() * 0.6 + 0.4;
-        snowContainer.appendChild(snowflake);
-        setTimeout(() => { snowflake.remove(); }, fallDuration * 1000);
-      }
-      setInterval(createSnowflake, 200);
-    });
-  </script>
-  <script data-goatcounter="https://aqari-ai-sy.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
-</body>
-</html>
+<div class="overlay" id="overlay" onclick="if(event.target===this)closeModal()"><div class="modal"><h3 id="modalTitle"></h3><p id="modalText"></p><div class="modal-actions"><button class="btn gold" onclick="closeModal()">تمام</button><button class="btn" onclick="closeModal()">إغلاق</button></div></div></div>
+<div class="toast" id="toast"></div>
+<script>
+const BACKEND_URL='https://aqari-backend-b6sk.onrender.com';
+const titles={legacy:'مساحة العمل القانونية الكاملة',home:'الرئيسية / لوحة التحكم',chat:'المساعد الذكي',agencies:'دليل المكاتب العقارية',tools:'مركز الأدوات',card:'بطاقة العقار',compare:'مقارنة العقارات',calculator:'حاسبة الإكساء',adgen:'كاتب الإعلانات',exchange:'سعر الصرف',ads:'إعلاناتكم',complaints:'الشكاوى والمقترحات',auth:'تسجيل الدخول / حساب جديد',profile:'الملف الشخصي'};
+function go(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.getElementById('crumb').textContent='عقاري AI / '+(titles[id]||id);document.getElementById('sidebar').classList.remove('open');window.scrollTo(0,0);if(id==='exchange')fetchLiraScopeRate()}
+document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
+function toggleSidebar(){document.getElementById('sidebar').classList.toggle('open')}
+function toast(t){let e=document.getElementById('toast');e.textContent=t;e.classList.add('show');clearTimeout(window._toast);window._toast=setTimeout(()=>e.classList.remove('show'),2600)}
+function openModal(t,m){document.getElementById('modalTitle').textContent=t;document.getElementById('modalText').textContent=m;document.getElementById('overlay').style.display='flex'}
+function closeModal(){document.getElementById('overlay').style.display='none'}
+function propertyDetails(name){openModal(name,'هذه بطاقة عقار تجريبية. يمكن إضافة الصور الحقيقية، تفاصيل الملكية، الموقع، بيانات المكتب ووسائل التواصل عند ربط المنصة ببياناتها الفعلية.')}
+function sendChat(){let i=document.getElementById('chatText'),v=i.value.trim();if(!v)return;addMsg(v,'user');i.value='';setTimeout(()=>addMsg(mockReply(v),'ai'),450)}
+function quickAsk(v){document.getElementById('chatText').value=v;sendChat()}
+function addMsg(t,c){let d=document.createElement('div');d.className='msg '+c;d.textContent=t;let m=document.getElementById('messages');m.appendChild(d);m.scrollTop=m.scrollHeight}
+function mockReply(q){let s=q.toLowerCase();if(s.includes('إعلان')||s.includes('اكتب'))return 'أكيد! افتح أداة «كاتب الإعلانات» من القائمة، واكتب نوع العقار والمنطقة والمساحة والميزات، وسأجهّز لك نصاً تسويقياً مرتباً. ✨';if(s.includes('إكساء')||s.includes('تكلفة'))return 'لحساب تكلفة الإكساء، نحتاج المساحة وتكلفة المتر ونسبة احتياط. افتح حاسبة الإكساء من مركز الأدوات لتحصل على تقدير فوري.';if(s.includes('قارن')||s.includes('مقارنة'))return 'المقارنة الأفضل تشمل السعر الإجمالي، المساحة، القيمة لكل متر، الموقع، حالة البناء والخدمات. استخدم أداة مقارنة العقارات وأدخل بيانات العقارين.';return 'وصل سؤالك! هذه نسخة واجهة تجريبية، لذلك لا أستطيع جلب بيانات سوق مباشرة أو تنفيذ تحليل ذكاء اصطناعي حقيقي حالياً. جرّب أدوات المنصة أو اكتب سؤالك بصيغة مختلفة.'}
+function filterAgencies(){let q=document.getElementById('agencySearch').value.toLowerCase();document.querySelectorAll('#agencyList .agency').forEach(x=>x.style.display=x.dataset.search.includes(q)?'':'none')}
+function updateCard(){let pairs=[['cTitle','pTitle'],['cArea','pArea'],['cPrice','pPrice'],['cDesc','pDesc']];pairs.forEach(([a,b])=>document.getElementById(b).textContent=document.getElementById(a).value);document.getElementById('pSize').textContent=(document.getElementById('cSize').value||'—')+' م²';document.getElementById('pRooms').textContent=(document.getElementById('cRooms').value||'—')+' غرف';document.getElementById('pPhone').textContent='للتواصل: '+(document.getElementById('cPhone').value||'—')}
+let cardImageData='';
+function previewUpload(e){let f=e.target.files[0];if(!f)return;if(!f.type.startsWith('image/')){toast('اختر ملف صورة صالحاً');return}let r=new FileReader();r.onload=()=>{cardImageData=r.result;let p=document.getElementById('cardPhoto');p.style.backgroundImage=`url(${cardImageData})`;p.style.backgroundSize='cover';p.style.backgroundPosition='center';p.textContent='';toast('تم تحميل صورة العقار للمعاينة')};r.readAsDataURL(f)}
+function downloadCardImage(){updateCard();const w=1400,h=900,cv=document.createElement('canvas');cv.width=w;cv.height=h;const ctx=cv.getContext('2d');const draw=()=>{let g=ctx.createLinearGradient(0,0,w,h);g.addColorStop(0,'#25221d');g.addColorStop(1,'#101315');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);if(cardImageData){const im=new Image();im.onload=()=>{const scale=Math.max(w/im.width,500/im.height),iw=im.width*scale,ih=im.height*scale;ctx.save();ctx.beginPath();ctx.rect(0,0,w,500);ctx.clip();ctx.drawImage(im,(w-iw)/2,(500-ih)/2,iw,ih);ctx.restore();finish()};im.onerror=finish;im.src=cardImageData}else finish()};const finish=()=>{let overlay=ctx.createLinearGradient(0,0,0,500);overlay.addColorStop(0,'rgba(0,0,0,.08)');overlay.addColorStop(1,'rgba(0,0,0,.72)');ctx.fillStyle=overlay;ctx.fillRect(0,0,w,500);ctx.fillStyle='#d7ad62';ctx.fillRect(0,500,w,7);ctx.direction='rtl';ctx.textAlign='right';ctx.fillStyle='#f0d49b';ctx.font='bold 28px Tahoma';ctx.fillText('عقاري AI · فرصة عقارية',w-70,565);ctx.fillStyle='#fff';ctx.font='bold 52px Tahoma';ctx.fillText(document.getElementById('cTitle').value||'عقار مميز',w-70,650);ctx.fillStyle='#d8d4cb';ctx.font='30px Tahoma';ctx.fillText(document.getElementById('cArea').value||'',w-70,710);ctx.fillStyle='#f0d49b';ctx.font='bold 42px Tahoma';ctx.fillText(document.getElementById('cPrice').value||'',w-70,790);ctx.fillStyle='#fff';ctx.font='26px Tahoma';ctx.fillText((document.getElementById('cSize').value||'—')+' م²  ·  '+(document.getElementById('cRooms').value||'—')+' غرف',70,790);ctx.fillStyle='#c8c5bd';ctx.font='22px Tahoma';ctx.fillText((document.getElementById('cDesc').value||'').slice(0,95),w-70,850);ctx.fillStyle='#d7ad62';ctx.font='bold 23px Tahoma';ctx.fillText('للتواصل: '+(document.getElementById('cPhone').value||'—'),70,565);const a=document.createElement('a');a.download='aqari-property-card.jpg';a.href=cv.toDataURL('image/jpeg',.94);a.click();toast('تم تنزيل بطاقة العقار كصورة JPG')};draw()}
+function compare(){let ap=+aPrice.value,aa=+aArea.value,bp=+bPrice.value,ba=+bArea.value;if(!ap||!aa||!bp||!ba){toast('أدخل السعر والمساحة بشكل صحيح');return}let x=ap/aa,y=bp/ba,best=x<y?aName.value:bName.value;let r=document.getElementById('compareResult');r.style.display='block';r.innerHTML=`${aName.value}: القيمة لكل متر <b>$${Math.round(x).toLocaleString('en-US')}</b> / م²<br>${bName.value}: القيمة لكل متر <b>$${Math.round(y).toLocaleString('en-US')}</b> / م²<br><b>الأقل قيمة لكل متر: ${best}</b><br><span style="color:#aaa">لا تعتمد على السعر وحده؛ قارن الموقع والحالة القانونية وجودة البناء أيضاً.</span>`}
+function calculate(){let a=Number(document.getElementById('calcArea').value),r=Number(document.getElementById('calcType').value);if(a<=0||!r){toast('أدخل مساحة صحيحة واختر مستوى التشطيب');return}let total=a*r,el=document.getElementById('calcResult');el.style.display='block';el.innerHTML=`تكلفة المتر التقريبية: <b>$${r.toLocaleString('en-US')}</b><br>المساحة: <b>${a.toLocaleString('en-US')} م²</b><br>الإجمالي التقديري: <b>$${total.toLocaleString('en-US')}</b>`}
+let adText='';function generateAd(){let type=adType.value,area=adArea.value||'—',size=adSize.value||'—',price=adPrice.value||'للتواصل والاستفسار',feat=adFeatures.value||'موقع مميز وفرصة مناسبة';adText=`🏡 فرصة عقارية مميزة!\\n${type} في ${area}\\n📐 المساحة: ${size}\\n✨ الميزات: ${feat}\\n💰 السعر: ${price}\\nللاستفسار ومعرفة التفاصيل، يرجى التواصل معنا.\\n\\nعقاري AI — قرارك العقاري بذكاء.`;let r=document.getElementById('adResult');r.style.display='block';r.textContent=adText;document.getElementById('copyAd').style.display='inline-block'}
+function copyAdText(){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(adText).then(()=>toast('تم نسخ الإعلان')).catch(()=>toast('تعذر النسخ؛ حدّد النص وانسخه'))}else toast('حدّد نص الإعلان وانسخه يدوياً')}
+
+function setAvatar(e){const f=e.target.files&&e.target.files[0];if(!f)return;if(!f.type.startsWith('image/')){toast('اختر ملف صورة صالحاً');return}const reader=new FileReader();reader.onload=()=>{const a=document.getElementById('profileAvatar');a.textContent='';a.style.backgroundImage=`url(${reader.result})`;a.style.backgroundSize='cover';a.style.backgroundPosition='center';localStorage.setItem('aqari_avatar_data',reader.result);document.querySelectorAll('.user-mini .avatar').forEach(x=>{x.textContent='';x.style.backgroundImage=`url(${reader.result})`;x.style.backgroundSize='cover';x.style.backgroundPosition='center'})};reader.readAsDataURL(f)}
+function chooseAvatar(symbol){const a=document.getElementById('profileAvatar');a.style.backgroundImage='';a.textContent=symbol;document.querySelectorAll('.user-mini .avatar').forEach(x=>{x.style.backgroundImage='';x.textContent=symbol})}
+function setFontSize(v){document.documentElement.style.setProperty('--ui-font-size',v+'px');document.getElementById('fontSizeValue').textContent=v+'px';localStorage.setItem('aqari_font_size',v)}
+let liveMarketSellRateNew=0;
+const moneyFormat=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
+const OLD_PER_NEW=100;
+function rateBlock(label,rate){const oldBuy=Number(rate.buy)||0,oldSell=Number(rate.sell)||0;return `<div style="padding:14px;border:1px solid var(--line);border-radius:13px;margin-bottom:12px"><div style="color:var(--gold);font-weight:bold;margin-bottom:8px">${label}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div><div class="muted">شراء الدولار · قديمة</div><strong>${moneyFormat(oldBuy)} ل.س قديمة</strong><div class="muted" style="margin-top:5px">جديدة: ${moneyFormat(oldBuy/OLD_PER_NEW)} ل.س</div></div><div><div class="muted">مبيع الدولار · قديمة</div><strong>${moneyFormat(oldSell)} ل.س قديمة</strong><div class="muted" style="margin-top:5px">جديدة: ${moneyFormat(oldSell/OLD_PER_NEW)} ل.س</div></div></div></div>`}
+async function fetchLiraScopeRate(){const rateEl=document.getElementById('dollarRate'),statusEl=document.getElementById('rateStatus');if(!rateEl)return;if(statusEl)statusEl.textContent='جارٍ تحديث السعر من المصدر المرتبط…';rateEl.innerHTML='<div class="muted">جارٍ جلب آخر الأسعار…</div>';try{const res=await fetch(`${BACKEND_URL}/api/get-rate`,{cache:'no-store'});if(!res.ok)throw new Error('HTTP '+res.status);const data=await res.json();const marketUSD=data.marketRates?.find(r=>r.currency==='USD');const cbsUSD=data.cbsRates?.find(r=>r.currency==='USD');if(!marketUSD&&!cbsUSD)throw new Error('لم يرجع المصدر أسعار الدولار');let html='';if(marketUSD)html+=rateBlock('💵 السوق السوداء',marketUSD);if(cbsUSD)html+=rateBlock('🏛️ المصرف المركزي',cbsUSD);rateEl.innerHTML=html;liveMarketSellRateNew=(Number(marketUSD?.sell)||Number(cbsUSD?.sell)||0)/OLD_PER_NEW;if(statusEl)statusEl.textContent='● تم التحديث من المصدر المرتبط بخادم عقاري AI';convertCurrency();convertFromSyp()}catch(e){rateEl.innerHTML='<div style="color:var(--red)">تعذّر جلب السعر حالياً. تحقق من الاتصال وحاول مجدداً.</div>';if(statusEl)statusEl.textContent='فشل الاتصال بمصدر الأسعار';console.error('Rate fetch failed:',e)}}
+function convertCurrency(){const usd=Number(document.getElementById('usdAmount')?.value||0),out=document.getElementById('sypAmount');if(out)out.value=liveMarketSellRateNew>0&&usd>=0?moneyFormat(usd*liveMarketSellRateNew)+' ل.س جديدة':''}
+function convertFromSyp(){const syp=Number(document.getElementById('sypInput')?.value||0),out=document.getElementById('usdOutput');if(out)out.value=liveMarketSellRateNew>0&&syp>=0?'$'+moneyFormat(syp/liveMarketSellRateNew):''}
+function generateProImage(){
+  const canvas=document.createElement('canvas');canvas.width=1400;canvas.height=760;
+  const c=canvas.getContext('2d');
+  const sky=c.createLinearGradient(0,0,0,760);sky.addColorStop(0,'#182331');sky.addColorStop(.55,'#b78c62');sky.addColorStop(1,'#e0b982');c.fillStyle=sky;c.fillRect(0,0,1400,760);
+  // Warm sunset glow and distant skyline.
+  const glow=c.createRadialGradient(1080,190,15,1080,190,430);glow.addColorStop(0,'rgba(255,224,166,.8)');glow.addColorStop(1,'rgba(255,224,166,0)');c.fillStyle=glow;c.fillRect(600,0,800,600);
+  c.fillStyle='#333b40';for(let i=0;i<13;i++){let x=i*118-20,h=100+(i*47%130);c.fillRect(x,430-h,82,h);c.fillStyle='#d7b78a';for(let y=450-h;y<420;y+=28)for(let xx=x+13;xx<x+70;xx+=25){c.fillRect(xx,y,8,12)}c.fillStyle='#333b40'}
+  // Main contemporary villa/building.
+  c.fillStyle='#252a2c';c.fillRect(265,300,790,350);
+  c.fillStyle='#d7c6aa';c.beginPath();c.moveTo(220,315);c.lineTo(650,105);c.lineTo(1100,315);c.closePath();c.fill();
+  c.fillStyle='#b49b78';c.fillRect(300,320,720,310);
+  c.fillStyle='#343d42';c.fillRect(355,365,220,180);c.fillRect(635,365,220,180);c.fillRect(890,365,85,265);
+  // Window reflections.
+  const glass=c.createLinearGradient(0,365,0,550);glass.addColorStop(0,'#8da2a6');glass.addColorStop(1,'#263a43');c.fillStyle=glass;
+  c.fillRect(365,375,200,160);c.fillRect(645,375,200,160);
+  c.strokeStyle='#d5c19e';c.lineWidth=9;c.beginPath();c.moveTo(465,375);c.lineTo(465,535);c.moveTo(745,375);c.lineTo(745,535);c.stroke();
+  c.fillStyle='#1b2528';c.fillRect(910,470,44,160);c.fillStyle='#c4a16d';c.fillRect(920,480,24,150);
+  // Terrace, garden and foreground.
+  c.fillStyle='#75634b';c.fillRect(190,630,1020,28);c.fillStyle='#263a30';c.fillRect(0,658,1400,102);
+  for(let i=0;i<18;i++){let x=i*84+15;c.fillStyle=i%2?'#405a43':'#536b4a';c.beginPath();c.arc(x,650-(i%3)*13,35+(i%4)*5,0,Math.PI*2);c.fill()}
+  c.fillStyle='rgba(18,20,20,.32)';c.fillRect(0,0,1400,760);
+  // Editorial title strip for a polished real-estate render.
+  c.fillStyle='rgba(12,15,17,.58)';c.fillRect(0,0,1400,105);
+  c.fillStyle='#f0d49b';c.font='bold 34px Tahoma,Arial';c.textAlign='right';c.fillText('تصوّر معماري للعقار',1330,58);
+  c.fillStyle='#f2eee6';c.font='20px Tahoma,Arial';c.fillText('AQARI AI  ·  PROPERTY VISUAL',1330,86);
+  const url=canvas.toDataURL('image/jpeg',.9);const photo=document.getElementById('cardPhoto');
+  photo.style.backgroundImage=`url(${url})`;photo.style.backgroundSize='cover';photo.style.backgroundPosition='center';photo.textContent='';
+  toast('تم توليد صورة عقارية تصوّرية احترافية للبطاقة');
+}
+function resetCardImage(){cardImageData='';const p=document.getElementById('cardPhoto');p.style.backgroundImage='';p.style.background='linear-gradient(135deg,#403625,#17191b)';p.textContent='🏡';document.getElementById('cImage').value='';toast('تمت إعادة الصورة الافتراضية')}
+
+
+function normalizePhone(phone){let v=(phone||'').trim().replace(/[\s().-]/g,'');if(v.startsWith('09'))return '+963'+v.slice(1);if(v.startsWith('+'))return v;if(v.startsWith('00'))return '+'+v.slice(2);return v?'+'+v:''}
+let currentVerificationId=null;
+function switchAuth(view){const login=view==='login';document.getElementById('loginForm').style.display=login?'block':'none';document.getElementById('registerForm').style.display=login?'none':'block';document.getElementById('loginTab').classList.toggle('gold',login);document.getElementById('registerTab').classList.toggle('gold',!login)}
+async function handleLogin(){const phone=normalizePhone(document.getElementById('loginPhone').value),password=document.getElementById('loginPassword').value,el=document.getElementById('loginStatus');if(!phone||!password){el.textContent='أدخل رقم الهاتف وكلمة المرور.';return}el.textContent='جارٍ تسجيل الدخول…';try{const res=await fetch(`${BACKEND_URL}/api/login`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,password})});const data=await res.json();if(!res.ok)throw new Error(data.error||'تعذر تسجيل الدخول');localStorage.setItem('aqari_user',JSON.stringify({phone:data.phone||phone,name:data.name||''}));el.textContent='تم تسجيل الدخول بنجاح.';toast('أهلاً بعودتك '+(data.name||''));}catch(e){el.textContent=e.message}}
+async function requestRegisterOtp(){const phone=normalizePhone(document.getElementById('regPhone').value),btn=document.getElementById('sendOtpBtn'),el=document.getElementById('registerStatus');if(!phone){el.textContent='أدخل رقم هاتف صحيحاً مع رمز الدولة.';return}btn.disabled=true;el.textContent='جارٍ إرسال رمز التحقق…';try{const res=await fetch(`${BACKEND_URL}/api/send-otp`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone})});const data=await res.json();if(!res.ok)throw new Error(data.error||'فشل إرسال الرمز');currentVerificationId=data.verificationId;document.getElementById('registerOtpFields').style.display='block';el.textContent='تم إرسال رمز التحقق. أدخله لإكمال التسجيل.'}catch(e){el.textContent=e.message}finally{btn.disabled=false}}
+async function handleRegister(){const phone=normalizePhone(document.getElementById('regPhone').value),code=document.getElementById('regOtp').value.trim(),name=document.getElementById('regName').value.trim(),password=document.getElementById('regPassword').value,confirm=document.getElementById('regConfirmPassword').value,el=document.getElementById('registerStatus');if(!currentVerificationId){el.textContent='اطلب رمز التحقق أولاً.';return}if(code.length!==6||!name||password.length<6||password!==confirm){el.textContent='تحقق من الرمز والاسم وكلمة المرور (6 أحرف على الأقل) وتطابق التأكيد.';return}el.textContent='جارٍ إنشاء الحساب…';try{const res=await fetch(`${BACKEND_URL}/api/register`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone,verificationId:currentVerificationId,code,password,name})});const data=await res.json();if(!res.ok)throw new Error(data.error||'فشل إنشاء الحساب');localStorage.setItem('aqari_user',JSON.stringify({phone:data.phone||phone,name:data.name||name}));currentVerificationId=null;el.textContent='تم إنشاء الحساب بنجاح.';toast('أهلاً '+(data.name||name)+'!')}catch(e){el.textContent=e.message}}
+
+const savedFont=localStorage.getItem('aqari_font_size');if(savedFont){document.documentElement.style.setProperty('--ui-font-size',savedFont+'px');const f=document.getElementById('fontSizeSlider'),v=document.getElementById('fontSizeValue');if(f)f.value=savedFont;if(v)v.textContent=savedFont+'px'}const savedAvatar=localStorage.getItem('aqari_avatar_data');if(savedAvatar){const a=document.getElementById('profileAvatar');if(a){a.textContent='';a.style.backgroundImage=`url(${savedAvatar})`;a.style.backgroundSize='cover';a.style.backgroundPosition='center'}document.querySelectorAll('.user-mini .avatar').forEach(x=>{x.textContent='';x.style.backgroundImage=`url(${savedAvatar})`;x.style.backgroundSize='cover';x.style.backgroundPosition='center'})}fetchLiraScopeRate();
+</script>
+</body></html>
