@@ -10,7 +10,7 @@ android {
         applicationId = "com.aqari.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
+        versionCode = 3
         versionName = "1.0.0"
         buildConfigField("String", "API_BASE_URL", "\"https://aqari-backend-b6sk.onrender.com\"")
     }
