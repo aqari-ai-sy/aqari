@@ -48,10 +48,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
-private val Ink = Color(0xFF101214)
-private val Panel = Color(0xFF1B1E20)
+private val Ink = Color(0xFF0B0C0E)
+private val Panel = Color(0xFF131518)
 private val Gold = Color(0xFFD7AD62)
-private val Muted = Color(0xFFAAA49A)
+private val Muted = Color(0xFF9A9DA3)
 private const val ApiBase = "https://aqari-backend-b6sk.onrender.com"
 
 class MainActivity : ComponentActivity() {
@@ -288,6 +288,20 @@ private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
             if(!spoken.isNullOrBlank()) input=if(input.isBlank())spoken else input+" "+spoken
         }
     }
+    val launchVoiceRecognition: () -> Unit = {
+        try {
+            val intent=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE,"ar-SA")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,"ar-SA")
+                putExtra(RecognizerIntent.EXTRA_PROMPT,"تحدث الآن")
+            }
+            voicePicker.launch(intent)
+        } catch(_:Exception) { error="الإدخال الصوتي غير متاح على هذا الجهاز" }
+    }
+    val audioPermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if(granted) launchVoiceRecognition() else error="يلزم السماح باستخدام الميكروفون للإدخال الصوتي."
+    }
     val imagePicker= rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if(uri!=null) {
             try {
@@ -299,6 +313,18 @@ private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
                 }
             } catch(_:Exception) { imageData=null }
         }
+    }
+    val cameraPicker=rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
+        if(bitmap!=null) {
+            try {
+                val output=java.io.ByteArrayOutputStream()
+                bitmap.compress(Bitmap.CompressFormat.JPEG,82,output)
+                imageData="data:image/jpeg;base64,"+Base64.encodeToString(output.toByteArray(),Base64.NO_WRAP)
+            } catch(_:Exception) { imageData=null }
+        }
+    }
+    val cameraPermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if(granted) cameraPicker.launch(null) else error="يلزم السماح بالكاميرا لالتقاط صورة للعقار."
     }
     var history by remember{mutableStateOf(listOf<Pair<String,String>>())}
     var sessions by remember{mutableStateOf(emptyList<Pair<String,String>>())}
@@ -351,18 +377,16 @@ private fun ChatScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
         if(error.isNotBlank()) Text(error,color=Color(0xFFFF8A80))
         if(imageData!=null) Text("✓ تم إرفاق صورة للتحليل",color=Gold,fontSize=12.sp)
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick={imagePicker.launch("image/*")},modifier=Modifier.weight(1f)){Text("📷 إرفاق صورة")}
+            OutlinedButton(onClick={imagePicker.launch("image/*")},modifier=Modifier.weight(1f)){Text("🖼 المعرض")}
             OutlinedButton(onClick={
-                try {
-                    val intent=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                        putExtra(RecognizerIntent.EXTRA_LANGUAGE,"ar-SA")
-                        putExtra(RecognizerIntent.EXTRA_PROMPT,"تحدث الآن")
-                    }
-                    voicePicker.launch(intent)
-                } catch(_:Exception) { error="الإدخال الصوتي غير متاح على هذا الجهاز" }
-            },modifier=Modifier.weight(1f)){Text("🎙 إدخال صوتي")}
+                if(context.checkSelfPermission(android.Manifest.permission.CAMERA)==android.content.pm.PackageManager.PERMISSION_GRANTED) cameraPicker.launch(null)
+                else cameraPermission.launch(android.Manifest.permission.CAMERA)
+            },modifier=Modifier.weight(1f)){Text("📷 الكاميرا")}
         }
+        OutlinedButton(onClick={
+            if(context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED) launchVoiceRecognition()
+            else audioPermission.launch(android.Manifest.permission.RECORD_AUDIO)
+        },modifier=Modifier.fillMaxWidth().padding(top=6.dp)){Text("🎙 الإدخال الصوتي")}
         if(imageData!=null) TextButton(onClick={imageData=null}){Text("إزالة الصورة المرفقة",color=Muted)}
         OutlinedTextField(input,{input=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text("اكتب سؤالك هنا")},minLines=3)
         Button(onClick={
