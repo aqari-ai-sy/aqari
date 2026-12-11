@@ -56,6 +56,7 @@ class MainActivity : ComponentActivity() {
 }
 
 data class ChatLine(val text: String, val fromUser: Boolean, val image: String? = null)
+data class ChatSession(val id: String, val title: String, val date: String)
 data class ToolItem(val id: String, val title: String, val detail: String, val icon: String)
 
 private val toolItems = listOf(
@@ -91,7 +92,20 @@ fun AqariApp() {
     var sessionId by remember { mutableStateOf(UUID.randomUUID().toString()) }
     var toolResult by remember { mutableStateOf("") }
     val history = remember { mutableStateListOf<ChatLine>() }
+    var sessions by remember { mutableStateOf<List<ChatSession>>(emptyList()) }
     val scope = rememberCoroutineScope()
+    LaunchedEffect(page, token, phone) {
+        if (page == "chat" && !token.isNullOrBlank() && !phone.isNullOrBlank()) {
+            runCatching { AqariApi.post("/api/get-sessions", AqariApi.obj("phone" to phone), token) }
+                .onSuccess { data ->
+                    val arr = data.optJSONArray("sessions") ?: JSONArray()
+                    sessions = (0 until arr.length()).mapNotNull { i ->
+                        val s = arr.optJSONObject(i) ?: return@mapNotNull null
+                        ChatSession(s.optString("id"), s.optString("title"), s.optString("date"))
+                    }
+                }
+        }
+    }
 
     fun navigate(id: String) {
         page = id
@@ -186,7 +200,36 @@ fun AqariApp() {
                             onSelect = { navigate(it) }
                         )
                         "chat" -> ChatScreen(
-                            history = history, message = message, onMessage = { message = it },
+                            history = history, sessions = sessions, loggedIn = !token.isNullOrBlank(),
+                            onRefreshSessions = {
+                                runTask {
+                                    val data = AqariApi.post("/api/get-sessions", AqariApi.obj("phone" to phone), token)
+                                    val arr = data.optJSONArray("sessions") ?: JSONArray()
+                                    sessions = (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { ChatSession(it.optString("id"), it.optString("title"), it.optString("date")) } }
+                                    "تم تحديث قائمة المحادثات"
+                                }
+                            },
+                            onOpenSession = { id ->
+                                runTask {
+                                    val data = AqariApi.post("/api/get-chat", AqariApi.obj("phone" to phone, "sessionId" to id), token)
+                                    val arr = data.optJSONArray("history") ?: JSONArray()
+                                    history.clear()
+                                    for (i in 0 until arr.length()) {
+                                        val line = arr.optJSONObject(i) ?: continue
+                                        history.add(ChatLine(line.optString("text"), line.optString("role") == "user"))
+                                    }
+                                    sessionId = id
+                                    "تم فتح المحادثة المحفوظة"
+                                }
+                            },
+                            onDeleteSession = { id ->
+                                runTask {
+                                    AqariApi.post("/api/clear-chat", AqariApi.obj("phone" to phone, "sessionId" to id), token)
+                                    sessions = sessions.filterNot { it.id == id }
+                                    "تم حذف المحادثة"
+                                }
+                            },
+                            message = message, onMessage = { message = it },
                             imageData = imageData, onPickImage = { imagePicker.launch("image/*") },
                             onCamera = { cameraPicker.launch(null) }, onRemoveImage = { imageData = null },
                             onVoice = {
@@ -454,15 +497,33 @@ fun HomeScreen(
 
 @Composable
 fun ChatScreen(
-    history: List<ChatLine>, message: String, onMessage: (String) -> Unit,
+    history: List<ChatLine>, sessions: List<ChatSession>, loggedIn: Boolean,
+    onRefreshSessions: () -> Unit, onOpenSession: (String) -> Unit, onDeleteSession: (String) -> Unit,
+    message: String, onMessage: (String) -> Unit,
     imageData: String?, onPickImage: () -> Unit, onCamera: () -> Unit, onRemoveImage: () -> Unit,
     onVoice: () -> Unit, busy: Boolean, onNew: () -> Unit, onSend: () -> Unit
 ) {
+    var showSessions by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().imePadding().padding(horizontal = 12.dp, vertical = 9.dp)) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("✧", color = Gold, fontSize = 24.sp); Spacer(Modifier.width(9.dp))
             Column(Modifier.weight(1f)) { Text("المساعد العقاري الذكي", color = GoldLight, fontWeight = FontWeight.Bold); Text("اسأل عن العقارات والعقود والإجراءات", color = Muted, fontSize = 11.sp) }
-            TextButton(onClick = onNew) { Text("محادثة جديدة", color = GoldLight, fontSize = 10.sp) }
+            TextButton(onClick = { showSessions = !showSessions; if (!showSessions.not()) onRefreshSessions() }) { Text("المحفوظة", color = GoldLight, fontSize = 10.sp) }
+            TextButton(onClick = onNew) { Text("جديدة +", color = GoldLight, fontSize = 10.sp) }
+        }
+        if (showSessions) {
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(13.dp)).padding(9.dp)) {
+                if (!loggedIn) Text("سجّل الدخول لعرض محادثاتك المحفوظة.", color = Muted, fontSize = 11.sp)
+                else if (sessions.isEmpty()) Text("لا توجد محادثات محفوظة بعد.", color = Muted, fontSize = 11.sp)
+                sessions.forEach { session ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { onOpenSession(session.id); showSessions = false }, modifier = Modifier.weight(1f)) {
+                            Text(session.title, color = Ink, maxLines = 1)
+                        }
+                        TextButton(onClick = { onDeleteSession(session.id) }) { Text("حذف", color = Color(0xFFE17C7C), fontSize = 10.sp) }
+                    }
+                }
+            }
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth().background(Panel, RoundedCornerShape(18.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (history.isEmpty()) item { Text("أهلاً وسهلاً بك! 👋\nأنا مستشارك القانوني العقاري الذكي. فيني ساعدك تفهم العقود والبنود والإجراءات. شو حابب نعمل اليوم؟", color = Ink, modifier = Modifier.fillMaxWidth().padding(8.dp), lineHeight = 25.sp) }
