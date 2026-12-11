@@ -38,10 +38,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -63,6 +65,7 @@ class MainActivity : ComponentActivity() {
         window.statusBarColor = android.graphics.Color.rgb(11, 12, 14)
         window.navigationBarColor = android.graphics.Color.rgb(11, 12, 14)
         setContent { AqariApp() }
+    }
     }
 }
 
@@ -164,6 +167,9 @@ fun AqariApp() {
         if (!spoken.isNullOrBlank()) message = listOf(message, spoken).filter { it.isNotBlank() }.joinToString(" ")
     }
 
+    val baseDensity = LocalDensity.current
+    val preferredFontScale = prefs.getInt("font_size", 14).toFloat() / 14f
+
     BackHandler(enabled = true) {
         when {
             drawerOpen -> drawerOpen = false
@@ -172,6 +178,7 @@ fun AqariApp() {
         }
     }
 
+    CompositionLocalProvider(LocalDensity provides Density(baseDensity.density, baseDensity.fontScale * preferredFontScale)) {
     MaterialTheme(colorScheme = darkColorScheme(
         background = Bg, surface = Panel, primary = Gold, onPrimary = Bg,
         onBackground = Ink, onSurface = Ink, secondary = GoldLight
