@@ -1321,3 +1321,24 @@
   <script data-goatcounter="https://aqari-ai-sy.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
+
+<!-- تنسيق الشات المعتمد (إضافة قسرية) -->
+<style>
+    .msg-row.user { 
+        align-self: flex-end !important; 
+        flex-direction: row !important; 
+        margin-left: auto !important; 
+        margin-right: 0 !important;
+    }
+    .msg-row.bot { 
+        align-self: flex-start !important; 
+        flex-direction: row-reverse !important; 
+        margin-right: auto !important; 
+        margin-left: 0 !important;
+    }
+    .msg-row.user .avatar, .msg-row.bot .bot-icon {
+        width: 35px !important; 
+        height: 35px !important; 
+        flex-shrink: 0 !important;
+    }
+</style>
