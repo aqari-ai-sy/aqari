@@ -416,6 +416,41 @@ app.post('/api/clear-chat', requireSession, async (req, res) => {
   }
 });
 
+// Profile avatar is stored centrally in Supabase Postgres so the native app and website share it.
+app.post('/api/profile/avatar/get', requireSession, async (req, res) => {
+  if (!requireOwnPhone(req, res)) return;
+  try {
+    const result = await pool.query('SELECT avatar_data FROM users WHERE phone = $1', [req.authPhone]);
+    if (!result.rows.length) return res.status(404).json({ error: 'الحساب غير موجود' });
+    const bytes = result.rows[0].avatar_data;
+    res.json({ success: true, avatarData: bytes ? 'data:image/jpeg;base64,' + bytes.toString('base64') : null });
+  } catch (error) {
+    console.error('Get Profile Avatar Error:', error);
+    res.status(500).json({ error: 'تعذر تحميل الصورة الشخصية' });
+  }
+});
+
+app.post('/api/profile/avatar', requireSession, async (req, res) => {
+  if (!requireOwnPhone(req, res)) return;
+  try {
+    const raw = String(req.body.avatarData || '');
+    const encoded = raw.replace(/^data:image\\/jpeg;base64,/i, '');
+    if (!encoded || encoded.length > 700000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+      return res.status(400).json({ error: 'الصورة غير صالحة أو حجمها كبير' });
+    }
+    const bytes = Buffer.from(encoded, 'base64');
+    if (bytes.length < 4 || bytes.length > 512 * 1024 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) {
+      return res.status(400).json({ error: 'يُسمح بصورة JPEG فقط وبحجم أقصى 512 كيلوبايت' });
+    }
+    const result = await pool.query('UPDATE users SET avatar_data = $1 WHERE phone = $2 RETURNING phone', [bytes, req.authPhone]);
+    if (!result.rows.length) return res.status(404).json({ error: 'الحساب غير موجود' });
+    res.json({ success: true, message: 'تم حفظ الصورة الشخصية' });
+  } catch (error) {
+    console.error('Save Profile Avatar Error:', error);
+    res.status(500).json({ error: 'تعذر حفظ الصورة الشخصية' });
+  }
+});
+
 // Health endpoint: verifies the API process and database connectivity without exposing secrets.
 app.get('/health', async (req, res) => {
   try {
