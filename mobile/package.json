@@ -1,0 +1,21 @@
+{
+  "name": "aqari-ai-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android application shell for Aqari AI using the exact website interface",
+  "scripts": {
+    "build": "node scripts/build-web.mjs && esbuild src/native-bridge.js --bundle --format=iife --target=es2020 --outfile=www/native-bridge.js",
+    "cap:sync": "npm run build && cap sync android",
+    "android:debug": "cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/camera": "8.2.8",
+    "@capacitor-community/speech-recognition": "8.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.3.8",
+    "esbuild": "0.27.2"
+  }
+}
