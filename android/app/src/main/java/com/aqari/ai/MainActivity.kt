@@ -185,6 +185,12 @@ private fun AqariApp(context: Context) {
                 "contract" -> GeneratorScreen(Modifier.padding(padding),api,scope,true)
                 "profile" -> ProfileScreen(Modifier.padding(padding),api,signedIn,{signedIn=it})
                 "contact" -> ContactScreen(Modifier.padding(padding))
+                "cladding" -> CladdingScreen(Modifier.padding(padding))
+                "shares" -> SharesScreen(Modifier.padding(padding))
+                "calculator" -> CostCalculatorScreen(Modifier.padding(padding))
+                "checklist" -> ChecklistScreen(Modifier.padding(padding))
+                "compare" -> CompareScreen(Modifier.padding(padding))
+                "card" -> PropertyCardScreen(Modifier.padding(padding))
                 else -> GenericScreen(Modifier.padding(padding),current){current=it}
             }
         }
@@ -306,6 +312,154 @@ private fun GenericScreen(modifier:Modifier,id:String,onOpen:(String)->Unit) {
             "legaltools"->{GoldCard("مقارنة العقود والبنود","أداة المقارنة القانونية."){onOpen("compare")};GoldCard("قائمة الفحص","قائمة مراجعة العقار."){onOpen("checklist")};GoldCard("مسودات العقود","أنشئ مسودة عقد."){onOpen("contract")}}
             "tools"->{pages.filter{it.group=="أدوات"||it.group=="قانوني"}.forEach{GoldCard(it.title,"افتح الأداة."){onOpen(it.id)}}}
             else->{GoldCard(page?.title ?: "الأداة","سيتم استكمال الوظيفة الأصلية لهذه الصفحة في مراحل النقل التالية."){}}
+        }
+    }
+}
+
+
+@Composable
+private fun NumericField(value:String,onValueChange:(String)->Unit,label:String) {
+    OutlinedTextField(value,onValueChange,Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text(label)},singleLine=true)
+}
+@Composable
+private fun ResultCard(title:String,value:String) { if(value.isNotBlank()) GoldCard(title,value){} }
+@Composable
+private fun CladdingScreen(modifier:Modifier) {
+    var area by remember{mutableStateOf("120")}
+    var base by remember{mutableStateOf("100")}
+    var level by remember{mutableStateOf("1.5")}
+    val total=(area.toDoubleOrNull()?:0.0)*(base.toDoubleOrNull()?:0.0)*(level.toDoubleOrNull()?:1.0)
+    ScreenColumn(modifier) {
+        Text("حاسبة الإكساء التفصيلية",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
+        Text("تقدير أولي حسب المساحة ومستوى التشطيب. عدّل تكلفة المتر وفق أسعار السوق.",color=Muted,fontSize=12.sp)
+        NumericField(area,{area=it},"المساحة بالمتر المربع")
+        NumericField(base,{base=it},"تكلفة المتر الأساسية بالدولار")
+        Text("مستوى الإكساء",color=Muted,modifier=Modifier.padding(top=8.dp))
+        listOf("اقتصادي" to "1.0","متوسط" to "1.5","جيد" to "2.2","ممتاز" to "3.0").forEach { (label,value) ->
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                RadioButton(selected=level==value,onClick={level=value},colors=RadioButtonDefaults.colors(selectedColor=Gold))
+                Text(label,color=Color.White)
+            }
+        }
+        ResultCard("التكلفة التقديرية",if(total>0) String.format(java.util.Locale.US,"%.2f $",total) else "أدخل قيماً صحيحة للمساحة والتكلفة.")
+    }
+}
+@Composable
+private fun SharesScreen(modifier:Modifier) {
+    var totalArea by remember{mutableStateOf("240")}
+    var totalShares by remember{mutableStateOf("2400")}
+    var entered by remember{mutableStateOf("120")}
+    var mode by remember{mutableStateOf("area")}
+    val a=totalArea.toDoubleOrNull()?:0.0
+    val s=totalShares.toDoubleOrNull()?:0.0
+    val v=entered.toDoubleOrNull()?:0.0
+    val result=if(a>0&&s>0&&v>0) if(mode=="area") "تعادل "+String.format(java.util.Locale.US,"%.2f",v*s/a)+" سهم" else "تعادل "+String.format(java.util.Locale.US,"%.2f",v*a/s)+" متر مربع" else ""
+    ScreenColumn(modifier) {
+        Text("حاسبة الأسهم العقارية",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
+        NumericField(totalArea,{totalArea=it},"المساحة الإجمالية بالمتر")
+        NumericField(totalShares,{totalShares=it},"عدد الأسهم الإجمالي")
+        NumericField(entered,{entered=it},"أدخل المساحة أو عدد الأسهم")
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            RadioButton(selected=mode=="area",onClick={mode="area"},colors=RadioButtonDefaults.colors(selectedColor=Gold));Text("تحويل مساحة إلى أسهم",color=Color.White)
+        }
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            RadioButton(selected=mode=="shares",onClick={mode="shares"},colors=RadioButtonDefaults.colors(selectedColor=Gold));Text("تحويل أسهم إلى مساحة",color=Color.White)
+        }
+        ResultCard("النتيجة",result.ifBlank{"تحقق من القيم المدخلة."})
+    }
+}
+@Composable
+private fun CostCalculatorScreen(modifier:Modifier) {
+    var area by remember{mutableStateOf("100")}
+    var cost by remember{mutableStateOf("500")}
+    var extras by remember{mutableStateOf("0")}
+    val total=(area.toDoubleOrNull()?:0.0)*(cost.toDoubleOrNull()?:0.0)+(extras.toDoubleOrNull()?:0.0)
+    ScreenColumn(modifier) {
+        Text("حاسبة التكاليف العقارية",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
+        Text("احسب التكلفة الإجمالية التقديرية بناءً على المساحة وتكلفة المتر والمصاريف الإضافية.",color=Muted,fontSize=12.sp)
+        NumericField(area,{area=it},"المساحة بالمتر المربع")
+        NumericField(cost,{cost=it},"تكلفة المتر الواحد")
+        NumericField(extras,{extras=it},"مصاريف إضافية")
+        ResultCard("إجمالي التكلفة",if(total>0)String.format(java.util.Locale.US,"%.2f",total) else "أدخل بيانات صحيحة.")
+        if(total>0) ResultCard("متوسط التكلفة للمتر",String.format(java.util.Locale.US,"%.2f",total/(area.toDoubleOrNull()?:1.0)))
+    }
+}
+@Composable
+private fun ChecklistScreen(modifier:Modifier) {
+    val checklistItems=listOf("مطابقة هوية المالك وصفته القانونية","الاطلاع على سند الملكية والطابو والقيود","التحقق من الرهون والحجوزات والإشارات","التأكد من المساحة والحدود والوصف","فحص سلامة البناء والرطوبة والتمديدات","مراجعة فواتير الخدمات والالتزامات","توثيق السعر وطريقة الدفع والتسليم","مراجعة العقد مع محامٍ مختص")
+    var checked by remember{mutableStateOf(checklistItems.map{false})}
+    val count=checked.count{it}
+    ScreenColumn(modifier) {
+        Text("قائمة فحص العقار",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
+        Text("علّم على النقاط التي تحققت منها قبل الشراء أو الاستئجار.",color=Muted,fontSize=12.sp)
+        LinearProgressIndicator(progress={count.toFloat()/checklistItems.size},modifier=Modifier.fillMaxWidth().padding(vertical=12.dp),color=Gold,trackColor=Panel)
+        Text(count.toString()+" من "+checklistItems.size+" نقاط مكتملة",color=Gold,fontSize=12.sp)
+        checklistItems.forEachIndexed { index,item ->
+            Row(Modifier.fillMaxWidth().clickable{checked=checked.toMutableList().also{it[index]=!it[index]} }.padding(vertical=7.dp),verticalAlignment=Alignment.CenterVertically) {
+                Checkbox(checked=checked[index],onCheckedChange={v->checked=checked.toMutableList().also{it[index]=v}},colors=CheckboxDefaults.colors(checkedColor=Gold))
+                Text(item,color=Color.White,fontSize=13.sp)
+            }
+            HorizontalDivider(color=Color(0xFF34383B))
+        }
+        Text("هذه القائمة للتذكير ولا تغني عن تدقيق المستندات لدى الجهات المختصة.",color=Muted,fontSize=11.sp,modifier=Modifier.padding(top=14.dp))
+    }
+}
+@Composable
+private fun CompareScreen(modifier:Modifier) {
+    var nameA by remember{mutableStateOf("العقار الأول")}
+    var areaA by remember{mutableStateOf("")}
+    var priceA by remember{mutableStateOf("")}
+    var nameB by remember{mutableStateOf("العقار الثاني")}
+    var areaB by remember{mutableStateOf("")}
+    var priceB by remember{mutableStateOf("")}
+    val unitA=(priceA.toDoubleOrNull()?:0.0)/(areaA.toDoubleOrNull()?.takeIf{it>0}?:1.0)
+    val unitB=(priceB.toDoubleOrNull()?:0.0)/(areaB.toDoubleOrNull()?.takeIf{it>0}?:1.0)
+    ScreenColumn(modifier) {
+        Text("مقارنة العقارات",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
+        Text("أدخل المساحة والسعر لكل عقار لمقارنة تكلفة المتر.",color=Muted,fontSize=12.sp)
+        NumericField(nameA,{nameA=it},"اسم العقار الأول")
+        NumericField(areaA,{areaA=it},"مساحة العقار الأول")
+        NumericField(priceA,{priceA=it},"سعر العقار الأول")
+        HorizontalDivider(color=Color(0xFF34383B),modifier=Modifier.padding(vertical=12.dp))
+        NumericField(nameB,{nameB=it},"اسم العقار الثاني")
+        NumericField(areaB,{areaB=it},"مساحة العقار الثاني")
+        NumericField(priceB,{priceB=it},"سعر العقار الثاني")
+        if((areaA.toDoubleOrNull()?:0.0)>0&&(areaB.toDoubleOrNull()?:0.0)>0&&(priceA.toDoubleOrNull()?:0.0)>0&&(priceB.toDoubleOrNull()?:0.0)>0) {
+            ResultCard("تكلفة المتر — "+nameA,String.format(java.util.Locale.US,"%.2f",unitA))
+            ResultCard("تكلفة المتر — "+nameB,String.format(java.util.Locale.US,"%.2f",unitB))
+            ResultCard("المقارنة",if(unitA<unitB)nameA+" أقل تكلفة للمتر." else if(unitB<unitA)nameB+" أقل تكلفة للمتر." else "تكلفة المتر متساوية.")
+        }
+    }
+}
+@Composable
+private fun PropertyCardScreen(modifier:Modifier) {
+    var title by remember{mutableStateOf("")}
+    var area by remember{mutableStateOf("")}
+    var price by remember{mutableStateOf("")}
+    var size by remember{mutableStateOf("")}
+    var rooms by remember{mutableStateOf("")}
+    var phone by remember{mutableStateOf("")}
+    var description by remember{mutableStateOf("")}
+    ScreenColumn(modifier) {
+        Text("بطاقة العقار",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
+        Text("أدخل التفاصيل لمعاينة بطاقة عرض عقارية.",color=Muted,fontSize=12.sp)
+        NumericField(title,{title=it},"عنوان العقار")
+        NumericField(area,{area=it},"المنطقة")
+        NumericField(price,{price=it},"السعر")
+        NumericField(size,{size=it},"المساحة بالمتر")
+        NumericField(rooms,{rooms=it},"عدد الغرف")
+        NumericField(phone,{phone=it},"رقم التواصل")
+        OutlinedTextField(description,{description=it},Modifier.fillMaxWidth().padding(vertical=5.dp),label={Text("وصف العقار")},minLines=3)
+        Card(colors=CardDefaults.cardColors(containerColor=Panel),border=androidx.compose.foundation.BorderStroke(1.dp,Gold)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                Text("عقاري AI · فرصة عقارية",color=Gold,fontSize=11.sp)
+                Text(title.ifBlank{"عنوان العقار"},color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=8.dp))
+                Text(area.ifBlank{"المدينة والمنطقة"},color=Muted)
+                Text(price.ifBlank{"السعر"},color=Gold,fontSize=18.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=10.dp))
+                Text("المساحة: "+size.ifBlank{"—"}+" م²   •   الغرف: "+rooms.ifBlank{"—"},color=Muted,fontSize=12.sp)
+                Text(description.ifBlank{"وصف العقار"},color=Color.White,fontSize=12.sp,modifier=Modifier.padding(top=10.dp))
+                Text("للتواصل: "+phone.ifBlank{"—"},color=Gold,fontSize=12.sp,modifier=Modifier.padding(top=12.dp))
+            }
         }
     }
 }
