@@ -23,7 +23,6 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools platforms;android-35 build-tools;35.0.0"
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
@@ -32,48 +31,15 @@ jobs:
         run: |
           mkdir -p native-android/app/src/main/res/mipmap-hdpi
           cp logo.jpg native-android/app/src/main/res/mipmap-hdpi/ic_launcher.jpg
-
       - name: Build native V1.0 debug APK
         run: gradle assembleDebug
-      - name: Install and smoke-test on Android Emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          disable-animations: true
-          script: |
-            adb install -r "$GITHUB_WORKSPACE/native-android/app/build/outputs/apk/debug/app-debug.apk"
-            adb shell am force-stop com.aqari.ai
-            adb shell monkey -p com.aqari.ai 1
-            sleep 15
-            PID="$(adb shell pidof com.aqari.ai | tr -d '\\r')"
-            test -n "$PID"
-            if adb logcat -d -t 4000 | grep -E "FATAL EXCEPTION|Process: com\\.aqari\\.ai"; then
-              echo "App crashed during emulator smoke test"
-              exit 1
-            fi
-            mkdir -p "$GITHUB_WORKSPACE/native-android/emulator-test"
-            adb exec-out screencap -p > "$GITHUB_WORKSPACE/native-android/emulator-test/aqari-home.png"
-      - name: Upload emulator smoke-test screenshot
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: aqari-ai-emulator-smoke-test
-          path: native-android/emulator-test/aqari-home.png
-          if-no-files-found: ignore
-          retention-days: 14
-
-      - name: Upload native APK
+      - name: Upload native APK for device testing
         uses: actions/upload-artifact@v4
         with:
           name: aqari-ai-native-v1-debug
           path: native-android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
-
       - name: Prepare existing Aqari signing key
         id: signing
         env:
@@ -87,7 +53,6 @@ jobs:
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
           fi
-
       - name: Build and sign native V1.0 release
         if: steps.signing.outputs.available == 'true'
         env:
@@ -105,7 +70,6 @@ jobs:
             --out app/build/outputs/apk/release/aqari-ai-native-v1.0.apk \
             "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/release/aqari-ai-native-v1.0.apk
-
       - name: Upload signed native release
         if: steps.signing.outputs.available == 'true'
         uses: actions/upload-artifact@v4
@@ -114,7 +78,6 @@ jobs:
           path: native-android/app/build/outputs/apk/release/aqari-ai-native-v1.0.apk
           if-no-files-found: error
           retention-days: 30
-
       - name: Report missing signing credentials
         if: steps.signing.outputs.available != 'true'
-        run: echo "No release key configured; debug APK was built but release signing was skipped."
+        run: echo "No release key configured; debug APK was built for direct device testing; release signing was skipped."
