@@ -9,6 +9,8 @@ import android.content.ContentValues
 import android.os.Build
 import android.os.Environment
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import java.io.ByteArrayOutputStream
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -34,6 +36,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -79,7 +84,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
     "home"->Home{page=it};"tools"->ToolsHub{page=it};"legaltools"->LegalToolsHub{page=it};"agencies"->AgencyScreen(openChat={page="chat"}); "chat"->ChatScreen()
     "card"->PropertyCardScreen(); "compare"->CompareScreen(); "cladding"->CladdingScreen()
     "shares"->SharesScreen(); "checklist"->ChecklistScreen(); "adgen"->AdGeneratorScreen(); "contract"->ContractScreen()
-    "myads"->MyAdsScreen(); "contact"->ContactScreen(); "exchange"->ExchangeScreen(); "about"->AboutScreen(); "profile"->ProfileScreen(openAuth={authStart="login";page="auth"},onLogout={loggedIn=false},fontSize=appFontSize,onFontSize={appFontSize=it;appContext.getSharedPreferences("aqari_session",0).edit().putFloat("font_size",it).apply()}); "auth"->AuthScreen(authStart,onMode={authStart=it},onSuccess={loggedIn=true;page="profile"})
+    "myads"->MyAdsScreen(); "contact"->ContactScreen(); "exchange"->ExchangeScreen(); "about"->AboutScreen(); "profile"->ProfileScreen(openAuth={authStart="login";page="auth"},onLogout={loggedIn=false},fontSize=appFontSize,onFontSize={appFontSize=it;appContext.getSharedPreferences("aqari_session",0).edit().putFloat("font_size",it).apply()}); "auth"->AuthScreen(authStart,onMode={authStart=it},onSuccess={loggedIn=true;page="home"})
     else->Home{page=it}
    }
   }
@@ -176,7 +181,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
 }
 @Composable private fun AdGeneratorScreen(){
  var type by remember{mutableStateOf("شقة سكنية")};var area by remember{mutableStateOf("")};var size by remember{mutableStateOf("")};var price by remember{mutableStateOf("")};var features by remember{mutableStateOf("")};val ctx=LocalContext.current;var result by remember{mutableStateOf<List<String>>(emptyList())};var status by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};val scope=rememberCoroutineScope()
- Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){Title("كاتب الإعلانات العقارية");Text("نوع العقار",color=Muted);var expanded by remember{mutableStateOf(false)};Box{OutlinedButton(onClick={expanded=true}){Text(type,color=Gold)};DropdownMenu(expanded,{expanded=false}){listOf("شقة سكنية","منزل مستقل","محل تجاري","مكتب","أرض").forEach{DropdownMenuItem(text={Text(it)},onClick={type=it;expanded=false})}}};Field("المنطقة",area){area=it};Field("المساحة",size){size=it};Field("السعر بالدولار",price){price=it};Field("ميزات العقار",features){features=it};GoldButton(if(busy)"جارٍ إنشاء الإعلان…" else "إنشاء 3 إعلانات"){if(area.isBlank()||features.isBlank()||busy)status="أدخل المنطقة والميزات أولاً" else{busy=true;status="";scope.launch{val data=JSONObject().put("area",area).put("specs","نوع العقار: $type؛ $size؛ $features").put("price",price);val res=runCatching{apiPost("/api/generate-ad",data)};res.onSuccess{result=it.optJSONArray("ads").toStrings();if(result.isEmpty())status="لم تصل نصوص الإعلانات"} .onFailure{status="تعذر إنشاء الإعلان: "+it.message};busy=false}}};if(status.isNotBlank())Text(status,color=Gold);result.forEachIndexed{i,a->Card(colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(12.dp)){Text(a,color=Color.White);TextButton(onClick={copyText(ctx,a)}){Text("نسخ الإعلان ${i+1}",color=Gold)}}}}}
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){Title("كاتب الإعلانات العقارية");Text("نوع العقار",color=Muted);var expanded by remember{mutableStateOf(false)};Box{OutlinedButton(onClick={expanded=true}){Text(type,color=Gold)};DropdownMenu(expanded,{expanded=false}){listOf("شقة سكنية","منزل مستقل","محل تجاري","مكتب","أرض").forEach{DropdownMenuItem(text={Text(it)},onClick={type=it;expanded=false})}}};Field("المنطقة",area){area=it};Field("المساحة",size){size=it};Field("السعر بالدولار",price){price=it};Field("ميزات العقار",features){features=it};GoldButton(if(busy)"جارٍ إنشاء الإعلان…" else "إنشاء 3 إعلانات"){if(area.isBlank()||features.isBlank()||busy)status="أدخل المنطقة والميزات أولاً" else{busy=true;status="";scope.launch{val data=JSONObject().put("area",area).put("specs","نوع العقار: $type؛ $size؛ $features").put("price",price);val res=runCatching{apiPost("/api/generate-ad",data)};res.onSuccess{result=it.optJSONArray("ads").toStrings().map{stripAdHeading(it)};if(result.isEmpty())status="لم تصل نصوص الإعلانات"} .onFailure{status="تعذر إنشاء الإعلان: "+it.message};busy=false}}};if(status.isNotBlank())Text(status,color=Gold);result.forEachIndexed{i,a->Card(colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(12.dp)){Text(a,color=Color.White);TextButton(onClick={copyText(ctx,a)}){Text("نسخ الإعلان ${i+1}",color=Gold)}}}}}
 }
 @Composable private fun ContractScreen(){
  val ctx=LocalContext.current;var type by remember{mutableStateOf("عقد إيجار عقار")};var region by remember{mutableStateOf("")};var details by remember{mutableStateOf("")};var result by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};val scope=rememberCoroutineScope()
@@ -256,7 +261,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
       "login"->{if(phone.isBlank()||password.isBlank())error("أدخل رقم الهاتف وكلمة المرور");val r=apiPost("/api/login",JSONObject().put("phone",normalizePhone(phone)).put("password",password));if(!r.optBoolean("success"))error(r.optString("error","فشل تسجيل الدخول"));saveSession(r);status="تم تسجيل الدخول بنجاح";onSuccess()}
       "register"->{if(name.trim().length<2)error("أدخل اسمك الكامل");if(password.length<6)error("كلمة المرور يجب ألا تقل عن 6 أحرف");if(password!=confirm)error("كلمتا المرور غير متطابقتين");val r=apiPost("/api/send-otp",JSONObject().put("phone",normalizePhone(phone)));verificationId=r.optString("verificationId");if(verificationId.isBlank())error(r.optString("error","تعذر إرسال الرمز"));mode="otp";status="سيصلك رمز التحقق على رقمك."}
       "otp"->{val r=apiPost("/api/register",JSONObject().put("phone",normalizePhone(phone)).put("name",name).put("password",password).put("verificationId",verificationId).put("code",code));if(!r.optBoolean("success"))error(r.optString("error","فشل إنشاء الحساب"));saveSession(r);status="تم إنشاء الحساب بنجاح";onSuccess()}
-      "forgot"->{val r=apiPost("/api/send-otp",JSONObject().put("phone",normalizePhone(phone)));verificationId=r.optString("verificationId");if(verificationId.isBlank())error(r.optString("error","تعذر إرسال الرمز"));mode="forgotOtp";status="أدخل رمز التحقق ثم كلمة المرور الجديدة."}
+      "forgot"->{val r=apiPost("/api/send-otp",JSONObject().put("phone",normalizePhone(phone)).put("purpose","password_reset"));verificationId=r.optString("verificationId");if(verificationId.isBlank())error(r.optString("error","تعذر إرسال الرمز"));mode="forgotOtp";status="أدخل رمز التحقق ثم كلمة المرور الجديدة."}
       "forgotOtp"->{if(password.length<6)error("كلمة المرور يجب ألا تقل عن 6 أحرف");val r=apiPost("/api/reset-password",JSONObject().put("phone",normalizePhone(phone)).put("verificationId",verificationId).put("code",code).put("newPassword",password));if(!r.optBoolean("success"))error(r.optString("error","فشل تغيير كلمة المرور"));mode="login";status="تم تغيير كلمة المرور. سجّل الدخول الآن."}
      }
     }catch(e:Exception){status=e.message?: "حدث خطأ"};busy=false
@@ -280,6 +285,7 @@ private fun JSONArray?.toObjects():List<JSONObject>{if(this==null)return emptyLi
 private fun JSONArray?.toStrings():List<String>{if(this==null)return emptyList();return buildList{for(i in 0 until length()){val x=opt(i);if(x!=null&&x!=JSONObject.NULL)add(x.toString())}}}
 private fun first(o:JSONObject,vararg keys:String):String{for(k in keys){val v=o.optString(k);if(v.isNotBlank()&&v!="null")return v};return ""}
 private fun fmt(n:Double)=String.format("%,.2f",n)
+private fun stripAdHeading(value:String):String = value.replace(Regex("^\\s*النسخة\\s+(?:الأولى|الثانية|الثالثة|\\d+)\\s*(?:\\([^\\n)]*\\))?\\s*[:：-]\\s*", RegexOption.IGNORE_CASE), "").trim()\n
 private fun normalizePhone(s:String):String{val x=s.trim().replace(" ","");return if(x.startsWith("09"))"+963"+x.drop(1) else x}
 
 private fun saveTextAsPdf(context:android.content.Context,fileBase:String,content:String){
