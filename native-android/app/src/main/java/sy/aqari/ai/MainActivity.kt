@@ -227,14 +227,34 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical=18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){Title("معلومات التطبيق");Card(colors=CardDefaults.cardColors(containerColor=Panel),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){Text("عقاري AI",color=Gold,fontSize=25.sp,fontWeight=FontWeight.Bold);Text("منصتك العقارية الذكية",color=Color.White);Text("مستشار عقاري وقانوني ذكي وأدوات عقارية في تطبيق واحد.",color=Muted);Divider(color=Muted);Text("الإصدار: $version",color=Color.White);Text("نوع التطبيق: Android Native",color=Color.White);Text("الخدمة الخلفية: Aqari AI API",color=Color.White);Text("© عقاري AI",color=Muted,fontSize=12.sp)}}}
 }
 @Composable private fun ProfileScreen(openAuth:()->Unit,onLogout:()->Unit,fontSize:Float,onFontSize:(Float)->Unit){
- val ctx=LocalContext.current;val prefs=ctx.getSharedPreferences("aqari_session",0)
- var phone by remember{mutableStateOf(prefs.getString("phone","")?: "")};var name by remember{mutableStateOf(prefs.getString("name","")?: "")};var newName by remember{mutableStateOf(name)};var password by remember{mutableStateOf("")};var size by remember{mutableFloatStateOf(fontSize)};var status by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};val scope=rememberCoroutineScope()
+ val ctx=LocalContext.current;val prefs=ctx.getSharedPreferences("aqari_session",0);val scope=rememberCoroutineScope()
+ var phone by remember{mutableStateOf(prefs.getString("phone","")?: "")};var name by remember{mutableStateOf(prefs.getString("name","")?: "")};var newName by remember{mutableStateOf(name)};var password by remember{mutableStateOf("")};var size by remember{mutableFloatStateOf(fontSize)};var status by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};var avatar by remember{mutableStateOf("")}
+ val token=prefs.getString("token","").orEmpty()
+ fun saveAvatar(value:String){if(phone.isBlank()||token.isBlank()){status="سجّل الدخول أولاً لمزامنة الصورة مع حسابك.";return};avatar=value;busy=true;scope.launch{status=runCatching{val r=apiPostAuth("/api/profile/avatar",JSONObject().put("phone",phone).put("avatar",value),token);if(!r.optBoolean("success"))error(r.optString("error","تعذر حفظ الصورة")); "تم حفظ الصورة ومزامنتها مع حسابك."}.getOrElse{it.message?: "تعذر حفظ الصورة"};busy=false}}
+ val gallery=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){uri->if(uri!=null)runCatching{val bytes=ctx.contentResolver.openInputStream(uri)?.use{it.readBytes()}?:error("تعذر قراءة الصورة");val bmp=BitmapFactory.decodeByteArray(bytes,0,bytes.size)?:error("ملف الصورة غير صالح");saveAvatar(encodeAvatar(bmp));bmp.recycle()}.onFailure{status=it.message?: "تعذر اختيار الصورة"}}
+ val camera=rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()){bmp->if(bmp!=null)saveAvatar(encodeAvatar(bmp))else status="لم يتم التقاط صورة."}
+ LaunchedEffect(phone,token){if(phone.isNotBlank()&&token.isNotBlank()){runCatching{apiPostAuth("/api/profile/get",JSONObject().put("phone",phone),token)}.onSuccess{val data=it.optString("avatarData");avatar=if(data.isNotBlank())data else it.optString("avatarSymbol")}.onFailure{status="تعذر تحميل الصورة من الحساب: "+it.message}}}
+ val avatarBitmap=remember(avatar){if(avatar.startsWith("data:image/"))runCatching{val raw=avatar.substringAfter("base64,");val bytes=Base64.decode(raw,Base64.DEFAULT);BitmapFactory.decodeByteArray(bytes,0,bytes.size)}.getOrNull() else null}
  Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
   Title("الملف الشخصي")
-  Card(colors=CardDefaults.cardColors(containerColor=Panel),modifier=Modifier.fillMaxWidth()){Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically){Icon(Icons.Default.AccountCircle,null,tint=Gold,modifier=Modifier.size(52.dp));Spacer(Modifier.width(12.dp));Column{Text(name.ifBlank{"مرحباً بك في عقاري AI"},color=Gold,fontSize=18.sp,fontWeight=FontWeight.Bold);Text(if(phone.isBlank())"حساب زائر" else phone,color=Muted,fontSize=12.sp)}}}
-  if(phone.isBlank()){Text("أنت تتصفح كزائر.",color=Muted);GoldButton("تسجيل الدخول / إنشاء حساب",openAuth)}
-  else{Text("مسجّل الدخول: $phone",color=Muted);Field("الاسم الكامل",newName){newName=it};PasswordField("كلمة المرور الحالية لتأكيد تغيير الاسم",password,{password=it});GoldButton(if(busy)"جارٍ الحفظ…" else "حفظ تغييرات الحساب"){if(!busy){busy=true;scope.launch{status=runCatching{val r=apiPost("/api/update-name",JSONObject().put("phone",phone).put("password",password).put("newName",newName).put("newPhone",phone));if(!r.optBoolean("success"))error(r.optString("error","فشل تحديث الحساب"));name=r.optString("name",newName);prefs.edit().putString("name",name).putString("token",r.optString("token")).apply();password="";"تم تحديث الاسم بنجاح"}.getOrElse{it.message?: "تعذر الحفظ"};busy=false}}};TextButton(onClick={prefs.edit().clear().apply();phone="";name="";newName="";password="";status="تم تسجيل الخروج";onLogout()}){Text("تسجيل الخروج",color=Gold)}}
-  if(status.isNotBlank())Text(status,color=Gold)
+  Card(colors=CardDefaults.cardColors(containerColor=Panel),modifier=Modifier.fillMaxWidth()){Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically){
+   Box(Modifier.size(68.dp).background(Color(0xFF29251E),RoundedCornerShape(50)),contentAlignment=Alignment.Center){if(avatarBitmap!=null)Image(bitmap=avatarBitmap.asImageBitmap(),contentDescription="الصورة الشخصية",modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Crop)else Text(avatar.ifBlank{"م"},color=Gold,fontSize=25.sp,fontWeight=FontWeight.Bold)}
+   Spacer(Modifier.width(12.dp));Column{Text(name.ifBlank{"مرحباً بك في عقاري AI"},color=Gold,fontSize=18.sp,fontWeight=FontWeight.Bold);Text(if(phone.isBlank())"حساب زائر" else phone,color=Muted,fontSize=12.sp)}
+  }}
+  if(phone.isBlank()){Text("أنت تتصفح كزائر. سجّل الدخول لحفظ صورتك ومزامنتها بين التطبيق والموقع.",color=Muted);GoldButton("تسجيل الدخول / إنشاء حساب",openAuth)}
+  else{
+   Text("الصورة الشخصية — تتزامن مع حسابك",color=Gold,fontWeight=FontWeight.Bold)
+   Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()){
+    OutlinedButton(onClick={gallery.launch("image/*")},modifier=Modifier.weight(1f)){Icon(Icons.Default.PhotoLibrary,null,tint=Gold);Text("المعرض",color=Gold)}
+    OutlinedButton(onClick={camera.launch()},modifier=Modifier.weight(1f)){Icon(Icons.Default.PhotoCamera,null,tint=Gold);Text("الكاميرا",color=Gold)}
+   }
+   Text("أو اختر صورة رمزية من صور الموقع نفسها:",color=Muted,fontSize=12.sp)
+   Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()){listOf("م","⌂","⚖","✦","🏡").forEach{symbol->OutlinedButton(onClick={saveAvatar(symbol)},modifier=Modifier.weight(1f),contentPadding=PaddingValues(4.dp)){Text(symbol,color=Gold,fontSize=20.sp)}}}
+   Field("الاسم الكامل",newName){newName=it};PasswordField("كلمة المرور الحالية لتأكيد تغيير الاسم",password,{password=it})
+   GoldButton(if(busy)"جارٍ الحفظ…" else "حفظ تغييرات الحساب"){if(!busy){busy=true;scope.launch{status=runCatching{val r=apiPost("/api/update-name",JSONObject().put("phone",phone).put("password",password).put("newName",newName).put("newPhone",phone));if(!r.optBoolean("success"))error(r.optString("error","فشل تحديث الحساب"));name=r.optString("name",newName);prefs.edit().putString("name",name).putString("token",r.optString("token")).apply();password="";"تم تحديث الاسم بنجاح"}.getOrElse{it.message?: "تعذر الحفظ"};busy=false}}}
+   TextButton(onClick={prefs.edit().clear().apply();phone="";name="";newName="";password="";avatar="";status="تم تسجيل الخروج";onLogout()}){Text("تسجيل الخروج",color=Gold)}
+  }
+  if(status.isNotBlank())Text(status,color=if(status.startsWith("تعذر"))Color(0xFFFF8A80) else Gold)
   Divider(color=Muted);Text("تخصيصات العرض",color=Gold,fontWeight=FontWeight.Bold);Text("حجم الخط: ${size.toInt()} px",color=Color.White);Slider(size,{size=it;onFontSize(it)},valueRange=12f..34f,colors=SliderDefaults.colors(thumbColor=Gold,activeTrackColor=Gold));Text("يتغير حجم النص داخل التطبيق وتُحفظ القيمة تلقائياً.",color=Muted,fontSize=12.sp)
  }
 }
@@ -285,6 +305,8 @@ private fun JSONArray?.toObjects():List<JSONObject>{if(this==null)return emptyLi
 private fun JSONArray?.toStrings():List<String>{if(this==null)return emptyList();return buildList{for(i in 0 until length()){val x=opt(i);if(x!=null&&x!=JSONObject.NULL)add(x.toString())}}}
 private fun first(o:JSONObject,vararg keys:String):String{for(k in keys){val v=o.optString(k);if(v.isNotBlank()&&v!="null")return v};return ""}
 private fun fmt(n:Double)=String.format("%,.2f",n)
+private fun encodeAvatar(bitmap:Bitmap):String{val max=640;val scale=minOf(1f,max.toFloat()/maxOf(bitmap.width,bitmap.height));val scaled=if(scale<1f)Bitmap.createScaledBitmap(bitmap,(bitmap.width*scale).toInt().coerceAtLeast(1),(bitmap.height*scale).toInt().coerceAtLeast(1),true)else bitmap;val out=ByteArrayOutputStream();scaled.compress(Bitmap.CompressFormat.JPEG,78,out);if(scaled!==bitmap)scaled.recycle();return "data:image/jpeg;base64,"+Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP)}
+
 private fun stripAdHeading(value:String):String = value.replace(Regex("^\\s*النسخة\\s+(?:الأولى|الثانية|الثالثة|\\d+)\\s*(?:\\([^\\n)]*\\))?\\s*[:：-]\\s*", RegexOption.IGNORE_CASE), "").trim()\n
 private fun normalizePhone(s:String):String{val x=s.trim().replace(" ","");return if(x.startsWith("09"))"+963"+x.drop(1) else x}
 
