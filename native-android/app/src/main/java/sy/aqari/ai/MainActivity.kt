@@ -62,7 +62,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
     "home"->Home{page=it};"tools"->ToolsHub{page=it};"agencies"->AgencyScreen(); "chat"->ChatScreen()
     "card"->PropertyCardScreen(); "compare"->CompareScreen(); "calculator"->CostCalculatorScreen(); "cladding"->CladdingScreen()
     "shares"->SharesScreen(); "checklist"->ChecklistScreen(); "adgen"->AdGeneratorScreen(); "contract"->ContractScreen()
-    "myads"->MyAdsScreen(); "contact"->ContactScreen(); "exchange"->ExchangeScreen(); "profile"->ProfileScreen{authStart="login";page="auth"}; "auth"->AuthScreen(authStart){authStart=it}
+    "myads"->MyAdsScreen(); "contact"->ContactScreen(); "exchange"->ExchangeScreen(); "profile"->ProfileScreen{authStart="login";page="auth"}; "auth"->AuthScreen(authStart,onMode={authStart=it},onSuccess={page="profile"})
     else->Home{page=it}
    }
   }
@@ -159,16 +159,39 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  var name by remember{mutableStateOf("")};var size by remember{mutableFloatStateOf(14f)}
  Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){Title("حسابي");Text("إدارة الحساب وتفضيلات العرض",color=Muted);GoldButton("تسجيل الدخول / إنشاء حساب",openAuth);Field("الاسم",name){name=it};Text("حجم الخط: ${size.toInt()} px",color=Color.White);Slider(size,{size=it},valueRange=12f..34f,colors=SliderDefaults.colors(thumbColor=Gold,activeTrackColor=Gold))}
 }
-@Composable private fun AuthScreen(initial:String,onMode:(String)->Unit){
- var mode by remember{mutableStateOf(initial)};var phone by remember{mutableStateOf("")};var password by remember{mutableStateOf("")};var name by remember{mutableStateOf("")};var code by remember{mutableStateOf("")};var verificationId by remember{mutableStateOf("")};var status by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};val scope=rememberCoroutineScope()
+@Composable private fun AuthScreen(initial:String,onMode:(String)->Unit,onSuccess:()->Unit){
+ val ctx=LocalContext.current;var mode by remember{mutableStateOf(initial)};var phone by remember{mutableStateOf("")};var password by remember{mutableStateOf("")};var confirm by remember{mutableStateOf("")};var name by remember{mutableStateOf("")};var code by remember{mutableStateOf("")};var verificationId by remember{mutableStateOf("")};var status by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};val scope=rememberCoroutineScope()
  LaunchedEffect(initial){mode=initial}
- Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=16.dp),verticalArrangement=Arrangement.spacedBy(11.dp)){Title(when(mode){"register"->"إنشاء حساب جديد";"otp"->"تأكيد رقم الهاتف";else->"تسجيل الدخول"});if(mode!="otp"){Field("رقم الهاتف",phone){phone=it};if(mode=="register")Field("الاسم الكامل",name){name=it};OutlinedTextField(password,{password=it},label={Text("كلمة المرور")},visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth());if(mode=="register")Text("سيتم إرسال رمز تحقق OTP إلى رقمك.",color=Muted)}
- else Field("رمز التحقق OTP",code){code=it}
- GoldButton(if(busy)"يرجى الانتظار…" else when(mode){"register"->"إرسال رمز التحقق";"otp"->"تأكيد وإنشاء الحساب";else->"دخول"}){if(!busy){busy=true;scope.launch{try{when(mode){"login"->{val r=apiPost("/api/login",JSONObject().put("phone",normalizePhone(phone)).put("password",password));status=if(r.optBoolean("success"))"تم تسجيل الدخول بنجاح" else r.optString("error","فشل تسجيل الدخول")}
- "register"->{val r=apiPost("/api/send-otp",JSONObject().put("phone",normalizePhone(phone)));verificationId=r.optString("verificationId");if(verificationId.isBlank())error(r.optString("error","تعذر إرسال الرمز"));mode="otp";status="أدخل رمز التحقق الذي وصلك على هاتفك."}
- "otp"->{val r=apiPost("/api/register",JSONObject().put("phone",normalizePhone(phone)).put("name",name).put("password",password).put("verificationId",verificationId).put("code",code));status=if(r.optBoolean("success"))"تم إنشاء الحساب بنجاح" else r.optString("error","فشل إنشاء الحساب")}
- }}catch(e:Exception){status=e.message?: "حدث خطأ"};busy=false}}}
- if(status.isNotBlank())Text(status,color=Gold);if(mode!="otp"){TextButton(onClick={mode=if(mode=="login")"register" else "login";onMode(mode)}){Text(if(mode=="login")"إنشاء حساب جديد" else "لديك حساب؟ تسجيل الدخول",color=Gold)}}else TextButton(onClick={mode="register"}){Text("إعادة إرسال الرمز",color=Gold)}
+ fun saveSession(r:JSONObject){ctx.getSharedPreferences("aqari_session",0).edit().putString("phone",r.optString("phone")).putString("name",r.optString("name")).putString("token",r.optString("token")).apply()}
+ Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=16.dp),verticalArrangement=Arrangement.spacedBy(11.dp)){
+  Title(when(mode){"register"->"إنشاء حساب جديد";"otp"->"تأكيد رقم الهاتف";"forgot"->"استعادة الحساب";"forgotOtp"->"إعادة تعيين كلمة المرور";else->"تسجيل الدخول"})
+  if(mode=="login"||mode=="register"||mode=="forgot")Field("رقم الهاتف",phone){phone=it}
+  if(mode=="register")Field("الاسم الكامل",name){name=it}
+  if(mode=="login"||mode=="register")OutlinedTextField(password,{password=it},label={Text(if(mode=="login")"كلمة المرور" else "كلمة المرور الجديدة")},visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
+  if(mode=="register")OutlinedTextField(confirm,{confirm=it},label={Text("تأكيد كلمة المرور")},visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
+  if(mode=="otp"||mode=="forgotOtp")Field("رمز التحقق OTP",code){code=it}
+  if(mode=="forgotOtp")OutlinedTextField(password,{password=it},label={Text("كلمة المرور الجديدة")},visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
+  GoldButton(if(busy)"يرجى الانتظار…" else when(mode){"register"->"إرسال رمز التحقق";"otp"->"تأكيد وإنشاء الحساب";"forgot"->"إرسال رمز الاستعادة";"forgotOtp"->"حفظ كلمة المرور الجديدة";else->"دخول"}){
+   if(!busy){busy=true;scope.launch{
+    try{
+     when(mode){
+      "login"->{if(phone.isBlank()||password.isBlank())error("أدخل رقم الهاتف وكلمة المرور");val r=apiPost("/api/login",JSONObject().put("phone",normalizePhone(phone)).put("password",password));if(!r.optBoolean("success"))error(r.optString("error","فشل تسجيل الدخول"));saveSession(r);status="تم تسجيل الدخول بنجاح";onSuccess()}
+      "register"->{if(name.trim().length<2)error("أدخل اسمك الكامل");if(password.length<6)error("كلمة المرور يجب ألا تقل عن 6 أحرف");if(password!=confirm)error("كلمتا المرور غير متطابقتين");val r=apiPost("/api/send-otp",JSONObject().put("phone",normalizePhone(phone)));verificationId=r.optString("verificationId");if(verificationId.isBlank())error(r.optString("error","تعذر إرسال الرمز"));mode="otp";status="سيصلك رمز التحقق على رقمك."}
+      "otp"->{val r=apiPost("/api/register",JSONObject().put("phone",normalizePhone(phone)).put("name",name).put("password",password).put("verificationId",verificationId).put("code",code));if(!r.optBoolean("success"))error(r.optString("error","فشل إنشاء الحساب"));saveSession(r);status="تم إنشاء الحساب بنجاح";onSuccess()}
+      "forgot"->{val r=apiPost("/api/send-otp",JSONObject().put("phone",normalizePhone(phone)));verificationId=r.optString("verificationId");if(verificationId.isBlank())error(r.optString("error","تعذر إرسال الرمز"));mode="forgotOtp";status="أدخل رمز التحقق ثم كلمة المرور الجديدة."}
+      "forgotOtp"->{if(password.length<6)error("كلمة المرور يجب ألا تقل عن 6 أحرف");val r=apiPost("/api/reset-password",JSONObject().put("phone",normalizePhone(phone)).put("verificationId",verificationId).put("code",code).put("newPassword",password));if(!r.optBoolean("success"))error(r.optString("error","فشل تغيير كلمة المرور"));mode="login";status="تم تغيير كلمة المرور. سجّل الدخول الآن."}
+     }
+    }catch(e:Exception){status=e.message?: "حدث خطأ"};busy=false
+   }}
+  }
+  if(status.isNotBlank())Text(status,color=Gold)
+  when(mode){
+   "login"->{TextButton(onClick={mode="forgot";status=""}){Text("هل نسيت كلمة السر؟",color=Gold)};TextButton(onClick={mode="register";status=""}){Text("إنشاء حساب جديد",color=Gold)}}
+   "register"->{Text("سيصلك رمز تحقق OTP على رقم هاتفك.",color=Muted);TextButton(onClick={mode="login";status=""}){Text("لدي حساب بالفعل",color=Gold)}}
+   "otp"->{TextButton(onClick={val raw=phone;scope.launch{runCatching{apiPost("/api/send-otp",JSONObject().put("phone",normalizePhone(raw)))}.onSuccess{verificationId=it.optString("verificationId");status="تم طلب رمز جديد"}.onFailure{status=it.message?: "تعذر إعادة الإرسال"}}}){Text("إعادة إرسال الرمز",color=Gold)}}
+   "forgot"->{TextButton(onClick={mode="login";status=""}){Text("العودة لتسجيل الدخول",color=Gold)}}
+   "forgotOtp"->{TextButton(onClick={mode="forgot";status=""}){Text("تغيير رقم الهاتف",color=Gold)}}
+  }
  }
 }
 @Composable private fun Field(label:String,value:String,onChange:(String)->Unit){OutlinedTextField(value,onChange,label={Text(label)},modifier=Modifier.fillMaxWidth(),colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color.White,focusedBorderColor=Gold,unfocusedBorderColor=Muted,focusedLabelColor=Gold,unfocusedLabelColor=Muted))}
