@@ -122,9 +122,10 @@ private class AqariApi(context: Context) {
     private val jsonType = "application/json; charset=utf-8".toMediaType()
     private fun normalizePhone(value:String):String {
         var p=value.trim().replace(" ","")
-        if(p.startsWith("00963")) p="+"+p.substring(2)
+        if(p.startsWith("00")) p="+"+p.substring(2)
+        if(p.startsWith("+9630")) p="+963"+p.substring(5)
+        else if(p.startsWith("9630")) p="+963"+p.substring(4)
         else if(p.startsWith("963")) p="+"+p
-        else if(p.startsWith("+9630")) p="+963"+p.substring(5)
         else if(p.startsWith("09")) p="+963"+p.substring(1)
         else if(p.startsWith("9")) p="+963"+p
         else if(!p.startsWith("+")) p="+963"+p
