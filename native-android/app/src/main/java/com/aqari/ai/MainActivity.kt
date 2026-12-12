@@ -1157,9 +1157,29 @@ fun ToolDetailScreen(
             ) { Text("إرسال الإعلان عبر واتساب", color = Bg) }
         }
         if (localResult.isNotBlank()) item {
-            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
-                Text("معاينة بطاقة العقار", color = GoldLight, fontWeight = FontWeight.Bold)
-                Text(localResult, color = Ink, fontSize = 13.sp, lineHeight = 22.sp)
+            Column(
+                Modifier.fillMaxWidth()
+                    .background(
+                        androidx.compose.ui.graphics.Brush.linearGradient(
+                            listOf(Color(0xFF302515), Color(0xFF17191C), Color(0xFF111315))
+                        ),
+                        RoundedCornerShape(20.dp)
+                    )
+                    .padding(18.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(38.dp).background(Gold, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+                        Text("ع", color = Bg, fontSize = 22.sp, fontWeight = FontWeight.Black)
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("عقاري AI", color = GoldLight, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text("بطاقة عرض عقاري", color = Muted, fontSize = 10.sp)
+                    }
+                    Text("PROPERTY", color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                }
+                HorizontalDivider(color = Gold.copy(alpha = 0.35f), modifier = Modifier.padding(vertical = 13.dp))
+                Text(localResult, color = Ink, fontSize = 14.sp, lineHeight = 25.sp)
                 TextButton(onClick = {
                     context.getSystemService(android.content.ClipboardManager::class.java)
                         .setPrimaryClip(android.content.ClipData.newPlainText("Aqari AI", localResult))
