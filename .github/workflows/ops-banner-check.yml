@@ -1,0 +1,43 @@
+name: Aqari web and ops checks
+on:
+  push:
+    branches: [feature/ops-announcement-control-2026-12]
+    paths:
+      - "index.js"
+      - "index.html"
+      - "_private/**"
+      - ".github/workflows/ops-banner-check.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.js"
+      - "index.html"
+      - "_private/**"
+      - ".github/workflows/ops-banner-check.yml"
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - name: Check backend syntax
+        run: node --check index.js
+      - name: Check inline homepage scripts
+        run: |
+          python3 - <<'PY'
+          import re, pathlib, subprocess, tempfile
+          html = pathlib.Path("index.html").read_text(encoding="utf-8")
+          match = re.search(r'<script id="aqari-announcement-loader">([\s\S]*?)</script>', html, re.I)
+          if not match:
+              raise SystemExit("Announcement loader script not found")
+          path = pathlib.Path(tempfile.gettempdir()) / "aqari-announcement-loader.js"
+          path.write_text(match.group(1), encoding="utf-8")
+          subprocess.run(["node", "--check", str(path)], check=True)
+          print("Validated announcement loader script")
+          PY
