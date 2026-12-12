@@ -166,13 +166,54 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
   if(attachedAudio!=null)Row(verticalAlignment=Alignment.CenterVertically){Text("🎙️ تسجيل صوتي جاهز للإرسال",color=Gold,fontSize=12.sp,modifier=Modifier.weight(1f));IconButton(onClick={attachedAudio=null;audioPath?.delete()}){Icon(Icons.Default.Close,"حذف التسجيل",tint=Color.Red)}}
   Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)){
    IconButton(enabled=!busy,onClick={send()}){Icon(Icons.Default.Send,null,tint=Gold)}
-   Box(Modifier.size(46.dp).pointerInput(Unit){var up=0f;var right=0f;var cancelled=false;detectDragGesturesAfterLongPress(onDragStart={up=0f;right=0f;cancelled=false;voiceGestureActive=true;permission.launch(Manifest.permission.RECORD_AUDIO)},onDrag={change,delta->change.consume();if(delta.y<0)up+=-delta.y;if(delta.x>0)right+=delta.x;if(up>65f&&recording)recordingLocked=true;if(right>75f&&recording&&!cancelled){cancelled=true;voiceGestureActive=false;stopRecording(false);Toast.makeText(ctx,"تم إلغاء التسجيل",Toast.LENGTH_SHORT).show()}},onDragEnd={voiceGestureActive=false;if(recording&&!recordingLocked)stopRecording(true)},onDragCancel={voiceGestureActive=false;if(recording&&!recordingLocked)stopRecording(true)})} ,contentAlignment=Alignment.Center){Icon(Icons.Default.Mic,null,tint=if(recording)Color.Red else Gold)}
+   Box(
+    modifier = Modifier.size(46.dp).pointerInput(Unit) {
+     detectDragGesturesAfterLongPress(
+      onDragStart = {
+       voiceGestureActive = true
+       recordingLocked = false
+       permission.launch(Manifest.permission.RECORD_AUDIO)
+      },
+      onDrag = { change, delta ->
+       change.consume()
+       if (delta.y < 0 && recording) recordingLocked = true
+       if (delta.x > 75f && recording) {
+        voiceGestureActive = false
+        stopRecording(false)
+        Toast.makeText(ctx, "تم إلغاء التسجيل", Toast.LENGTH_SHORT).show()
+       }
+      },
+      onDragEnd = {
+       voiceGestureActive = false
+       if (recording && !recordingLocked) stopRecording(true)
+      },
+      onDragCancel = {
+       voiceGestureActive = false
+       if (recording && !recordingLocked) stopRecording(true)
+      }
+     )
+    },
+    contentAlignment = Alignment.Center
+   ) {
+    Icon(Icons.Default.Mic, null, tint = if (recording) Color.Red else Gold)
+   }
    OutlinedTextField(draft,{draft=it},modifier=Modifier.weight(1f),placeholder={Text("اكتب سؤالك العقاري…",color=Muted)},maxLines=4,colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color.White,cursorColor=Gold,focusedBorderColor=Gold,unfocusedBorderColor=Muted))
    IconButton(onClick={imagePicker.launch("image/*")},enabled=!busy){Icon(Icons.Default.Image,null,tint=Gold)}
   }
   Text("اضغط مطولاً للتسجيل • ارفع إصبعك للإيقاف • اسحب للأعلى للتثبيت • اسحب لليمين للإلغاء",color=Muted,fontSize=9.sp)
   if(recording&&recordingLocked){Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){Text("التسجيل مستمر",color=Gold,modifier=Modifier.weight(1f));TextButton(onClick={stopRecording(false)}){Text("إلغاء",color=Color.Red)};Button(onClick={stopRecording(true)},colors=ButtonDefaults.buttonColors(containerColor=Gold)){Text("إيقاف التسجيل",color=Ink)}}}
-  if(showImagePreview&&previewBitmap!=null)Dialog(onDismissRequest={showImagePreview=false}){Surface(color=Panel,shape=RoundedCornerShape(16.dp)){Image(bitmap=previewBitmap.asImageBitmap(),contentDescription="الصورة بالحجم الكامل",modifier=Modifier.fillMaxWidth().clickable{showImagePreview=false},contentScale=ContentScale.Fit)}}
+  if (showImagePreview && previewBitmap != null) {
+   Dialog(onDismissRequest = { showImagePreview = false }) {
+    Surface(color = Panel, shape = RoundedCornerShape(16.dp)) {
+     Image(
+      bitmap = previewBitmap.asImageBitmap(),
+      contentDescription = "الصورة بالحجم الكامل",
+      modifier = Modifier.fillMaxWidth().clickable { showImagePreview = false },
+      contentScale = ContentScale.Fit
+     )
+    }
+   }
+  }
  }
 }
 @Composable private fun CladdingScreen(){
