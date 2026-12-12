@@ -170,6 +170,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
    OutlinedTextField(draft,{draft=it},modifier=Modifier.weight(1f),placeholder={Text("اكتب سؤالك العقاري…",color=Muted)},maxLines=4,colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color.White,cursorColor=Gold,focusedBorderColor=Gold,unfocusedBorderColor=Muted))
    IconButton(onClick={imagePicker.launch("image/*")},enabled=!busy){Icon(Icons.Default.Image,null,tint=Gold)}
   }
+  Text("اضغط مطولاً للتسجيل • ارفع إصبعك للإيقاف • اسحب للأعلى للتثبيت • اسحب لليمين للإلغاء",color=Muted,fontSize=9.sp)
   if(recording&&recordingLocked){Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){Text("التسجيل مستمر",color=Gold,modifier=Modifier.weight(1f));TextButton(onClick={stopRecording(false)}){Text("إلغاء",color=Color.Red)};Button(onClick={stopRecording(true)},colors=ButtonDefaults.buttonColors(containerColor=Gold)){Text("إيقاف التسجيل",color=Ink)}}}
   if(showImagePreview&&previewBitmap!=null)Dialog(onDismissRequest={showImagePreview=false}){Surface(color=Panel,shape=RoundedCornerShape(16.dp)){Image(bitmap=previewBitmap.asImageBitmap(),contentDescription="الصورة بالحجم الكامل",modifier=Modifier.fillMaxWidth().clickable{showImagePreview=false},contentScale=ContentScale.Fit)}}
  }
