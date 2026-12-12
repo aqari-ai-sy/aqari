@@ -10,6 +10,11 @@ import android.graphics.Paint
 import android.graphics.LinearGradient
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.graphics.pdf.PdfDocument
+import android.text.Layout
+import android.text.StaticLayout
+import android.text.TextDirectionHeuristics
+import android.text.TextPaint
 import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.os.Build
@@ -97,7 +102,6 @@ private val pages = listOf(
     AqariPage("home","الرئيسية","الرئيسية"),
     AqariPage("chat","المساعد الذكي","الرئيسية"),
     AqariPage("agencies","دليل المكاتب","الرئيسية"),
-    AqariPage("legaltools","الأدوات القانونية","الرئيسية"),
     AqariPage("tools","كل الأدوات","الرئيسية"),
     AqariPage("card","بطاقة العقار","الرئيسية"),
     AqariPage("compare","مقارنة العقارات","الرئيسية"),
@@ -250,26 +254,17 @@ private fun AqariApp(context: Context) {
                     }
                 }
                 HorizontalDivider(color=Color(0xFF292D32))
-                listOf("الرئيسية","الدعم","الحساب").forEach { group ->
-                    val label=when(group) {
-                        "الرئيسية" -> "القائمة الرئيسية"
-                        "الأدوات" -> "مركز الأدوات"
-                        "الدعم" -> "الدعم والمساعدة"
-                        else -> "حسابك"
-                    }
-                    Text(label,color=Color(0xFF747982),fontSize=10.sp,modifier=Modifier.padding(start=22.dp,end=12.dp,top=13.dp,bottom=6.dp))
-                    pages.filter { it.group==group }.forEach { page ->
-                        NavigationDrawerItem(
-                            label={Text(page.title,fontSize=13.sp)},
-                            selected=current==page.id,
-                            onClick={current=page.id;scope.launch{drawerState.close()}},
-                            modifier=Modifier.padding(horizontal=10.dp, vertical=1.dp),
-                            colors=NavigationDrawerItemDefaults.colors(
-                                selectedContainerColor=Color(0x1FD7AD62L), selectedTextColor=Color(0xFFF0D49B),
-                                unselectedTextColor=Color(0xFFB9BBC0)
-                            )
+                pages.forEach { page ->
+                    NavigationDrawerItem(
+                        label={Text(page.title,fontSize=13.sp)},
+                        selected=current==page.id,
+                        onClick={current=page.id;scope.launch{drawerState.close()}},
+                        modifier=Modifier.padding(horizontal=10.dp, vertical=1.dp),
+                        colors=NavigationDrawerItemDefaults.colors(
+                            selectedContainerColor=Color(0x1FD7AD62L), selectedTextColor=Color(0xFFF0D49B),
+                            unselectedTextColor=Color(0xFFB9BBC0)
                         )
-                    }
+                    )
                 }
                 }
             }
@@ -682,41 +677,99 @@ private fun RateScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.C
         ResultCard("ما يعادله بالدولار",if(sell>0&&(syp.toDoubleOrNull()?:-1.0)>=0)"$"+String.format(java.util.Locale.US,"%,.2f",(syp.toDoubleOrNull()?:0.0)/sell) else "بانتظار سعر المبيع")
     }
 }
+private fun writeContractPdf(context:Context,uri:Uri,title:String,body:String) {
+    val document=PdfDocument()
+    try {
+        val textPaint=TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color=android.graphics.Color.rgb(35,35,35)
+            textSize=12f
+            typeface=Typeface.create("sans-serif",Typeface.NORMAL)
+        }
+        val layout=StaticLayout.Builder.obtain(body,0,body.length,textPaint,515)
+            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+            .setTextDirection(TextDirectionHeuristics.RTL)
+            .setLineSpacing(4f,1.3f)
+            .build()
+        val contentHeight=690
+        val pageCount=maxOf(1,(layout.height+contentHeight-1)/contentHeight)
+        val titlePaint=Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color=android.graphics.Color.rgb(125,91,39)
+            textSize=18f
+            typeface=Typeface.create("sans-serif",Typeface.BOLD)
+            textAlign=Paint.Align.RIGHT
+        }
+        val notePaint=Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color=android.graphics.Color.rgb(100,100,100)
+            textSize=9f
+            textAlign=Paint.Align.RIGHT
+        }
+        for(index in 0 until pageCount) {
+            val page=document.startPage(PdfDocument.PageInfo.Builder(595,842,index+1).create())
+            val canvas=page.canvas
+            canvas.drawText(title,555f,48f,titlePaint)
+            canvas.drawText("مسودة استرشادية — يُنصح بمراجعتها مع محامٍ مختص قبل التوقيع",555f,68f,notePaint)
+            canvas.save()
+            canvas.clipRect(35f,85f,560f,790f)
+            canvas.translate(40f,92f-index*contentHeight)
+            layout.draw(canvas)
+            canvas.restore()
+            document.finishPage(page)
+        }
+        context.contentResolver.openOutputStream(uri)?.use { document.writeTo(it) }
+            ?: throw IllegalStateException("تعذر فتح ملف الحفظ")
+    } finally {
+        document.close()
+    }
+}
 @Composable
 private fun GeneratorScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.coroutines.CoroutineScope,isContract:Boolean) {
     val context=LocalContext.current
     var type by remember{mutableStateOf(if(isContract)"عقد بيع عقار" else "شقة سكنية")}
     var area by remember{mutableStateOf("")};var size by remember{mutableStateOf("")};var details by remember{mutableStateOf("")};var price by remember{mutableStateOf("")}
     var result by remember{mutableStateOf("")};var error by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)}
+    val contractTypes=listOf("عقد إيجار عقار","عقد بيع عقار","اتفاق وعد بالبيع","عقد استثمار عقاري","اتفاق تسوية عقارية")
+    val pdfLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        if(uri!=null && result.isNotBlank()) {
+            try {
+                writeContractPdf(context,uri,type,result)
+                error="تم حفظ مسودة العقد بصيغة PDF"
+            } catch(e:Exception) {
+                error=e.message ?: "تعذر حفظ ملف PDF"
+            }
+        }
+    }
     ScreenColumn(modifier){
-        Text(if(isContract)"مسودات العقود" else "مولّد الإعلانات العقارية",color=Gold,fontSize=21.sp,fontWeight=FontWeight.Bold)
-        OutlinedTextField(type,{type=it},Modifier.fillMaxWidth().padding(top=12.dp),label={Text(if(isContract)"نوع العقد" else "نوع العقار")})
+        Text(if(isContract)"منشئ مسودات العقود" else "مولّد الإعلانات العقارية",color=Gold,fontSize=21.sp,fontWeight=FontWeight.Bold)
         if(isContract) {
+            Text("أنشئ مسودة استرشادية وفق البيانات التي تدخلها. لا تُعدّ بديلاً عن مراجعة محامٍ سوري مختص.",color=Muted,fontSize=12.sp,modifier=Modifier.padding(top=6.dp))
+            Text("نوع المسودة",color=Muted,fontSize=12.sp,modifier=Modifier.padding(top=14.dp,bottom=6.dp))
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-                listOf("عقد إيجار عقار","عقد بيع عقار","اتفاق وعد بالبيع","عقد استثمار عقاري","اتفاق تسوية عقارية").forEach { option ->
-                    FilterChip(selected=type==option,onClick={type=option},label={Text(option,fontSize=10.sp)},colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Color(0xFF3B3020),selectedLabelColor=Gold))
+                contractTypes.forEach { option ->
+                    FilterChip(selected=type==option,onClick={type=option;result="";error=""},label={Text(option,fontSize=10.sp)},colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Color(0xFF3B3020),selectedLabelColor=Gold))
                 }
             }
         } else {
+            OutlinedTextField(type,{type=it},Modifier.fillMaxWidth().padding(top=12.dp),label={Text("نوع العقار")})
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                 listOf("شقة سكنية","منزل مستقل","محل تجاري","مكتب","أرض").forEach { option ->
                     FilterChip(selected=type==option,onClick={type=option},label={Text(option,fontSize=10.sp)},colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Color(0xFF3B3020),selectedLabelColor=Gold))
                 }
             }
         }
-        OutlinedTextField(area,{area=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text("المدينة / المنطقة")})
+        OutlinedTextField(area,{area=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text(if(isContract)"المدينة / المنطقة (اختياري)" else "المنطقة")})
         if(!isContract) OutlinedTextField(size,{size=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text("المساحة (مثال: 150 م²)")})
         OutlinedTextField(details,{details=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text(if(isContract)"التفاصيل والشروط المتفق عليها (اختياري)" else "الميزات والمواصفات")},minLines=4)
         if(!isContract)OutlinedTextField(price,{price=it},Modifier.fillMaxWidth().padding(top=8.dp),label={Text("السعر")})
-        Button(onClick={if(!busy){busy=true;error="";scope.launch{try{result=if(isContract)api.contract(type,(if(area.isNotBlank())"المنطقة: $area\n" else "")+details) else api.generateAd(area,"نوع العقار: $type؛ "+(if(size.isNotBlank())"المساحة: $size؛ " else "")+details,price)}catch(e:Exception){error=e.message?: "تعذر إنشاء النص"};busy=false}}},enabled=!busy,modifier=Modifier.fillMaxWidth().padding(top=12.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)){Text(if(busy)"جارٍ الإنشاء…" else "إنشاء")}
-        if(error.isNotBlank())Text(error,color=Color(0xFFFF8A80),modifier=Modifier.padding(top=8.dp))
+        Button(onClick={if(!busy){busy=true;error="";scope.launch{try{result=if(isContract)api.contract(type,(if(area.isNotBlank())"المنطقة: $area\n" else "")+(details.ifBlank{"لم يقدّم المستخدم تفاصيل إضافية. أنشئ نموذجاً عاماً بخانات فارغة واضحة."})) else api.generateAd(area,"نوع العقار: $type؛ "+(if(size.isNotBlank())"المساحة: $size؛ " else "")+details,price)}catch(e:Exception){error=e.message?: "تعذر إنشاء النص"};busy=false}}},enabled=!busy,modifier=Modifier.fillMaxWidth().padding(top=12.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Ink)){Text(if(busy)"جارٍ إعداد المسودة…" else if(isContract)"إنشاء مسودة العقد" else "إنشاء الإعلان")}
+        if(error.isNotBlank())Text(error,color=if(error.contains("تم حفظ"))Gold else Color(0xFFFF8A80),modifier=Modifier.padding(top=8.dp))
         if(result.isNotBlank()) {
             GoldCard(if(isContract)"مسودة أولية قابلة للمراجعة" else "الإعلان الناتج",result){}
             OutlinedButton(onClick={
                 val clipboard=context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                 clipboard.setPrimaryClip(android.content.ClipData.newPlainText(if(isContract)"مسودة عقد" else "إعلان عقاري",result))
                 error="تم نسخ النص إلى الحافظة"
-            },modifier=Modifier.fillMaxWidth().padding(top=8.dp)) { Text("نسخ النص",color=Gold) }
+            },modifier=Modifier.fillMaxWidth().padding(top=8.dp)) { Text(if(isContract)"نسخ المسودة" else "نسخ النص",color=Gold) }
+            if(isContract) OutlinedButton(onClick={pdfLauncher.launch(type.replace(" ","-")+".pdf")},modifier=Modifier.fillMaxWidth().padding(top=8.dp)) { Text("تحميل PDF",color=Gold) }
         }
     }
 }
