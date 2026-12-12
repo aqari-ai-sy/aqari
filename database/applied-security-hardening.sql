@@ -78,4 +78,18 @@ CREATE POLICY site_ads_deny_all ON public.site_ads
   FOR ALL TO anon, authenticated, aqari_app
   USING (false) WITH CHECK (false);
 
+
+-- Keep OTP verification IDs bound to the exact recipient entered at send time.
+CREATE SCHEMA IF NOT EXISTS private;
+REVOKE ALL ON SCHEMA private FROM PUBLIC, anon, authenticated, service_role;
+CREATE TABLE IF NOT EXISTS private.otp_verifications (
+  verification_id text PRIMARY KEY,
+  phone text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  consumed_at timestamptz
+);
+REVOKE ALL ON TABLE private.otp_verifications FROM PUBLIC, anon, authenticated, service_role;
+GRANT USAGE ON SCHEMA private TO postgres;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE private.otp_verifications TO postgres;
+
 COMMIT;
