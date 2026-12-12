@@ -32,3 +32,5 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
+
+// Device smoke testing is intentionally performed by the user; CI builds and uploads the APK.
