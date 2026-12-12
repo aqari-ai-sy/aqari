@@ -36,6 +36,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.animation.core.*
@@ -322,6 +323,8 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  OutlinedTextField(value=value,onValueChange=onChange,label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=true,visualTransformation=if(visible)androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),trailingIcon={IconButton(onClick={visible=!visible}){Icon(if(visible)Icons.Default.VisibilityOff else Icons.Default.Visibility,contentDescription=if(visible)"إخفاء كلمة المرور" else "إظهار كلمة المرور",tint=Gold)}},colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color.White,cursorColor=Gold,focusedBorderColor=Gold,unfocusedBorderColor=Muted,focusedLabelColor=Gold,unfocusedLabelColor=Muted))
 }
 @Composable private fun SplashScreen(){
+ val context=LocalContext.current
+ val versionName=remember { context.packageManager.getPackageInfo(context.packageName,0).versionName ?: "1.0.0" }
  val transition= rememberInfiniteTransition(label="splash-progress")
  val progress by transition.animateFloat(initialValue=0.12f,targetValue=0.92f,animationSpec=infiniteRepeatable(animation=tween(1350,easing=LinearEasing),repeatMode=RepeatMode.Reverse),label="progress")
  Column(Modifier.fillMaxSize().background(Ink).padding(horizontal=28.dp, vertical=24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
@@ -332,7 +335,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
   Spacer(Modifier.height(20.dp));Text("نفهم العقار، نراجع التفاصيل،\nونساعدك تتخذ قرارك بثقة.",color=Color.White,fontSize=16.sp,lineHeight=25.sp,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
   Spacer(Modifier.weight(0.65f));Text("جاري جلب المعلومات...",color=Gold,fontSize=17.sp,fontWeight=FontWeight.Bold)
   Spacer(Modifier.height(14.dp));Box(Modifier.fillMaxWidth().height(9.dp).clip(RoundedCornerShape(50)).background(Color(0xFF292A2D))){Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Gold, RoundedCornerShape(50)))}
-  Spacer(Modifier.height(26.dp));Text("الإصدار: v${BuildConfig.VERSION_NAME}",color=Muted,fontSize=13.sp)
+  Spacer(Modifier.height(26.dp));Text("الإصدار: v$versionName",color=Muted,fontSize=13.sp)
   Spacer(Modifier.weight(0.35f))
  }
 }
