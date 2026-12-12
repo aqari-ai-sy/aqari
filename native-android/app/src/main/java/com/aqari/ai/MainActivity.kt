@@ -234,6 +234,39 @@ fun AqariApp() {
             imageData = "data:image/jpeg;base64," + Base64.encodeToString(stream.toByteArray(), Base64.NO_WRAP)
         }.onFailure { status = "تعذر التقاط الصورة" }
     }
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) cameraPicker.launch(null) else status = "يجب السماح باستخدام الكاميرا لالتقاط صورة"
+    }
+    val mediaPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        if (result.values.any { it }) imagePicker.launch("image/*")
+        else status = "لم يتم منح صلاحية الصور والوسائط"
+    }
+    fun requestCamera() {
+        if (context.checkSelfPermission(Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) cameraPicker.launch(null)
+        else cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+    }
+    fun requestMediaPicker() {
+        val permissions = if (android.os.Build.VERSION.SDK_INT >= 34) arrayOf(
+            Manifest.permission.READ_MEDIA_IMAGES,
+            Manifest.permission.READ_MEDIA_VIDEO,
+            Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+        ) else if (android.os.Build.VERSION.SDK_INT >= 33) arrayOf(
+            Manifest.permission.READ_MEDIA_IMAGES,
+            Manifest.permission.READ_MEDIA_VIDEO
+        ) else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+        if (permissions.any { context.checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }) imagePicker.launch("image/*")
+        else mediaPermissionLauncher.launch(permissions)
+    }
+    fun requestCardImagePicker() {
+        val permissions = if (android.os.Build.VERSION.SDK_INT >= 34) arrayOf(
+            Manifest.permission.READ_MEDIA_IMAGES,
+            Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+        ) else if (android.os.Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.READ_MEDIA_IMAGES)
+        else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+        if (permissions.any { context.checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }) cardImagePicker.launch("image/*")
+        else mediaPermissionLauncher.launch(permissions)
+    }
+
     val voicePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
         if (!spoken.isNullOrBlank()) message = listOf(message, spoken).filter { it.isNotBlank() }.joinToString(" ")
@@ -332,8 +365,8 @@ fun AqariApp() {
                                 }
                             },
                             message = message, onMessage = { message = it },
-                            imageData = imageData, onPickImage = { imagePicker.launch("image/*") },
-                            onCamera = { cameraPicker.launch(null) }, onRemoveImage = { imageData = null },
+                            imageData = imageData, onPickImage = { requestMediaPicker() },
+                            onCamera = { requestCamera() }, onRemoveImage = { imageData = null },
                             audioData = audioData, isRecording = isRecording, onRemoveAudio = { audioData = null },
                             onVoice = {
                                 if (isRecording) stopVoiceRecording()
@@ -443,7 +476,7 @@ fun AqariApp() {
                             onOpenChat = { navigate("chat") },
                             onOpenAuth = { navigate("auth") },
                             cardImageData = cardImageData,
-                            onPickCardImage = { cardImagePicker.launch("image/*") },
+                            onPickCardImage = { requestCardImagePicker() },
                             onClearCardImage = { cardImageData = null }
                         )
                     }
