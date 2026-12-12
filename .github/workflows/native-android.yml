@@ -31,8 +31,22 @@ jobs:
         run: |
           mkdir -p native-android/app/src/main/res/mipmap-hdpi
           cp logo.jpg native-android/app/src/main/res/mipmap-hdpi/ic_launcher.jpg
-      - name: Build native V1.0 debug APK
-        run: gradle assembleDebug
+      - name: Build native V1.0 debug APK (retry transient Maven rate limits)
+        shell: bash
+        run: |
+          for attempt in 1 2 3 4; do
+            echo "Debug build attempt $attempt/4"
+            if gradle --no-daemon assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              delay=$((attempt * 20))
+              echo "Build failed; retrying in ${delay}s to recover from transient repository throttling."
+              sleep "$delay"
+            fi
+          done
+          echo "Debug build failed after four attempts."
+          exit 1
       - name: Upload native APK for device testing
         uses: actions/upload-artifact@v4
         with:
@@ -58,7 +72,19 @@ jobs:
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          gradle assembleRelease
+          for attempt in 1 2 3 4; do
+            echo "Release build attempt $attempt/4"
+            if gradle --no-daemon assembleRelease; then
+              break
+            fi
+            if [ "$attempt" -eq 4 ]; then
+              echo "Release build failed after four attempts."
+              exit 1
+            fi
+            delay=$((attempt * 20))
+            echo "Build failed; retrying in ${delay}s."
+            sleep "$delay"
+          done
           APK="app/build/outputs/apk/release/app-release-unsigned.apk"
           test -s "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
