@@ -143,12 +143,23 @@ function avatarStorageHeaders() {
   if (!key) throw new Error('SUPABASE_SERVICE_ROLE_KEY is not configured on the backend');
   return { apikey: key, Authorization: 'Bearer ' + key };
 }
+async function createAvatarSignedUrl(objectPath, headers) {
+  const response = await axios.post(
+    SUPABASE_URL + '/storage/v1/object/sign/aqari-avatars/' + encodeURIComponent(objectPath),
+    { expiresIn: 3600 },
+    { headers, timeout: 10000 }
+  );
+  const signedURL = response.data?.signedURL;
+  if (typeof signedURL !== 'string' || !signedURL.startsWith('/object/sign/')) throw new Error('Supabase did not return a valid signed avatar URL');
+  return SUPABASE_URL + '/storage/v1' + signedURL;
+}
 app.get('/api/avatar', requireSession, async (req, res) => {
   try {
-    avatarStorageHeaders();
+    const headers = avatarStorageHeaders();
     const result = await withUserDb(req, client => client.query('SELECT avatar_path FROM users WHERE phone = $1', [req.authPhone]));
     const path = result.rows[0]?.avatar_path;
-    res.json({ success: true, avatarUrl: path ? SUPABASE_URL + '/storage/v1/object/public/aqari-avatars/' + encodeURIComponent(path) : null });
+    const avatarUrl = path ? await createAvatarSignedUrl(path, headers) : null;
+    res.json({ success: true, avatarUrl });
   } catch (error) {
     console.error('Get Avatar Error:', error.message);
     res.status(error.message.includes('not configured') ? 503 : 500).json({ error: 'تعذر تحميل الصورة الشخصية حالياً' });
@@ -163,11 +174,12 @@ app.post('/api/avatar', requireSession, async (req, res) => {
     const bytes = Buffer.from(match[2], 'base64');
     if (!bytes.length || bytes.length > 2 * 1024 * 1024) return res.status(413).json({ error: 'حجم الصورة يجب ألا يتجاوز 2 ميغابايت' });
     const headers = avatarStorageHeaders();
-    const objectPath = crypto.createHash('sha256').update(req.authPhone).digest('hex') + '.' + match[1];
+    const objectPath = crypto.randomBytes(16).toString('hex') + '.' + match[1];
     const uploadUrl = SUPABASE_URL + '/storage/v1/object/aqari-avatars/' + objectPath;
     await axios.put(uploadUrl, bytes, { headers: { ...headers, 'Content-Type': mime, 'x-upsert': 'true' }, maxBodyLength: 3 * 1024 * 1024, timeout: 20000 });
     await withUserDb(req, client => client.query('UPDATE users SET avatar_path = $1 WHERE phone = $2', [objectPath, req.authPhone]));
-    res.json({ success: true, avatarUrl: SUPABASE_URL + '/storage/v1/object/public/aqari-avatars/' + objectPath });
+    const avatarUrl = await createAvatarSignedUrl(objectPath, headers);
+    res.json({ success: true, avatarUrl });
   } catch (error) {
     console.error('Save Avatar Error:', error.response?.data || error.message);
     res.status(error.message.includes('not configured') ? 503 : 500).json({ error: 'تعذر رفع الصورة إلى التخزين السحابي حالياً' });
