@@ -288,7 +288,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  fun saveAvatar(value:String){if(phone.isBlank()||token.isBlank()){status="سجّل الدخول أولاً لمزامنة الصورة مع حسابك.";return};avatar=value;busy=true;scope.launch{status=runCatching{val r=apiPostAuth("/api/profile/avatar",JSONObject().put("phone",phone).put("avatar",value),token);if(!r.optBoolean("success"))error(r.optString("error","تعذر حفظ الصورة")); "تم حفظ الصورة ومزامنتها مع حسابك."}.getOrElse{it.message?: "تعذر حفظ الصورة"};busy=false}}
  val gallery=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){uri->if(uri!=null)runCatching{val bytes=ctx.contentResolver.openInputStream(uri)?.use{it.readBytes()}?:error("تعذر قراءة الصورة");val bmp=BitmapFactory.decodeByteArray(bytes,0,bytes.size)?:error("ملف الصورة غير صالح");saveAvatar(encodeAvatar(bmp));bmp.recycle()}.onFailure{status=it.message?: "تعذر اختيار الصورة"}}
  val camera=rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()){bmp->if(bmp!=null)saveAvatar(encodeAvatar(bmp))else status="لم يتم التقاط صورة."}
- LaunchedEffect(phone,token){if(phone.isNotBlank()&&token.isNotBlank()){runCatching{apiPostAuth("/api/profile/get",JSONObject().put("phone",phone),token)}.onSuccess{val data=it.optString("avatarData");avatar=if(data.isNotBlank())data else it.optString("avatarSymbol")}.onFailure{status="تعذر تحميل الصورة من الحساب: "+it.message}}}
+ LaunchedEffect(phone,token){if(phone.isNotBlank()&&token.isNotBlank()){runCatching{apiPostAuth("/api/profile/get",JSONObject().put("phone",phone),token)}.onSuccess{val data=it.optString("avatarData");avatar=if(data.isNotBlank())data else it.optString("avatarSymbol")}.onFailure{status=if(it.message.orEmpty().contains("404"))"مزامنة الصورة التلقائية تحتاج تحديث الخادم؛ ستعمل بعد نشر تحديث الخدمة." else "تعذر تحميل الصورة من الحساب: "+it.message}}}
  val avatarBitmap=remember(avatar){if(avatar.startsWith("data:image/"))runCatching{val raw=avatar.substringAfter("base64,");val bytes=Base64.decode(raw,Base64.DEFAULT);BitmapFactory.decodeByteArray(bytes,0,bytes.size)}.getOrNull() else null}
  Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
   Title("الملف الشخصي")
@@ -298,7 +298,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
   }}
   if(phone.isBlank()){Text("أنت تتصفح كزائر. سجّل الدخول لحفظ صورتك ومزامنتها بين التطبيق والموقع.",color=Muted);GoldButton("تسجيل الدخول / إنشاء حساب",openAuth)}
   else{
-   Text("الصورة الشخصية — تتزامن مع حسابك",color=Gold,fontWeight=FontWeight.Bold);TextButton(onClick={scope.launch{status=runCatching{val r=apiPostAuth("/api/profile/get",JSONObject().put("phone",phone),token);avatar=if(r.optString("avatarData").isNotBlank())r.optString("avatarData") else r.optString("avatarSymbol");"تم تحديث الصورة من حسابك"}.getOrElse{it.message?: "تعذر تحديث الصورة"}}}){Text("تحديث الصورة من الحساب",color=Gold)}
+   Text("الصورة الشخصية — تتزامن تلقائياً مع حسابك عند فتح الملف الشخصي",color=Gold,fontWeight=FontWeight.Bold)
    Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()){
     OutlinedButton(onClick={gallery.launch("image/*")},modifier=Modifier.weight(1f)){Icon(Icons.Default.PhotoLibrary,null,tint=Gold);Text("المعرض",color=Gold)}
     OutlinedButton(onClick={camera.launch(null)},modifier=Modifier.weight(1f)){Icon(Icons.Default.PhotoCamera,null,tint=Gold);Text("الكاميرا",color=Gold)}
