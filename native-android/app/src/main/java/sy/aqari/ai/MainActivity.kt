@@ -93,10 +93,10 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(vertical=10.dp)){
  val list=offices.filter{it.optString("name").contains(q,true)||it.optString("region").contains(q,true)}
  if(list.isEmpty())item{Text(status.ifBlank{"لا توجد نتائج مطابقة"},color=Muted)}
- items(list){o->val phone=first(o,"phone","mobile","whatsapp");val wa=first(o,"whatsapp","phone","mobile")
+ items(list){o->val phone=first(o,"phone","alternate_phone");val wa=first(o,"whatsapp","phone","alternate_phone")
  Card(colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){Text(first(o,"name","office_name").ifBlank{"مكتب عقاري"},color=Gold,fontSize=17.sp,fontWeight=FontWeight.Bold);Text(first(o,"region","city","area"),color=Muted);Text(first(o,"description","details"),color=Color.White);val addr=first(o,"address","location");if(addr.isNotBlank())Text("العنوان: $addr",color=Muted)
  Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){if(phone.isNotBlank())Button(onClick={ctx.startActivity(Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+phone.filter{it.isDigit()||it=='+'})))},colors=ButtonDefaults.buttonColors(containerColor=Gold)){Icon(Icons.Default.Call,null);Text("اتصال",color=Ink)}
- if(wa.isNotBlank())OutlinedButton(onClick={val n=wa.filter{it.isDigit()};ctx.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/$n")))}){Icon(Icons.Default.Chat,null,tint=Gold);Text("واتساب",color=Gold)}}
+ if(wa.isNotBlank())OutlinedButton(onClick={val raw=wa.filter{it.isDigit()};val n=if(raw.startsWith("09"))"963"+raw.drop(1) else raw;ctx.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/$n")))}){Icon(Icons.Default.Chat,null,tint=Gold);Text("واتساب",color=Gold)}}
  }}
  }
  }
