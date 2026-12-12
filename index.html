@@ -271,7 +271,33 @@
 <script>
 const BACKEND_URL='https://aqari-backend-b6sk.onrender.com';
 const titles={home:'الرئيسية / لوحة التحكم',chat:'المساعد الذكي',agencies:'دليل المكاتب العقارية',legaltools:'الأدوات العقارية القانونية',tools:'مركز الأدوات',card:'بطاقة العقار',compare:'مقارنة العقارات',calculator:'حاسبة التكاليف',cladding:'حاسبة الإكساء',shares:'حاسبة الأسهم',checklist:'قائمة الفحص',adgen:'كاتب الإعلانات',exchange:'سعر الصرف',profile:'تفضيلات العرض',contract:'مسودات العقود',myads:'إعلاناتكم',contact:'تواصل معنا'};
-const api=async(path,options={})=>{const user=(()=>{try{return JSON.parse(localStorage.getItem('aqari_user')||'null')}catch{return null}})();const headers={'Content-Type':'application/json',...(user&&user.token?{Authorization:'Bearer '+user.token}:{}),...(options.headers||{})};const response=await fetch(`${BACKEND_URL}${path}`,{...options,headers});let data={};try{data=await response.json()}catch{}if(!response.ok)throw new Error(data.error||`تعذر الاتصال بالخادم (${response.status})`);return data};
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const api=async(path,options={})=>{
+ const user=(()=>{try{return JSON.parse(localStorage.getItem('aqari_user')||'null')}catch{return null}})();
+ const headers={'Content-Type':'application/json',...(user&&user.token?{Authorization:'Bearer '+user.token}:{}),...(options.headers||{})};
+ let lastError;
+ for(let attempt=0;attempt<3;attempt++){
+  try{
+   const controller=new AbortController();
+   const timeout=setTimeout(()=>controller.abort(),180000);
+   let response;
+   try{response=await fetch(`${BACKEND_URL}${path}`,{...options,headers,signal:controller.signal,cache:'no-store'});}
+   finally{clearTimeout(timeout);}
+   let data={};try{data=await response.json()}catch{}
+   if(!response.ok)throw new Error(data.error||`تعذر الاتصال بالخادم (${response.status})`);
+   return data;
+  }catch(error){
+   lastError=error;
+   const networkFailure=error instanceof TypeError||error.name==='AbortError';
+   if(!networkFailure||attempt===2)break;
+   await sleep([1800,5000][attempt]);
+  }
+ }
+ if(lastError instanceof TypeError||lastError?.name==='AbortError')throw new Error('الخادم لا يستجيب حالياً بعد 3 محاولات. انتظر قليلاً ثم أعد الإرسال.');
+ throw lastError||new Error('تعذر الاتصال بالخادم');
+};
+// Wake the free Render instance when the site opens, before the user records a message.
+fetch(BACKEND_URL+'/health',{cache:'no-store'}).catch(()=>{});
 function go(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.getElementById('crumb').textContent='عقاري AI / '+(titles[id]||id);document.getElementById('sidebar').classList.remove('open');document.body.classList.remove('sidebar-open');window.scrollTo(0,0);if(id==='exchange')fetchLiraScopeRate();if(id==='agencies')loadAgencies()}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 function toggleSidebar(){const side=document.getElementById('sidebar');side.classList.toggle('open');document.body.classList.toggle('sidebar-open',side.classList.contains('open'))}
