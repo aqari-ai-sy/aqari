@@ -1183,7 +1183,7 @@ fun ToolDetailScreen(
         if (id == "contract") item {
             Column(Modifier.fillMaxWidth().background(Color(0xFF211D16), RoundedCornerShape(14.dp)).padding(13.dp)) {
                 Text("نماذج عقود المكاتب العقارية السورية", color = GoldLight, fontWeight = FontWeight.Bold)
-                Text("الصياغة استرشادية وفق إطار القرار 2139 لعام 2010، مع ثلاث نسخ: للطرف الأول والطرف الثاني والمكتب. لا تُعد بديلاً عن النموذج الوزاري المطبوع المعتمد. عقد الإيجار يُراجع لتسجيله لدى الوحدة الإدارية، وعقد البيع لا ينقل الملكية إلا بالتسجيل لدى السجل العقاري.", color = Muted, fontSize = 10.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 7.dp))
+                Text("الصياغة استرشادية وفق إطار القرار 2139 لعام 2010، مع ثلاث نسخ: للطرف الأول والطرف الثاني والمكتب. عمولة الوسيط لا تتجاوز 0.5% للبيع و1% من القيمة الإيجارية السنوية، ويتحملها البائع أو المؤجر فقط، وتحدد النسبة الفعلية بقرار المحافظة. لا تُعد المسودة بديلاً عن النموذج الوزاري المطبوع المعتمد. عقد الإيجار يُراجع لتسجيله لدى الوحدة الإدارية، وعقد البيع لا ينقل الملكية إلا بالتسجيل لدى السجل العقاري.", color = Muted, fontSize = 10.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 7.dp))
             }
             Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp)).padding(14.dp)) {
                 Text("نوع المسودة", color = GoldLight, fontWeight = FontWeight.Bold)
