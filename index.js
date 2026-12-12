@@ -8,6 +8,7 @@ const crypto = require('crypto');
 require('dotenv').config();
 
 const app = express();
+app.set('trust proxy', 1);
 // This API is called by the public GitHub Pages frontend. Reflect the requesting
 // origin so preview/custom Pages origins do not fail silently at the browser CORS layer.
 app.use(cors({
@@ -31,29 +32,91 @@ function issueToken(phone) {
   const signature = crypto.createHmac('sha256', TOKEN_SECRET).update(payload).digest('base64url');
   return payload + '.' + signature;
 }
-function requireSession(req, res, next) {
+function readSessionPhone(req) {
   const header = req.headers.authorization || '';
-  const token = header.startsWith('Bearer ') ? header.slice(7) : '';
+  if (!header.startsWith('Bearer ')) return null;
+  const token = header.slice(7);
   const parts = token.split('.');
-  if (parts.length !== 2) return res.status(401).json({ error: 'سجّل الدخول لمتابعة هذه العملية' });
+  if (parts.length !== 2) return null;
   const expected = crypto.createHmac('sha256', TOKEN_SECRET).update(parts[0]).digest();
   let supplied;
-  try { supplied = Buffer.from(parts[1], 'base64url'); } catch { return res.status(401).json({ error: 'جلسة غير صالحة' }); }
-  if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) return res.status(401).json({ error: 'جلسة غير صالحة' });
+  try { supplied = Buffer.from(parts[1], 'base64url'); } catch { return null; }
+  if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) return null;
   try {
     const payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
-    if (!payload.phone || !payload.exp || payload.exp < Date.now()) return res.status(401).json({ error: 'انتهت الجلسة، سجّل الدخول مجدداً' });
-    req.authPhone = payload.phone;
-    next();
-  } catch { return res.status(401).json({ error: 'جلسة غير صالحة' }); }
+    if (typeof payload.phone !== 'string' || !payload.phone || !Number.isFinite(payload.exp) || payload.exp < Date.now()) return null;
+    return payload.phone;
+  } catch { return null; }
+}
+function requireSession(req, res, next) {
+  const phone = readSessionPhone(req);
+  if (!phone) return res.status(401).json({ error: 'سجّل الدخول لمتابعة هذه العملية' });
+  req.authPhone = phone;
+  next();
+}
+function optionalSession(req, res, next) {
+  const header = req.headers.authorization || '';
+  if (!header) return next();
+  const phone = readSessionPhone(req);
+  if (!phone) return res.status(401).json({ error: 'الجلسة غير صالحة، سجّل الدخول مجدداً' });
+  req.authPhone = phone;
+  next();
 }
 function requireOwnPhone(req, res) {
-  if (!req.body.phone || req.body.phone !== req.authPhone) {
-    res.status(403).json({ error: 'غير مصرح بالوصول إلى هذه المحادثات' });
+  if (req.body?.phone && req.body.phone !== req.authPhone) {
+    res.status(403).json({ error: 'غير مصرح بالوصول إلى بيانات هذا الحساب' });
     return false;
   }
   return true;
 }
+
+// Every user-scoped query runs inside a transaction as a non-owner, NOBYPASSRLS role.
+// The phone claim is transaction-local so pooled connections cannot leak one user's identity.
+async function withAppDb(phone, callback) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SET LOCAL ROLE aqari_app');
+    await client.query("SELECT set_config('aqari.user_phone', $1, true)", [phone || '']);
+    const result = await callback(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    try { await client.query('ROLLBACK'); } catch {}
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+function withUserDb(req, callback) {
+  return withAppDb(req.authPhone, callback);
+}
+
+// Small per-instance rate limiter. Keep OTP and login endpoints bounded even if a client
+// repeatedly retries. A shared store should replace this before horizontal multi-instance scaling.
+const rateBuckets = new Map();
+function rateLimit(limit, windowMs, keyFor) {
+  return (req, res, next) => {
+    const now = Date.now();
+    const key = keyFor(req);
+    let bucket = rateBuckets.get(key);
+    if (!bucket || bucket.resetAt <= now) bucket = { count: 0, resetAt: now + windowMs };
+    if (bucket.count >= limit) {
+      res.set('Retry-After', String(Math.max(1, Math.ceil((bucket.resetAt - now) / 1000))));
+      return res.status(429).json({ error: 'محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.' });
+    }
+    bucket.count += 1;
+    rateBuckets.set(key, bucket);
+    if (rateBuckets.size > 5000) {
+      for (const [k, v] of rateBuckets) if (v.resetAt <= now) rateBuckets.delete(k);
+    }
+    next();
+  };
+}
+const otpIpLimit = rateLimit(6, 10 * 60 * 1000, req => 'otp-ip:' + req.ip);
+const otpPhoneLimit = rateLimit(3, 10 * 60 * 1000, req => 'otp-phone:' + String(req.body?.phone || '').replace(/[^0-9+]/g, ''));
+const loginLimit = rateLimit(10, 15 * 60 * 1000, req => 'login:' + req.ip + ':' + String(req.body?.phone || ''));
+const accountRecoveryLimit = rateLimit(5, 15 * 60 * 1000, req => 'recovery:' + req.ip + ':' + String(req.body?.phone || ''));
 
 const SUPABASE_URL = 'https://sklwncmrgdxjvfwvewdp.supabase.co';
 function avatarStorageHeaders() {
@@ -64,7 +127,7 @@ function avatarStorageHeaders() {
 app.get('/api/avatar', requireSession, async (req, res) => {
   try {
     avatarStorageHeaders();
-    const result = await pool.query('SELECT avatar_path FROM users WHERE phone = $1', [req.authPhone]);
+    const result = await withUserDb(req, client => client.query('SELECT avatar_path FROM users WHERE phone = $1', [req.authPhone]));
     const path = result.rows[0]?.avatar_path;
     res.json({ success: true, avatarUrl: path ? SUPABASE_URL + '/storage/v1/object/public/aqari-avatars/' + encodeURIComponent(path) : null });
   } catch (error) {
@@ -84,7 +147,7 @@ app.post('/api/avatar', requireSession, async (req, res) => {
     const objectPath = crypto.createHash('sha256').update(req.authPhone).digest('hex') + '.' + match[1];
     const uploadUrl = SUPABASE_URL + '/storage/v1/object/aqari-avatars/' + objectPath;
     await axios.put(uploadUrl, bytes, { headers: { ...headers, 'Content-Type': mime, 'x-upsert': 'true' }, maxBodyLength: 3 * 1024 * 1024, timeout: 20000 });
-    await pool.query('UPDATE users SET avatar_path = $1 WHERE phone = $2', [objectPath, req.authPhone]);
+    await withUserDb(req, client => client.query('UPDATE users SET avatar_path = $1 WHERE phone = $2', [objectPath, req.authPhone]));
     res.json({ success: true, avatarUrl: SUPABASE_URL + '/storage/v1/object/public/aqari-avatars/' + objectPath });
   } catch (error) {
     console.error('Save Avatar Error:', error.response?.data || error.message);
@@ -121,14 +184,16 @@ function base64ToGenerativePart(base64String, mimeType) {
   };
 }
 
-app.post('/api/chat', async (req, res) => {
+app.post('/api/chat', optionalSession, async (req, res) => {
   try {
-    const { message, image, audio, audioMimeType, history, phone } = req.body;
+    const { message, image, audio, audioMimeType, history } = req.body;
     if (!message && !image && !audio) return res.status(400).json({ error: 'الرسالة فاضية' });
+    if (typeof message === 'string' && message.length > 20000) return res.status(413).json({ error: 'الرسالة طويلة جداً' });
 
+    // Never trust a phone number supplied in the request body; identity comes only from the signed token.
     let userName = null;
-    if (phone) {
-      const result = await pool.query('SELECT name FROM users WHERE phone = $1', [phone]);
+    if (req.authPhone) {
+      const result = await withUserDb(req, client => client.query('SELECT name FROM users WHERE phone = $1', [req.authPhone]));
       if (result.rows.length > 0 && result.rows[0].name) userName = result.rows[0].name;
     }
 
@@ -161,9 +226,10 @@ app.post('/api/chat', async (req, res) => {
     const contents = [];
     
     // إضافة السجل (History)
-    if (history && Array.isArray(history)) {
+    if (Array.isArray(history)) {
       history.slice(-20).forEach(msg => {
-        contents.push({ role: msg.role === 'assistant' ? 'model' : 'user', parts: [{ text: msg.text }] });
+        if (!msg || typeof msg.text !== 'string' || !['assistant', 'user'].includes(msg.role)) return;
+        contents.push({ role: msg.role === 'assistant' ? 'model' : 'user', parts: [{ text: msg.text.slice(0, 12000) }] });
       });
     }
 
@@ -271,9 +337,10 @@ ${userDetails}
   }
 });
 
-app.post('/api/send-otp', async (req, res) => {
+app.post('/api/send-otp', otpIpLimit, otpPhoneLimit, async (req, res) => {
   const { phone } = req.body;
-  if (!phone) return res.status(400).json({ error: 'رقم الهاتف مطلوب' });
+  if (typeof phone !== 'string' || !/^\\+[1-9][0-9]{7,14}$/.test(phone)) return res.status(400).json({ error: 'أدخل رقم هاتف دولي صحيحاً مع رمز الدولة' });
+  if (!process.env.OTP_RUN_API_KEY) return res.status(503).json({ error: 'خدمة التحقق غير مهيأة حالياً' });
   try {
     const response = await axios.post('https://otprun.com/v1/verifications', { to: phone }, {
       headers: { 'Authorization': `Bearer ${process.env.OTP_RUN_API_KEY}`, 'Content-Type': 'application/json' }
@@ -285,10 +352,11 @@ app.post('/api/send-otp', async (req, res) => {
   }
 });
 
-app.post('/api/register', async (req, res) => {
+app.post('/api/register', accountRecoveryLimit, async (req, res) => {
   const { phone, verificationId, code, password, name } = req.body;
-  if (!phone || !code || !password) return res.status(400).json({ error: 'البيانات ناقصة' });
-  if (!name || !name.trim()) return res.status(400).json({ error: 'الاسم مطلوب' });
+  if (typeof phone !== 'string' || !/^\\+[1-9][0-9]{7,14}$/.test(phone) || !verificationId || !/^\\d{4,8}$/.test(String(code || '')) || typeof password !== 'string' || password.length < 6 || password.length > 128) return res.status(400).json({ error: 'تحقق من رقم الهاتف والرمز وكلمة المرور' });
+  if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 80) return res.status(400).json({ error: 'الاسم مطلوب ويجب ألا يتجاوز 80 حرفاً' });
+  if (!process.env.OTP_RUN_API_KEY) return res.status(503).json({ error: 'خدمة التحقق غير مهيأة حالياً' });
 
   try {
     const otpVerify = await axios.post(`https://otprun.com/v1/verifications/${verificationId}/check`, { code: code }, {
@@ -313,8 +381,9 @@ app.post('/api/register', async (req, res) => {
   }
 });
 
-app.post('/api/login', async (req, res) => {
+app.post('/api/login', loginLimit, async (req, res) => {
   const { phone, password } = req.body;
+  if (typeof phone !== 'string' || !/^\\+[1-9][0-9]{7,14}$/.test(phone) || typeof password !== 'string' || password.length > 128) return res.status(400).json({ error: 'رقم الهاتف أو كلمة المرور غير صحيحة' });
   try {
     const result = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
     const user = result.rows[0];
@@ -330,32 +399,39 @@ app.post('/api/login', async (req, res) => {
   }
 });
 
-app.post('/api/update-name', async (req, res) => {
-  const { phone, password, newName, newPhone } = req.body;
-  if (!phone || !password || (!newName && !newPhone)) return res.status(400).json({ error: 'البيانات ناقصة' });
+app.post('/api/update-name', requireSession, async (req, res) => {
+  if (!requireOwnPhone(req, res)) return;
+  const { password, newName, newPhone } = req.body;
+  if (typeof password !== 'string' || !password || (!newName && !newPhone)) return res.status(400).json({ error: 'البيانات ناقصة' });
+  if (newPhone && newPhone !== req.authPhone) return res.status(400).json({ error: 'تغيير رقم الهاتف يحتاج تحققاً جديداً عبر OTP' });
 
   try {
-    const result = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
+    const result = await withUserDb(req, client => client.query(
+      'SELECT phone, name, password_hash FROM users WHERE phone = $1',
+      [req.authPhone]
+    ));
     const user = result.rows[0];
-    if (!user) return res.status(400).json({ error: 'المستخدم غير موجود' });
-
+    if (!user) return res.status(404).json({ error: 'المستخدم غير موجود' });
     const match = await bcrypt.compare(password, user.password_hash);
     if (!match) return res.status(400).json({ error: 'كلمة المرور غير صحيحة' });
 
     const updatedName = String(newName || user.name || '').trim();
-    const updatedPhone = String(newPhone || phone).trim();
-    if (updatedName.length < 2 || !updatedPhone) return res.status(400).json({ error: 'تحقق من الاسم ورقم الهاتف' });
-    const updated = await pool.query('UPDATE users SET name = $1, phone = $2 WHERE phone = $3 RETURNING phone, name', [updatedName, updatedPhone, phone]);
+    if (updatedName.length < 2 || updatedName.length > 80) return res.status(400).json({ error: 'الاسم يجب أن يكون بين حرفين و80 حرفاً' });
+    const updated = await withUserDb(req, client => client.query(
+      'UPDATE users SET name = $1 WHERE phone = $2 RETURNING phone, name',
+      [updatedName, req.authPhone]
+    ));
     res.json({ success: true, message: 'تم تحديث بيانات الحساب بنجاح', name: updated.rows[0].name, phone: updated.rows[0].phone, token: issueToken(updated.rows[0].phone) });
   } catch (error) {
-    if (error.code === '23505') return res.status(409).json({ error: 'رقم الهاتف مستخدم بالفعل لحساب آخر' });
     console.error('Update Account Error:', error);
     res.status(500).json({ error: 'حدث خطأ أثناء تحديث بيانات الحساب' });
   }
 });
 
-app.post('/api/reset-password', async (req, res) => {
+app.post('/api/reset-password', accountRecoveryLimit, async (req, res) => {
   const { phone, verificationId, code, newPassword } = req.body;
+  if (typeof phone !== 'string' || !/^\\+[1-9][0-9]{7,14}$/.test(phone) || !verificationId || !/^\\d{4,8}$/.test(String(code || '')) || typeof newPassword !== 'string' || newPassword.length < 6 || newPassword.length > 128) return res.status(400).json({ error: 'تحقق من رقم الهاتف والرمز وكلمة المرور' });
+  if (!process.env.OTP_RUN_API_KEY) return res.status(503).json({ error: 'خدمة التحقق غير مهيأة حالياً' });
   try {
     const otpVerify = await axios.post(`https://otprun.com/v1/verifications/${verificationId}/check`, { code: code }, {
       headers: { 'Authorization': `Bearer ${process.env.OTP_RUN_API_KEY}`, 'Content-Type': 'application/json' }
@@ -380,10 +456,10 @@ app.post('/api/get-sessions', requireSession, async (req, res) => {
   const { phone } = req.body;
   if (!phone) return res.status(400).json({ error: 'رقم الهاتف مطلوب' });
   try {
-    const result = await pool.query(
+    const result = await withUserDb(req, client => client.query(
       'SELECT id, title, updated_at FROM chat_sessions WHERE user_phone = $1 ORDER BY updated_at DESC',
-      [phone]
-    );
+      [req.authPhone]
+    ));
     const sessions = result.rows.map(s => ({
       id: s.id,
       title: s.title || 'محادثة جديدة',
@@ -401,10 +477,10 @@ app.post('/api/get-chat', requireSession, async (req, res) => {
   const { phone, sessionId } = req.body;
   if (!phone || !sessionId) return res.status(400).json({ error: 'بيانات ناقصة' });
   try {
-    const result = await pool.query(
+    const result = await withUserDb(req, client => client.query(
       'SELECT history FROM chat_sessions WHERE id = $1 AND user_phone = $2',
-      [sessionId, phone]
-    );
+      [sessionId, req.authPhone]
+    ));
     if (result.rows.length === 0) return res.status(404).json({ error: 'المحادثة غير موجودة' });
 
     let history = result.rows[0].history;
@@ -424,14 +500,14 @@ app.post('/api/save-chat', requireSession, async (req, res) => {
   const { phone, sessionId, history, title } = req.body;
   if (!phone || !sessionId || !Array.isArray(history)) return res.status(400).json({ error: 'بيانات ناقصة' });
   try {
-    await pool.query(
+    await withUserDb(req, client => client.query(
       `INSERT INTO chat_sessions (id, user_phone, title, history, updated_at)
        VALUES ($1, $2, $3, $4::jsonb, NOW())
        ON CONFLICT (id) DO UPDATE
        SET title = EXCLUDED.title, history = EXCLUDED.history, updated_at = NOW()
        WHERE chat_sessions.user_phone = EXCLUDED.user_phone`,
-      [sessionId, phone, title || 'محادثة جديدة', JSON.stringify(history.slice(-200))]
-    );
+      [sessionId, req.authPhone, String(title || 'محادثة جديدة').slice(0, 120), JSON.stringify(history.slice(-200))]
+    ));
 
     res.json({ success: true });
   } catch (error) {
@@ -445,7 +521,7 @@ app.post('/api/clear-chat', requireSession, async (req, res) => {
   const { phone, sessionId } = req.body;
   if (!phone || !sessionId) return res.status(400).json({ error: 'بيانات ناقصة' });
   try {
-    await pool.query('DELETE FROM chat_sessions WHERE id = $1 AND user_phone = $2', [sessionId, phone]);
+    await withUserDb(req, client => client.query('DELETE FROM chat_sessions WHERE id = $1 AND user_phone = $2', [sessionId, req.authPhone]));
     res.json({ success: true });
   } catch (error) {
     console.error('Clear Chat Error:', error);
@@ -484,13 +560,13 @@ app.get('/api/get-rate', async (req, res) => {
 app.get('/api/agencies', async (req, res) => {
   const { region } = req.query;
   try {
-    const result = await pool.query(
+    const result = await withAppDb('', client => client.query(
       `SELECT id, name, region, description, logo_url, is_verified, phone
        FROM agencies
        WHERE ($1 = '' OR region = $1) AND is_verified = true
        ORDER BY is_featured DESC, name ASC`,
       [region || '']
-    );
+    ));
     res.json({ success: true, agencies: result.rows });
   } catch (e) {
     console.error('Agencies Error:', e);
