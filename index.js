@@ -76,13 +76,13 @@ pool.on('error', (err) => console.error('❌ خطأ في اتصال قاعدة �
 
 // دالة مساعدة لتحويل الصور من Base64 لـ Part
 function base64ToGenerativePart(base64String, mimeType) {
-  const match = String(base64String || '').match(/^data:([^;,]+);base64,([\s\S]+)$/i);
-  return {
-    inlineData: {
-      data: match ? match[2] : String(base64String || '').split(',')[1] || base64String,
-      mimeType: mimeType || (match && match[1]) || 'image/jpeg',
-    },
-  };
+  const raw = String(base64String || '');
+  const match = raw.match(/^data:([^,]+),([\\s\\S]+)$/i);
+  const headerMime = match ? match[1].split(';')[0] : null;
+  const data = match ? match[2] : (raw.includes(',') ? raw.slice(raw.indexOf(',') + 1) : raw);
+  // Providers expect the media type, not MediaRecorder codec parameters.
+  const cleanMime = String(mimeType || headerMime || 'image/jpeg').split(';')[0].trim();
+  return { inlineData: { data, mimeType: cleanMime } };
 }
 
 // A lightweight landing response makes service availability clear in a browser.
@@ -150,15 +150,31 @@ app.post('/api/chat', async (req, res) => {
     console.log(`[Chat] استخدام الموديل: ${selectedModel} (نوع الرسالة: ${audio ? 'صوت' : image ? 'صورة' : 'نص'})`);
 
     // إرسال الطلب لجوجل
-    const response = await ai.models.generateContent({
-      model: selectedModel,
-      contents: contents,
-      config: {
-        systemInstruction: systemInstruction,
-        temperature: 0.7,
-        maxOutputTokens: 1000,
-      }
-    });
+    const generationConfig = {
+      systemInstruction: systemInstruction,
+      temperature: 0.7,
+      maxOutputTokens: 1000,
+    };
+
+    let response;
+    try {
+      response = await ai.models.generateContent({
+        model: selectedModel,
+        contents,
+        config: generationConfig,
+      });
+    } catch (primaryError) {
+      const errorText = String(primaryError && (primaryError.message || primaryError));
+      const retryable = /503|UNAVAILABLE|high demand|overload|429|RESOURCE_EXHAUSTED|temporar/i.test(errorText);
+      // Audio can use the lightweight multimodal model as a fallback during capacity spikes.
+      if (!audio || selectedModel === MODEL_TEXT || !retryable) throw primaryError;
+      console.warn('[Chat] النموذج الأساسي مزدحم؛ إعادة محاولة الصوت بالنموذج الاحتياطي.');
+      response = await ai.models.generateContent({
+        model: MODEL_TEXT,
+        contents,
+        config: generationConfig,
+      });
+    }
 
     const reply = response.text || 'ما وصلني جواب';
     res.json({ reply });
