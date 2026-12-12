@@ -2,6 +2,22 @@ package sy.aqari.ai
 import android.os.Bundle
 import android.content.Intent
 import android.net.Uri
+import android.Manifest
+import android.media.MediaRecorder
+import android.provider.MediaStore
+import android.content.ContentValues
+import android.os.Build
+import android.os.Environment
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.util.Base64
+import android.widget.Toast
+import java.io.File
+import java.io.FileOutputStream
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -41,7 +57,7 @@ private val Ink=Color(0xFF0B0C0E); private val Panel=Color(0xFF17191D); private 
 private const val API="https://aqari-backend-b6sk.onrender.com"
 class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);window.statusBarColor=android.graphics.Color.rgb(11,12,14);window.navigationBarColor=android.graphics.Color.rgb(11,12,14);setContent{AqariApp()}}}
 private data class Dest(val title:String,val id:String)
-private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد الذكي","chat"),Dest("دليل المكاتب العقارية","agencies"),Dest("كل الأدوات","tools"),Dest("الأدوات القانونية","legaltools"),Dest("بطاقة العقار","card"),Dest("مقارنة العقارات","compare"),Dest("حاسبة تكلفة الإكساء","calculator"),Dest("حاسبة الإكساء التفصيلية","cladding"),Dest("حاسبة الأسهم العقارية","shares"),Dest("قائمة فحص العقار","checklist"),Dest("كاتب الإعلانات","adgen"),Dest("مسودات العقود","contract"),Dest("إعلاناتكم","myads"),Dest("تواصل معنا","contact"),Dest("الملف الشخصي","profile"))
+private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد الذكي","chat"),Dest("دليل المكاتب العقارية","agencies"),Dest("كل الأدوات","tools"),Dest("الأدوات القانونية","legaltools"),Dest("بطاقة العقار","card"),Dest("مقارنة العقارات","compare"),Dest("حاسبة الإكساء التفصيلية","cladding"),Dest("حاسبة الأسهم العقارية","shares"),Dest("قائمة فحص العقار","checklist"),Dest("كاتب الإعلانات","adgen"),Dest("مسودات العقود","contract"),Dest("إعلاناتكم","myads"),Dest("تواصل معنا","contact"),Dest("الملف الشخصي","profile"))
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun AqariApp(){
  var page by remember{mutableStateOf("home")};var drawer by remember{mutableStateOf(false)};var authStart by remember{mutableStateOf("login")};var loggedIn by remember{mutableStateOf(LocalContext.current.getSharedPreferences("aqari_session",0).getString("phone","").orEmpty().isNotBlank())}
@@ -56,11 +72,11 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
    }
   }
  },gesturesEnabled=true){
- Scaffold(containerColor=Ink,topBar={CenterAlignedTopAppBar(title={Text("عقاري AI",color=Gold,fontWeight=FontWeight.Bold)},navigationIcon={IconButton(onClick={drawer=true}){Icon(Icons.Default.Menu,null,tint=Gold)}},actions={TextButton(onClick={if(loggedIn)page="profile" else {authStart="login";page="auth"}}){Text(if(loggedIn)"حسابي" else "تسجيل الدخول",color=Gold)}} ,colors=TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor=Ink))}){p->
+ Scaffold(containerColor=Ink,topBar={CenterAlignedTopAppBar(title={Text("عقاري AI",color=Gold,fontWeight=FontWeight.Bold)},navigationIcon={IconButton(onClick={drawer=true}){Icon(Icons.Default.Menu,null,tint=Gold)}},actions={if(!loggedIn)TextButton(onClick={authStart="login";page="auth"}){Text("تسجيل الدخول",color=Gold)}} ,colors=TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor=Ink))}){p->
   Column(Modifier.fillMaxSize().padding(p).padding(horizontal=16.dp)){
    when(page){
     "home"->Home{page=it};"tools"->ToolsHub{page=it};"legaltools"->LegalToolsHub{page=it};"agencies"->AgencyScreen(); "chat"->ChatScreen()
-    "card"->PropertyCardScreen(); "compare"->CompareScreen(); "calculator"->CostCalculatorScreen(); "cladding"->CladdingScreen()
+    "card"->PropertyCardScreen(); "compare"->CompareScreen(); "cladding"->CladdingScreen()
     "shares"->SharesScreen(); "checklist"->ChecklistScreen(); "adgen"->AdGeneratorScreen(); "contract"->ContractScreen()
     "myads"->MyAdsScreen(); "contact"->ContactScreen(); "exchange"->ExchangeScreen(); "profile"->ProfileScreen(openAuth={authStart="login";page="auth"},onLogout={loggedIn=false}); "auth"->AuthScreen(authStart,onMode={authStart=it},onSuccess={loggedIn=true;page="profile"})
     else->Home{page=it}
@@ -83,7 +99,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  }
 }
 @Composable private fun ToolsHub(open:(String)->Unit){
- val toolIds=listOf("card","compare","calculator","cladding","shares","checklist","adgen","contract","exchange")
+ val toolIds=listOf("card","compare","cladding","shares","checklist","adgen","contract","exchange")
  LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(vertical=14.dp)){item{Text("مركز الأدوات العقارية",color=Gold,fontSize=23.sp,fontWeight=FontWeight.Bold);Text("كل أدوات الموقع في مكان واحد",color=Muted)}
  items(toolIds){id->val d=nav.first{it.id==id};Card(Modifier.fillMaxWidth().clickable{open(id)},colors=CardDefaults.cardColors(containerColor=Panel)){Row(Modifier.padding(17.dp),verticalAlignment=Alignment.CenterVertically){Text(d.title,color=Color.White,fontWeight=FontWeight.SemiBold);Spacer(Modifier.weight(1f));Icon(Icons.Default.ChevronLeft,null,tint=Gold)}}}}
 }
@@ -108,9 +124,64 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  }
 }
 @Composable private fun ChatScreen(){
- var draft by remember{mutableStateOf("")};var lines by remember{mutableStateOf(listOf<Pair<Boolean,String>>(false to "أهلاً بك! أنا مستشارك القانوني العقاري الذكي. شو حابب تسألني؟"))};var busy by remember{mutableStateOf(false)};val scope=rememberCoroutineScope()
- Column(Modifier.fillMaxSize().padding(vertical=10.dp)){LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(9.dp),contentPadding=PaddingValues(vertical=8.dp)){items(lines){(user,msg)->Row(Modifier.fillMaxWidth(),horizontalArrangement=if(user)Arrangement.Start else Arrangement.End){Card(colors=CardDefaults.cardColors(containerColor=if(user)Color(0xFF44351E)else Panel),shape=RoundedCornerShape(16.dp),modifier=Modifier.widthIn(max=310.dp)){Text(msg,color=Color.White,modifier=Modifier.padding(13.dp))}}};if(busy)item{Text("عقاري AI عم يجهّز الرد…",color=Gold)}}
- Row(verticalAlignment=Alignment.CenterVertically){OutlinedTextField(draft,{draft=it},modifier=Modifier.weight(1f),placeholder={Text("اكتب سؤالك العقاري…")},maxLines=4);IconButton(enabled=!busy,onClick={val m=draft.trim();if(m.isNotEmpty()){lines=lines+(true to m);draft="";busy=true;scope.launch{val answer=runCatching{apiPost("/api/chat",JSONObject().put("message",m)).let{first(it,"reply","response","message")}}.getOrElse{"تعذر الحصول على رد: "+it.message};lines=lines+(false to answer);busy=false}}}){Icon(Icons.Default.Send,null,tint=Gold)}}
+ val ctx=LocalContext.current
+ val prefs=ctx.getSharedPreferences("aqari_session",0)
+ var draft by remember{mutableStateOf("")}
+ var attachedImage by remember{mutableStateOf<String?>(null)}
+ var attachedAudio by remember{mutableStateOf<String?>(null)}
+ var audioPath by remember{mutableStateOf<File?>(null)}
+ var recorder by remember{mutableStateOf<MediaRecorder?>(null)}
+ var recording by remember{mutableStateOf(false)}
+ var lines by remember{mutableStateOf(listOf<Pair<Boolean,String>>(false to "أهلاً بك! أنا مستشارك القانوني العقاري الذكي. شو حابب تسألني؟"))}
+ var busy by remember{mutableStateOf(false)}
+ val scope=rememberCoroutineScope()
+ fun beginRecording(){
+  runCatching{
+   val file=File(ctx.cacheDir,"aqari_voice_${System.currentTimeMillis()}.m4a")
+   val mr=if(Build.VERSION.SDK_INT>=31)MediaRecorder(ctx) else MediaRecorder()
+   mr.setAudioSource(android.media.MediaRecorder.AudioSource.MIC)
+   mr.setOutputFormat(android.media.MediaRecorder.OutputFormat.MPEG_4)
+   mr.setAudioEncoder(android.media.MediaRecorder.AudioEncoder.AAC)
+   mr.setAudioEncodingBitRate(128000);mr.setAudioSamplingRate(44100)
+   mr.setOutputFile(file.absolutePath);mr.prepare();mr.start()
+   recorder=mr;audioPath=file;recording=true
+  }.onFailure{Toast.makeText(ctx,"تعذر بدء التسجيل: ${it.message}",Toast.LENGTH_LONG).show()}
+ }
+ val permission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->if(granted)beginRecording()else Toast.makeText(ctx,"يلزم السماح باستخدام الميكروفون",Toast.LENGTH_SHORT).show()}
+ val imagePicker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){uri->
+  if(uri!=null)runCatching{
+   val bytes=ctx.contentResolver.openInputStream(uri)?.use{it.readBytes()}?:error("تعذر قراءة الصورة")
+   val mime=ctx.contentResolver.getType(uri)?: "image/jpeg"
+   attachedImage="data:$mime;base64,"+Base64.encodeToString(bytes,Base64.NO_WRAP)
+  }.onFailure{Toast.makeText(ctx,it.message?: "تعذر إرفاق الصورة",Toast.LENGTH_SHORT).show()}
+ }
+ fun send(){
+  val message=draft.trim();val image=attachedImage;val audio=attachedAudio
+  if((message.isEmpty()&&image==null&&audio==null)||busy)return
+  lines=lines+(true to buildString{append(message.ifBlank{"رسالة مرفقة"});if(image!=null)append("\n📷 صورة مرفقة");if(audio!=null)append("\n🎙️ تسجيل صوتي مرفق")})
+  draft="";attachedImage=null;attachedAudio=null;busy=true
+  scope.launch{
+   val response=runCatching{
+    val body=JSONObject().put("message",message).put("history",JSONArray()).put("phone",prefs.getString("phone","")?:"")
+    if(image!=null)body.put("image",image)
+    if(audio!=null){body.put("audio",audio);body.put("audioMimeType","audio/mp4")}
+    apiPost("/api/chat",body).let{first(it,"reply","response","message")}
+   }.getOrElse{"تعذر الحصول على رد: "+it.message}
+   lines=lines+(false to response);busy=false
+  }
+ }
+ Column(Modifier.fillMaxSize().padding(vertical=10.dp)){
+  LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(9.dp),contentPadding=PaddingValues(vertical=8.dp)){
+   items(lines){(user,msg)->Row(Modifier.fillMaxWidth(),horizontalArrangement=if(user)Arrangement.Start else Arrangement.End){Card(colors=CardDefaults.cardColors(containerColor=if(user)Color(0xFF44351E)else Panel),shape=RoundedCornerShape(16.dp),modifier=Modifier.widthIn(max=310.dp)){Text(msg,color=Color.White,modifier=Modifier.padding(13.dp))}}}
+   if(busy)item{Text("عقاري AI عم يجهّز الرد…",color=Gold)}
+  }
+  if(attachedImage!=null||attachedAudio!=null)Text(buildString{if(attachedImage!=null)append("📷 صورة جاهزة للإرسال  ");if(attachedAudio!=null)append("🎙️ تسجيل جاهز للإرسال")},color=Gold)
+  Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(3.dp)){
+   IconButton(onClick={imagePicker.launch("image/*")},enabled=!busy){Icon(Icons.Default.Image,null,tint=Gold)}
+   IconButton(onClick={if(recording){runCatching{recorder?.stop();recorder?.release()};recorder=null;recording=false;val file=audioPath;attachedAudio=runCatching{file?.readBytes()?.let{Base64.encodeToString(it,Base64.NO_WRAP)}}.getOrNull()}else permission.launch(Manifest.permission.RECORD_AUDIO)},enabled=!busy){Icon(if(recording)Icons.Default.Stop else Icons.Default.Mic,null,tint=if(recording)Color.Red else Gold)}
+   OutlinedTextField(draft,{draft=it},modifier=Modifier.weight(1f),placeholder={Text("اكتب سؤالك العقاري…")},maxLines=4)
+   IconButton(enabled=!busy,onClick={send()}){Icon(Icons.Default.Send,null,tint=Gold)}
+  }
  }
 }
 @Composable private fun CostCalculatorScreen(){
