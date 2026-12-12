@@ -503,7 +503,7 @@ function voicePointerUp(e){if(e.pointerId!==voicePointerId)return;if(voiceState=
 function discardVoiceCapture(){voiceStopAction='discard';if(voiceRecorder&&voiceRecorder.state!=='inactive')voiceRecorder.stop();else{voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;voiceRecorder=null;voiceState='idle';voiceUi('idle');}}
 function cancelLockedVoice(){voiceState='cancelled';chatAudioData=null;voiceStopAction='discard';voiceUi('idle');discardVoiceCapture();toast('تم حذف التسجيل');}
 function sendLockedVoice(){if(!voiceRecorder||voiceRecorder.state==='inactive')return;voiceStopAction='send';voiceState='sending';voiceUi('idle');voiceRecorder.stop();}
-function voicePointerCancel(){if(voiceState==='recording'||voiceState==='starting'){voiceState='cancelled';discardVoiceCapture();}}
+function voicePointerCancel(){if(voiceState==='starting'){voiceState='cancelled';voiceStopAction='discard';return;}if(voiceState==='recording'){voiceState='cancelled';discardVoiceCapture();}}
 const micControl=document.getElementById('micBtn');if(micControl){micControl.addEventListener('pointerdown',voicePointerDown);micControl.addEventListener('pointermove',voicePointerMove);micControl.addEventListener('pointerup',voicePointerUp);micControl.addEventListener('pointercancel',voicePointerCancel);}
 
 function calcCladding(){const area=Number(document.getElementById('cladArea').value),level=Number(document.getElementById('cladLevel').value),base=Number(document.getElementById('cladBase').value);if(area<=0||base<=0){toast('أدخل مساحة وتكلفة صحيحتين');return}const total=area*base*level;const r=document.getElementById('cladResult');r.style.display='block';r.textContent='تكلفة المتر التقديرية: $'+(base*level).toLocaleString()+' — الإجمالي: $'+total.toLocaleString()}
