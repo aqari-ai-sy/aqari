@@ -160,7 +160,6 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
   marketBuy=m?.optDouble("buy",0.0)?:0.0;marketSell=m?.optDouble("sell",0.0)?:0.0;cbsBuy=c?.optDouble("buy",0.0)?:0.0;cbsSell=c?.optDouble("sell",0.0)?:0.0
   status=if(marketSell>0||cbsSell>0)"تم التحديث من المصدر المرتبط" else "لم يرجع المصدر أسعار الدولار"
  }.onFailure{status="تعذر جلب السعر: "+it.message};busy=false}}
- }
  LaunchedEffect(Unit){refresh()}
  Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
   Title("سعر الصرف");Text(status,color=Muted);GoldButton(if(busy)"جارٍ التحديث…" else "تحديث الأسعار"){if(!busy)refresh()}
