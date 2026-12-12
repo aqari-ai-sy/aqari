@@ -250,7 +250,7 @@ private fun AqariApp(context: Context) {
                     }
                 }
                 HorizontalDivider(color=Color(0xFF292D32))
-                listOf("الرئيسية","الأدوات","الدعم","الحساب").forEach { group ->
+                listOf("الرئيسية","الدعم","الحساب").forEach { group ->
                     val label=when(group) {
                         "الرئيسية" -> "القائمة الرئيسية"
                         "الأدوات" -> "مركز الأدوات"
