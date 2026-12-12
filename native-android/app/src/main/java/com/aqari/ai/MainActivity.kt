@@ -122,6 +122,20 @@ fun AqariApp() {
             } }
         }
     }
+
+    // Refresh public campaigns while the home screen is visible. Both clients
+    // read the same Render API/database, so changes appear without an APK update.
+    LaunchedEffect(page) {
+        while (page == "home") {
+            kotlinx.coroutines.delay(15_000)
+            runCatching { AqariApi.get("/api/ads") }.onSuccess { data ->
+                val arr = data.optJSONArray("ads") ?: JSONArray()
+                campaigns = (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { ad ->
+                    AdCampaign(ad.optString("tag"), ad.optString("title"), ad.optString("description"), ad.optString("button_text"), ad.optString("target_url"))
+                } }
+            }
+        }
+    }
     LaunchedEffect(page, token, phone) {
         if (page == "chat" && !token.isNullOrBlank() && !phone.isNullOrBlank()) {
             runCatching { AqariApi.post("/api/get-sessions", AqariApi.obj("phone" to phone), token) }
