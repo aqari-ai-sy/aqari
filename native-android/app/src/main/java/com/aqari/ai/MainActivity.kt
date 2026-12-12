@@ -663,7 +663,15 @@ fun AuthScreen(
     var name by remember { mutableStateOf("") }
     var otpId by remember { mutableStateOf("") }
     var otp by remember { mutableStateOf("") }
-    LaunchedEffect(result) { if (result.contains("تم تغيير كلمة المرور")) mode = "login" }
+    LaunchedEffect(result) {
+        // The website keeps the OTP verification id in memory; mirror that flow
+        // natively so users do not have to copy/paste an internal transaction id.
+        val marker = "معرّف العملية: "
+        if (result.contains(marker)) {
+            otpId = result.substringAfter(marker).trim()
+        }
+        if (result.contains("تم تغيير كلمة المرور")) mode = "login"
+    }
     Column(Modifier.fillMaxSize().imePadding().padding(18.dp)) {
         TextButton(onClick = onBack) { Text("← الرئيسية", color = GoldLight) }
         Text(
