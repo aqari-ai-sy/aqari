@@ -246,7 +246,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
    Text("الصورة الشخصية — تتزامن مع حسابك",color=Gold,fontWeight=FontWeight.Bold);TextButton(onClick={scope.launch{status=runCatching{val r=apiPostAuth("/api/profile/get",JSONObject().put("phone",phone),token);avatar=if(r.optString("avatarData").isNotBlank())r.optString("avatarData") else r.optString("avatarSymbol");"تم تحديث الصورة من حسابك"}.getOrElse{it.message?: "تعذر تحديث الصورة"}}}){Text("تحديث الصورة من الحساب",color=Gold)}
    Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()){
     OutlinedButton(onClick={gallery.launch("image/*")},modifier=Modifier.weight(1f)){Icon(Icons.Default.PhotoLibrary,null,tint=Gold);Text("المعرض",color=Gold)}
-    OutlinedButton(onClick={camera.launch()},modifier=Modifier.weight(1f)){Icon(Icons.Default.PhotoCamera,null,tint=Gold);Text("الكاميرا",color=Gold)}
+    OutlinedButton(onClick={camera.launch(null)},modifier=Modifier.weight(1f)){Icon(Icons.Default.PhotoCamera,null,tint=Gold);Text("الكاميرا",color=Gold)}
    }
    Text("أو اختر صورة رمزية من صور الموقع نفسها:",color=Muted,fontSize=12.sp)
    Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()){listOf("م","⌂","⚖","✦","🏡").forEach{symbol->OutlinedButton(onClick={saveAvatar(symbol)},modifier=Modifier.weight(1f),contentPadding=PaddingValues(4.dp)){Text(symbol,color=Gold,fontSize=20.sp)}}}
