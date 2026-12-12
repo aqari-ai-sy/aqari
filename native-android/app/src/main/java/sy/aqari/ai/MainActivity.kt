@@ -1,6 +1,7 @@
 package sy.aqari.ai
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -17,6 +18,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -35,23 +39,25 @@ private val nav=listOf(
  Dest("كل الأدوات",Icons.Default.Build,"tools"),Dest("بطاقة العقار",Icons.Default.CreditCard,"card"),Dest("مقارنة العقود والبنود",Icons.Default.CompareArrows,"compare"),
  Dest("حاسبة الإكساء",Icons.Default.Calculate,"calculator"),Dest("حاسبة الأسهم",Icons.Default.PieChart,"shares"),Dest("قائمة الفحص",Icons.Default.Checklist,"checklist"),
  Dest("كاتب الإعلانات",Icons.Default.Campaign,"adgen"),Dest("مسودات العقود",Icons.Default.Description,"contract"),Dest("إعلاناتكم",Icons.Default.AdsClick,"myads"),
- Dest("الشكاوى والمقترحات",Icons.Default.ContactSupport,"contact"),Dest("سعر الصرف",Icons.Default.CurrencyExchange,"exchange"),Dest("حسابي",Icons.Default.Person,"profile")
+ Dest("الشكاوى والمقترحات",Icons.Default.ContactSupport,"contact"),Dest("سعر الصرف",Icons.Default.CurrencyExchange,"exchange"),Dest("تواصل معنا",Icons.Default.SupportAgent,"contact"),Dest("حسابي",Icons.Default.Person,"profile")
 )
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun AqariApp(){
  var page by remember{mutableStateOf("home")}; var drawer by remember{mutableStateOf(false)}
+ BackHandler(enabled=page!="home" || drawer){if(drawer)drawer=false else page="home"}
  val drawerState=rememberDrawerState(DrawerValue.Closed)
  LaunchedEffect(drawer){ if(drawer) drawerState.open() else drawerState.close() }
+ CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl){
  ModalNavigationDrawer(drawerState=drawerState,drawerContent={
   ModalDrawerSheet(drawerContainerColor=Panel,modifier=Modifier.width(300.dp)){
    Text("عقاري AI",color=Gold,fontSize=27.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(22.dp))
    nav.forEach{d->NavigationDrawerItem(label={Text(d.title,color=Color.White)},selected=page==d.id,onClick={page=d.id;drawer=false},icon={Icon(d.icon,null,tint=Gold)},colors=NavigationDrawerItemDefaults.colors(selectedContainerColor=Color(0xFF34302A)),modifier=Modifier.padding(horizontal=10.dp))}
   }
  },gesturesEnabled=true){
-  Scaffold(containerColor=Ink,topBar={CenterAlignedTopAppBar(title={Text("عقاري AI",color=Gold,fontWeight=FontWeight.Bold)},navigationIcon={IconButton(onClick={drawer=true}){Icon(Icons.Default.Menu,null,tint=Gold)}},colors=TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor=Ink))}){p->
+  Scaffold(containerColor=Ink,topBar={CenterAlignedTopAppBar(title={Text("عقاري AI",color=Gold,fontWeight=FontWeight.Bold)},navigationIcon={IconButton(onClick={drawer=true}){Icon(Icons.Default.Menu,null,tint=Gold)}},actions={TextButton(onClick={page="profile"}){Text("تسجيل الدخول",color=Gold)}},colors=TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor=Ink))}){p->
    Column(Modifier.fillMaxSize().padding(p).padding(horizontal=16.dp)){
     when(page){
-     "home"->Home{page=it}; "chat"->ChatScreen(); "agencies"->ApiScreen("دليل المكاتب","/api/agencies"); "exchange"->ApiScreen("سعر الصرف","/api/get-rate")
+     "home"->Home{page=it}; "chat"->ChatScreen(); "agencies"->AgencyScreen(); "exchange"->ApiScreen("سعر الصرف","/api/get-rate"); "contact"->ContactScreen(); "profile"->ProfileScreen(); "card"->Pending("بطاقة العقار"); "compare"->Pending("مقارنة العقود والبنود"); "shares"->Pending("حاسبة الأسهم"); "checklist"->Pending("قائمة الفحص"); "myads"->Pending("إعلاناتكم")
      "adgen"->Generator("كاتب الإعلانات","/api/generate-ad",listOf("area" to "المنطقة","specs" to "مواصفات العقار","price" to "السعر"))
      "contract"->Generator("مسودات العقود","/api/generate-contract",listOf("type" to "نوع العقد","details" to "التفاصيل"))
      "calculator"->Calculator(); "tools"->Home{page=it}; else->Pending(nav.firstOrNull{it.id==page}?.title?:"عقاري AI")
@@ -61,18 +67,33 @@ private val nav=listOf(
  }
 }
 @Composable private fun Home(open:(String)->Unit){
+ var ads by remember{mutableStateOf<List<JSONObject>>(emptyList())};var loading by remember{mutableStateOf(true)}
+ LaunchedEffect(Unit){ads=runCatching{val o=JSONObject(get("/api/ads"));val ar=o.optJSONArray("ads");buildList{if(ar!=null)for(i in 0 until ar.length())add(ar.optJSONObject(i)?:JSONObject())}}.getOrDefault(emptyList());loading=false}
  LazyColumn(verticalArrangement=Arrangement.spacedBy(11.dp),contentPadding=PaddingValues(vertical=12.dp)){
   item{Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(22.dp)){Column(Modifier.padding(22.dp)){
    Text("SMART REAL ESTATE LEGAL ADVISOR",color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(12.dp))
    Text("قبل ما توقّع… خلّي عقاري AI يراجع معك الصورة كاملة.",color=Color.White,fontSize=23.sp,fontWeight=FontWeight.Bold)
-   Text("مساعدك العقاري الذكي في مكان واحد",color=Muted,modifier=Modifier.padding(top=8.dp))
-   Button(onClick={open("chat")},colors=ButtonDefaults.buttonColors(containerColor=Gold),modifier=Modifier.padding(top=12.dp)){Text("ابدأ المحادثة",color=Ink)}
+   Text("مستشارك العقاري الذكي في مكان واحد",color=Muted,modifier=Modifier.padding(top=8.dp))
+   Button(onClick={open("chat")},colors=ButtonDefaults.buttonColors(containerColor=Gold),modifier=Modifier.fillMaxWidth().padding(top=12.dp)){Text("ابدأ المحادثة",color=Ink)}
   }}}
-  item{Text("أقسام وأدوات المنصة",color=Color.White,fontSize=18.sp,fontWeight=FontWeight.Bold)}
-  items(nav.filter{it.id!="home"}){d->DestCard(d){open(d.id)}}
+  item{Text("الإعلانات",color=Gold,fontSize=19.sp,fontWeight=FontWeight.Bold)}
+  if(loading)item{Text("جارٍ تحميل الإعلانات…",color=Muted)}
+  else if(ads.isEmpty())item{Text("لا توجد إعلانات منشورة حالياً.",color=Muted)}
+  else items(ads){ad->Card(colors=CardDefaults.cardColors(containerColor=Panel),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){Text(ad.optString("tag"),color=Gold,fontSize=11.sp);Text(ad.optString("title","إعلان"),color=Color.White,fontSize=17.sp,fontWeight=FontWeight.Bold);Text(ad.optString("description"),color=Muted)}}}
  }
 }
 @Composable private fun DestCard(d:Dest,click:()->Unit){Card(Modifier.fillMaxWidth().clickable{click()},colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp)){Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically){Icon(d.icon,null,tint=Gold);Spacer(Modifier.width(14.dp));Text(d.title,color=Color.White,fontWeight=FontWeight.Medium);Spacer(Modifier.weight(1f));Icon(Icons.Default.ChevronLeft,null,tint=Muted)}}}
+@Composable private fun AgencyScreen(){
+ var offices by remember{mutableStateOf<List<JSONObject>>(emptyList())};var query by remember{mutableStateOf("")};var status by remember{mutableStateOf("جارٍ تحميل المكاتب…")}
+ LaunchedEffect(Unit){runCatching{val o=JSONObject(get("/api/agencies"));val ar=o.optJSONArray("agencies");buildList{if(ar!=null)for(i in 0 until ar.length())add(ar.optJSONObject(i)?:JSONObject())}}.onSuccess{offices=it;status=if(it.isEmpty())"لا توجد مكاتب منشورة حالياً" else ""}.onFailure{status="تعذر تحميل الدليل: "+(it.message?: "خطأ اتصال")}}
+ Column(Modifier.fillMaxSize().padding(top=14.dp)){Text("دليل المكاتب العقارية",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold);Field("ابحث باسم المكتب أو المنطقة",query){query=it}
+ LazyColumn(verticalArrangement=Arrangement.spacedBy(9.dp),modifier=Modifier.padding(top=10.dp)){val filtered=offices.filter{it.optString("name").contains(query,true)||it.optString("region").contains(query,true)}
+ if(filtered.isEmpty())item{Text(status.ifBlank{"لا توجد نتائج مطابقة"},color=Muted)}
+ items(filtered){o->Card(colors=CardDefaults.cardColors(containerColor=Panel),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(5.dp)){Text(o.optString("name","مكتب عقاري"),color=Gold,fontSize=16.sp,fontWeight=FontWeight.Bold);Text(o.optString("region"),color=Muted);Text(o.optString("description"),color=Color.White);if(o.optString("address").isNotBlank())Text("العنوان: "+o.optString("address"),color=Muted);if(o.optString("phone").isNotBlank())Text("الهاتف: "+o.optString("phone"),color=Color.White);if(o.optString("whatsapp").isNotBlank())Text("واتساب: "+o.optString("whatsapp"),color=Gold)}}}
+ }}
+}
+@Composable private fun ContactScreen(){Column(Modifier.padding(top=20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){Text("تواصل معنا",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold);Text("البريد الإلكتروني",color=Muted);Text("aqariaisy@gmail.com",color=Color.White);Text("واتساب الدعم",color=Muted);Text("+963950509594",color=Gold)}}
+@Composable private fun ProfileScreen(){var name by remember{mutableStateOf("")};var size by remember{mutableFloatStateOf(14f)};Column(Modifier.padding(top=20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){Text("حسابي",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold);Field("الاسم",name){name=it};Text("حجم الخط: ${size.toInt()} px",color=Color.White);Slider(value=size,onValueChange={size=it},valueRange=12f..34f,colors=SliderDefaults.colors(thumbColor=Gold,activeTrackColor=Gold))}}
 @Composable private fun Pending(title:String){Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){Icon(Icons.Default.Construction,null,tint=Gold,modifier=Modifier.size(42.dp));Text(title,color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold);Text("يجري استكمال وظائف هذا القسم",color=Muted,modifier=Modifier.padding(12.dp))}}
 @Composable private fun Field(label:String,value:String,onChange:(String)->Unit){OutlinedTextField(value,onChange,label={Text(label)},modifier=Modifier.fillMaxWidth(),colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color.White,focusedBorderColor=Gold,unfocusedBorderColor=Muted,focusedLabelColor=Gold,unfocusedLabelColor=Muted))}
 @Composable private fun Calculator(){var area by remember{mutableStateOf("100")};var rate by remember{mutableStateOf("150")};val sum=(area.toDoubleOrNull()?:0.0)*(rate.toDoubleOrNull()?:0.0)
