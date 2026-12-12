@@ -73,7 +73,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  val appContext=LocalContext.current;val prefs=remember{appContext.getSharedPreferences("aqari_session",0)};var page by remember{mutableStateOf("splash")};var drawer by remember{mutableStateOf(false)};var authStart by remember{mutableStateOf("login")};var loggedIn by remember{mutableStateOf(prefs.getString("phone","").orEmpty().isNotBlank())};var appFontSize by remember{mutableFloatStateOf(prefs.getFloat("font_size",14f))}
  LaunchedEffect(Unit){kotlinx.coroutines.delay(5000);page=if(prefs.getString("phone","").orEmpty().isNotBlank()||prefs.getBoolean("entry_chosen",false))"home" else "auth"}
  val ds=rememberDrawerState(DrawerValue.Closed);LaunchedEffect(drawer){if(drawer)ds.open()else ds.close()}
- BackHandler(enabled=page!="home"||drawer){if(drawer)drawer=false else page="home"}
+ BackHandler(enabled=page!="home"&&page!="splash"||drawer){if(drawer)drawer=false else if(page!="splash")page="home"}
  CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl){
  ModalNavigationDrawer(drawerState=ds,drawerContent={
   ModalDrawerSheet(drawerContainerColor=Panel,modifier=Modifier.width(305.dp)){
@@ -329,7 +329,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
   Image(painter=painterResource(id=R.drawable.ic_launcher),contentDescription="شعار عقاري AI",modifier=Modifier.size(205.dp),contentScale=ContentScale.Fit)
   Spacer(Modifier.height(22.dp));Text("عقاري AI",color=Gold,fontSize=30.sp,fontWeight=FontWeight.Bold)
   Spacer(Modifier.height(8.dp));Text("منصتك العقارية الذكية",color=Gold,fontSize=18.sp,fontWeight=FontWeight.SemiBold)
-  Spacer(Modifier.height(20.dp));Text("نفهم العقار، نراجع التفاصيل،\\nونساعدك تتخذ قرارك بثقة.",color=Color.White,fontSize=16.sp,lineHeight=25.sp,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+  Spacer(Modifier.height(20.dp));Text("نفهم العقار، نراجع التفاصيل،\nونساعدك تتخذ قرارك بثقة.",color=Color.White,fontSize=16.sp,lineHeight=25.sp,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
   Spacer(Modifier.weight(0.65f));Text("جاري جلب المعلومات...",color=Gold,fontSize=17.sp,fontWeight=FontWeight.Bold)
   Spacer(Modifier.height(14.dp));Box(Modifier.fillMaxWidth().height(9.dp).clip(RoundedCornerShape(50)).background(Color(0xFF292A2D))){Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Gold, RoundedCornerShape(50)))}
   Spacer(Modifier.height(26.dp));Text("الإصدار: v${BuildConfig.VERSION_NAME}",color=Muted,fontSize=13.sp)
