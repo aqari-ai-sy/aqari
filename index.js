@@ -365,6 +365,48 @@ app.post('/api/reset-password', async (req, res) => {
   }
 });
 
+// Profile avatar is stored in the existing Supabase users.avatar_data bytea column.
+// The signed session, not a client-supplied phone number, determines ownership.
+app.get('/api/avatar', requireSession, async (req, res) => {
+  try {
+    const result = await pool.query('SELECT avatar_data FROM users WHERE phone = $1', [req.authPhone]);
+    if (result.rows.length === 0) return res.status(404).json({ error: 'الحساب غير موجود' });
+    const bytes = result.rows[0].avatar_data;
+    const avatar = bytes ? 'data:image/jpeg;base64,' + Buffer.from(bytes).toString('base64') : null;
+    res.json({ success: true, avatar });
+  } catch (error) {
+    console.error('Get Avatar Error:', error);
+    res.status(500).json({ error: 'تعذر تحميل الصورة الشخصية' });
+  }
+});
+
+app.post('/api/avatar', requireSession, async (req, res) => {
+  const value = req.body && req.body.avatar;
+  const prefix = 'data:image/jpeg;base64,';
+  if (typeof value !== 'string' || !value.startsWith(prefix)) {
+    return res.status(400).json({ error: 'صيغة الصورة غير صالحة' });
+  }
+  const encoded = value.slice(prefix.length);
+  if (!encoded || encoded.length > 1500000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+    return res.status(413).json({ error: 'حجم الصورة كبير أو بياناتها غير صالحة' });
+  }
+  const bytes = Buffer.from(encoded, 'base64');
+  if (bytes.length < 4 || bytes.length > 1024 * 1024 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) {
+    return res.status(400).json({ error: 'يُسمح بصور JPEG صالحة حتى 1 ميغابايت' });
+  }
+  try {
+    const result = await pool.query(
+      'UPDATE users SET avatar_data = $1 WHERE phone = $2 RETURNING phone',
+      [bytes, req.authPhone]
+    );
+    if (result.rowCount === 0) return res.status(404).json({ error: 'الحساب غير موجود' });
+    res.json({ success: true, avatar: prefix + bytes.toString('base64') });
+  } catch (error) {
+    console.error('Save Avatar Error:', error);
+    res.status(500).json({ error: 'تعذر حفظ الصورة الشخصية' });
+  }
+});
+
 app.post('/api/get-sessions', requireSession, async (req, res) => {
   if (!requireOwnPhone(req, res)) return;
   const { phone } = req.body;
