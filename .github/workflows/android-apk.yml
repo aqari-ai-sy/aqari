@@ -1,7 +1,7 @@
 name: Build Aqari AI Android APK
 on:
   push:
-    branches: [android-native]
+    branches: [android-native, avatar-sync-sidebar-20261212]
     paths:
       - "android/**"
       - ".github/workflows/android-apk.yml"
@@ -26,6 +26,8 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+      - name: Validate backend JavaScript
+        run: node --check index.js
       - name: Build debug APK
         working-directory: android
         run: gradle :app:assembleDebug --stacktrace
