@@ -37,6 +37,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.painterResource
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.Image
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -68,7 +70,8 @@ private data class Dest(val title:String,val id:String)
 private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد الذكي","chat"),Dest("دليل المكاتب العقارية","agencies"),Dest("كل الأدوات","tools"),Dest("الأدوات القانونية","legaltools"),Dest("بطاقة العقار","card"),Dest("مقارنة العقارات","compare"),Dest("حاسبة الإكساء التفصيلية","cladding"),Dest("حاسبة الأسهم العقارية","shares"),Dest("قائمة فحص العقار","checklist"),Dest("كاتب الإعلانات","adgen"),Dest("مسودات العقود","contract"),Dest("إعلاناتكم","myads"),Dest("تواصل معنا","contact"),Dest("سعر الصرف","exchange"),Dest("معلومات التطبيق","about"),Dest("الملف الشخصي","profile"))
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun AqariApp(){
- val appContext=LocalContext.current;var page by remember{mutableStateOf("home")};var drawer by remember{mutableStateOf(false)};var authStart by remember{mutableStateOf("login")};var loggedIn by remember{mutableStateOf(appContext.getSharedPreferences("aqari_session",0).getString("phone","").orEmpty().isNotBlank())};var appFontSize by remember{mutableFloatStateOf(appContext.getSharedPreferences("aqari_session",0).getFloat("font_size",14f))}
+ val appContext=LocalContext.current;val prefs=remember{appContext.getSharedPreferences("aqari_session",0)};var page by remember{mutableStateOf("splash")};var drawer by remember{mutableStateOf(false)};var authStart by remember{mutableStateOf("login")};var loggedIn by remember{mutableStateOf(prefs.getString("phone","").orEmpty().isNotBlank())};var appFontSize by remember{mutableFloatStateOf(prefs.getFloat("font_size",14f))}
+ LaunchedEffect(Unit){kotlinx.coroutines.delay(5000);page=if(prefs.getString("phone","").orEmpty().isNotBlank()||prefs.getBoolean("entry_chosen",false))"home" else "auth"}
  val ds=rememberDrawerState(DrawerValue.Closed);LaunchedEffect(drawer){if(drawer)ds.open()else ds.close()}
  BackHandler(enabled=page!="home"||drawer){if(drawer)drawer=false else page="home"}
  CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl){
@@ -84,10 +87,10 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
   CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontSize=appFontSize.sp)){
   Column(Modifier.fillMaxSize().padding(p).padding(horizontal=16.dp)){
    when(page){
-    "home"->Home{page=it};"tools"->ToolsHub{page=it};"legaltools"->LegalToolsHub{page=it};"agencies"->AgencyScreen(openChat={page="chat"}); "chat"->ChatScreen()
+    "splash"->SplashScreen(); "home"->Home{page=it};"tools"->ToolsHub{page=it};"legaltools"->LegalToolsHub{page=it};"agencies"->AgencyScreen(openChat={page="chat"}); "chat"->ChatScreen()
     "card"->PropertyCardScreen(); "compare"->CompareScreen(); "cladding"->CladdingScreen()
     "shares"->SharesScreen(); "checklist"->ChecklistScreen(); "adgen"->AdGeneratorScreen(); "contract"->ContractScreen()
-    "myads"->MyAdsScreen(); "contact"->ContactScreen(); "exchange"->ExchangeScreen(); "about"->AboutScreen(); "profile"->ProfileScreen(openAuth={authStart="login";page="auth"},openForgot={authStart="forgot";page="auth"},onLogout={loggedIn=false},fontSize=appFontSize,onFontSize={appFontSize=it;appContext.getSharedPreferences("aqari_session",0).edit().putFloat("font_size",it).apply()}); "auth"->AuthScreen(authStart,onMode={authStart=it},onSuccess={loggedIn=true;page="home"})
+    "myads"->MyAdsScreen(); "contact"->ContactScreen(); "exchange"->ExchangeScreen(); "about"->AboutScreen(); "profile"->ProfileScreen(openAuth={authStart="login";page="auth"},openForgot={authStart="forgot";page="auth"},onLogout={loggedIn=false},fontSize=appFontSize,onFontSize={appFontSize=it;appContext.getSharedPreferences("aqari_session",0).edit().putFloat("font_size",it).apply()}); "auth"->AuthScreen(authStart,onMode={authStart=it},onSuccess={prefs.edit().putBoolean("entry_chosen",true).putBoolean("guest_mode",false).apply();loggedIn=true;page="home"},onGuest={prefs.edit().putBoolean("entry_chosen",true).putBoolean("guest_mode",true).apply();loggedIn=false;page="home"})
     else->Home{page=it}
    }
   }
@@ -318,7 +321,22 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  var visible by remember{mutableStateOf(false)}
  OutlinedTextField(value=value,onValueChange=onChange,label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=true,visualTransformation=if(visible)androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),trailingIcon={IconButton(onClick={visible=!visible}){Icon(if(visible)Icons.Default.VisibilityOff else Icons.Default.Visibility,contentDescription=if(visible)"إخفاء كلمة المرور" else "إظهار كلمة المرور",tint=Gold)}},colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color.White,cursorColor=Gold,focusedBorderColor=Gold,unfocusedBorderColor=Muted,focusedLabelColor=Gold,unfocusedLabelColor=Muted))
 }
-@Composable private fun AuthScreen(initial:String,onMode:(String)->Unit,onSuccess:()->Unit){
+@Composable private fun SplashScreen(){
+ val transition= rememberInfiniteTransition(label="splash-progress")
+ val progress by transition.animateFloat(initialValue=0.12f,targetValue=0.92f,animationSpec=infiniteRepeatable(animation=tween(1350,easing=LinearEasing),repeatMode=RepeatMode.Reverse),label="progress")
+ Column(Modifier.fillMaxSize().background(Ink).padding(horizontal=28.dp, vertical=24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
+  Spacer(Modifier.weight(0.7f))
+  Image(painter=painterResource(id=R.drawable.ic_launcher),contentDescription="شعار عقاري AI",modifier=Modifier.size(205.dp),contentScale=ContentScale.Fit)
+  Spacer(Modifier.height(22.dp));Text("عقاري AI",color=Gold,fontSize=30.sp,fontWeight=FontWeight.Bold)
+  Spacer(Modifier.height(8.dp));Text("منصتك العقارية الذكية",color=Gold,fontSize=18.sp,fontWeight=FontWeight.SemiBold)
+  Spacer(Modifier.height(20.dp));Text("نفهم العقار، نراجع التفاصيل،\\nونساعدك تتخذ قرارك بثقة.",color=Color.White,fontSize=16.sp,lineHeight=25.sp,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
+  Spacer(Modifier.weight(0.65f));Text("جاري جلب المعلومات...",color=Gold,fontSize=17.sp,fontWeight=FontWeight.Bold)
+  Spacer(Modifier.height(14.dp));Box(Modifier.fillMaxWidth().height(9.dp).clip(RoundedCornerShape(50)).background(Color(0xFF292A2D))){Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Gold, RoundedCornerShape(50)))}
+  Spacer(Modifier.height(26.dp));Text("الإصدار: v${BuildConfig.VERSION_NAME}",color=Muted,fontSize=13.sp)
+  Spacer(Modifier.weight(0.35f))
+ }
+}
+@Composable private fun AuthScreen(initial:String,onMode:(String)->Unit,onSuccess:()->Unit,onGuest:()->Unit){
  val ctx=LocalContext.current;var mode by remember{mutableStateOf(initial)};var phone by remember{mutableStateOf("")};var password by remember{mutableStateOf("")};var confirm by remember{mutableStateOf("")};var name by remember{mutableStateOf("")};var code by remember{mutableStateOf("")};var verificationId by remember{mutableStateOf("")};var status by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};val scope=rememberCoroutineScope()
  LaunchedEffect(initial){mode=initial}
  fun saveSession(r:JSONObject){ctx.getSharedPreferences("aqari_session",0).edit().putString("phone",r.optString("phone")).putString("name",r.optString("name")).putString("token",r.optString("token")).apply()}
@@ -345,7 +363,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
   }
   if(status.isNotBlank())Text(status,color=Gold)
   when(mode){
-   "login"->{TextButton(onClick={mode="forgot";status=""}){Text("هل نسيت كلمة السر؟",color=Gold)};TextButton(onClick={mode="register";status=""}){Text("إنشاء حساب جديد",color=Gold)}}
+   "login"->{TextButton(onClick={mode="forgot";status=""}){Text("هل نسيت كلمة السر؟",color=Gold)};TextButton(onClick={mode="register";status=""}){Text("إنشاء حساب جديد",color=Gold)};OutlinedButton(onClick=onGuest,modifier=Modifier.fillMaxWidth()){Text("الاستمرار كزائر",color=Gold)}}
    "register"->{Text("سيصلك رمز تحقق OTP على رقم هاتفك.",color=Muted);TextButton(onClick={mode="login";status=""}){Text("لدي حساب بالفعل",color=Gold)}}
    "otp"->{TextButton(onClick={val raw=phone;scope.launch{runCatching{apiPost("/api/send-otp",JSONObject().put("phone",normalizePhone(raw)))}.onSuccess{verificationId=it.optString("verificationId");status="تم طلب رمز جديد"}.onFailure{status=it.message?: "تعذر إعادة الإرسال"}}}){Text("إعادة إرسال الرمز",color=Gold)}}
    "forgot"->{TextButton(onClick={mode="login";status=""}){Text("العودة لتسجيل الدخول",color=Gold)}}
