@@ -110,6 +110,7 @@ fun AqariApp() {
     var mediaRecorder by remember { mutableStateOf<MediaRecorder?>(null) }
     var recordingFile by remember { mutableStateOf<java.io.File?>(null) }
     var cardImageData by remember { mutableStateOf<String?>(null) }
+    var pendingMediaTarget by remember { mutableStateOf("chat") }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("متصل") }
     val context = LocalContext.current
@@ -238,8 +239,9 @@ fun AqariApp() {
         if (granted) cameraPicker.launch(null) else status = "يجب السماح باستخدام الكاميرا لالتقاط صورة"
     }
     val mediaPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-        if (result.values.any { it }) imagePicker.launch("image/*")
-        else status = "لم يتم منح صلاحية الصور والوسائط"
+        if (result.values.any { it }) {
+            if (pendingMediaTarget == "card") cardImagePicker.launch("image/*") else imagePicker.launch("image/*")
+        } else status = "لم يتم منح صلاحية الصور والوسائط"
     }
     fun requestCamera() {
         if (context.checkSelfPermission(Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) cameraPicker.launch(null)
@@ -255,7 +257,7 @@ fun AqariApp() {
             Manifest.permission.READ_MEDIA_VIDEO
         ) else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
         if (permissions.any { context.checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }) imagePicker.launch("image/*")
-        else mediaPermissionLauncher.launch(permissions)
+        else { pendingMediaTarget = "chat"; mediaPermissionLauncher.launch(permissions) }
     }
     fun requestCardImagePicker() {
         val permissions = if (android.os.Build.VERSION.SDK_INT >= 34) arrayOf(
@@ -264,7 +266,7 @@ fun AqariApp() {
         ) else if (android.os.Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.READ_MEDIA_IMAGES)
         else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
         if (permissions.any { context.checkSelfPermission(it) == android.content.pm.PackageManager.PERMISSION_GRANTED }) cardImagePicker.launch("image/*")
-        else mediaPermissionLauncher.launch(permissions)
+        else { pendingMediaTarget = "card"; mediaPermissionLauncher.launch(permissions) }
     }
 
     val voicePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
