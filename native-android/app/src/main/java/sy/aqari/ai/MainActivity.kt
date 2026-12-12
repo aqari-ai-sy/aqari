@@ -100,10 +100,24 @@ private val nav=listOf(
 @Composable private fun Calculator(){var area by remember{mutableStateOf("100")};var rate by remember{mutableStateOf("150")};val sum=(area.toDoubleOrNull()?:0.0)*(rate.toDoubleOrNull()?:0.0)
  Column(verticalArrangement=Arrangement.spacedBy(12.dp),modifier=Modifier.padding(top=18.dp)){Text("حاسبة تكلفة الإكساء",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold);Field("المساحة بالمتر",area){area=it};Field("تكلفة المتر التقديرية بالدولار",rate){rate=it};Card(colors=CardDefaults.cardColors(containerColor=Panel)){Text("التكلفة التقديرية: $"+ "%.2f".format(sum),color=Gold,modifier=Modifier.padding(20.dp),fontSize=20.sp)}}
 }
-@Composable private fun ChatScreen(){var q by remember{mutableStateOf("")};var answer by remember{mutableStateOf("أهلاً بك! اسألني عن العقارات والعقود.")};var busy by remember{mutableStateOf(false)};val scope= rememberCoroutineScope()
- Column(Modifier.fillMaxSize().padding(vertical=12.dp)){Card(Modifier.weight(1f).fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Panel)){LazyColumn(Modifier.fillMaxSize().padding(14.dp)){item{Text("عقاري AI",color=Gold,fontWeight=FontWeight.Bold);Text(answer,color=Color.White,modifier=Modifier.padding(top=8.dp))}}}
- Spacer(Modifier.height(10.dp));Field("اكتب سؤالك العقاري…",q){q=it}
- Button(onClick={val msg=q.trim();if(msg.isNotEmpty()&&!busy){busy=true;scope.launch{answer=runCatching{post("/api/chat",JSONObject().put("message",msg))}.getOrElse{"تعذر الاتصال: "+it.message};busy=false}}},enabled=!busy,colors=ButtonDefaults.buttonColors(containerColor=Gold),modifier=Modifier.fillMaxWidth()){Text(if(busy)"جارٍ الإرسال…" else "إرسال",color=Ink)}
+private data class ChatLine(val body:String,val fromUser:Boolean)
+@Composable private fun ChatScreen(){
+ var draft by remember{mutableStateOf("")};var lines by remember{mutableStateOf(listOf(ChatLine("أهلاً بك! أنا مستشارك القانوني العقاري الذكي. شو حابب تسألني؟",false)))}
+ var busy by remember{mutableStateOf(false)};val scope=rememberCoroutineScope()
+ Column(Modifier.fillMaxSize().padding(vertical=10.dp)){
+  LazyColumn(Modifier.weight(1f).fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(vertical=8.dp)){
+   items(lines){line->Row(Modifier.fillMaxWidth(),horizontalArrangement=if(line.fromUser)Arrangement.Start else Arrangement.End){
+    Card(colors=CardDefaults.cardColors(containerColor=if(line.fromUser)Color(0xFF44351E) else Panel),shape=RoundedCornerShape(17.dp),modifier=Modifier.widthIn(max=310.dp)){
+     Text(line.body,color=Color.White,modifier=Modifier.padding(14.dp),fontSize=14.sp)
+    }
+   }}
+   if(busy)item{Text("عقاري AI عم يجهّز الرد…",color=Gold,fontSize=12.sp)}
+  }
+  Row(Modifier.fillMaxWidth().padding(top=8.dp),verticalAlignment=Alignment.CenterVertically){
+   OutlinedTextField(value=draft,onValueChange={draft=it},modifier=Modifier.weight(1f),placeholder={Text("اكتب سؤالك العقاري…")},maxLines=4,colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color.White,focusedBorderColor=Gold,unfocusedBorderColor=Muted))
+   IconButton(onClick={val msg=draft.trim();if(msg.isNotEmpty()&&!busy){lines=lines+ChatLine(msg,true);draft="";busy=true;scope.launch{val answer=runCatching{post("/api/chat",JSONObject().put("message",msg))}.getOrElse{"تعذر الحصول على رد من الخادم: "+(it.message?:"خطأ غير معروف")};lines=lines+ChatLine(answer,false);busy=false}}},enabled=!busy){Icon(Icons.Default.Send,null,tint=Gold)}
+  }
+  Text("المحادثة متصلة بخادم عقاري AI. إذا فشل الطلب سيظهر سبب الخطأ أسفل الرسالة.",color=Muted,fontSize=10.sp,modifier=Modifier.padding(top=5.dp))
  }
 }
 @Composable private fun Generator(title:String,path:String,fields:List<Pair<String,String>>){val values= remember{mutableStateMapOf<String,String>()};var result by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};val scope= rememberCoroutineScope()
