@@ -176,7 +176,7 @@ fun AqariApp() {
     }
     fun cancelVoiceRecording() {
         val recorder = mediaRecorder
-        runCatching { if (recorder?.state == MediaRecorder.MEDIA_RECORDER_STATE_RECORDING) recorder.stop() }
+        runCatching { recorder?.stop() }
         runCatching { recorder?.reset(); recorder?.release() }
         recordingFile?.delete()
         mediaRecorder = null
