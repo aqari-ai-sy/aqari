@@ -19,6 +19,10 @@ object AqariApi {
 
     suspend fun get(path: String, token: String? = null): JSONObject = withContext(Dispatchers.IO) {
         val builder = Request.Builder().url(BuildConfig.API_BASE_URL + path).get()
+            // Always revalidate shared data (ads, agencies, sessions) against the
+            // same backend used by the website instead of accepting stale caches.
+            .header("Cache-Control", "no-cache")
+            .header("Pragma", "no-cache")
         if (!token.isNullOrBlank()) builder.header("Authorization", "Bearer $token")
         execute(builder.build())
     }
