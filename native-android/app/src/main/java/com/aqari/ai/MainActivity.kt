@@ -1,6 +1,8 @@
 package com.aqari.ai
 
 import android.content.Intent
+import android.Manifest
+import android.media.MediaRecorder
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -103,6 +105,10 @@ fun AqariApp() {
     var exitDialog by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var imageData by remember { mutableStateOf<String?>(null) }
+    var audioData by remember { mutableStateOf<String?>(null) }
+    var isRecording by remember { mutableStateOf(false) }
+    var mediaRecorder by remember { mutableStateOf<MediaRecorder?>(null) }
+    var recordingFile by remember { mutableStateOf<java.io.File?>(null) }
     var cardImageData by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("متصل") }
@@ -118,6 +124,40 @@ fun AqariApp() {
     var sessions by remember { mutableStateOf<List<ChatSession>>(emptyList()) }
     var campaigns by remember { mutableStateOf<List<AdCampaign>>(emptyList()) }
     val scope = rememberCoroutineScope()
+
+    fun startVoiceRecording() {
+        runCatching {
+            val file = java.io.File(context.cacheDir, "aqari_voice_${System.currentTimeMillis()}.m4a")
+            val recorder = MediaRecorder()
+            recorder.setAudioSource(MediaRecorder.AudioSource.MIC)
+            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            recorder.setOutputFile(file.absolutePath)
+            recorder.prepare()
+            recorder.start()
+            mediaRecorder = recorder
+            recordingFile = file
+            audioData = null
+            isRecording = true
+            status = "جارٍ تسجيل رسالتك الصوتية… اضغط إيقاف عند الانتهاء"
+        }.onFailure { status = "تعذر بدء التسجيل: " + (it.message ?: "خطأ") }
+    }
+    fun stopVoiceRecording() {
+        val recorder = mediaRecorder ?: return
+        runCatching {
+            recorder.stop()
+            val bytes = recordingFile?.readBytes() ?: error("ملف التسجيل غير موجود")
+            audioData = "data:audio/mp4;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+            status = "تم تجهيز الرسالة الصوتية للإرسال"
+        }.onFailure { status = "التسجيل قصير جداً أو تعذر حفظه" }
+        runCatching { recorder.reset(); recorder.release() }
+        mediaRecorder = null
+        isRecording = false
+    }
+    val audioPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) startVoiceRecording() else status = "يجب السماح بالوصول إلى المايك لتسجيل رسالة صوتية"
+    }
+
     LaunchedEffect(Unit) {
         runCatching { AqariApi.get("/health") }
             .onSuccess { health -> status = if (health.optBoolean("ok")) "الخادم متصل" else "الخادم غير جاهز" }
@@ -294,28 +334,25 @@ fun AqariApp() {
                             message = message, onMessage = { message = it },
                             imageData = imageData, onPickImage = { imagePicker.launch("image/*") },
                             onCamera = { cameraPicker.launch(null) }, onRemoveImage = { imageData = null },
+                            audioData = audioData, isRecording = isRecording, onRemoveAudio = { audioData = null },
                             onVoice = {
-                                if (SpeechRecognizer.isRecognitionAvailable(context)) {
-                                    val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                                        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                                        putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-SY")
-                                        putExtra(RecognizerIntent.EXTRA_PROMPT, "تحدث الآن")
-                                    }
-                                    voicePicker.launch(intent)
-                                } else status = "التعرف على الصوت غير متاح على هذا الجهاز"
+                                if (isRecording) stopVoiceRecording()
+                                else if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) startVoiceRecording()
+                                else audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                             },
                             busy = busy,
                             onNew = { history.clear(); sessionId = UUID.randomUUID().toString(); toolResult = "" },
                             onSend = {
-                                if (!busy && (message.isNotBlank() || imageData != null)) {
+                                if (!busy && (message.isNotBlank() || imageData != null || audioData != null)) {
                                     val outgoing = message.trim()
                                     val outgoingImage = imageData
+                                    val outgoingAudio = audioData
                                     val prior = history.toList()
-                                    history.add(ChatLine(outgoing.ifBlank { "صورة مرفقة" }, true, outgoingImage))
-                                    message = ""; imageData = null
+                                    history.add(ChatLine(outgoing.ifBlank { if (outgoingAudio != null) "رسالة صوتية" else "صورة مرفقة" }, true, outgoingImage))
+                                    message = ""; imageData = null; audioData = null
                                     runTask {
                                         val payload = AqariApi.obj(
-                                            "message" to outgoing, "image" to outgoingImage,
+                                            "message" to outgoing, "image" to outgoingImage, "audio" to outgoingAudio, "audioMimeType" to "audio/mp4",
                                             "history" to AqariApi.history(prior), "phone" to phone
                                         )
                                         val reply = runCatching {
@@ -575,6 +612,7 @@ fun ChatScreen(
     onRefreshSessions: () -> Unit, onOpenSession: (String) -> Unit, onDeleteSession: (String) -> Unit,
     message: String, onMessage: (String) -> Unit,
     imageData: String?, onPickImage: () -> Unit, onCamera: () -> Unit, onRemoveImage: () -> Unit,
+    audioData: String?, isRecording: Boolean, onRemoveAudio: () -> Unit,
     onVoice: () -> Unit, busy: Boolean, onNew: () -> Unit, onSend: () -> Unit
 ) {
     var showSessions by remember { mutableStateOf(false) }
@@ -611,6 +649,11 @@ fun ChatScreen(
             }
             if (busy) item { Text("عقاري AI عم يراجع سؤالك…", color = Gold, fontSize = 12.sp) }
         }
+        if (audioData != null) Row(Modifier.fillMaxWidth().padding(top = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("تم تسجيل رسالة صوتية", color = GoldLight, modifier = Modifier.weight(1f))
+            TextButton(onClick = onRemoveAudio) { Text("إزالة", color = Color(0xFFE17C7C)) }
+        }
+        if (isRecording) Text("● جارٍ التسجيل… اضغط زر الإيقاف لإنهاء التسجيل", color = Color(0xFFE17C7C), fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
         if (imageData != null) Row(Modifier.fillMaxWidth().padding(top = 7.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("تم إرفاق صورة", color = GoldLight, modifier = Modifier.weight(1f))
             TextButton(onClick = onRemoveImage) { Text("إزالة", color = Color(0xFFE17C7C)) }
@@ -619,7 +662,7 @@ fun ChatScreen(
             IconButton(onClick = onPickImage) { Icon(Icons.Default.AddPhotoAlternate, "المعرض", tint = GoldLight) }
             IconButton(onClick = onCamera) { Icon(Icons.Default.PhotoCamera, "الكاميرا", tint = GoldLight) }
             BasicTextField(value = message, onValueChange = onMessage, modifier = Modifier.weight(1f).padding(vertical = 12.dp), textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 14.sp, textAlign = TextAlign.Right), decorationBox = { inner -> Box { if (message.isEmpty()) Text("اسأل عقاري AI…", color = Muted, fontSize = 14.sp); inner() } })
-            IconButton(onClick = onVoice) { Icon(Icons.Default.Mic, "إملاء صوتي", tint = GoldLight) }
+            IconButton(onClick = onVoice) { Icon(if (isRecording) Icons.Default.Stop else Icons.Default.Mic, if (isRecording) "إيقاف التسجيل" else "تسجيل رسالة صوتية", tint = if (isRecording) Color(0xFFE17C7C) else GoldLight) }
             IconButton(onClick = onSend, enabled = !busy) { Icon(Icons.Default.Send, "إرسال", tint = Gold) }
         }
     }
