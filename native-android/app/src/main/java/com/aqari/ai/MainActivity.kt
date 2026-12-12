@@ -908,7 +908,7 @@ fun ToolDetailScreen(
     var sypInput by remember { mutableStateOf("") }
     var agencies by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var agenciesLoading by remember { mutableStateOf(false) }
-    var agencyQuery by remember { mutableStateOf("")
+    var agencyQuery by remember { mutableStateOf("") }
     var localResult by remember(id) { mutableStateOf("") }
     var shareMode by remember { mutableStateOf("area") }
     val checks = listOf(
