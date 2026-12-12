@@ -158,13 +158,17 @@ private class AqariApi(context: Context) {
         }
     }
     suspend fun get(path: String): JSONObject = withContext(Dispatchers.IO) {
-        execute(Request.Builder().url(ApiBase + path).get().build())
+        val builder = Request.Builder().url(ApiBase + path).get()
+        token()?.takeIf { it.isNotBlank() }?.let { builder.addHeader("Authorization", "Bearer " + it) }
+        execute(builder.build())
     }
     suspend fun post(path: String, body: JSONObject): JSONObject = withContext(Dispatchers.IO) {
         val builder = Request.Builder().url(ApiBase + path).post(body.toString().toRequestBody(jsonType))
         token()?.takeIf { it.isNotBlank() }?.let { builder.addHeader("Authorization", "Bearer " + it) }
         execute(builder.build())
     }
+    suspend fun fetchAvatar(): String? = get("/api/avatar").optString("avatar").takeIf { it.isNotBlank() && it != "null" }
+    suspend fun updateAvatar(dataUrl: String): String? = post("/api/avatar", JSONObject().put("avatar", dataUrl)).optString("avatar").takeIf { it.isNotBlank() && it != "null" }
     suspend fun login(phone: String, password: String) = saveUser(post("/api/login", JSONObject().put("phone",normalizePhone(phone)).put("password",password)))
     suspend fun sendOtp(phone:String):String = post("/api/send-otp",JSONObject().put("phone",normalizePhone(phone))).optString("verificationId")
     suspend fun register(phone:String,verificationId:String,code:String,password:String,name:String) {
@@ -258,7 +262,7 @@ private fun AqariApp(context: Context) {
                         else -> "حسابك"
                     }
                     Text(label,color=Color(0xFF747982),fontSize=10.sp,modifier=Modifier.padding(start=22.dp,end=12.dp,top=13.dp,bottom=6.dp))
-                    pages.filter { it.group==group }.forEach { page ->
+                    pages.filter { it.group==group && it.id!="legaltools" && it.id!="tools" }.forEach { page ->
                         NavigationDrawerItem(
                             label={Text(page.title,fontSize=13.sp)},
                             selected=current==page.id,
@@ -725,19 +729,59 @@ private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onSign
     val scope= rememberCoroutineScope()
     val profileContext=LocalContext.current
     var avatarData by remember{mutableStateOf(api.avatar())}
-    val avatarPicker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if(uri!=null) {
+    var avatarStatus by remember{mutableStateOf("")}
+    var avatarBusy by remember{mutableStateOf(false)}
+    LaunchedEffect(signedIn) {
+        if (signedIn) {
+            avatarBusy = true
             try {
-                val bitmap=profileContext.contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it)}
-                if(bitmap!=null) {
-                    val scaled=Bitmap.createScaledBitmap(bitmap,512,512,true)
-                    val out=java.io.ByteArrayOutputStream()
-                    scaled.compress(Bitmap.CompressFormat.JPEG,82,out)
-                    avatarData="data:image/jpeg;base64,"+Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP)
-                    api.saveAvatar(avatarData)
-                    onAvatarChanged(avatarData)
+                val remote = api.fetchAvatar()
+                avatarData = remote
+                api.saveAvatar(remote)
+                onAvatarChanged(remote)
+                avatarStatus = ""
+            } catch (e: Exception) {
+                avatarStatus = e.message ?: "تعذر تحميل الصورة من الحساب"
+            }
+            avatarBusy = false
+        } else {
+            avatarData = null
+            api.saveAvatar(null)
+            onAvatarChanged(null)
+            avatarStatus = "سجّل الدخول لمزامنة الصورة بين الموقع والتطبيق"
+        }
+    }
+    val avatarPicker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            if (!signedIn) {
+                avatarStatus = "سجّل الدخول أولاً حتى تتزامن الصورة بين الجهازين"
+            } else {
+                try {
+                    val bitmap=profileContext.contentResolver.openInputStream(uri)?.use{BitmapFactory.decodeStream(it)}
+                    if(bitmap!=null) {
+                        val scaled=Bitmap.createScaledBitmap(bitmap,512,512,true)
+                        val out=java.io.ByteArrayOutputStream()
+                        scaled.compress(Bitmap.CompressFormat.JPEG,82,out)
+                        val data="data:image/jpeg;base64,"+Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP)
+                        scope.launch {
+                            avatarBusy = true
+                            avatarStatus = "جارٍ رفع الصورة ومزامنتها…"
+                            try {
+                                val saved = api.updateAvatar(data) ?: data
+                                avatarData = saved
+                                api.saveAvatar(saved)
+                                onAvatarChanged(saved)
+                                avatarStatus = "تمت مزامنة الصورة مع الموقع بنجاح"
+                            } catch (e: Exception) {
+                                avatarStatus = e.message ?: "تعذر رفع الصورة؛ لم يتم تغيير الصورة الحالية"
+                            }
+                            avatarBusy = false
+                        }
+                    }
+                } catch(e:Exception) {
+                    avatarStatus = e.message ?: "تعذر قراءة الصورة المختارة"
                 }
-            } catch(_:Exception) {}
+            }
         }
     }
     var mode by remember{mutableStateOf("login")}
@@ -762,7 +806,8 @@ private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onSign
             Column {
                 Text(api.name().orEmpty().ifBlank{"ملفك الشخصي"},color=Color.White,fontWeight=FontWeight.Bold)
                 Text(if(signedIn)api.phone().orEmpty() else "تصفح دون تسجيل الدخول",color=Muted,fontSize=11.sp)
-                TextButton(onClick={avatarPicker.launch("image/*")}){Text("اختيار صورة شخصية",color=Gold)}
+                TextButton(onClick={avatarPicker.launch("image/*")},enabled=signedIn && !avatarBusy){Text(if(avatarBusy) "جارٍ المزامنة…" else "اختيار صورة شخصية",color=Gold)}
+                if (avatarStatus.isNotBlank()) Text(avatarStatus,color=if(avatarStatus.contains("بنجاح")) Gold else Muted,fontSize=10.sp)
             }
         }
         Text("تخصيص حجم الخط",color=Gold,fontWeight=FontWeight.Bold,modifier=Modifier.padding(top=14.dp))
