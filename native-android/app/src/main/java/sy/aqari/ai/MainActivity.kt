@@ -65,6 +65,7 @@ private val nav=listOf(
    }
   }
  }
+ }
 }
 @Composable private fun Home(open:(String)->Unit){
  var ads by remember{mutableStateOf<List<JSONObject>>(emptyList())};var loading by remember{mutableStateOf(true)}
