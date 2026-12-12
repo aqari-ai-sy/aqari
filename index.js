@@ -55,6 +55,43 @@ function requireOwnPhone(req, res) {
   return true;
 }
 
+const SUPABASE_URL = 'https://sklwncmrgdxjvfwvewdp.supabase.co';
+function avatarStorageHeaders() {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!key) throw new Error('SUPABASE_SERVICE_ROLE_KEY is not configured on the backend');
+  return { apikey: key, Authorization: 'Bearer ' + key };
+}
+app.get('/api/avatar', requireSession, async (req, res) => {
+  try {
+    avatarStorageHeaders();
+    const result = await pool.query('SELECT avatar_path FROM users WHERE phone = $1', [req.authPhone]);
+    const path = result.rows[0]?.avatar_path;
+    res.json({ success: true, avatarUrl: path ? SUPABASE_URL + '/storage/v1/object/public/aqari-avatars/' + encodeURIComponent(path) : null });
+  } catch (error) {
+    console.error('Get Avatar Error:', error.message);
+    res.status(error.message.includes('not configured') ? 503 : 500).json({ error: 'تعذر تحميل الصورة الشخصية حالياً' });
+  }
+});
+app.post('/api/avatar', requireSession, async (req, res) => {
+  try {
+    const dataUrl = String(req.body?.dataUrl || '');
+    const match = dataUrl.match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+    if (!match) return res.status(400).json({ error: 'صيغة الصورة غير مدعومة' });
+    const mime = 'image/' + match[1];
+    const bytes = Buffer.from(match[2], 'base64');
+    if (!bytes.length || bytes.length > 2 * 1024 * 1024) return res.status(413).json({ error: 'حجم الصورة يجب ألا يتجاوز 2 ميغابايت' });
+    const headers = avatarStorageHeaders();
+    const objectPath = crypto.createHash('sha256').update(req.authPhone).digest('hex') + '.' + match[1];
+    const uploadUrl = SUPABASE_URL + '/storage/v1/object/aqari-avatars/' + objectPath;
+    await axios.put(uploadUrl, bytes, { headers: { ...headers, 'Content-Type': mime, 'x-upsert': 'true' }, maxBodyLength: 3 * 1024 * 1024, timeout: 20000 });
+    await pool.query('UPDATE users SET avatar_path = $1 WHERE phone = $2', [objectPath, req.authPhone]);
+    res.json({ success: true, avatarUrl: SUPABASE_URL + '/storage/v1/object/public/aqari-avatars/' + objectPath });
+  } catch (error) {
+    console.error('Save Avatar Error:', error.response?.data || error.message);
+    res.status(error.message.includes('not configured') ? 503 : 500).json({ error: 'تعذر رفع الصورة إلى التخزين السحابي حالياً' });
+  }
+});
+
 
 // الموديلات المعتمدة والمستقرة (ديسمبر 2026)
 const MODEL_TEXT = 'gemini-3.5-flash-lite'; // سريع جداً للنصوص
