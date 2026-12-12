@@ -90,6 +90,11 @@ app.get('/', (_req, res) => {
   res.json({ service: 'Aqari AI API', status: 'online', health: '/health' });
 });
 
+app.get('/health', (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ status: 'ok', service: 'aqari-backend', timestamp: new Date().toISOString() });
+});
+
 app.post('/api/chat', async (req, res) => {
   try {
     const { message, image, audio, audioMimeType, history, phone } = req.body;
