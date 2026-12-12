@@ -10,6 +10,7 @@ REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated
 ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated, service_role, PUBLIC;
 ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated, service_role, PUBLIC;
 
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS session_version integer NOT NULL DEFAULT 0;
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.chat_sessions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.otp_codes ENABLE ROW LEVEL SECURITY;
@@ -26,7 +27,7 @@ $$;
 
 GRANT aqari_app TO postgres;
 GRANT USAGE ON SCHEMA public TO aqari_app;
-GRANT SELECT (phone, name, avatar_path, password_hash) ON public.users TO aqari_app;
+GRANT SELECT (phone, name, avatar_path, password_hash, session_version) ON public.users TO aqari_app;
 GRANT UPDATE (avatar_path, name) ON public.users TO aqari_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.chat_sessions TO aqari_app;
 GRANT SELECT (id, name, region, description, logo_url, is_verified, phone, is_featured) ON public.agencies TO aqari_app;
