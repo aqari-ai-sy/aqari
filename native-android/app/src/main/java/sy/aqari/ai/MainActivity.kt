@@ -97,8 +97,19 @@ private val nav=listOf(
 @Composable private fun ProfileScreen(){var name by remember{mutableStateOf("")};var size by remember{mutableFloatStateOf(14f)};Column(Modifier.padding(top=20.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){Text("حسابي",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold);Field("الاسم",name){name=it};Text("حجم الخط: ${size.toInt()} px",color=Color.White);Slider(value=size,onValueChange={size=it},valueRange=12f..34f,colors=SliderDefaults.colors(thumbColor=Gold,activeTrackColor=Gold))}}
 @Composable private fun Pending(title:String){Column(Modifier.fillMaxSize(),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){Icon(Icons.Default.Construction,null,tint=Gold,modifier=Modifier.size(42.dp));Text(title,color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold);Text("يجري استكمال وظائف هذا القسم",color=Muted,modifier=Modifier.padding(12.dp))}}
 @Composable private fun Field(label:String,value:String,onChange:(String)->Unit){OutlinedTextField(value,onChange,label={Text(label)},modifier=Modifier.fillMaxWidth(),colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color.White,focusedBorderColor=Gold,unfocusedBorderColor=Muted,focusedLabelColor=Gold,unfocusedLabelColor=Muted))}
-@Composable private fun Calculator(){var area by remember{mutableStateOf("100")};var rate by remember{mutableStateOf("150")};val sum=(area.toDoubleOrNull()?:0.0)*(rate.toDoubleOrNull()?:0.0)
- Column(verticalArrangement=Arrangement.spacedBy(12.dp),modifier=Modifier.padding(top=18.dp)){Text("حاسبة تكلفة الإكساء",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold);Field("المساحة بالمتر",area){area=it};Field("تكلفة المتر التقديرية بالدولار",rate){rate=it};Card(colors=CardDefaults.cardColors(containerColor=Panel)){Text("التكلفة التقديرية: $"+ "%.2f".format(sum),color=Gold,modifier=Modifier.padding(20.dp),fontSize=20.sp)}}
+@Composable private fun Calculator(){
+ var area by remember{mutableStateOf("100")};var extra by remember{mutableStateOf("10")};var level by remember{mutableStateOf("متوسط")}
+ val levels=listOf("اقتصادي" to 1.0,"متوسط" to 1.5,"جيد" to 2.2,"ممتاز" to 3.0)
+ val factor=levels.first{it.first==level}.second;val base=100.0;val perMeter=base*factor
+ val total=(area.toDoubleOrNull()?:0.0)*perMeter*(1+(extra.toDoubleOrNull()?:0.0)/100)
+ Column(verticalArrangement=Arrangement.spacedBy(12.dp),modifier=Modifier.padding(top=18.dp)){
+  Text("حاسبة الإكساء",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
+  Field("المساحة بالمتر المربع",area){area=it}
+  Text("مستوى الإكساء",color=Muted)
+  levels.forEach{item->Row(Modifier.fillMaxWidth().clickable{level=item.first}.padding(vertical=4.dp),verticalAlignment=Alignment.CenterVertically){RadioButton(selected=level==item.first,onClick={level=item.first},colors=RadioButtonDefaults.colors(selectedColor=Gold));Text(item.first,color=Color.White)}}
+  Field("نسبة الاحتياط الإضافية %",extra){extra=it}
+  Card(colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(18.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){Text("السعر التقديري للمتر: $"+perMeter.toInt(),color=Muted);Text("الإجمالي التقديري",color=Gold);Text("$"+ "%,.0f".format(total),color=Color.White,fontSize=25.sp,fontWeight=FontWeight.Bold);Text("الأساس التقديري 100$ للمتر × معامل مستوى الإكساء.",color=Muted,fontSize=11.sp)}}
+ }
 }
 private data class ChatLine(val body:String,val fromUser:Boolean)
 @Composable private fun ChatScreen(){
