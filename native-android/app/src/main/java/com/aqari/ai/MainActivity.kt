@@ -349,7 +349,7 @@ fun AqariApp() {
                             onSendOtp = { p ->
                                 runTask {
                                     val data = AqariApi.post("/api/send-otp", AqariApi.obj("phone" to normalizePhone(p)))
-                                    "تم إرسال رمز التحقق. معرّف العملية: " + data.optString("verificationId")
+                                    "تم إرسال رمز التحقق. أدخل الرمز الذي وصلك برسالة." + "\nمعرّف العملية: " + data.optString("verificationId")
                                 }
                             },
                             onRegister = { p, otpId, otp, pass, name ->
@@ -697,7 +697,7 @@ fun AuthScreen(
             }
             "register" -> {
                 AppField("الاسم الكامل", name, { name = it })
-                AppField("معرّف التحقق (انسخه من رسالة الإرسال)", otpId, { otpId = it })
+                // verificationId is stored internally from the send-OTP response; users enter only the six-digit OTP.
                 AppField("رمز التحقق", otp, { otp = it })
                 AppField("كلمة المرور (6 أحرف على الأقل)", password, { password = it }, secret = true)
                 Button(onClick = { onSendOtp(phone.trim()) }, enabled = !busy && phone.isNotBlank(), modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Panel2)) {
@@ -711,7 +711,7 @@ fun AuthScreen(
                 TextButton(onClick = { mode = "login" }, modifier = Modifier.fillMaxWidth()) { Text("لدي حساب بالفعل", color = GoldLight) }
             }
             else -> {
-                AppField("معرّف التحقق", otpId, { otpId = it })
+                // verificationId is stored internally from the send-OTP response; users enter only the six-digit OTP.
                 AppField("رمز التحقق", otp, { otp = it })
                 AppField("كلمة المرور الجديدة", password, { password = it }, secret = true)
                 Button(onClick = { onSendOtp(phone.trim()) }, enabled = !busy && phone.isNotBlank(), modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Panel2)) {
