@@ -113,6 +113,7 @@ fun AqariApp() {
     var userName by remember { mutableStateOf(prefs.getString("name", null)) }
     var sessionId by remember { mutableStateOf(UUID.randomUUID().toString()) }
     var toolResult by remember { mutableStateOf("") }
+    var preferredFontSize by remember { mutableIntStateOf(prefs.getInt("font_size", 14)) }
     val history = remember { mutableStateListOf<ChatLine>() }
     var sessions by remember { mutableStateOf<List<ChatSession>>(emptyList()) }
     var campaigns by remember { mutableStateOf<List<AdCampaign>>(emptyList()) }
@@ -199,7 +200,7 @@ fun AqariApp() {
     }
 
     val baseDensity = LocalDensity.current
-    val preferredFontScale = prefs.getInt("font_size", 14).toFloat() / 14f
+    val preferredFontScale = preferredFontSize.toFloat() / 14f
 
     BackHandler(enabled = true) {
         when {
@@ -220,9 +221,6 @@ fun AqariApp() {
                     Modifier.fillMaxWidth().background(Color(0xFF101215)).padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = { drawerOpen = true }) {
-                        Icon(Icons.Default.Menu, "القائمة الجانبية", tint = GoldLight)
-                    }
                     Box(Modifier.size(38.dp).background(Gold, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
                         Text("ع", color = Bg, fontSize = 22.sp, fontWeight = FontWeight.Black)
                     }
@@ -232,6 +230,9 @@ fun AqariApp() {
                         Text(if (userName.isNullOrBlank()) "المستشار العقاري الذكي" else "أهلاً، " + userName, color = Muted, fontSize = 10.sp)
                     }
                     Text(status, color = if (busy) Gold else Muted, fontSize = 10.sp)
+                    IconButton(onClick = { drawerOpen = true }) {
+                        Icon(Icons.Default.Menu, "القائمة الجانبية", tint = GoldLight)
+                    }
                 }
 
                 val gestureModifier = Modifier.fillMaxSize().pointerInput(page, drawerOpen) {
@@ -394,7 +395,9 @@ fun AqariApp() {
                                     "تم تحديث بيانات الحساب"
                                 }
                             },
-                            busy = busy, result = toolResult
+                            busy = busy, result = toolResult, fontSize = preferredFontSize.toFloat(),
+                            onFontSizeChange = { value -> preferredFontSize = value.toInt(); prefs.edit().putInt("font_size", value.toInt()).apply() },
+                            onAvatarChange = { value -> prefs.edit().putString("avatar", value).apply() }
                         )
                         else -> ToolDetailScreen(
                             id = page, result = toolResult, busy = busy,
@@ -474,15 +477,7 @@ private val sidebarItems = listOf(
     NavItem("chat", "المساعد الذكي", "✧"),
     NavItem("agencies", "دليل المكاتب", "▦"),
     NavItem("_tools", "مركز الأدوات", ""),
-    NavItem("tools", "كل الأدوات", "⚒"),
-    NavItem("card", "بطاقة العقار", "▣"),
-    NavItem("compare", "مقارنة العقارات والبنود", "⇄"),
-    NavItem("calculator", "حاسبة التكاليف", "∑"),
-    NavItem("cladding", "حاسبة الإكساء", "▧"),
-    NavItem("shares", "حاسبة الأسهم", "٪"),
-    NavItem("checklist", "قائمة الفحص", "✓"),
-    NavItem("adgen", "كاتب الإعلانات", "✎"),
-    NavItem("contract", "مسودات العقود", "▤"),
+    NavItem("tools", "مركز الأدوات العقارية", "⚒"),
     NavItem("exchange", "سعر الصرف", "$"),
     NavItem("_support", "الدعم والمساعدة", ""),
     NavItem("contact", "تواصل معنا", "☎"),
@@ -739,14 +734,13 @@ fun AuthScreen(
 fun ProfileScreen(
     name: String?, phone: String?, loggedIn: Boolean,
     onLogin: () -> Unit, onLogout: () -> Unit, onUpdateName: (String, String) -> Unit,
-    busy: Boolean, result: String
+    busy: Boolean, result: String, fontSize: Float, onFontSizeChange: (Float) -> Unit, onAvatarChange: (String) -> Unit
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("aqari_native", android.content.Context.MODE_PRIVATE) }
     var newName by remember(name) { mutableStateOf(name.orEmpty()) }
     var password by remember { mutableStateOf("") }
     var avatar by remember { mutableStateOf(prefs.getString("avatar", "م") ?: "م") }
-    var fontSize by remember { mutableStateOf(prefs.getInt("font_size", 14).toFloat()) }
     LazyColumn(Modifier.fillMaxSize().imePadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text("حسابي", color = GoldLight, fontSize = 23.sp, fontWeight = FontWeight.Bold)
@@ -767,7 +761,7 @@ fun ProfileScreen(
                 Text("اختر رمز الصورة الشخصية", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 15.dp, bottom = 7.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     listOf("م", "⌂", "⚖", "✦", "🏡").forEach { symbol ->
-                        OutlinedButton(onClick = { avatar = symbol }, contentPadding = PaddingValues(horizontal = 11.dp, vertical = 5.dp)) {
+                        OutlinedButton(onClick = { avatar = symbol; onAvatarChange(symbol) }, contentPadding = PaddingValues(horizontal = 11.dp, vertical = 5.dp)) {
                             Text(symbol, color = if (avatar == symbol) Gold else Ink, fontSize = 17.sp)
                         }
                     }
@@ -797,16 +791,12 @@ fun ProfileScreen(
             Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(17.dp)).padding(16.dp)) {
                 Text("تخصيص العرض", color = GoldLight, fontWeight = FontWeight.Bold)
                 Text("حجم الخط: " + fontSize.toInt() + "px", color = Ink, modifier = Modifier.padding(top = 10.dp))
-                Slider(value = fontSize, onValueChange = { fontSize = it }, valueRange = 12f..34f, steps = 21, colors = SliderDefaults.colors(thumbColor = Gold, activeTrackColor = Gold))
+                Slider(value = fontSize, onValueChange = onFontSizeChange, valueRange = 12f..34f, steps = 21, colors = SliderDefaults.colors(thumbColor = Gold, activeTrackColor = Gold))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("12px", color = Muted, fontSize = 10.sp)
                     Text("34px", color = Muted, fontSize = 10.sp)
                 }
-                Button(onClick = {
-                    prefs.edit().putString("avatar", avatar).putInt("font_size", fontSize.toInt()).apply()
-                }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold)) {
-                    Text("حفظ تفضيلات العرض", color = Bg)
-                }
+                Text("يتم تطبيق حجم الخط وحفظ تفضيلات العرض تلقائياً.", color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp))
             }
         }
         if (busy) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold) }
@@ -828,6 +818,7 @@ fun ToolDetailScreen(
     var cbsBuy by remember { mutableStateOf("") }
     var cbsSell by remember { mutableStateOf("") }
     var rateStatus by remember { mutableStateOf("لم يتم تحديث الأسعار بعد") }
+    var contractType by remember(id) { mutableStateOf("عقد إيجار عقار") }
     var usdAmount by remember { mutableStateOf("") }
     var sypInput by remember { mutableStateOf("") }
     var agencies by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
@@ -850,9 +841,9 @@ fun ToolDetailScreen(
 
     val formFields: List<Pair<String, String>> = when (id) {
         "adgen" -> listOf("نوع العقار" to "type", "المنطقة" to "area", "المساحة" to "size", "السعر" to "price", "ميزات العقار" to "specs")
-        "contract" -> listOf("نوع المسودة" to "type", "المدينة / المنطقة" to "region", "التفاصيل والشروط المتفق عليها (اختياري)" to "details")
+        "contract" -> listOf("المدينة / المنطقة (اختياري)" to "region", "التفاصيل والشروط المتفق عليها (اختياري)" to "details")
         "calculator" -> listOf("المساحة بالمتر المربع" to "area", "تكلفة المتر بالدولار" to "rate", "نسبة الاحتياط %" to "extra")
-        "cladding" -> listOf("المساحة (م²)" to "area", "تكلفة المتر الأساسية ($)" to "base", "مستوى الإكساء: 1 اقتصادي، 1.5 متوسط، 2.2 جيد، 3 ممتاز" to "level")
+        "cladding" -> listOf("المساحة (م²)" to "area")
         "shares" -> listOf("المساحة الإجمالية (م²)" to "totalArea", "عدد الأسهم الإجمالي" to "totalShares", "القيمة المراد تحويلها" to "value")
         "compare" -> listOf("اسم العقار الأول" to "aName", "سعر العقار الأول" to "aPrice", "مساحة العقار الأول" to "aArea", "اسم العقار الثاني" to "bName", "سعر العقار الثاني" to "bPrice", "مساحة العقار الثاني" to "bArea")
         "card" -> listOf("عنوان العقار" to "title", "المنطقة" to "area", "السعر" to "price", "المساحة (م²)" to "size", "عدد الغرف" to "rooms", "رقم التواصل / المكتب" to "phone", "وصف مختصر" to "details")
@@ -1035,6 +1026,33 @@ fun ToolDetailScreen(
             }
         }
 
+        if (id == "contract") item {
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp)).padding(14.dp)) {
+                Text("نوع المسودة", color = GoldLight, fontWeight = FontWeight.Bold)
+                var expanded by remember { mutableStateOf(false) }
+                Box {
+                    OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) { Text(contractType, color = Ink) }
+                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                        listOf("عقد إيجار عقار", "عقد بيع عقار", "اتفاق وعد بالبيع", "عقد استثمار عقاري", "اتفاق تسوية عقارية").forEach { option ->
+                            DropdownMenuItem(text = { Text(option) }, onClick = { contractType = option; expanded = false })
+                        }
+                    }
+                }
+            }
+        }
+        if (id == "cladding") item {
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(13.dp)) {
+                Text("تقدير سعر السوق", color = GoldLight, fontWeight = FontWeight.Bold)
+                Text("يعتمد التقدير على سعر مرجعي ثابت قدره 100 دولار للمتر، ويتغير حسب مستوى الإكساء.", color = Muted, fontSize = 11.sp, lineHeight = 18.sp)
+                var level by remember { mutableStateOf("1.5") }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("1" to "اقتصادي", "1.5" to "متوسط", "2.2" to "جيد", "3" to "ممتاز").forEach { (v, label) ->
+                        FilterChip(selected = level == v, onClick = { level = v; values["level"] = v }, label = { Text(label) })
+                    }
+                }
+                values["level"] = level
+            }
+        }
         items(formFields) { field ->
             AppField(field.first, values[field.second].orEmpty(), { values[field.second] = it }, multi = field.second in listOf("details", "specs"))
         }
@@ -1065,7 +1083,7 @@ fun ToolDetailScreen(
                                 ).filter { it.isNotBlank() }.joinToString("\n")
                             }
                             "shares" -> onSubmit(values.toMap() + ("mode" to shareMode))
-                            else -> onSubmit(values.toMap())
+                            else -> onSubmit(if (id == "contract") values.toMap() + ("type" to contractType) else if (id == "cladding") values.toMap() + ("base" to "100") else values.toMap())
                         }
                     },
                     enabled = !busy && (id == "contract" || id == "card" || id == "shares" ||
@@ -1308,7 +1326,7 @@ private fun handleTool(id: String, f: Map<String, String>, runTask: (suspend () 
                 val total = n("area") * n("rate") * (1 + n("extra") / 100)
                 "التكلفة الأساسية: ${"%.2f".format(n("area") * n("rate"))}\nالاحتياط: ${"%.2f".format(total - n("area") * n("rate"))}\nالإجمالي التقديري: ${"%.2f".format(total)}"
             }
-            "cladding" -> "التكلفة التقديرية: ${"%.2f".format(n("area") * n("base") * n("level"))}"
+            "cladding" -> if (n("area") <= 0) "أدخل مساحة صحيحة." else "التكلفة التقديرية حسب سعر السوق المرجعي: ${"%.2f".format(n("area") * 100 * n("level"))} دولار\nالسعر المرجعي للمتر: ${"%.0f".format(100 * n("level"))} دولار"
             "shares" -> {
                 val area = n("totalArea"); val shares = n("totalShares"); val value = n("value")
                 if (area <= 0 || shares <= 0 || value <= 0) "أدخل المساحة وعدد الأسهم والقيمة بشكل صحيح." else {
