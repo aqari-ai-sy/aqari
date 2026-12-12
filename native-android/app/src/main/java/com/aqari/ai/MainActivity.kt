@@ -185,34 +185,7 @@ fun AqariApp() {
         isVoiceLocked = false
         status = "تم إلغاء التسجيل وحذفه"
     }
-    fun sendRecordedVoice(encoded: String) {
-        if (busy) return
-        val outgoing = message.trim()
-        val prior = history.toList()
-        history.add(ChatLine(outgoing.ifBlank { "رسالة صوتية" }, true, imageData))
-        val outgoingImage = imageData
-        message = ""
-        imageData = null
-        audioData = null
-        runTask {
-            val payload = AqariApi.obj(
-                "message" to outgoing, "image" to outgoingImage, "audio" to encoded, "audioMimeType" to "audio/mp4",
-                "history" to AqariApi.history(prior), "phone" to phone
-            )
-            val reply = runCatching {
-                AqariApi.post("/api/chat", payload).optString("reply", "ما وصلني جواب")
-            }.getOrElse { "تعذر الحصول على رد من المساعد حالياً: " + (it.message ?: "خطأ اتصال") }
-            history.add(ChatLine(reply, false))
-            if (!token.isNullOrBlank() && !phone.isNullOrBlank()) {
-                AqariApi.post("/api/save-chat", AqariApi.obj(
-                    "phone" to phone, "sessionId" to sessionId,
-                    "title" to (prior.firstOrNull()?.text ?: outgoing.take(45).ifBlank { "محادثة جديدة" }),
-                    "history" to AqariApi.history(history)
-                ), token)
-            }
-            reply
-        }
-    }
+
     val audioPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) startVoiceRecording() else status = "يجب السماح بالوصول إلى المايك لتسجيل رسالة صوتية"
     }
@@ -269,6 +242,35 @@ fun AqariApp() {
             toolResult = result
             busy = false
             status = if (result.startsWith("تعذر")) "تحقق من الاتصال" else "متصل"
+        }
+    }
+
+    fun sendRecordedVoice(encoded: String) {
+        if (busy) return
+        val outgoing = message.trim()
+        val prior = history.toList()
+        history.add(ChatLine(outgoing.ifBlank { "رسالة صوتية" }, true, imageData))
+        val outgoingImage = imageData
+        message = ""
+        imageData = null
+        audioData = null
+        runTask {
+            val payload = AqariApi.obj(
+                "message" to outgoing, "image" to outgoingImage, "audio" to encoded, "audioMimeType" to "audio/mp4",
+                "history" to AqariApi.history(prior), "phone" to phone
+            )
+            val reply = runCatching {
+                AqariApi.post("/api/chat", payload).optString("reply", "ما وصلني جواب")
+            }.getOrElse { "تعذر الحصول على رد من المساعد حالياً: " + (it.message ?: "خطأ اتصال") }
+            history.add(ChatLine(reply, false))
+            if (!token.isNullOrBlank() && !phone.isNullOrBlank()) {
+                AqariApi.post("/api/save-chat", AqariApi.obj(
+                    "phone" to phone, "sessionId" to sessionId,
+                    "title" to (prior.firstOrNull()?.text ?: outgoing.take(45).ifBlank { "محادثة جديدة" }),
+                    "history" to AqariApi.history(history)
+                ), token)
+            }
+            reply
         }
     }
 
