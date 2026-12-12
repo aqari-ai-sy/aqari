@@ -27,12 +27,12 @@ const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 // Signed, expiring account tokens for private chat-session endpoints.
 const TOKEN_SECRET = process.env.SESSION_SECRET || process.env.DATABASE_URL;
-function issueToken(phone) {
-  const payload = Buffer.from(JSON.stringify({ phone, exp: Date.now() + 30 * 24 * 60 * 60 * 1000 })).toString('base64url');
+function issueToken(phone, version = 0) {
+  const payload = Buffer.from(JSON.stringify({ phone, ver: version, exp: Date.now() + 30 * 24 * 60 * 60 * 1000 })).toString('base64url');
   const signature = crypto.createHmac('sha256', TOKEN_SECRET).update(payload).digest('base64url');
   return payload + '.' + signature;
 }
-function readSessionPhone(req) {
+function readSession(req) {
   const header = req.headers.authorization || '';
   if (!header.startsWith('Bearer ')) return null;
   const token = header.slice(7);
@@ -44,23 +44,42 @@ function readSessionPhone(req) {
   if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) return null;
   try {
     const payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
-    if (typeof payload.phone !== 'string' || !payload.phone || !Number.isFinite(payload.exp) || payload.exp < Date.now()) return null;
-    return payload.phone;
+    const version = payload.ver === undefined ? 0 : payload.ver;
+    if (typeof payload.phone !== 'string' || !payload.phone || !Number.isFinite(payload.exp) || payload.exp < Date.now() || !Number.isSafeInteger(version) || version < 0) return null;
+    return { phone: payload.phone, version };
   } catch { return null; }
 }
+async function attachVerifiedSession(req) {
+  const session = readSession(req);
+  if (!session) return false;
+  req.authPhone = session.phone;
+  const result = await withUserDb(req, client => client.query(
+    'SELECT session_version FROM users WHERE phone = $1',
+    [session.phone]
+  ));
+  if (!result.rows.length || Number(result.rows[0].session_version) !== session.version) return false;
+  req.authSessionVersion = session.version;
+  return true;
+}
 function requireSession(req, res, next) {
-  const phone = readSessionPhone(req);
-  if (!phone) return res.status(401).json({ error: 'سجّل الدخول لمتابعة هذه العملية' });
-  req.authPhone = phone;
-  next();
+  attachVerifiedSession(req).then(valid => {
+    if (!valid) return res.status(401).json({ error: 'انتهت الجلسة أو تم إلغاؤها. سجّل الدخول مجدداً.' });
+    next();
+  }).catch(error => {
+    console.error('Session Validation Error:', error.message);
+    res.status(503).json({ error: 'تعذر التحقق من الجلسة حالياً' });
+  });
 }
 function optionalSession(req, res, next) {
   const header = req.headers.authorization || '';
   if (!header) return next();
-  const phone = readSessionPhone(req);
-  if (!phone) return res.status(401).json({ error: 'الجلسة غير صالحة، سجّل الدخول مجدداً' });
-  req.authPhone = phone;
-  next();
+  attachVerifiedSession(req).then(valid => {
+    if (!valid) return res.status(401).json({ error: 'الجلسة غير صالحة أو تم إلغاؤها، سجّل الدخول مجدداً' });
+    next();
+  }).catch(error => {
+    console.error('Optional Session Validation Error:', error.message);
+    res.status(503).json({ error: 'تعذر التحقق من الجلسة حالياً' });
+  });
 }
 function requireOwnPhone(req, res) {
   if (req.body?.phone && req.body.phone !== req.authPhone) {
@@ -411,7 +430,7 @@ app.post('/api/login', loginLimit, async (req, res) => {
     const match = await bcrypt.compare(password, user.password_hash);
     if (!match) return res.status(400).json({ error: 'رقم الهاتف أو كلمة المرور غير صحيحة' });
 
-    res.json({ success: true, message: 'تم تسجيل الدخول', phone: user.phone, name: user.name || null, token: issueToken(user.phone) });
+    res.json({ success: true, message: 'تم تسجيل الدخول', phone: user.phone, name: user.name || null, token: issueToken(user.phone, Number(user.session_version) || 0) });
   } catch (error) {
     console.error('Login Error:', error);
     res.status(500).json({ error: 'حدث خطأ بالسيرفر' });
@@ -426,7 +445,7 @@ app.post('/api/update-name', requireSession, async (req, res) => {
 
   try {
     const result = await withUserDb(req, client => client.query(
-      'SELECT phone, name, password_hash FROM users WHERE phone = $1',
+      'SELECT phone, name, password_hash, session_version FROM users WHERE phone = $1',
       [req.authPhone]
     ));
     const user = result.rows[0];
@@ -437,10 +456,10 @@ app.post('/api/update-name', requireSession, async (req, res) => {
     const updatedName = String(newName || user.name || '').trim();
     if (updatedName.length < 2 || updatedName.length > 80) return res.status(400).json({ error: 'الاسم يجب أن يكون بين حرفين و80 حرفاً' });
     const updated = await withUserDb(req, client => client.query(
-      'UPDATE users SET name = $1 WHERE phone = $2 RETURNING phone, name',
+      'UPDATE users SET name = $1 WHERE phone = $2 RETURNING phone, name, session_version',
       [updatedName, req.authPhone]
     ));
-    res.json({ success: true, message: 'تم تحديث بيانات الحساب بنجاح', name: updated.rows[0].name, phone: updated.rows[0].phone, token: issueToken(updated.rows[0].phone) });
+    res.json({ success: true, message: 'تم تحديث بيانات الحساب بنجاح', name: updated.rows[0].name, phone: updated.rows[0].phone, token: issueToken(updated.rows[0].phone, Number(updated.rows[0].session_version) || 0) });
   } catch (error) {
     console.error('Update Account Error:', error);
     res.status(500).json({ error: 'حدث خطأ أثناء تحديث بيانات الحساب' });
@@ -470,7 +489,7 @@ app.post('/api/reset-password', accountRecoveryLimit, async (req, res) => {
     if (!verifiedBinding.rows.length) return res.status(400).json({ error: 'رمز التحقق لا يطابق رقم الهاتف أو انتهت صلاحيته' });
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
-    await pool.query('UPDATE users SET password_hash = $1 WHERE phone = $2', [hashedPassword, phone]);
+    await pool.query('UPDATE users SET password_hash = $1, session_version = session_version + 1 WHERE phone = $2', [hashedPassword, phone]);
 
     res.json({ success: true, message: 'تم تغيير كلمة المرور بنجاح' });
   } catch (error) {
