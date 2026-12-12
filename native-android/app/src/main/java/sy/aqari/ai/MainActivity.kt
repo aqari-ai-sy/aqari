@@ -308,6 +308,7 @@ private fun first(o:JSONObject,vararg keys:String):String{for(k in keys){val v=o
 private fun fmt(n:Double)=String.format("%,.2f",n)
 private fun encodeAvatar(bitmap:Bitmap):String{val max=640;val scale=minOf(1f,max.toFloat()/maxOf(bitmap.width,bitmap.height));val scaled=if(scale<1f)Bitmap.createScaledBitmap(bitmap,(bitmap.width*scale).toInt().coerceAtLeast(1),(bitmap.height*scale).toInt().coerceAtLeast(1),true)else bitmap;val out=ByteArrayOutputStream();scaled.compress(Bitmap.CompressFormat.JPEG,78,out);if(scaled!==bitmap)scaled.recycle();return "data:image/jpeg;base64,"+Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP)}
 
+// Keep only the advertisement body; the version title remains a UI label.
 private fun stripAdHeading(value:String):String = value.replace(Regex("^\\s*\\*{0,2}\\s*النسخة\\s+(?:الأولى|الثانية|الثالثة|\\d+)\\s*(?:\\([^\\n)]*\\))?\\s*:?\\s*\\*{0,2}\\s*(?:\\r?\\n)?", RegexOption.IGNORE_CASE), "").trim()
 
 private fun normalizePhone(s:String):String{val x=s.trim().replace(" ","");return if(x.startsWith("09"))"+963"+x.drop(1) else x}
