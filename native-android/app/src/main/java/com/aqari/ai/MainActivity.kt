@@ -600,8 +600,15 @@ fun HomeScreen(
                 }
             }
         }
-        if (campaigns.isNotEmpty()) {
-            item { Text("إعلانات مميزة", color = GoldLight, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+        item { Text("إعلانات مميزة", color = GoldLight, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+        if (campaigns.isEmpty()) {
+            item {
+                Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp)).padding(16.dp)) {
+                    Text("لا توجد إعلانات مميزة حالياً", color = Ink, fontWeight = FontWeight.Bold)
+                    Text("ستظهر هنا الإعلانات المميزة عند نشرها على المنصة.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+                }
+            }
+        } else {
             items(campaigns) { ad ->
                 Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp)).padding(15.dp)) {
                     Text(ad.tag, color = Gold, fontSize = 10.sp)
