@@ -735,7 +735,7 @@ private fun writeContractPdf(context:Context,uri:Uri,title:String,body:String) {
             canvas.drawText("مسودة استرشادية — يُنصح بمراجعتها مع محامٍ مختص قبل التوقيع",555f,68f,notePaint)
             canvas.save()
             canvas.clipRect(35f,85f,560f,790f)
-            canvas.translate(40f,92f-index*contentHeight)
+            canvas.translate(40f,92f-index*contentHeight.toFloat())
             layout.draw(canvas)
             canvas.restore()
             document.finishPage(page)
