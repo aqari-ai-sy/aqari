@@ -35,6 +35,35 @@ jobs:
 
       - name: Build native V1.0 debug APK
         run: gradle assembleDebug
+      - name: Install and smoke-test on Android Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell am force-stop com.aqari.ai
+            adb shell monkey -p com.aqari.ai 1
+            sleep 15
+            PID="$(adb shell pidof com.aqari.ai | tr -d '\\r')"
+            test -n "$PID"
+            if adb logcat -d -t 4000 | grep -E "FATAL EXCEPTION|Process: com\\.aqari\\.ai"; then
+              echo "App crashed during emulator smoke test"
+              exit 1
+            fi
+            mkdir -p emulator-test
+            adb exec-out screencap -p > emulator-test/aqari-home.png
+      - name: Upload emulator smoke-test screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aqari-ai-emulator-smoke-test
+          path: native-android/emulator-test/aqari-home.png
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Upload native APK
         uses: actions/upload-artifact@v4
         with:
