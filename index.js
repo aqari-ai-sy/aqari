@@ -394,7 +394,7 @@ app.post('/api/profile/avatar', requireSession, async (req, res) => {
   const avatar = String(req.body.avatar || '');
   try {
     if (avatar.startsWith('data:image/')) {
-      const match = avatar.match(/^data:image\\/(?:jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/i);
+      const match = avatar.match(/^data:image\/(?:jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/i);
       if (!match) return res.status(400).json({ error: 'صيغة الصورة غير صالحة' });
       const bytes = Buffer.from(match[1], 'base64');
       if (!bytes.length || bytes.length > 5 * 1024 * 1024) return res.status(413).json({ error: 'حجم الصورة يجب أن يكون أقل من 5 ميغابايت' });
