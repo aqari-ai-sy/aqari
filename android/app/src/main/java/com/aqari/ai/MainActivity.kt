@@ -162,7 +162,24 @@ private class AqariApi(context: Context) {
         }
     }
     suspend fun get(path: String): JSONObject = withContext(Dispatchers.IO) {
-        execute(Request.Builder().url(ApiBase + path).get().build())
+        val builder=Request.Builder().url(ApiBase + path).get()
+        token()?.takeIf { it.isNotBlank() }?.let { builder.addHeader("Authorization","Bearer "+it) }
+        execute(builder.build())
+    }
+    suspend fun uploadAvatar(dataUrl:String):String {
+        val url=post("/api/avatar",JSONObject().put("dataUrl",dataUrl)).optString("avatarUrl")
+        if(url.isBlank()) throw IllegalStateException("لم يرجع الخادم رابط الصورة")
+        return url
+    }
+    suspend fun syncAvatar():String? {
+        val url=get("/api/avatar").optString("avatarUrl").takeIf { it.startsWith("https://") } ?: return null
+        val bytes=withContext(Dispatchers.IO) {
+            client.newCall(Request.Builder().url(url).get().build()).execute().use { response ->
+                if(!response.isSuccessful) throw IllegalStateException("تعذر تنزيل صورة الحساب")
+                response.body?.bytes() ?: throw IllegalStateException("الصورة فارغة")
+            }
+        }
+        return "data:image/jpeg;base64,"+Base64.encodeToString(bytes,Base64.NO_WRAP)
     }
     suspend fun post(path: String, body: JSONObject): JSONObject = withContext(Dispatchers.IO) {
         val builder = Request.Builder().url(ApiBase + path).post(body.toString().toRequestBody(jsonType))
@@ -207,6 +224,14 @@ private fun AqariApp(context: Context) {
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     var signedIn by remember { mutableStateOf(api.signedIn()) }
     var drawerAvatar by remember { mutableStateOf(api.avatar()) }
+    LaunchedEffect(signedIn) {
+        if(signedIn) {
+            runCatching { api.syncAvatar() }.getOrNull()?.let { remoteImage ->
+                api.saveAvatar(remoteImage)
+                drawerAvatar=remoteImage
+            }
+        }
+    }
     var fontSize by remember { mutableIntStateOf(api.fontSize()) }
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
@@ -777,7 +802,7 @@ private fun GeneratorScreen(modifier:Modifier,api:AqariApi,scope:kotlinx.corouti
 private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onSignedIn:(Boolean)->Unit,onAvatarChanged:(String?)->Unit,fontSize:Int,onFontSizeChange:(Int)->Unit) {
     val scope= rememberCoroutineScope()
     val profileContext=LocalContext.current
-    var avatarData by remember{mutableStateOf(api.avatar())}
+    var avatarData by remember(api.avatar()){mutableStateOf(api.avatar())}
     val avatarPicker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if(uri!=null) {
             try {
@@ -786,11 +811,22 @@ private fun ProfileScreen(modifier:Modifier,api:AqariApi,signedIn:Boolean,onSign
                     val scaled=Bitmap.createScaledBitmap(bitmap,512,512,true)
                     val out=java.io.ByteArrayOutputStream()
                     scaled.compress(Bitmap.CompressFormat.JPEG,82,out)
-                    avatarData="data:image/jpeg;base64,"+Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP)
-                    api.saveAvatar(avatarData)
-                    onAvatarChanged(avatarData)
+                    val dataUrl="data:image/jpeg;base64,"+Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP)
+                    scope.launch {
+                        try {
+                            api.uploadAvatar(dataUrl)
+                            avatarData=dataUrl
+                            api.saveAvatar(dataUrl)
+                            onAvatarChanged(dataUrl)
+                            android.widget.Toast.makeText(profileContext,"تم رفع الصورة ومزامنتها",android.widget.Toast.LENGTH_SHORT).show()
+                        } catch(e:Exception) {
+                            android.widget.Toast.makeText(profileContext,e.message ?: "تعذر رفع الصورة",android.widget.Toast.LENGTH_LONG).show()
+                        }
+                    }
                 }
-            } catch(_:Exception) {}
+            } catch(_:Exception) {
+                android.widget.Toast.makeText(profileContext,"تعذر قراءة الصورة المختارة",android.widget.Toast.LENGTH_SHORT).show()
+            }
         }
     }
     var mode by remember{mutableStateOf("login")}
