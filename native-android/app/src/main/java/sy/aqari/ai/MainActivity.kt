@@ -40,7 +40,9 @@ private val nav=listOf(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun AqariApp(){
  var page by remember{mutableStateOf("home")}; var drawer by remember{mutableStateOf(false)}
- ModalNavigationDrawer(drawerState=rememberDrawerState(if(drawer) DrawerValue.Open else DrawerValue.Closed),drawerContent={
+ val drawerState=rememberDrawerState(DrawerValue.Closed)
+ LaunchedEffect(drawer){ if(drawer) drawerState.open() else drawerState.close() }
+ ModalNavigationDrawer(drawerState=drawerState,drawerContent={
   ModalDrawerSheet(drawerContainerColor=Panel,modifier=Modifier.width(300.dp)){
    Text("عقاري AI",color=Gold,fontSize=27.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(22.dp))
    nav.forEach{d->NavigationDrawerItem(label={Text(d.title,color=Color.White)},selected=page==d.id,onClick={page=d.id;drawer=false},icon={Icon(d.icon,null,tint=Gold)},colors=NavigationDrawerItemDefaults.colors(selectedContainerColor=Color(0xFF34302A)),modifier=Modifier.padding(horizontal=10.dp))}
