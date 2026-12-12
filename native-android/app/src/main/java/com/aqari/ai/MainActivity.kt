@@ -819,6 +819,7 @@ fun ToolDetailScreen(
     var cbsSell by remember { mutableStateOf("") }
     var rateStatus by remember { mutableStateOf("لم يتم تحديث الأسعار بعد") }
     var contractType by remember(id) { mutableStateOf("عقد إيجار عقار") }
+    var claddingLevel by remember(id) { mutableStateOf("1.5") }
     var usdAmount by remember { mutableStateOf("") }
     var sypInput by remember { mutableStateOf("") }
     var agencies by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
@@ -1044,13 +1045,11 @@ fun ToolDetailScreen(
             Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(13.dp)) {
                 Text("تقدير سعر السوق", color = GoldLight, fontWeight = FontWeight.Bold)
                 Text("يعتمد التقدير على سعر مرجعي ثابت قدره 100 دولار للمتر، ويتغير حسب مستوى الإكساء.", color = Muted, fontSize = 11.sp, lineHeight = 18.sp)
-                var level by remember { mutableStateOf("1.5") }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("1" to "اقتصادي", "1.5" to "متوسط", "2.2" to "جيد", "3" to "ممتاز").forEach { (v, label) ->
-                        FilterChip(selected = level == v, onClick = { level = v; values["level"] = v }, label = { Text(label) })
+                        FilterChip(selected = claddingLevel == v, onClick = { claddingLevel = v }, label = { Text(label) })
                     }
                 }
-                values["level"] = level
             }
         }
         items(formFields) { field ->
@@ -1083,7 +1082,7 @@ fun ToolDetailScreen(
                                 ).filter { it.isNotBlank() }.joinToString("\n")
                             }
                             "shares" -> onSubmit(values.toMap() + ("mode" to shareMode))
-                            else -> onSubmit(if (id == "contract") values.toMap() + ("type" to contractType) else if (id == "cladding") values.toMap() + ("base" to "100") else values.toMap())
+                            else -> onSubmit(if (id == "contract") values.toMap() + ("type" to contractType) else if (id == "cladding") values.toMap() + ("base" to "100") + ("level" to claddingLevel) else values.toMap())
                         }
                     },
                     enabled = !busy && (id == "contract" || id == "card" || id == "shares" ||
