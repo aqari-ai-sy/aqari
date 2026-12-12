@@ -147,10 +147,27 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){Title("تواصل معنا");Text("البريد الإلكتروني للدعم",color=Muted);GoldButton("إرسال بريد إلكتروني"){ctx.startActivity(Intent(Intent.ACTION_SENDTO,Uri.parse("mailto:aqariaisy@gmail.com")))};Text("واتساب الدعم",color=Muted);GoldButton("مراسلة الدعم عبر واتساب"){ctx.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/963950509594")))}}
 }
 @Composable private fun ExchangeScreen(){
- var result by remember{mutableStateOf("جارٍ تحميل أسعار الصرف…")};var status by remember{mutableStateOf("")};var amount by remember{mutableStateOf("")};var computed by remember{mutableStateOf("")}
- LaunchedEffect(Unit){runCatching{apiGet("/api/get-rate")}.onSuccess{result=it.toString(2);status="تم جلب بيانات المصدر المرتبط"} .onFailure{status="تعذر جلب السعر: "+it.message}}
- Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){Title("سعر الصرف");Text(status,color=Muted);Card(colors=CardDefaults.cardColors(containerColor=Panel)){Text(result,color=Color.White,modifier=Modifier.padding(14.dp))};Field("المبلغ بالدولار",amount){amount=it};Text("للحساب الدقيق نستخدم سعر المبيع الذي يورده المصدر.",color=Muted);Text(computed,color=Gold);GoldButton("تحديث الأسعار"){status="جارٍ تحديث الأسعار…"}}
+ var marketBuy by remember{mutableStateOf(0.0)};var marketSell by remember{mutableStateOf(0.0)};var cbsBuy by remember{mutableStateOf(0.0)};var cbsSell by remember{mutableStateOf(0.0)}
+ var status by remember{mutableStateOf("جارٍ تحميل الأسعار…")};var usd by remember{mutableStateOf("")};var syp by remember{mutableStateOf("")};var fromUsd by remember{mutableStateOf(true)};var busy by remember{mutableStateOf(false)};val scope=rememberCoroutineScope()
+ fun fmtRate(v:Double)=if(v>0)String.format("%,.0f",v) else "—"
+ fun refresh(){busy=true;scope.launch{runCatching{apiGet("/api/get-rate")}.onSuccess{data->
+  val m=data.optJSONArray("marketRates")?.let{a->(0 until a.length()).mapNotNull{a.optJSONObject(it)}.firstOrNull{it.optString("currency")=="USD"}}
+  val c=data.optJSONArray("cbsRates")?.let{a->(0 until a.length()).mapNotNull{a.optJSONObject(it)}.firstOrNull{it.optString("currency")=="USD"}}
+  marketBuy=m?.optDouble("buy",0.0)?:0.0;marketSell=m?.optDouble("sell",0.0)?:0.0;cbsBuy=c?.optDouble("buy",0.0)?:0.0;cbsSell=c?.optDouble("sell",0.0)?:0.0
+  status=if(marketSell>0||cbsSell>0)"تم التحديث من المصدر المرتبط" else "لم يرجع المصدر أسعار الدولار"
+ }.onFailure{status="تعذر جلب السعر: "+it.message};busy=false}}
+ }
+ LaunchedEffect(Unit){refresh()}
+ Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+  Title("سعر الصرف");Text(status,color=Muted);GoldButton(if(busy)"جارٍ التحديث…" else "تحديث الأسعار"){if(!busy)refresh()}
+  RateCard("سعر السوق",marketBuy,marketSell,::fmtRate);RateCard("المصرف المركزي",cbsBuy,cbsSell,::fmtRate)
+  Text("حاسبة التحويل",color=Gold,fontSize=18.sp,fontWeight=FontWeight.Bold)
+  Row(verticalAlignment=Alignment.CenterVertically){RadioButton(fromUsd,{fromUsd=true},colors=RadioButtonDefaults.colors(selectedColor=Gold));Text("دولار إلى ليرة",color=Color.White);RadioButton(!fromUsd,{fromUsd=false},colors=RadioButtonDefaults.colors(selectedColor=Gold));Text("ليرة إلى دولار",color=Color.White)}
+  if(fromUsd){Field("المبلغ بالدولار ($)",usd){usd=it;val n=it.toDoubleOrNull()?:0.0;syp=if(marketSell>0)fmtRate(n*marketSell) else ""};Field("ما يعادله بالليرة السورية",syp){}}else{Field("المبلغ بالليرة السورية",syp){syp=it;val n=it.toDoubleOrNull()?:0.0;usd=if(marketSell>0)String.format("%,.2f",n/marketSell) else ""};Field("ما يعادله بالدولار ($)",usd){}}
+  Text("تستخدم الحاسبة سعر مبيع الدولار في السوق عند توفره، وإلا سعر المصرف المركزي.",color=Muted,fontSize=12.sp)
+ }
 }
+@Composable private fun RateCard(title:String,buy:Double,sell:Double,format:(Double)->String){Card(colors=CardDefaults.cardColors(containerColor=Panel),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){Text(title,color=Gold,fontWeight=FontWeight.Bold);Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("شراء الدولار",color=Muted);Text(format(buy)+" ل.س",color=Color.White)};Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("مبيع الدولار",color=Muted);Text(format(sell)+" ل.س",color=Color.White)}}}}
 @Composable private fun PropertyCardScreen(){
  var title by remember{mutableStateOf("")};var area by remember{mutableStateOf("")};var price by remember{mutableStateOf("")};var size by remember{mutableStateOf("")};var rooms by remember{mutableStateOf("")};var phone by remember{mutableStateOf("")};var desc by remember{mutableStateOf("")}
  Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){Title("مصمّم بطاقة العقار");Field("عنوان العقار",title){title=it};Field("المنطقة",area){area=it};Field("السعر",price){price=it};Field("المساحة (م²)",size){size=it};Field("عدد الغرف",rooms){rooms=it};Field("رقم التواصل / المكتب",phone){phone=it};Field("وصف مختصر",desc){desc=it};Card(colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(16.dp)){Text("عقاري AI · فرصة عقارية",color=Gold);Text(title.ifBlank{"عنوان العقار"},color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold);Text(area,color=Muted);Text(price,color=Gold,fontSize=20.sp);Text("$size م²  ·  $rooms غرف",color=Muted);Text(desc,color=Color.White);Text("للتواصل: $phone",color=Gold)}};Text("معاينة بيانات البطاقة متاحة. ميزة إنشاء ملف الصورة سنضيفها في المرحلة التالية حسب طلبك.",color=Muted,fontSize=12.sp)}
