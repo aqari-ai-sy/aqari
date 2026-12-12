@@ -184,7 +184,7 @@ function base64ToGenerativePart(base64String, mimeType) {
   };
 }
 
-app.post('/api/chat', optionalSession, async (req, res) => {
+app.post('/api/chat', rateLimit(24, 60 * 1000, req => 'chat:' + req.ip), optionalSession, async (req, res) => {
   try {
     const { message, image, audio, audioMimeType, history } = req.body;
     if (!message && !image && !audio) return res.status(400).json({ error: 'الرسالة فاضية' });
@@ -266,7 +266,7 @@ app.post('/api/chat', optionalSession, async (req, res) => {
   }
 });
 
-app.post('/api/generate-ad', async (req, res) => {
+app.post('/api/generate-ad', rateLimit(12, 60 * 1000, req => 'gen-ad:' + req.ip), async (req, res) => {
   const { area, specs, price } = req.body;
   if (!area || !specs) return res.status(400).json({ error: 'المنطقة والمواصفات مطلوبة' });
 
@@ -300,7 +300,7 @@ app.post('/api/generate-ad', async (req, res) => {
   }
 });
 
-app.post('/api/generate-contract', async (req, res) => {
+app.post('/api/generate-contract', rateLimit(8, 60 * 1000, req => 'gen-contract:' + req.ip), async (req, res) => {
   const type = String(req.body?.type || '').trim();
   const details = String(req.body?.details || '').trim();
   if (!type) return res.status(400).json({ error: 'يرجى اختيار نوع العقد' });
@@ -339,7 +339,7 @@ ${userDetails}
 
 app.post('/api/send-otp', otpIpLimit, otpPhoneLimit, async (req, res) => {
   const { phone } = req.body;
-  if (typeof phone !== 'string' || !/^\\+[1-9][0-9]{7,14}$/.test(phone)) return res.status(400).json({ error: 'أدخل رقم هاتف دولي صحيحاً مع رمز الدولة' });
+  if (typeof phone !== 'string' || !/^\+[1-9][0-9]{7,14}$/.test(phone)) return res.status(400).json({ error: 'أدخل رقم هاتف دولي صحيحاً مع رمز الدولة' });
   if (!process.env.OTP_RUN_API_KEY) return res.status(503).json({ error: 'خدمة التحقق غير مهيأة حالياً' });
   try {
     const response = await axios.post('https://otprun.com/v1/verifications', { to: phone }, {
@@ -354,12 +354,12 @@ app.post('/api/send-otp', otpIpLimit, otpPhoneLimit, async (req, res) => {
 
 app.post('/api/register', accountRecoveryLimit, async (req, res) => {
   const { phone, verificationId, code, password, name } = req.body;
-  if (typeof phone !== 'string' || !/^\\+[1-9][0-9]{7,14}$/.test(phone) || !verificationId || !/^\\d{4,8}$/.test(String(code || '')) || typeof password !== 'string' || password.length < 6 || password.length > 128) return res.status(400).json({ error: 'تحقق من رقم الهاتف والرمز وكلمة المرور' });
+  if (typeof phone !== 'string' || !/^\+[1-9][0-9]{7,14}$/.test(phone) || !verificationId || !/^\d{4,8}$/.test(String(code || '')) || typeof password !== 'string' || password.length < 6 || password.length > 128) return res.status(400).json({ error: 'تحقق من رقم الهاتف والرمز وكلمة المرور' });
   if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 80) return res.status(400).json({ error: 'الاسم مطلوب ويجب ألا يتجاوز 80 حرفاً' });
   if (!process.env.OTP_RUN_API_KEY) return res.status(503).json({ error: 'خدمة التحقق غير مهيأة حالياً' });
 
   try {
-    const otpVerify = await axios.post(`https://otprun.com/v1/verifications/${verificationId}/check`, { code: code }, {
+    const otpVerify = await axios.post(`https://otprun.com/v1/verifications/${encodeURIComponent(verificationId)}/check`, { code: code }, {
       headers: { 'Authorization': `Bearer ${process.env.OTP_RUN_API_KEY}`, 'Content-Type': 'application/json' }
     });
 
@@ -383,7 +383,7 @@ app.post('/api/register', accountRecoveryLimit, async (req, res) => {
 
 app.post('/api/login', loginLimit, async (req, res) => {
   const { phone, password } = req.body;
-  if (typeof phone !== 'string' || !/^\\+[1-9][0-9]{7,14}$/.test(phone) || typeof password !== 'string' || password.length > 128) return res.status(400).json({ error: 'رقم الهاتف أو كلمة المرور غير صحيحة' });
+  if (typeof phone !== 'string' || !/^\+[1-9][0-9]{7,14}$/.test(phone) || typeof password !== 'string' || password.length > 128) return res.status(400).json({ error: 'رقم الهاتف أو كلمة المرور غير صحيحة' });
   try {
     const result = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
     const user = result.rows[0];
@@ -430,7 +430,7 @@ app.post('/api/update-name', requireSession, async (req, res) => {
 
 app.post('/api/reset-password', accountRecoveryLimit, async (req, res) => {
   const { phone, verificationId, code, newPassword } = req.body;
-  if (typeof phone !== 'string' || !/^\\+[1-9][0-9]{7,14}$/.test(phone) || !verificationId || !/^\\d{4,8}$/.test(String(code || '')) || typeof newPassword !== 'string' || newPassword.length < 6 || newPassword.length > 128) return res.status(400).json({ error: 'تحقق من رقم الهاتف والرمز وكلمة المرور' });
+  if (typeof phone !== 'string' || !/^\+[1-9][0-9]{7,14}$/.test(phone) || !verificationId || !/^\d{4,8}$/.test(String(code || '')) || typeof newPassword !== 'string' || newPassword.length < 6 || newPassword.length > 128) return res.status(400).json({ error: 'تحقق من رقم الهاتف والرمز وكلمة المرور' });
   if (!process.env.OTP_RUN_API_KEY) return res.status(503).json({ error: 'خدمة التحقق غير مهيأة حالياً' });
   try {
     const otpVerify = await axios.post(`https://otprun.com/v1/verifications/${verificationId}/check`, { code: code }, {
