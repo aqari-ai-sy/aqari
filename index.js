@@ -345,7 +345,17 @@ app.post('/api/send-otp', otpIpLimit, otpPhoneLimit, async (req, res) => {
     const response = await axios.post('https://otprun.com/v1/verifications', { to: phone }, {
       headers: { 'Authorization': `Bearer ${process.env.OTP_RUN_API_KEY}`, 'Content-Type': 'application/json' }
     });
-    res.json({ success: true, verificationId: response.data.id });
+    const verificationId = String(response.data?.id || '');
+    if (!verificationId || verificationId.length > 200) return res.status(502).json({ error: 'تعذر بدء عملية التحقق' });
+    await pool.query("DELETE FROM private.otp_verifications WHERE created_at < NOW() - INTERVAL '1 day'");
+    await pool.query(
+      `INSERT INTO private.otp_verifications (verification_id, phone, created_at, consumed_at)
+       VALUES ($1, $2, NOW(), NULL)
+       ON CONFLICT (verification_id) DO UPDATE
+       SET phone = EXCLUDED.phone, created_at = NOW(), consumed_at = NULL`,
+      [verificationId, phone]
+    );
+    res.json({ success: true, verificationId });
   } catch (error) {
     console.error('OTP Send Error:', error.response?.data || error.message);
     res.status(500).json({ error: 'فشل إرسال رمز التحقق. تأكد من الرقم.' });
@@ -364,6 +374,15 @@ app.post('/api/register', accountRecoveryLimit, async (req, res) => {
     });
 
     if (otpVerify.data.status !== 'verified') return res.status(400).json({ error: 'رمز التحقق غير صحيح أو منتهي الصلاحية' });
+
+    const verifiedBinding = await pool.query(
+      `UPDATE private.otp_verifications SET consumed_at = NOW()
+       WHERE verification_id = $1 AND phone = $2 AND consumed_at IS NULL
+         AND created_at > NOW() - INTERVAL '15 minutes'
+       RETURNING verification_id`,
+      [verificationId, phone]
+    );
+    if (!verifiedBinding.rows.length) return res.status(400).json({ error: 'رمز التحقق لا يطابق رقم الهاتف أو انتهت صلاحيته' });
 
     const checkUser = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
     if (checkUser.rows.length > 0) return res.status(400).json({ error: 'هذا الرقم مسجل مسبقاً' });
@@ -438,8 +457,17 @@ app.post('/api/reset-password', accountRecoveryLimit, async (req, res) => {
     });
     if (otpVerify.data.status !== 'verified') return res.status(400).json({ error: 'رمز التحقق غير صحيح' });
 
-    const checkUser = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
+    const checkUser = await pool.query('SELECT id FROM users WHERE phone = $1', [phone]);
     if (checkUser.rows.length === 0) return res.status(400).json({ error: 'هذا الرقم غير مسجل لدينا' });
+
+    const verifiedBinding = await pool.query(
+      `UPDATE private.otp_verifications SET consumed_at = NOW()
+       WHERE verification_id = $1 AND phone = $2 AND consumed_at IS NULL
+         AND created_at > NOW() - INTERVAL '15 minutes'
+       RETURNING verification_id`,
+      [verificationId, phone]
+    );
+    if (!verifiedBinding.rows.length) return res.status(400).json({ error: 'رمز التحقق لا يطابق رقم الهاتف أو انتهت صلاحيته' });
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     await pool.query('UPDATE users SET password_hash = $1 WHERE phone = $2', [hashedPassword, phone]);
