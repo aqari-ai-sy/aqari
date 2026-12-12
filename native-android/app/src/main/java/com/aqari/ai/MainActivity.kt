@@ -726,7 +726,7 @@ fun AuthScreen(
             }
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
-        if (result.isNotBlank()) Text(result, color = GoldLight, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp))
+        if (result.isNotBlank()) Text(result.substringBefore("\nمعرّف العملية: "), color = GoldLight, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp))
     }
 }
 
