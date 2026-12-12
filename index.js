@@ -721,6 +721,52 @@ app.post('/api/admin/ads', requireAdmin, async (req, res) => {
   }
 });
 
+
+/* Public read-only homepage ticker + private admin controls. */
+const DEFAULT_SITE_BANNER = { message: '🎅🎄 Happy New Year 🎅🎄', enabled: true, speed_seconds: 20, background_color: '#251b11', text_color: '#f4d99e' };
+app.get('/api/banner', async (_req, res) => {
+  try {
+    const result = await pool.query('SELECT message, enabled, speed_seconds, background_color, text_color FROM private.site_banner_settings WHERE id = 1');
+    res.set('Cache-Control', 'no-store, max-age=0');
+    res.json({ success: true, banner: result.rows[0] || DEFAULT_SITE_BANNER });
+  } catch (error) {
+    console.error('Public Banner Error:', error.message);
+    res.status(503).json({ error: 'تعذر تحميل الشريط المتحرك حالياً' });
+  }
+});
+app.get('/api/admin/banner', requireAdmin, async (_req, res) => {
+  try {
+    const result = await pool.query('SELECT message, enabled, speed_seconds, background_color, text_color, updated_at FROM private.site_banner_settings WHERE id = 1');
+    res.json({ success: true, banner: result.rows[0] || DEFAULT_SITE_BANNER });
+  } catch (error) {
+    console.error('Admin Banner List Error:', error.message);
+    res.status(500).json({ error: 'تعذر جلب إعدادات الشريط المتحرك' });
+  }
+});
+app.post('/api/admin/banner', requireAdmin, async (req, res) => {
+  const body = req.body || {}, message = String(body.message || '').trim(), speed = Number(body.speed_seconds);
+  const background = String(body.background_color || ''), textColor = String(body.text_color || '');
+  if (!message || message.length > 240) return res.status(400).json({ error: 'اكتب نصاً من 1 إلى 240 حرفاً' });
+  if (!Number.isInteger(speed) || speed < 5 || speed > 120) return res.status(400).json({ error: 'سرعة الحركة يجب أن تكون بين 5 و120 ثانية' });
+  if (!/^#[0-9a-fA-F]{6}$/.test(background) || !/^#[0-9a-fA-F]{6}$/.test(textColor)) return res.status(400).json({ error: 'اختر ألواناً صحيحة' });
+  try {
+    const result = await pool.query(
+      `INSERT INTO private.site_banner_settings (id,message,enabled,speed_seconds,background_color,text_color,updated_at)
+       VALUES (1,$1,$2,$3,$4,$5,now())
+       ON CONFLICT (id) DO UPDATE SET message=EXCLUDED.message, enabled=EXCLUDED.enabled,
+         speed_seconds=EXCLUDED.speed_seconds, background_color=EXCLUDED.background_color,
+         text_color=EXCLUDED.text_color, updated_at=now()
+       RETURNING message,enabled,speed_seconds,background_color,text_color,updated_at`,
+      [message, body.enabled === true, speed, background, textColor]
+    );
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, banner: result.rows[0] });
+  } catch (error) {
+    console.error('Admin Banner Save Error:', error.message);
+    res.status(500).json({ error: 'تعذر حفظ إعدادات الشريط المتحرك' });
+  }
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`✅ السيرفر شغال على المنفذ ${PORT}`);
