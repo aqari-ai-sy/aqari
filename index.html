@@ -151,8 +151,8 @@
 </aside>
 <main class="main">
  <header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-menu" onclick="toggleSidebar()">☰</button><span class="crumb" id="crumb">الرئيسية / لوحة التحكم</span></div><div class="top-actions"><span class="muted hide-mobile" id="connectionStatus">جارٍ فحص الاتصال…</span><button class="btn" id="loginBtn" onclick="openAuthModal()">تسجيل الدخول</button><span class="muted" id="userBadge" style="display:none"></span></div></header>
- <div class="newyear-ticker" role="region" aria-label="تهنئة رأس السنة الجديدة">
-  <div class="newyear-ticker-track" aria-hidden="true">
+ <div class="newyear-ticker" id="siteAnnouncementTicker" role="region" aria-label="إعلان متحرك">
+  <div class="newyear-ticker-track" id="siteAnnouncementTrack" aria-hidden="true">
    <span>🎅🎄 Happy New Year 🎅🎄</span><span>🎅🎄 Happy New Year 🎅🎄</span>
   </div>
  </div>
@@ -383,7 +383,26 @@ async function loadAgencies(force=false){
 function filterAgencies(){const q=(document.getElementById('agencySearch')?.value||'').trim().toLocaleLowerCase('ar');const cards=[...document.querySelectorAll('#agencyList .agency-card')];let shown=0;cards.forEach(card=>{const match=(card.dataset.search||'').includes(q);card.style.display=match?'':'none';if(match)shown++});const count=document.getElementById('agencyCount');if(count&&document.getElementById('agencyList')?.dataset.loaded==='1')count.textContent=q?shown+' نتيجة':cards.length+' مكتب';let empty=document.getElementById('agencyNoResults');if(!shown&&cards.length){if(!empty){empty=document.createElement('div');empty.id='agencyNoResults';empty.className='agency-state';empty.textContent='ما لقينا مكاتب مطابقة لبحثك. جرّب اسم أو منطقة مختلفة.';document.getElementById('agencyList').append(empty)}empty.style.display='flex'}else if(empty)empty.style.display='none'}
 function updateCard(){let pairs=[['cTitle','pTitle'],['cArea','pArea'],['cPrice','pPrice'],['cDesc','pDesc']];pairs.forEach(([a,b])=>document.getElementById(b).textContent=document.getElementById(a).value);document.getElementById('pSize').textContent=(document.getElementById('cSize').value||'—')+' م²';document.getElementById('pRooms').textContent=(document.getElementById('cRooms').value||'—')+' غرف';document.getElementById('pPhone').textContent='للتواصل: '+(document.getElementById('cPhone').value||'—')}
 function previewUpload(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{let p=document.getElementById('cardPhoto');p.style.backgroundImage=`url(${r.result})`;p.style.backgroundSize='cover';p.textContent=''};r.readAsDataURL(f)}
-function printCard(){let content=document.getElementById('cardPreview').outerHTML,w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة للطباعة');return}w.document.write('<html lang="ar" dir="rtl"><meta charset="utf-8"><title>بطاقة العقار</title><body style="font-family:Tahoma;background:#fff;padding:25px">'+content+'</body></html>');w.document.close();w.print()}
+function printCard(){let content=document.getElementById('cardPreview').outerHTML,w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة للطباعة');return}w.document.write('<html lang="ar" dir="rtl"><meta charset="utf-8"><title>بطاقة العقار</title><body style="font-family:Tahoma;background:#fff;padding:25px">'+content+'<script>
+(async function loadSiteAnnouncement(){
+ const ticker=document.getElementById('siteAnnouncementTicker'),track=document.getElementById('siteAnnouncementTrack');
+ if(!ticker||!track)return;
+ try{
+  const response=await fetch(BACKEND_URL+'/api/banner',{cache:'no-store'});
+  if(!response.ok)throw new Error('banner request failed');
+  const data=await response.json(),banner=data.banner||{};
+  if(banner.enabled===false){ticker.style.display='none';return}
+  const message=String(banner.message||'').trim();if(!message){ticker.style.display='none';return}
+  track.replaceChildren();
+  for(let i=0;i<2;i++){const span=document.createElement('span');span.textContent=message;track.appendChild(span)}
+  track.style.animationDuration=Math.max(5,Math.min(120,Number(banner.speed_seconds)||20))+'s';
+  track.style.color=/^#[0-9a-f]{6}$/i.test(banner.text_color||'')?banner.text_color:'#f4d99e';
+  ticker.style.background=/^#[0-9a-f]{6}$/i.test(banner.background_color||'')?banner.background_color:'#251b11';
+  ticker.setAttribute('aria-label','إعلان متحرك: '+message);
+ }catch(error){console.warn('تعذر تحميل إعدادات الشريط المتحرك:',error)}
+})();
+</script>
+</body></html>');w.document.close();w.print()}
 async function downloadCardImage(){
  const photo=document.getElementById('cardPhoto'),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),W=1200,P=54;
  canvas.width=W;canvas.height=1050;ctx.fillStyle='#111315';ctx.fillRect(0,0,W,1050);
