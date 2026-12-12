@@ -76,7 +76,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
   CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontSize=appFontSize.sp)){
   Column(Modifier.fillMaxSize().padding(p).padding(horizontal=16.dp)){
    when(page){
-    "home"->Home{page=it};"tools"->ToolsHub{page=it};"legaltools"->LegalToolsHub{page=it};"agencies"->AgencyScreen(); "chat"->ChatScreen()
+    "home"->Home{page=it};"tools"->ToolsHub{page=it};"legaltools"->LegalToolsHub{page=it};"agencies"->AgencyScreen(openChat={page="chat"}); "chat"->ChatScreen()
     "card"->PropertyCardScreen(); "compare"->CompareScreen(); "cladding"->CladdingScreen()
     "shares"->SharesScreen(); "checklist"->ChecklistScreen(); "adgen"->AdGeneratorScreen(); "contract"->ContractScreen()
     "myads"->MyAdsScreen(); "contact"->ContactScreen(); "exchange"->ExchangeScreen(); "profile"->ProfileScreen(openAuth={authStart="login";page="auth"},onLogout={loggedIn=false},fontSize=appFontSize,onFontSize={appFontSize=it;appContext.getSharedPreferences("aqari_session",0).edit().putFloat("font_size",it).apply()}); "auth"->AuthScreen(authStart,onMode={authStart=it},onSuccess={loggedIn=true;page="profile"})
@@ -109,10 +109,10 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  val ids=listOf("compare","checklist","contract")
  LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(vertical=14.dp)){item{Title("الأدوات العقارية القانونية");Text("اختر الأداة القانونية التي تحتاجها.",color=Muted)};items(ids){id->val d=nav.first{it.id==id};Card(Modifier.fillMaxWidth().clickable{open(id)},colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(16.dp)){Text(d.title,color=Gold,fontWeight=FontWeight.Bold);Text(when(id){"compare"->"قارن البيانات الأساسية بين خيارين عقاريين.";"checklist"->"تحقق من أهم النقاط قبل الشراء أو الاستئجار.";else->"أنشئ مسودة أولية قابلة للتعبئة والمراجعة."},color=Muted)}}}}
 }
-@Composable private fun AgencyScreen(){
+@Composable private fun AgencyScreen(openChat:()->Unit){
  val ctx=LocalContext.current;var offices by remember{mutableStateOf<List<JSONObject>>(emptyList())};var q by remember{mutableStateOf("")};var status by remember{mutableStateOf("جارٍ تحميل المكاتب…")}
  LaunchedEffect(Unit){runCatching{apiGet("/api/agencies").optJSONArray("agencies").toObjects()}.onSuccess{offices=it;status=if(it.isEmpty())"لا توجد مكاتب منشورة حالياً" else ""}.onFailure{status="تعذر تحميل الدليل: "+it.message}}
- Column(Modifier.fillMaxSize().padding(top=12.dp)){Title("دليل المكاتب العقارية");Text("مكاتب عقارية موثّقة — ابحث حسب الاسم أو المنطقة",color=Muted,fontSize=12.sp);Field("ابحث باسم المكتب أو المنطقة",q){q=it}
+ Column(Modifier.fillMaxSize().padding(top=12.dp)){Title("دليل المكاتب العقارية");Text("مكاتب عقارية موثّقة — ابحث حسب الاسم أو المنطقة",color=Muted,fontSize=12.sp);OutlinedButton(onClick=openChat,modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Chat,null,tint=Gold);Text("العودة إلى المساعد الذكي",color=Gold)};Field("ابحث باسم المكتب أو المنطقة",q){q=it}
  LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(vertical=10.dp)){
  val list=offices.filter{it.optString("name").contains(q,true)||it.optString("region").contains(q,true)}
  if(list.isEmpty())item{Text(status.ifBlank{"لا توجد نتائج مطابقة"},color=Muted)}
@@ -251,6 +251,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  var phone by remember{mutableStateOf(prefs.getString("phone","")?: "")};var name by remember{mutableStateOf(prefs.getString("name","")?: "")};var newName by remember{mutableStateOf(name)};var password by remember{mutableStateOf("")};var size by remember{mutableFloatStateOf(fontSize)};var status by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};val scope=rememberCoroutineScope()
  Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
   Title("الملف الشخصي")
+  Card(colors=CardDefaults.cardColors(containerColor=Panel),modifier=Modifier.fillMaxWidth()){Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically){Icon(Icons.Default.AccountCircle,null,tint=Gold,modifier=Modifier.size(52.dp));Spacer(Modifier.width(12.dp));Column{Text(name.ifBlank{"مرحباً بك في عقاري AI"},color=Gold,fontSize=18.sp,fontWeight=FontWeight.Bold);Text(if(phone.isBlank())"حساب زائر" else phone,color=Muted,fontSize=12.sp)}}}
   if(phone.isBlank()){Text("أنت تتصفح كزائر.",color=Muted);GoldButton("تسجيل الدخول / إنشاء حساب",openAuth)}
   else{Text("مسجّل الدخول: $phone",color=Muted);Field("الاسم الكامل",newName){newName=it};OutlinedTextField(password,{password=it},label={Text("كلمة المرور الحالية لتأكيد تغيير الاسم")},visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth());GoldButton(if(busy)"جارٍ الحفظ…" else "حفظ تغييرات الحساب"){if(!busy){busy=true;scope.launch{status=runCatching{val r=apiPost("/api/update-name",JSONObject().put("phone",phone).put("password",password).put("newName",newName).put("newPhone",phone));if(!r.optBoolean("success"))error(r.optString("error","فشل تحديث الحساب"));name=r.optString("name",newName);prefs.edit().putString("name",name).putString("token",r.optString("token")).apply();password="";"تم تحديث الاسم بنجاح"}.getOrElse{it.message?: "تعذر الحفظ"};busy=false}}};TextButton(onClick={prefs.edit().clear().apply();phone="";name="";newName="";password="";status="تم تسجيل الخروج";onLogout()}){Text("تسجيل الخروج",color=Gold)}}
   if(status.isNotBlank())Text(status,color=Gold)
