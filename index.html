@@ -371,7 +371,7 @@ function resetCardImage(){const p=document.getElementById('cardPhoto');p.style.b
 
 let currentVerificationId=null,isResending=false;
 function getCurrentUser(){try{return JSON.parse(localStorage.getItem('aqari_user')||'null')}catch(e){return null}}
-function formatPhoneNumber(phone){let p=(phone||'').trim().replace(/\s/g,'');if(p.startsWith('+9630'))p='+963'+p.slice(5);else if(p.startsWith('09'))p='+963'+p.slice(1);else if(p.startsWith('9'))p='+963'+p;else if(!p.startsWith('+'))p='+963'+p;return p}
+function formatPhoneNumber(phone){let p=(phone||'').trim().replace(/[\s()-]/g,'');if(p.startsWith('00'))p='+'+p.slice(2);if(p.startsWith('+9630'))p='+963'+p.slice(5);else if(p.startsWith('9630'))p='+963'+p.slice(4);else if(p.startsWith('963'))p='+'+p;else if(p.startsWith('09'))p='+963'+p.slice(1);else if(p.startsWith('9'))p='+963'+p;else if(!p.startsWith('+'))p='+963'+p;return p}
 function openAuthModal(view='login'){document.getElementById('authModal').classList.add('active');switchAuthView(view)}
 function closeAuthModal(){document.getElementById('authModal').classList.remove('active')}
 function switchAuthView(view){document.getElementById('viewLogin').style.display=view==='login'?'block':'none';document.getElementById('viewRegister').style.display=view==='register'?'block':'none';document.getElementById('viewForgot').style.display=view==='forgot'?'block':'none';document.querySelectorAll('.auth-error,.auth-success').forEach(e=>e.style.display='none')}
