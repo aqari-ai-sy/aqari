@@ -93,4 +93,7 @@ REVOKE ALL ON TABLE private.otp_verifications FROM PUBLIC, anon, authenticated, 
 GRANT USAGE ON SCHEMA private TO postgres;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE private.otp_verifications TO postgres;
 
+-- Run this only after the Render backend with signed-avatar URL support is deployed:
+-- UPDATE storage.buckets SET public = false WHERE id = 'aqari-avatars';
+
 COMMIT;
