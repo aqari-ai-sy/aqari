@@ -1233,7 +1233,6 @@ private fun saveContractPdf(context: android.content.Context, text: String): Str
             textSize = 19f
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
             textAlign = Paint.Align.RIGHT
-            textDirection = Paint.DIRECTION_RTL
         }
         page.canvas.drawText("عقاري AI · مسودة استرشادية", 555f, 42f, titlePaint)
         var y = 78f
