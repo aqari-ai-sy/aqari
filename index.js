@@ -184,7 +184,7 @@ function base64ToGenerativePart(base64String, mimeType) {
   };
 }
 
-app.post('/api/chat', rateLimit(24, 60 * 1000, req => 'chat:' + req.ip), optionalSession, async (req, res) => {
+app.post('/api/chat', optionalSession, rateLimit(24, 60 * 1000, req => 'chat-ip:' + req.ip), rateLimit(80, 60 * 60 * 1000, req => 'chat-account:' + (req.authPhone || req.ip)), async (req, res) => {
   try {
     const { message, image, audio, audioMimeType, history } = req.body;
     if (!message && !image && !audio) return res.status(400).json({ error: 'الرسالة فاضية' });
