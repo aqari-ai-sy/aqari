@@ -23,6 +23,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -37,7 +39,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.input.pointer.pointerInput
@@ -94,6 +98,8 @@ private val toolItems = listOf(
 fun AqariApp() {
     var page by remember { mutableStateOf("home") }
     var drawerOpen by remember { mutableStateOf(false) }
+    val drawerSlide by animateFloatAsState(targetValue = if (drawerOpen) 1f else 0f, label = "drawerSlide")
+    val drawerBlur by animateDpAsState(targetValue = if (drawerOpen) 12.dp else 0.dp, label = "drawerBlur")
     var exitDialog by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var imageData by remember { mutableStateOf<String?>(null) }
@@ -209,7 +215,7 @@ fun AqariApp() {
         onBackground = Ink, onSurface = Ink, secondary = GoldLight
     )) {
         Box(Modifier.fillMaxSize().background(Bg).windowInsetsPadding(WindowInsets.safeDrawing)) {
-            Column(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().blur(drawerBlur)) {
                 Row(
                     Modifier.fillMaxWidth().background(Color(0xFF101215)).padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -404,10 +410,11 @@ fun AqariApp() {
                 }
             }
 
-            if (drawerOpen) {
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.62f)).clickable { drawerOpen = false })
+            if (drawerOpen || drawerSlide > 0.001f) {
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.62f * drawerSlide)).clickable { drawerOpen = false })
                 Column(
                     Modifier.align(Alignment.CenterEnd).fillMaxHeight().width(286.dp)
+                        .graphicsLayer { translationX = (1f - drawerSlide) * size.width }
                         .background(Color(0xFF101215)).clickable { }
                         .padding(horizontal = 14.dp, vertical = 16.dp)
                 ) {
