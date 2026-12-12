@@ -27,6 +27,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -46,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -1222,8 +1225,63 @@ fun ToolDetailScreen(
                 }
             }
         }
+        if (id == "card") item {
+            val previewBitmap = remember(cardImageData) {
+                runCatching {
+                    val encoded = cardImageData?.substringAfter(",", "") ?: return@runCatching null
+                    val bytes = Base64.decode(encoded, Base64.DEFAULT)
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                }.getOrNull()
+            }
+            Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp)).padding(12.dp)) {
+                Text("معاينة بطاقة العقار", color = GoldLight, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 10.dp))
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp))
+                        .border(1.dp, Color(0xFF67502D), RoundedCornerShape(17.dp))
+                        .background(Bg)
+                ) {
+                    if (previewBitmap != null) {
+                        Image(
+                            bitmap = previewBitmap.asImageBitmap(),
+                            contentDescription = "صورة العقار",
+                            modifier = Modifier.fillMaxWidth().height(190.dp),
+                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                        )
+                    } else {
+                        Box(
+                            Modifier.fillMaxWidth().height(190.dp).background(
+                                androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF403625), Color(0xFF17191B)))
+                            ),
+                            contentAlignment = Alignment.Center
+                        ) { Text("🏡", fontSize = 54.sp) }
+                    }
+                    Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                        Text("عقاري AI · فرصة عقارية", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(values["title"].orEmpty().ifBlank { "عنوان العقار" }, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
+                        Text(values["area"].orEmpty().ifBlank { "المدينة والمنطقة" }, color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                        Text(values["price"].orEmpty().ifBlank { "السعر" }, color = GoldLight, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.padding(top = 8.dp)) {
+                            Text((values["size"].orEmpty().ifBlank { "—" }) + " م²", color = Ink, fontSize = 11.sp, modifier = Modifier.background(Panel2, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 7.dp))
+                            Text((values["rooms"].orEmpty().ifBlank { "—" }) + " غرف", color = Ink, fontSize = 11.sp, modifier = Modifier.background(Panel2, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 7.dp))
+                        }
+                        Text(values["details"].orEmpty().ifBlank { "وصف العقار" }, color = Muted, fontSize = 12.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 12.dp))
+                        HorizontalDivider(color = Color(0xFF34383B), modifier = Modifier.padding(top = 12.dp, bottom = 10.dp))
+                        Text("للتواصل: " + values["phone"].orEmpty().ifBlank { "—" }, color = GoldLight, fontSize = 12.sp)
+                    }
+                }
+                Button(
+                    onClick = {
+                        runCatching { savePropertyCardPng(context, values.toMap(), cardImageData) }
+                            .onSuccess { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+                            .onFailure { Toast.makeText(context, it.message ?: "تعذر حفظ البطاقة", Toast.LENGTH_LONG).show() }
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Gold)
+                ) { Text("تنزيل البطاقة كصورة PNG", color = Bg, fontWeight = FontWeight.Bold) }
+            }
+        }
 
-        if (id in listOf("adgen", "contract", "calculator", "cladding", "shares", "compare", "card")) {
+        if (id in listOf("adgen", "contract", "calculator", "cladding", "shares", "compare")) {
             item {
                 Button(
                     onClick = {
@@ -1242,7 +1300,7 @@ fun ToolDetailScreen(
                             else -> onSubmit(if (id == "contract") values.toMap() + ("type" to contractType) else if (id == "cladding") values.toMap() + ("base" to "100") + ("level" to claddingLevel) else values.toMap())
                         }
                     },
-                    enabled = !busy && (id == "contract" || id == "card" || id == "shares" ||
+                    enabled = !busy && (id == "contract" || id == "shares" ||
                         formFields.filter { it.second !in listOf("extra", "price", "details", "region") }.all { values[it.second].orEmpty().isNotBlank() }),
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = Gold)
@@ -1270,48 +1328,6 @@ fun ToolDetailScreen(
                 colors = ButtonDefaults.buttonColors(containerColor = Gold)
             ) { Text("إرسال الإعلان عبر واتساب", color = Bg) }
         }
-        if (localResult.isNotBlank()) item {
-            Column(
-                Modifier.fillMaxWidth()
-                    .background(
-                        androidx.compose.ui.graphics.Brush.linearGradient(
-                            listOf(Color(0xFF302515), Color(0xFF17191C), Color(0xFF111315))
-                        ),
-                        RoundedCornerShape(20.dp)
-                    )
-                    .padding(18.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(38.dp).background(Gold, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                        Text("ع", color = Bg, fontSize = 22.sp, fontWeight = FontWeight.Black)
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("عقاري AI", color = GoldLight, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text("بطاقة عرض عقاري", color = Muted, fontSize = 10.sp)
-                    }
-                    Text("PROPERTY", color = Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                }
-                HorizontalDivider(color = Gold.copy(alpha = 0.35f), modifier = Modifier.padding(vertical = 13.dp))
-                Text(localResult, color = Ink, fontSize = 14.sp, lineHeight = 25.sp)
-                TextButton(onClick = {
-                    context.getSystemService(android.content.ClipboardManager::class.java)
-                        .setPrimaryClip(android.content.ClipData.newPlainText("Aqari AI", localResult))
-                }) { Text("نسخ بيانات البطاقة", color = GoldLight) }
-                Button(onClick = {
-                    runCatching { savePropertyCardPng(context, values.toMap(), cardImageData) }
-                        .onSuccess { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
-                        .onFailure { Toast.makeText(context, it.message ?: "تعذر حفظ البطاقة", Toast.LENGTH_LONG).show() }
-                }, colors = ButtonDefaults.buttonColors(containerColor = Gold)) { Text("تنزيل البطاقة PNG", color = Bg) }
-                Button(onClick = {
-                    val send = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"; putExtra(Intent.EXTRA_TEXT, localResult)
-                    }
-                    context.startActivity(Intent.createChooser(send, "مشاركة بطاقة العقار"))
-                }, colors = ButtonDefaults.buttonColors(containerColor = Gold)) { Text("مشاركة البطاقة", color = Bg) }
-            }
-        }
-        if (busy) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold) }
         if (result.isNotBlank() && id == "adgen") item {
             val versions = result.split("\n\n──────────\n\n").filter { it.isNotBlank() }
             Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
@@ -1373,64 +1389,94 @@ fun AppField(label: String, value: String, onChange: (String) -> Unit, secret: B
 
 
 private fun savePropertyCardPng(context: android.content.Context, fields: Map<String, String>, imageData: String?): String {
-    val bitmap = Bitmap.createBitmap(1080, 1350, Bitmap.Config.ARGB_8888)
+    val width = 1200
+    val height = 1050
+    val photoHeight = 440f
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    canvas.drawColor(android.graphics.Color.rgb(11, 12, 14))
-    paint.shader = LinearGradient(0f, 0f, 1080f, 600f,
-        android.graphics.Color.rgb(48, 37, 21), android.graphics.Color.rgb(17, 19, 21), Shader.TileMode.CLAMP)
-    canvas.drawRoundRect(RectF(35f, 35f, 1045f, 1315f), 42f, 42f, paint)
+    canvas.drawColor(android.graphics.Color.rgb(17, 19, 21))
+    paint.shader = LinearGradient(0f, 0f, width.toFloat(), photoHeight,
+        android.graphics.Color.rgb(64, 54, 37), android.graphics.Color.rgb(23, 25, 27), Shader.TileMode.CLAMP)
+    canvas.drawRect(0f, 0f, width.toFloat(), photoHeight, paint)
     paint.shader = null
     val encodedPhoto = imageData?.substringAfter(",", "")
+    var photoDrawn = false
     if (!encodedPhoto.isNullOrBlank()) {
         runCatching {
             val bytes = Base64.decode(encodedPhoto, Base64.DEFAULT)
             val photo = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
             if (photo != null) {
-                canvas.drawBitmap(photo, null, RectF(85f, 150f, 995f, 360f), Paint(Paint.ANTI_ALIAS_FLAG).apply { isFilterBitmap = true })
+                val targetRatio = width.toFloat() / photoHeight
+                val sourceRatio = photo.width.toFloat() / photo.height.toFloat()
+                val source = if (sourceRatio > targetRatio) {
+                    val cropWidth = (photo.height * targetRatio).toInt()
+                    val left = (photo.width - cropWidth) / 2
+                    android.graphics.Rect(left, 0, left + cropWidth, photo.height)
+                } else {
+                    val cropHeight = (photo.width / targetRatio).toInt()
+                    val top = (photo.height - cropHeight) / 2
+                    android.graphics.Rect(0, top, photo.width, top + cropHeight)
+                }
+                canvas.drawBitmap(photo, source, RectF(0f, 0f, width.toFloat(), photoHeight), Paint(Paint.ANTI_ALIAS_FLAG).apply { isFilterBitmap = true })
                 photo.recycle()
+                photoDrawn = true
             }
         }
     }
-    paint.style = Paint.Style.STROKE
-    paint.strokeWidth = 4f
-    paint.color = android.graphics.Color.rgb(215, 173, 98)
-    canvas.drawRoundRect(RectF(35f, 35f, 1045f, 1315f), 42f, 42f, paint)
-    paint.style = Paint.Style.FILL
-    paint.color = android.graphics.Color.rgb(240, 212, 155)
-    paint.typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    if (!photoDrawn) {
+        paint.color = android.graphics.Color.rgb(240, 212, 155)
+        paint.textAlign = Paint.Align.CENTER
+        paint.textSize = 112f
+        paint.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        canvas.drawText("🏡", width / 2f, 275f, paint)
+    }
+    paint.color = 0x48080A0C
+    canvas.drawRect(0f, 0f, width.toFloat(), photoHeight, paint)
+    paint.color = android.graphics.Color.rgb(17, 19, 21)
+    canvas.drawRect(0f, photoHeight, width.toFloat(), height.toFloat(), paint)
+
+    val padding = 54f
     paint.textAlign = Paint.Align.RIGHT
-    paint.textSize = 42f
-    canvas.drawText("عقاري AI · فرصة عقارية", 970f, 125f, paint)
-    paint.color = android.graphics.Color.WHITE
-    paint.textSize = 66f
-    canvas.drawText(fields["title"].orEmpty().ifBlank { "عقار مميز" }.take(28), 970f, 245f, paint)
-    paint.color = android.graphics.Color.rgb(215, 173, 98)
-    paint.textSize = 38f
-    canvas.drawText(fields["area"].orEmpty(), 970f, 320f, paint)
-    paint.color = android.graphics.Color.rgb(30, 33, 36)
-    canvas.drawRoundRect(RectF(85f, 390f, 995f, 1110f), 30f, 30f, paint)
-    paint.color = android.graphics.Color.rgb(240, 212, 155)
-    paint.textSize = 54f
     paint.typeface = Typeface.create("sans-serif", Typeface.BOLD)
-    canvas.drawText("السعر", 930f, 500f, paint)
-    paint.color = android.graphics.Color.WHITE
-    paint.textSize = 58f
-    canvas.drawText(fields["price"].orEmpty().ifBlank { "عند التواصل" }, 930f, 590f, paint)
+    paint.color = android.graphics.Color.rgb(240, 212, 155)
+    paint.textSize = 30f
+    canvas.drawText("عقاري AI · فرصة عقارية", width - padding, 500f, paint)
+    paint.color = android.graphics.Color.rgb(244, 240, 232)
+    paint.textSize = 48f
+    canvas.drawText(fields["title"].orEmpty().ifBlank { "عنوان العقار" }.take(32), width - padding, 585f, paint)
+    paint.color = android.graphics.Color.rgb(185, 187, 192)
+    paint.textSize = 30f
+    canvas.drawText(fields["area"].orEmpty().ifBlank { "المدينة والمنطقة" }.take(48), width - padding, 645f, paint)
     paint.color = android.graphics.Color.rgb(240, 212, 155)
     paint.textSize = 42f
-    canvas.drawText("المساحة: " + fields["size"].orEmpty() + " م²", 930f, 715f, paint)
-    canvas.drawText("عدد الغرف: " + fields["rooms"].orEmpty(), 930f, 800f, paint)
-    paint.color = android.graphics.Color.WHITE
-    paint.textSize = 34f
-    val description = fields["details"].orEmpty().take(110)
-    canvas.drawText(description, 930f, 920f, paint)
-    paint.color = android.graphics.Color.rgb(240, 212, 155)
-    paint.textSize = 34f
-    canvas.drawText("للتواصل: " + fields["phone"].orEmpty(), 930f, 1030f, paint)
-    paint.color = android.graphics.Color.rgb(154, 157, 163)
+    canvas.drawText(fields["price"].orEmpty().ifBlank { "السعر" }.take(35), width - padding, 725f, paint)
+    paint.color = android.graphics.Color.rgb(213, 209, 200)
+    paint.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
     paint.textSize = 27f
-    canvas.drawText("منصة عقاري AI · المستشار العقاري الذكي", 970f, 1225f, paint)
+    canvas.drawText((fields["size"].orEmpty().ifBlank { "—" }) + " م²   •   " + (fields["rooms"].orEmpty().ifBlank { "—" }) + " غرف", width - padding, 790f, paint)
+
+    paint.color = android.graphics.Color.rgb(185, 187, 192)
+    paint.textSize = 25f
+    val words = fields["details"].orEmpty().split(Regex("\\s+"))
+    var line = ""
+    var y = 860f
+    words.forEach { word ->
+        val test = if (line.isBlank()) word else "$line $word"
+        if (paint.measureText(test) > width - 2 * padding) {
+            if (line.isNotBlank() && y <= 960f) canvas.drawText(line, width - padding, y, paint)
+            line = word
+            y += 42f
+        } else line = test
+    }
+    if (line.isNotBlank() && y <= 960f) canvas.drawText(line, width - padding, y, paint)
+
+    paint.color = android.graphics.Color.rgb(103, 80, 45)
+    paint.strokeWidth = 2f
+    canvas.drawLine(padding, 990f, width - padding, 990f, paint)
+    paint.color = android.graphics.Color.rgb(240, 212, 155)
+    paint.textSize = 26f
+    canvas.drawText("للتواصل: " + fields["phone"].orEmpty().ifBlank { "—" }, width - padding, 1030f, paint)
 
     val name = "Aqari_Property_" + System.currentTimeMillis() + ".png"
     val uri: android.net.Uri?
