@@ -414,7 +414,7 @@ fun AqariApp() {
                                     val data = AqariApi.post("/api/login", AqariApi.obj("phone" to normalizePhone(p), "password" to pass))
                                     token = data.optString("token"); phone = data.optString("phone"); userName = data.optString("name")
                                     prefs.edit().putString("token", token).putString("phone", phone).putString("name", userName).apply()
-                                    navigate("profile")
+                                    navigate("home")
                                     "تم تسجيل الدخول بنجاح"
                                 }
                             },
@@ -432,7 +432,7 @@ fun AqariApp() {
                                     ))
                                     token = data.optString("token"); phone = data.optString("phone"); userName = data.optString("name")
                                     prefs.edit().putString("token", token).putString("phone", phone).putString("name", userName).apply()
-                                    navigate("profile")
+                                    navigate("home")
                                     "تم إنشاء الحساب بنجاح"
                                 }
                             },
@@ -576,7 +576,7 @@ fun HomeScreen(
 ) {
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 15.dp, vertical = 13.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
             Column(Modifier.fillMaxWidth().background(
@@ -590,21 +590,10 @@ fun HomeScreen(
                 Text("مستشارك العقاري والقانوني الذكي لفهم العقود، مراجعة البنود، تبسيط الإجراءات والتنبيه للمخاطر.", color = Muted, fontSize = 13.sp, lineHeight = 23.sp)
                 Spacer(Modifier.height(17.dp))
                 Button(onClick = onChat, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold)) {
-                    Text("استشر المساعد الذكي ✧", color = Bg, fontWeight = FontWeight.Bold)
+                    Text("استشارة المساعد الذكي ✧", color = Bg, fontWeight = FontWeight.Bold)
                 }
-                OutlinedButton(onClick = onLegal, modifier = Modifier.fillMaxWidth()) { Text("استكشف الأدوات القانونية") }
-                TextButton(onClick = onTools, modifier = Modifier.fillMaxWidth()) { Text("كل الأدوات العقارية", color = GoldLight) }
-                TextButton(onClick = onAccount, modifier = Modifier.fillMaxWidth()) { Text("حسابي / تسجيل الدخول", color = Muted) }
-            }
-        }
-        item {
-            Text("كيف يساعدك عقاري AI؟", color = GoldLight, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("استشارات قانونية" to "⚖", "فهم العقود" to "▤", "حساب ومقارنة" to "∑").forEach { pair ->
-                    Column(Modifier.weight(1f).background(Panel, RoundedCornerShape(14.dp)).padding(12.dp)) {
-                        Text(pair.second, color = Gold, fontSize = 20.sp)
-                        Text(pair.first, color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
+                OutlinedButton(onClick = onLegal, modifier = Modifier.fillMaxWidth()) {
+                    Text("استكشف الأدوات القانونية", color = GoldLight)
                 }
             }
         }
@@ -615,28 +604,31 @@ fun HomeScreen(
                     Text(ad.tag, color = Gold, fontSize = 10.sp)
                     Text(ad.title, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
                     Text(ad.description, color = Muted, fontSize = 12.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 5.dp))
-                    if (ad.url.startsWith("https://") || ad.url.startsWith("http://")) Button(onClick = { onOpenUrl(ad.url) }, colors = ButtonDefaults.buttonColors(containerColor = Gold), modifier = Modifier.padding(top = 8.dp)) { Text(ad.buttonText.ifBlank { "التفاصيل" }, color = Bg) }
+                    if (ad.url.startsWith("https://") || ad.url.startsWith("http://")) {
+                        Button(onClick = { onOpenUrl(ad.url) }, colors = ButtonDefaults.buttonColors(containerColor = Gold), modifier = Modifier.padding(top = 8.dp)) {
+                            Text(ad.buttonText.ifBlank { "التفاصيل" }, color = Bg)
+                        }
+                    }
                 }
-            }
-        }
-        item { Text("أدواتك العقارية", color = GoldLight, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
-        items(toolItems.filter { it.id in listOf("card", "compare", "calculator", "cladding", "shares", "checklist", "adgen", "contract", "agencies", "exchange") }) { item ->
-            Row(
-                Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp))
-                    .clickable { onSelect(item.id) }.padding(15.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(item.icon, color = Gold, fontSize = 22.sp, modifier = Modifier.width(42.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(item.title, color = Ink, fontWeight = FontWeight.Bold)
-                    Text(item.detail, color = Muted, fontSize = 11.sp)
-                }
-                Icon(Icons.Default.ChevronLeft, null, tint = Gold)
             }
         }
         item {
-            OutlinedButton(onClick = { onSelect("agencies") }, modifier = Modifier.fillMaxWidth()) { Text("تصفح دليل المكاتب العقارية") }
-            Text("اسحب الشاشة لليسار لفتح القائمة الجانبية", color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp))
+            Text("كيف يساعدك عقاري AI؟", color = GoldLight, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                listOf(
+                    Triple("⚖", "فهم العقد العقاري", "بسّط صياغة العقد وافهم الالتزامات والحقوق قبل التوقيع."),
+                    Triple("⌕", "مراجعة البنود والمخاطر", "اكتشف البنود الغامضة والنقاط التي تحتاج إلى تحقق قانوني."),
+                    Triple("▤", "إرشادك في الإجراءات", "اعرف ما الذي ينبغي التحقق منه قبل إتمام أي معاملة عقارية.")
+                ).forEach { item ->
+                    Row(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(item.first, color = Gold, fontSize = 22.sp, modifier = Modifier.width(42.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(item.second, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(item.third, color = Muted, fontSize = 11.sp, lineHeight = 18.sp)
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -901,7 +893,8 @@ fun ToolDetailScreen(
     var usdAmount by remember { mutableStateOf("") }
     var sypInput by remember { mutableStateOf("") }
     var agencies by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
-    var agencyQuery by remember { mutableStateOf("") }
+    var agenciesLoading by remember { mutableStateOf(false) }
+    var agencyQuery by remember { mutableStateOf("")
     var localResult by remember(id) { mutableStateOf("") }
     var shareMode by remember { mutableStateOf("area") }
     val checks = listOf(
@@ -917,6 +910,20 @@ fun ToolDetailScreen(
     val checked = remember { mutableStateListOf<Boolean>().apply { repeat(checks.size) { add(false) } } }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(id) {
+        if (id == "agencies") {
+            agenciesLoading = true
+            runCatching { AqariApi.get("/api/agencies") }
+                .onSuccess { json ->
+                    val arr = json.optJSONArray("agencies") ?: JSONArray()
+                    agencies = (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i) }
+                    localResult = ""
+                }
+                .onFailure { localResult = it.message ?: "تعذر تحميل دليل المكاتب" }
+            agenciesLoading = false
+        }
+    }
 
     val formFields: List<Pair<String, String>> = when (id) {
         "adgen" -> listOf("نوع العقار" to "type", "المنطقة" to "area", "المساحة" to "size", "السعر" to "price", "ميزات العقار" to "specs")
@@ -949,55 +956,112 @@ fun ToolDetailScreen(
         when (id) {
             "agencies" -> {
                 item {
-                    AppField("ابحث باسم المكتب أو المنطقة", agencyQuery, { agencyQuery = it })
-                    Button(onClick = {
-                        scope.launch {
-                            runCatching { AqariApi.get("/api/agencies") }
-                                .onSuccess { json ->
-                                    val arr = json.optJSONArray("agencies") ?: JSONArray()
-                                    agencies = (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i) }
-                                }
-                                .onFailure { localResult = it.message ?: "تعذر تحميل الدليل" }
+                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(17.dp)).padding(14.dp)) {
+                        AppField("ابحث باسم المكتب أو المنطقة", agencyQuery, { agencyQuery = it })
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (agenciesLoading) "جارٍ تحميل الدليل…" else "المكاتب الموثّقة: " + agencies.size, color = Muted, fontSize = 11.sp)
+                            TextButton(
+                                onClick = {
+                                    scope.launch {
+                                        agenciesLoading = true
+                                        runCatching { AqariApi.get("/api/agencies") }
+                                            .onSuccess { json ->
+                                                val arr = json.optJSONArray("agencies") ?: JSONArray()
+                                                agencies = (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i) }
+                                                localResult = ""
+                                            }
+                                            .onFailure { localResult = it.message ?: "تعذر تحميل الدليل" }
+                                        agenciesLoading = false
+                                    }
+                                },
+                                enabled = !agenciesLoading
+                            ) { Text("تحديث الدليل ↻", color = GoldLight) }
                         }
-                    }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold)) {
-                        Text("تحميل المكاتب العقارية", color = Bg)
                     }
-                    if (localResult.isNotBlank()) Text(localResult, color = Color(0xFFE17C7C), fontSize = 11.sp)
+                    if (agenciesLoading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold)
+                    if (localResult.isNotBlank()) Text("تعذّر تحميل دليل المكاتب: " + localResult, color = Color(0xFFE17C7C), fontSize = 11.sp)
                 }
-                val filtered = agencies.filter {
-                    it.optString("name").contains(agencyQuery, true) ||
-                    it.optString("region").contains(agencyQuery, true)
+                val filtered = agencies.filter { agency ->
+                    listOf("name", "region", "description", "address", "contact_person", "working_hours")
+                        .any { key -> agency.optString(key).contains(agencyQuery.trim(), ignoreCase = true) }
                 }
-                if (agencies.isNotEmpty()) item {
-                    Text("عدد المكاتب: " + filtered.size, color = GoldLight, fontWeight = FontWeight.Bold)
+                if (!agenciesLoading && agencies.isEmpty()) item {
+                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(16.dp)).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("⌂", color = Gold, fontSize = 30.sp)
+                        Text(if (localResult.isBlank()) "لا توجد مكاتب منشورة حالياً" else "تعذّر تحميل دليل المكاتب", color = GoldLight, fontWeight = FontWeight.Bold)
+                        Text(if (localResult.isBlank()) "سيظهر هنا كل مكتب عقاري موثّق عند إضافته إلى الدليل." else "تحقق من اتصال الإنترنت ثم اضغط تحديث الدليل.", color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center)
+                    }
+                }
+                if (agencies.isNotEmpty() && filtered.isEmpty()) item {
+                    Text("ما لقينا مكاتب مطابقة لبحثك. جرّب اسم أو منطقة مختلفة.", color = Muted, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(18.dp), textAlign = TextAlign.Center)
                 }
                 items(filtered) { agency ->
-                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp)).padding(14.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("▦", color = Gold, fontSize = 22.sp, modifier = Modifier.padding(end = 10.dp))
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF1B1E20), Color(0xFF131518))), RoundedCornerShape(17.dp))
+                            .padding(16.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.Top) {
+                            Box(Modifier.size(52.dp).background(Color(0xFF302515), RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) {
+                                val logo = agency.optString("logo_url")
+                                if (logo.startsWith("https://") || logo.startsWith("http://")) {
+                                    coil.compose.AsyncImage(
+                                        model = logo,
+                                        contentDescription = "شعار " + agency.optString("name"),
+                                        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(15.dp)),
+                                        contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                    )
+                                } else Text("⌂", color = GoldLight, fontSize = 25.sp)
+                            }
+                            Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(agency.optString("name"), color = GoldLight, fontWeight = FontWeight.Bold)
-                                Text(agency.optString("region"), color = Muted, fontSize = 11.sp)
+                                Text(agency.optString("name", "مكتب عقاري"), color = GoldLight, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text("⌖ " + agency.optString("region", "المنطقة غير محددة"), color = Gold, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
                             }
-                            if (agency.optBoolean("is_featured")) Text("مميز", color = Gold, fontSize = 10.sp)
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text("✓ موثّق", color = Color(0xFF9BD2AD), fontSize = 10.sp)
+                                if (agency.optBoolean("is_featured")) Text("مميز", color = Gold, fontSize = 10.sp, modifier = Modifier.padding(top = 5.dp))
+                            }
                         }
-                        if (agency.optString("address").isNotBlank()) Text(agency.optString("address"), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
-                        if (agency.optString("description").isNotBlank()) Text(agency.optString("description"), color = Ink, fontSize = 12.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 7.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
-                            val number = agency.optString("whatsapp").ifBlank { agency.optString("phone") }
-                            if (number.isNotBlank()) {
-                                OutlinedButton(onClick = {
-                                    val clean = number.filter { it.isDigit() || it == '+' }
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://wa.me/" + clean.filter { it.isDigit() })))
-                                }) { Text("واتساب", color = GoldLight) }
-                                OutlinedButton(onClick = {
-                                    context.startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + number)))
-                                }) { Text("اتصال", color = GoldLight) }
-                            }
-                            val website = agency.optString("website")
-                            if (website.startsWith("https://") || website.startsWith("http://")) {
-                                TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(website))) }) { Text("الموقع", color = GoldLight) }
-                            }
+                        if (agency.optString("address").isNotBlank()) Text("العنوان: " + agency.optString("address"), color = Muted, fontSize = 11.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 11.dp))
+                        if (agency.optString("description").isNotBlank()) Text(agency.optString("description"), color = Ink, fontSize = 12.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 8.dp))
+                        if (agency.optString("working_hours").isNotBlank()) Text("أوقات الدوام: " + agency.optString("working_hours"), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp))
+                        if (agency.optString("contact_person").isNotBlank()) Text("المسؤول: " + agency.optString("contact_person"), color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 5.dp))
+                        HorizontalDivider(color = Color(0xFF34383B), modifier = Modifier.padding(vertical = 12.dp))
+                        val phoneNumber = agency.optString("phone").trim()
+                        val whatsappNumber = agency.optString("whatsapp").ifBlank { phoneNumber }.filter { it.isDigit() }
+                        val alternate = agency.optString("alternate_phone").trim()
+                        val email = agency.optString("email").trim()
+                        val mapUrl = agency.optString("map_url").trim()
+                        val website = agency.optString("website").trim()
+                        val facebook = agency.optString("facebook_url").trim()
+                        val instagram = agency.optString("instagram_url").trim()
+                        Text(if (phoneNumber.isNotBlank()) "متاح للتواصل المباشر" else "بيانات التواصل غير متاحة", color = Muted, fontSize = 10.sp)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.padding(top = 8.dp)) {
+                            if (phoneNumber.isNotBlank()) OutlinedButton(onClick = {
+                                context.startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + phoneNumber)))
+                            }, contentPadding = PaddingValues(horizontal = 11.dp, vertical = 5.dp)) { Text("اتصال", color = GoldLight, fontSize = 11.sp) }
+                            if (whatsappNumber.isNotBlank()) Button(onClick = {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://wa.me/" + whatsappNumber)))
+                            }, colors = ButtonDefaults.buttonColors(containerColor = Gold), contentPadding = PaddingValues(horizontal = 11.dp, vertical = 5.dp)) { Text("واتساب", color = Bg, fontSize = 11.sp) }
+                            if (alternate.isNotBlank()) OutlinedButton(onClick = {
+                                context.startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + alternate)))
+                            }, contentPadding = PaddingValues(horizontal = 11.dp, vertical = 5.dp)) { Text("رقم إضافي", color = GoldLight, fontSize = 11.sp) }
+                            if (email.isNotBlank()) OutlinedButton(onClick = {
+                                context.startActivity(Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("mailto:" + email)))
+                            }, contentPadding = PaddingValues(horizontal = 11.dp, vertical = 5.dp)) { Text("بريد إلكتروني", color = GoldLight, fontSize = 11.sp) }
+                            if (mapUrl.startsWith("https://") || mapUrl.startsWith("http://")) OutlinedButton(onClick = {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(mapUrl)))
+                            }, contentPadding = PaddingValues(horizontal = 11.dp, vertical = 5.dp)) { Text("الخريطة", color = GoldLight, fontSize = 11.sp) }
+                            if (website.startsWith("https://") || website.startsWith("http://")) OutlinedButton(onClick = {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(website)))
+                            }, contentPadding = PaddingValues(horizontal = 11.dp, vertical = 5.dp)) { Text("الموقع", color = GoldLight, fontSize = 11.sp) }
+                            if (facebook.startsWith("https://") || facebook.startsWith("http://")) OutlinedButton(onClick = {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(facebook)))
+                            }, contentPadding = PaddingValues(horizontal = 11.dp, vertical = 5.dp)) { Text("فيسبوك", color = GoldLight, fontSize = 11.sp) }
+                            if (instagram.startsWith("https://") || instagram.startsWith("http://")) OutlinedButton(onClick = {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(instagram)))
+                            }, contentPadding = PaddingValues(horizontal = 11.dp, vertical = 5.dp)) { Text("إنستغرام", color = GoldLight, fontSize = 11.sp) }
                         }
                     }
                 }
@@ -1112,7 +1176,7 @@ fun ToolDetailScreen(
                 Box {
                     OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) { Text(contractType, color = Ink) }
                     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                        listOf("عقد إيجار عقار", "عقد بيع عقار", "اتفاق وعد بالبيع", "عقد استثمار عقاري", "اتفاق تسوية عقارية").forEach { option ->
+                        listOf("عقد مكتب عقاري - إيجار", "عقد مكتب عقاري - بيع", "اتفاق وعد بالبيع", "عقد استثمار عقاري", "اتفاق تسوية عقارية").forEach { option ->
                             DropdownMenuItem(text = { Text(option) }, onClick = { contractType = option; expanded = false })
                         }
                     }
@@ -1233,7 +1297,26 @@ fun ToolDetailScreen(
             }
         }
         if (busy) item { LinearProgressIndicator(Modifier.fillMaxWidth(), color = Gold) }
-        if (result.isNotBlank()) item {
+        if (result.isNotBlank() && id == "adgen") item {
+            val versions = result.split("\n\n──────────\n\n").filter { it.isNotBlank() }
+            Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                Text("ثلاث صيغ إعلانية جاهزة", color = GoldLight, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                versions.forEachIndexed { index, version ->
+                    Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(15.dp)).padding(14.dp)) {
+                        Text("النسخة " + (index + 1), color = Gold, fontWeight = FontWeight.Bold)
+                        Text(version.substringAfter("\n", version), color = Ink, fontSize = 13.sp, lineHeight = 22.sp, modifier = Modifier.padding(top = 8.dp))
+                        Button(onClick = {
+                            context.getSystemService(android.content.ClipboardManager::class.java)
+                                .setPrimaryClip(android.content.ClipData.newPlainText("إعلان عقاري - النسخة " + (index + 1), version.substringAfter("\n", version)))
+                            Toast.makeText(context, "تم نسخ النسخة " + (index + 1), Toast.LENGTH_SHORT).show()
+                        }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Gold)) {
+                            Text("نسخ النسخة " + (index + 1), color = Bg)
+                        }
+                    }
+                }
+            }
+        }
+        if (result.isNotBlank() && id != "adgen") item {
             Column(Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(14.dp)).padding(14.dp)) {
                 Text("النتيجة", color = GoldLight, fontWeight = FontWeight.Bold)
                 Text(result, color = Ink, fontSize = 13.sp, lineHeight = 22.sp)
@@ -1248,10 +1331,10 @@ fun ToolDetailScreen(
                             .onFailure { Toast.makeText(context, it.message ?: "تعذر حفظ PDF", Toast.LENGTH_LONG).show() }
                     }, colors = ButtonDefaults.buttonColors(containerColor = Gold)) { Text("تحميل PDF", color = Bg) }
                 }
-                if (id == "adgen" || id == "contract") {
+                if (id == "contract") {
                     Button(onClick = {
                         val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, result) }
-                        context.startActivity(Intent.createChooser(send, "مشاركة النص"))
+                        context.startActivity(Intent.createChooser(send, "مشاركة النتيجة"))
                     }, colors = ButtonDefaults.buttonColors(containerColor = Gold)) { Text("مشاركة النتيجة", color = Bg) }
                 }
             }
