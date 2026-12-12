@@ -765,7 +765,7 @@ fun ChatScreen(
             IconButton(onClick = onCamera) { Icon(Icons.Default.PhotoCamera, "الكاميرا", tint = GoldLight) }
             BasicTextField(value = message, onValueChange = onMessage, modifier = Modifier.weight(1f).padding(vertical = 12.dp), textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 14.sp, textAlign = TextAlign.Right), decorationBox = { inner -> Box { if (message.isEmpty()) Text("اسأل عقاري AI…", color = Muted, fontSize = 14.sp); inner() } })
             Box(
-                Modifier.size(48.dp).pointerInput(isRecording, isVoiceLocked) {
+                Modifier.size(48.dp).pointerInput(Unit) {
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         onVoiceStart()
