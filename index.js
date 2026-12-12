@@ -364,7 +364,7 @@ app.post('/api/send-otp', otpIpLimit, otpPhoneLimit, async (req, res) => {
 
 app.post('/api/register', accountRecoveryLimit, async (req, res) => {
   const { phone, verificationId, code, password, name } = req.body;
-  if (typeof phone !== 'string' || !/^\+[1-9][0-9]{7,14}$/.test(phone) || !verificationId || !/^\d{4,8}$/.test(String(code || '')) || typeof password !== 'string' || password.length < 6 || password.length > 128) return res.status(400).json({ error: 'تحقق من رقم الهاتف والرمز وكلمة المرور' });
+  if (typeof phone !== 'string' || !/^\+[1-9][0-9]{7,14}$/.test(phone) || typeof verificationId !== 'string' || verificationId.length > 200 || !/^\d{4,8}$/.test(String(code || '')) || typeof password !== 'string' || password.length < 6 || password.length > 128) return res.status(400).json({ error: 'تحقق من رقم الهاتف والرمز وكلمة المرور' });
   if (typeof name !== 'string' || name.trim().length < 2 || name.trim().length > 80) return res.status(400).json({ error: 'الاسم مطلوب ويجب ألا يتجاوز 80 حرفاً' });
   if (!process.env.OTP_RUN_API_KEY) return res.status(503).json({ error: 'خدمة التحقق غير مهيأة حالياً' });
 
