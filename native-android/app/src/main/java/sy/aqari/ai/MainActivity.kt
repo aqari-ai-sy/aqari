@@ -68,7 +68,7 @@ private val Ink=Color(0xFF0B0C0E); private val Panel=Color(0xFF17191D); private 
 private const val API="https://aqari-backend-b6sk.onrender.com"
 class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);window.statusBarColor=android.graphics.Color.rgb(11,12,14);window.navigationBarColor=android.graphics.Color.rgb(11,12,14);setContent{AqariApp()}}}
 private data class Dest(val title:String,val id:String)
-private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد الذكي","chat"),Dest("دليل المكاتب العقارية","agencies"),Dest("كل الأدوات","tools"),Dest("الأدوات القانونية","legaltools"),Dest("بطاقة العقار","card"),Dest("مقارنة العقارات","compare"),Dest("حاسبة الإكساء التفصيلية","cladding"),Dest("حاسبة الأسهم العقارية","shares"),Dest("قائمة فحص العقار","checklist"),Dest("كاتب الإعلانات","adgen"),Dest("مسودات العقود","contract"),Dest("إعلاناتكم","myads"),Dest("تواصل معنا","contact"),Dest("سعر الصرف","exchange"),Dest("معلومات التطبيق","about"),Dest("الملف الشخصي","profile"))
+private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد الذكي","chat"),Dest("دليل المكاتب العقارية","agencies"),Dest("سعر الصرف","exchange"),Dest("كل الأدوات","tools"),Dest("الأدوات القانونية","legaltools"),Dest("بطاقة العقار","card"),Dest("مقارنة العقارات","compare"),Dest("حاسبة الإكساء التفصيلية","cladding"),Dest("حاسبة الأسهم العقارية","shares"),Dest("قائمة فحص العقار","checklist"),Dest("كاتب الإعلانات","adgen"),Dest("مسودات العقود","contract"),Dest("إعلاناتكم","myads"),Dest("تواصل معنا","contact"),Dest("معلومات التطبيق","about"),Dest("الملف الشخصي","profile"))
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun AqariApp(){
  val appContext=LocalContext.current;val prefs=remember{appContext.getSharedPreferences("aqari_session",0)};var page by remember{mutableStateOf("splash")};var drawer by remember{mutableStateOf(false)};var authStart by remember{mutableStateOf("login")};var loggedIn by remember{mutableStateOf(prefs.getString("phone","").orEmpty().isNotBlank())};var appFontSize by remember{mutableFloatStateOf(prefs.getFloat("font_size",14f))}
@@ -180,8 +180,8 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
       },
       onDrag = { change, delta ->
        change.consume()
-       if (delta.y < 0 && recording) recordingLocked = true
-       if (delta.x > 75f && recording) {
+       if (delta.y < -8 && recording) recordingLocked = true
+       if (delta.x < -75f && recording) {
         voiceGestureActive = false
         stopRecording(false)
         Toast.makeText(ctx, "تم إلغاء التسجيل", Toast.LENGTH_SHORT).show()
@@ -189,11 +189,11 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
       },
       onDragEnd = {
        voiceGestureActive = false
-       if (recording && !recordingLocked) stopRecording(true)
+       if (recording && !recordingLocked) { stopRecording(true); send() }
       },
       onDragCancel = {
        voiceGestureActive = false
-       if (recording && !recordingLocked) stopRecording(true)
+       if (recording && !recordingLocked) { stopRecording(true); send() }
       }
      )
     },
@@ -205,7 +205,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
    IconButton(onClick={imagePicker.launch("image/*")},enabled=!busy){Icon(Icons.Default.Image,null,tint=Gold)}
   }
   Text("اضغط مطولاً للتسجيل • ارفع إصبعك للإيقاف • اسحب للأعلى للتثبيت • اسحب لليمين للإلغاء",color=Muted,fontSize=9.sp)
-  if(recording&&recordingLocked){Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){Text("التسجيل مستمر",color=Gold,modifier=Modifier.weight(1f));TextButton(onClick={stopRecording(false)}){Text("إلغاء",color=Color.Red)};Button(onClick={stopRecording(true)},colors=ButtonDefaults.buttonColors(containerColor=Gold)){Text("إيقاف التسجيل",color=Ink)}}}
+  if(recording&&recordingLocked){Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){Text("التسجيل مستمر",color=Gold,modifier=Modifier.weight(1f));TextButton(onClick={stopRecording(false)}){Text("إلغاء",color=Color.Red)};Button(onClick={stopRecording(true)},colors=ButtonDefaults.buttonColors(containerColor=Gold)){Text("إرسال",color=Ink)}}}
   if (showImagePreview && previewBitmap != null) {
    Dialog(onDismissRequest = { showImagePreview = false }) {
     Surface(color = Panel, shape = RoundedCornerShape(16.dp)) {
