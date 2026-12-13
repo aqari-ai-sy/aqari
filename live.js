@@ -154,6 +154,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                   turnTextSeen = false;
 
                   if (needsFallback) {
+                    markModelFailure(model, 'empty audio response');
                     // Freeze forwarding immediately after the silent completed turn.
                     // Any new microphone frames are queued until the replacement session is ready.
                     turnFallbackInProgress = true;
