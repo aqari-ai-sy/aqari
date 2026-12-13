@@ -5,8 +5,6 @@ const bcrypt = require('bcryptjs');
 const axios = require('axios');
 const { Pool } = require('pg');
 const crypto = require('crypto');
-const http = require('http');
-const { attachLiveWebSocket } = require('./live');
 require('dotenv').config();
 
 const app = express();
@@ -25,10 +23,6 @@ if (!process.env.DATABASE_URL) { console.error('❌ DATABASE_URL مفقود'); p
 
 // إعداد عميل Gemini
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-// Gemini Live uses the beta bidiGenerateContent WebSocket endpoint.
-// Keep the existing text/image client on the stable API version.
-const liveApiKey = process.env.GEMINI_LIVE_API_KEY || process.env.GEMINI_API_KEY;
-const liveAi = new GoogleGenAI({ apiKey: liveApiKey, httpOptions: { apiVersion: 'v1beta' } });
 
 // Signed, expiring account tokens for private chat-session endpoints.
 const TOKEN_SECRET = process.env.SESSION_SECRET || process.env.DATABASE_URL;
@@ -940,8 +934,6 @@ app.post('/api/admin/banner', requireAdmin, async (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
-const server = http.createServer(app);
-attachLiveWebSocket(server, liveAi, ai);
-server.listen(PORT, '0.0.0.0', () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`✅ السيرفر شغال على المنفذ ${PORT}`);
 });
