@@ -59,13 +59,11 @@ class GeminiLiveVoiceSession(
         onStatus("عم نطلب تصريح اتصال آمن من Gemini…")
         Thread({
             var lastError: Throwable? = null
-            for (model in listOf("gemini-3.8-live", "gemini-2.5-flash-native-audio-preview-12-2025", "gemini-3.1-flash-live-preview")) {
-                if (!running.get()) return@Thread
-                try { connectDirect(model); return@Thread }
-                catch (error: Throwable) { lastError = error; closeSocket() }
-            }
+            try { connectDirect("gemini-3.8-live"); return@Thread }
+            catch (error: Throwable) { lastError = error; closeSocket() }
             if (!running.get()) return@Thread
             currentModel = "gemini-3.8-live"
+            onStatus("الاتصال المباشر غير متاح؛ عم نجرب خادم عقاري AI الاحتياطي…")
             try { connectProxy() }
             catch (error: Throwable) {
                 lastError = error
@@ -131,7 +129,7 @@ class GeminiLiveVoiceSession(
                 else if (socket === webSocket && running.get() && !reconnecting.get()) onStatus("انتهت جلسة الاتصال")
             }
         })
-        if (!latch.await(13, TimeUnit.SECONDS)) { socket?.cancel(); error("انتهت مهلة إعداد Gemini") }
+        if (!latch.await(18, TimeUnit.SECONDS)) { socket?.cancel(); error("انتهت مهلة إعداد Gemini") }
         failure.get()?.let { throw it }
         if (!ready.get()) error("لم تكتمل جلسة Gemini")
     }
@@ -174,7 +172,7 @@ class GeminiLiveVoiceSession(
                 else if (socket === webSocket && running.get() && !reconnecting.get()) onStatus("انقطع اتصال الصوت")
             }
         })
-        if (!latch.await(16, TimeUnit.SECONDS)) { socket?.cancel(); error("انتهت مهلة خادم الصوت") }
+        if (!latch.await(45, TimeUnit.SECONDS)) { socket?.cancel(); error("انتهت مهلة خادم الصوت") }
         failure.get()?.let { throw it }
         if (!ready.get()) error("لم تكتمل جلسة الصوت")
     }
