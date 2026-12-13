@@ -140,45 +140,6 @@ function attachLiveWebSocket(server, liveAi, textAi) {
     const send = payload => {
       if (!closed && client.readyState === WebSocket.OPEN) client.send(JSON.stringify(payload));
     };
-    async function sendFallbackSpeech(text) {
-      // Gemini 3.8 TTS is served through the v1beta Interactions API.
-      // liveAi is already configured for v1beta; the old generateContentStream
-      // route rejected speechConfig with HTTP 400 (Unknown field).
-      const ttsModel = process.env.GEMINI_LIVE_TTS_MODEL || 'gemini-3.8-flash-tts';
-      const stream = await liveAi.interactions.create({
-        model: ttsModel,
-        input: [{
-          type: 'user_input',
-          content: [{
-            type: 'text',
-            text: String(text).slice(0, 2400),
-            annotations: [{
-              type: 'speech_metadata',
-              style: 'اقرأ باللهجة العربية السورية بوضوح ودفء وبأسلوب حواري طبيعي'
-            }]
-          }]
-        }],
-        response_format: { type: 'audio', mime_type: 'audio/l16', sample_rate: 24000 },
-        generation_config: { speech_config: [{ voice: 'Aoede' }] },
-        stream: true
-      });
-      let chunks = 0;
-      for await (const event of stream) {
-        if (event && event.event_type === 'step.delta' &&
-            event.delta && event.delta.type === 'audio' && event.delta.data) {
-          chunks++;
-          send({
-            type: 'audio',
-            data: event.delta.data,
-            mimeType: 'audio/l16;rate=24000',
-            source: 'tts-fallback'
-          });
-        }
-      }
-      if (!chunks) throw new Error('TTS returned no audio chunks');
-      send({ type: 'fallback-audio-complete', model: ttsModel, chunks });
-      return chunks;
-    }
     const buildSession = async history => {
       let lastError;
       for (const model of modelOrder()) {
@@ -288,7 +249,6 @@ function attachLiveWebSocket(server, liveAi, textAi) {
 
                     (async () => {
                       let fallbackAnswer = '';
-                      let fallbackSpeechCompleted = false;
                       try {
                         if (!textAi) throw new Error('text model unavailable');
                         const response = await textAi.models.generateContent({
@@ -304,27 +264,19 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                         });
                         fallbackAnswer = extractVisibleText(response);
                         if (!fallbackAnswer) throw new Error('empty text fallback');
+                        // The browser speaks this text with its built-in speech engine.
+                        // No Gemini TTS request or server-side fallback audio is used.
                         send({ type: 'fallback-response', text: fallbackAnswer, model });
-                        try {
-                          const chunks = await sendFallbackSpeech(fallbackAnswer);
-                          fallbackSpeechCompleted = chunks > 0;
-                          console.log('[Live] fallback speech completed:', JSON.stringify({ model, ttsModel: process.env.GEMINI_LIVE_TTS_MODEL || 'gemini-2.5-flash-preview-tts', chunks, at: new Date().toISOString() }));
-                        } catch (ttsError) {
-                          console.error('[Live] fallback speech failed:', JSON.stringify({ model, ...safeErrorDetails(ttsError), at: new Date().toISOString() }));
-                          send({ type: 'fallback-audio-error', message: 'تعذر توليد الصوت الاحتياطي لهذه الإجابة.' });
-                        }
                       } catch (error) {
                         console.error('[Live] text fallback failed:', error && error.message ? error.message : error);
-                        send({ type: 'diagnostic', message: 'وصل كلامك، لكن الرد الصوتي والرد الاحتياطي تعذّرَا. عم نجرّب نموذج صوت Gemini آخر.' });
+                        send({ type: 'diagnostic', message: 'وصل كلامك، لكن تعذّر تجهيز الرد حالياً. جرّب مرة ثانية.' });
                       }
 
                       let replacement = null;
                       try {
-                        // Once the text+TTS fallback has spoken successfully, keep this
-                        // browser call alive. Rotating immediately used sendClientContent
-                        // on the replacement Live model; Gemini closed it with code 1007,
-                        // which surfaced to the user as "انقطع الاتصال".
-                        if (LIVE_MODELS.length > 1 && !closed && !fallbackSpeechCompleted) {
+                        // Rotate to the next Live model after delivering the text fallback.
+                        // The browser handles speech synthesis independently of this socket.
+                        if (LIVE_MODELS.length > 1 && !closed) {
                           send({ type: 'model-switching' });
                           const nextHistory = [
                             ...history.slice(-10),
@@ -370,9 +322,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                           }
                           send({
                             type: 'diagnostic',
-                            message: fallbackSpeechCompleted
-                              ? 'المحادثة مستمرة بالصوت الاحتياطي؛ فيك تكمل حكي.'
-                              : 'لا يوجد نموذج صوت بديل مضبوط حالياً؛ بقي الاتصال الحالي متاحاً.'
+                            message: 'الرد جاهز؛ فيك تكمل حكي.'
                           });
                         }
                       } catch (switchError) {
