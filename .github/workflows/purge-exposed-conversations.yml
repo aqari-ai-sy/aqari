@@ -29,7 +29,7 @@ jobs:
           git clone --mirror "$AUTH_URL" aqari-mirror.git
           cd aqari-mirror.git
 
-          git filter-repo --path chats.csv --invert-paths --force
+          git filter-repo --sensitive-data-removal --path chats.csv --invert-paths --force
 
           if git log --all --format='%H' -- chats.csv | grep -q .; then
             echo "The exposed file is still present in rewritten history."
