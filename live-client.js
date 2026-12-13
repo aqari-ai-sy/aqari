@@ -144,7 +144,7 @@
   }
 
   function installButton() {
-    const head = document.querySelector('#chat .chat-head');
+    const head = document.querySelector('.chat-layout .chat-head');
     if (!head) return;
     callBtn = head.querySelector('#aqariLiveStartBtn') || head.querySelector('.aqari-live-start');
     if (!callBtn) {
