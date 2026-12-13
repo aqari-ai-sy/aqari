@@ -123,7 +123,9 @@ function attachLiveWebSocket(server, liveAi, textAi) {
     let switchingModels = false;
     let turnFallbackInProgress = false;
     let pendingAudioChunks = [];
+    let utteranceAudioChunks = [];
     const MAX_PENDING_AUDIO_CHUNKS = 600;
+    const MAX_UTTERANCE_AUDIO_CHUNKS = 1800;
     let turnInputText = '';
     let turnInputSeen = false;
     let turnAudioSeen = false;
@@ -134,6 +136,24 @@ function attachLiveWebSocket(server, liveAi, textAi) {
     const turnAudioMimeTypes = new Set();
     const send = payload => {
       if (!closed && client.readyState === WebSocket.OPEN) client.send(JSON.stringify(payload));
+    };
+    const sendBufferedAudioTurn = chunks => {
+      const audioBuffers = (chunks || [])
+        .filter(chunk => chunk && chunk.type === 'audio' && typeof chunk.data === 'string')
+        .map(chunk => Buffer.from(chunk.data, 'base64'));
+      if (!session || !audioBuffers.length) return false;
+      const data = Buffer.concat(audioBuffers).toString('base64');
+      console.log('[Live] sending buffered audio via clientContent:', JSON.stringify({
+        model: activeModel,
+        audioChunks: audioBuffers.length,
+        base64Chars: data.length,
+        at: new Date().toISOString()
+      }));
+      session.sendClientContent({
+        turns: [{ role: 'user', parts: [{ inlineData: { mimeType: 'audio/pcm;rate=16000', data } }] }],
+        turnComplete: true
+      });
+      return true;
     };
     const buildSession = async history => {
       let lastError;
@@ -149,10 +169,9 @@ function attachLiveWebSocket(server, liveAi, textAi) {
             config: {
               responseModalities: ['AUDIO'],
               systemInstruction: LIVE_SYSTEM_INSTRUCTION,
-              // Client-side VAD explicitly marks each spoken turn.
-              realtimeInputConfig: {
-                automaticActivityDetection: { disabled: true }
-              },
+              // Audio is submitted as complete utterance turns through clientContent.
+              // This avoids the current realtimeInput silent-turn regression on Gemini 3.8 Live.
+              historyConfig: { initialHistoryInClientContent: true },
               // Arabic language hints reduce multilingual ASR mis-detection.
               inputAudioTranscription: { languageCodes: ['ar-EG'] },
               // Native-audio Live models select the spoken language from the system instruction.
@@ -320,15 +339,20 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                         // silence condition. Do not rotate or close the current WebSocket for it.
                         const queued = pendingAudioChunks.splice(0);
                         switchingModels = false;
-                        if (session) {
-                          for (const chunk of queued) {
-                            try {
-                              if (chunk.type === 'activity-start') session.sendRealtimeInput({ activityStart: {} });
-                              else if (chunk.type === 'activity-end') session.sendRealtimeInput({ activityEnd: {} });
-                              else if (chunk.type === 'audio') session.sendRealtimeInput({ audio: { data: chunk.data, mimeType: 'audio/pcm;rate=16000' } });
-                            } catch (flushError) {
-                              console.warn('[Live] queued audio replay failed:', flushError && flushError.message ? flushError.message : flushError);
+                        if (session && queued.length) {
+                          try {
+                            let currentUtterance = [];
+                            for (const chunk of queued) {
+                              if (chunk.type === 'activity-start') currentUtterance = [];
+                              else if (chunk.type === 'audio') currentUtterance.push(chunk);
+                              else if (chunk.type === 'activity-end') {
+                                sendBufferedAudioTurn(currentUtterance);
+                                currentUtterance = [];
+                              }
                             }
+                            utteranceAudioChunks = currentUtterance;
+                          } catch (flushError) {
+                            console.warn('[Live] queued audio replay failed:', flushError && flushError.message ? flushError.message : flushError);
                           }
                         }
                         send({
@@ -339,14 +363,19 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                         switchingModels = false;
                         const queued = pendingAudioChunks.splice(0);
                         console.error('[Live] post-fallback recovery failed:', JSON.stringify({ model: activeModel, ...safeErrorDetails(switchError), at: new Date().toISOString() }));
-                        if (session) {
-                          for (const chunk of queued) {
-                            try {
-                              if (chunk.type === 'activity-start') session.sendRealtimeInput({ activityStart: {} });
-                              else if (chunk.type === 'activity-end') session.sendRealtimeInput({ activityEnd: {} });
-                              else if (chunk.type === 'audio') session.sendRealtimeInput({ audio: { data: chunk.data, mimeType: 'audio/pcm;rate=16000' } });
-                            } catch {}
-                          }
+                        if (session && queued.length) {
+                          try {
+                            let currentUtterance = [];
+                            for (const chunk of queued) {
+                              if (chunk.type === 'activity-start') currentUtterance = [];
+                              else if (chunk.type === 'audio') currentUtterance.push(chunk);
+                              else if (chunk.type === 'activity-end') {
+                                sendBufferedAudioTurn(currentUtterance);
+                                currentUtterance = [];
+                              }
+                            }
+                            utteranceAudioChunks = currentUtterance;
+                          } catch {}
                         }
                         send({ type: 'diagnostic', message: 'الرد الاحتياطي انتهى؛ الجلسة الحالية لم نغلقها، جرّب تكمل حكي.' });
                       } finally {
@@ -424,18 +453,26 @@ function attachLiveWebSocket(server, liveAi, textAi) {
         if (!session && !switchingModels) return send({ type: 'error', message: 'ابدأ الاتصال أولاً' });
         if (message.type === 'audio' && typeof message.data === 'string' && message.data.length <= 90000) {
           turnInputSeen = true;
+          const chunk = { type: 'audio', data: message.data };
           if (switchingModels) {
-            pendingAudioChunks.push({ type: 'audio', data: message.data });
+            pendingAudioChunks.push(chunk);
             if (pendingAudioChunks.length > MAX_PENDING_AUDIO_CHUNKS) pendingAudioChunks.shift();
             return;
           }
-          session.sendRealtimeInput({ audio: { data: message.data, mimeType: 'audio/pcm;rate=16000' } });
+          utteranceAudioChunks.push(chunk);
+          if (utteranceAudioChunks.length > MAX_UTTERANCE_AUDIO_CHUNKS) utteranceAudioChunks.shift();
         } else if (message.type === 'activity-start') {
           if (switchingModels) pendingAudioChunks.push({ type: 'activity-start' });
-          else if (session) session.sendRealtimeInput({ activityStart: {} });
+          else utteranceAudioChunks = [];
         } else if (message.type === 'audio-end') {
-          if (switchingModels) pendingAudioChunks.push({ type: 'activity-end' });
-          else if (session) session.sendRealtimeInput({ activityEnd: {} });
+          if (switchingModels) {
+            pendingAudioChunks.push({ type: 'activity-end' });
+            if (pendingAudioChunks.length > MAX_PENDING_AUDIO_CHUNKS) pendingAudioChunks.shift();
+          } else {
+            const completedUtterance = utteranceAudioChunks;
+            utteranceAudioChunks = [];
+            if (completedUtterance.length) sendBufferedAudioTurn(completedUtterance);
+          }
         } else if (message.type === 'text' && typeof message.text === 'string' && session) {
           session.sendRealtimeInput({ text: message.text.slice(0, 4000) });
         }
