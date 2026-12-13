@@ -50,7 +50,7 @@ class GeminiLiveVoiceSession(
         onStatus("عم نطلب تصريح اتصال آمن من Gemini…")
         Thread({
             var lastError: Throwable? = null
-            for (model in listOf("gemini-3.8-live", "gemini-3.1-flash-live-preview")) {
+            for (model in listOf("gemini-3.8-live", "gemini-2.5-flash-native-audio-preview-12-2025", "gemini-3.1-flash-live-preview")) {
                 if (!running.get()) return@Thread
                 try { connectDirect(model); return@Thread }
                 catch (error: Throwable) { lastError = error; closeSocket() }
