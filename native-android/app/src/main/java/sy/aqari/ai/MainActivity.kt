@@ -1,4 +1,32 @@
 package sy.aqari.ai
+@Composable
+private fun LinkifiedMessage(message: String) {
+    val uriHandler = LocalUriHandler.current
+    val urlPattern = Regex("https?://[^\\s]+", RegexOption.IGNORE_CASE)
+    val annotated = buildAnnotatedString {
+        var cursor = 0
+        urlPattern.findAll(message).forEach { match ->
+            append(message.substring(cursor, match.range.first))
+            val raw = match.value
+            val url = raw.trimEnd('.', ',', '!', '?', '،', '؛', ':', ')', ']', '}')
+            val trailing = raw.substring(url.length)
+            if (url.isNotEmpty()) {
+                withLink(LinkAnnotation.Url(url, linkInteractionListener = { uriHandler.openUri(url) })) {
+                    withStyle(SpanStyle(color = Gold, textDecoration = TextDecoration.Underline)) {
+                        append(url)
+                    }
+                }
+                append(trailing)
+            } else {
+                append(raw)
+            }
+            cursor = match.range.last + 1
+        }
+        append(message.substring(cursor))
+    }
+    Text(annotated, color = Color.White)
+}
+
 import android.os.Bundle
 import android.content.Intent
 import android.net.Uri
@@ -47,6 +75,13 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -166,7 +201,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  Column(Modifier.fillMaxSize().padding(vertical=8.dp)){
   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Title("المساعد الذكي");Spacer(Modifier.weight(1f));Box{IconButton(onClick={showSessions=true}){Icon(Icons.Default.History,null,tint=Gold)};DropdownMenu(expanded=showSessions,onDismissRequest={showSessions=false}){DropdownMenuItem(text={Text("محادثة جديدة")},onClick={showSessions=false;currentSession="";history=emptyList();lines=listOf(false to "أهلاً بك! أنا مستشارك القانوني العقاري الذكي. شو حابب تسألني؟")});if(phone.isBlank())DropdownMenuItem(text={Text("سجّل الدخول لمزامنة محادثاتك")},onClick={showSessions=false}) else if(sessions.isEmpty())DropdownMenuItem(text={Text("لا توجد محادثات محفوظة")},onClick={showSessions=false}) else sessions.forEach{session->DropdownMenuItem(text={Text(session.optString("title","محادثة سابقة"),maxLines=1)},onClick={openSession(session.optString("id"))})}}}}
   if(status.isNotBlank())Text(status,color=Gold,fontSize=11.sp)
-  LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(9.dp),contentPadding=PaddingValues(vertical=8.dp)){items(lines){(user,msg)->Row(Modifier.fillMaxWidth(),horizontalArrangement=if(user)Arrangement.Start else Arrangement.End){Card(colors=CardDefaults.cardColors(containerColor=if(user)Color(0xFF44351E)else Panel),shape=RoundedCornerShape(16.dp),modifier=Modifier.widthIn(max=310.dp)){Text(msg,color=Color.White,modifier=Modifier.padding(13.dp))}}};if(busy)item{Text("عقاري AI عم يجهّز الرد…",color=Gold)}}
+  LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(9.dp),contentPadding=PaddingValues(vertical=8.dp)){items(lines){(user,msg)->Row(Modifier.fillMaxWidth(),horizontalArrangement=if(user)Arrangement.Start else Arrangement.End){Card(colors=CardDefaults.cardColors(containerColor=if(user)Color(0xFF44351E)else Panel),shape=RoundedCornerShape(16.dp),modifier=Modifier.widthIn(max=310.dp)){LinkifiedMessage(msg)}}};if(busy)item{Text("عقاري AI عم يجهّز الرد…",color=Gold)}}
   if(previewBitmap!=null){Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.padding(bottom=7.dp)){Image(bitmap=previewBitmap.asImageBitmap(),contentDescription="معاينة الصورة",modifier=Modifier.size(76.dp).clickable{showImagePreview=true},contentScale=ContentScale.Crop);IconButton(onClick={attachedImage=null;showImagePreview=false}){Icon(Icons.Default.Close,"حذف الصورة",tint=Color.Red)};Text("اضغط على الصورة لمعاينتها",color=Muted,fontSize=11.sp)}}
   if(attachedAudio!=null)Row(verticalAlignment=Alignment.CenterVertically){Text("🎙️ تسجيل صوتي جاهز للإرسال",color=Gold,fontSize=12.sp,modifier=Modifier.weight(1f));IconButton(onClick={attachedAudio=null;audioPath?.delete()}){Icon(Icons.Default.Close,"حذف التسجيل",tint=Color.Red)}}
   Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)){
