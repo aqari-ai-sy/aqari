@@ -505,17 +505,6 @@ function filterAgencies(){const q=(document.getElementById('agencySearch')?.valu
 function updateCard(){let pairs=[['cTitle','pTitle'],['cArea','pArea'],['cPrice','pPrice'],['cDesc','pDesc']];pairs.forEach(([a,b])=>document.getElementById(b).textContent=document.getElementById(a).value);document.getElementById('pSize').textContent=(document.getElementById('cSize').value||'—')+' م²';document.getElementById('pRooms').textContent=(document.getElementById('cRooms').value||'—')+' غرف';document.getElementById('pPhone').textContent='للتواصل: '+(document.getElementById('cPhone').value||'—')}
 function previewUpload(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{let p=document.getElementById('cardPhoto');p.style.backgroundImage=`url(${r.result})`;p.style.backgroundSize='cover';p.textContent=''};r.readAsDataURL(f)}
 function printCard(){let content=document.getElementById('cardPreview').outerHTML,w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة للطباعة');return}w.document.write('<html lang="ar" dir="rtl"><meta charset="utf-8"><title>بطاقة العقار</title><body style="font-family:Tahoma;background:#fff;padding:25px">'+content+'
-<div id="liveVoiceOverlay" hidden>
- <section class="live-voice-card" role="dialog" aria-modal="true" aria-labelledby="liveVoiceTitle">
-  <button type="button" id="liveVoiceCloseBtn" aria-label="إغلاق" style="align-self:flex-start;border:0;background:transparent;color:#d8d8d8;font-size:26px;cursor:pointer">×</button>
-  <div class="live-voice-orb" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0M12 17v4M9 21h6"/></svg></div>
-  <div><h3 id="liveVoiceTitle" style="margin:0 0 6px;color:#f1d49a">محادثة صوتية مباشرة</h3><div id="liveVoiceStatus" aria-live="polite">عم نجهّز الاتصال…</div></div>
-  <div id="liveVoiceTranscript" aria-live="polite">ابدأ الحديث، عقاري AI عم يسمعك…</div>
-  <div class="live-voice-actions"><button type="button" id="liveVoiceMuteBtn">كتم الميكروفون</button><button type="button" id="liveVoiceEndBtn" class="danger">إنهاء المكالمة</button></div>
- </section>
-</div>
-<script src="./voice-client.js?v=20261214a" defer></script>
-
 </body></html>');w.document.close();w.print()}
 async function downloadCardImage(){
  const photo=document.getElementById('cardPhoto'),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),W=1200,P=54;
@@ -781,4 +770,16 @@ const savedFont=localStorage.getItem('aqari-font-size');if(savedFont)setFontSize
 })();
 trackReferralVisit();
 </script>
+
+<div id="liveVoiceOverlay" hidden>
+ <section class="live-voice-card" role="dialog" aria-modal="true" aria-labelledby="liveVoiceTitle">
+  <button type="button" id="liveVoiceCloseBtn" aria-label="إغلاق" style="align-self:flex-start;border:0;background:transparent;color:#d8d8d8;font-size:26px;cursor:pointer">×</button>
+  <div class="live-voice-orb" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0M12 17v4M9 21h6"/></svg></div>
+  <div><h3 id="liveVoiceTitle" style="margin:0 0 6px;color:#f1d49a">محادثة صوتية مباشرة</h3><div id="liveVoiceStatus" aria-live="polite">عم نجهّز الاتصال…</div></div>
+  <div id="liveVoiceTranscript" aria-live="polite">ابدأ الحديث، عقاري AI عم يسمعك…</div>
+  <div class="live-voice-actions"><button type="button" id="liveVoiceMuteBtn">كتم الميكروفون</button><button type="button" id="liveVoiceEndBtn" class="danger">إنهاء المكالمة</button></div>
+ </section>
+</div>
+<script src="./voice-client.js?v=20261214a" defer></script>
+
 </body></html>
