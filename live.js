@@ -149,6 +149,10 @@ function attachLiveWebSocket(server, liveAi, textAi) {
             config: {
               responseModalities: ['AUDIO'],
               systemInstruction: LIVE_SYSTEM_INSTRUCTION,
+              // Client-side VAD explicitly marks each spoken turn.
+              realtimeInputConfig: {
+                automaticActivityDetection: { disabled: true }
+              },
               // Arabic language hints reduce multilingual ASR mis-detection.
               inputAudioTranscription: { languageCodes: ['ar-EG'] },
               // Native-audio Live models select the spoken language from the system instruction.
@@ -167,7 +171,15 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                   markModelSuccess(model);
                   console.log('[Live] setup complete:', model);
                 }
-                if (content && content.interrupted) send({ type: 'interrupted' });
+                if (content && content.interrupted) {
+                  console.warn('[Live] model output interrupted:', JSON.stringify({
+                    model,
+                    inputTranscription: content.inputTranscription && String(content.inputTranscription.text || '').slice(0, 250),
+                    outputTranscription: content.outputTranscription && String(content.outputTranscription.text || '').slice(0, 250),
+                    at: new Date().toISOString()
+                  }));
+                  send({ type: 'interrupted' });
+                }
                 if (content && content.inputTranscription) {
                   const text = String(content.inputTranscription.text || '').trim();
                   if (text) {
@@ -311,8 +323,9 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                         if (session) {
                           for (const chunk of queued) {
                             try {
-                              if (chunk === null) session.sendRealtimeInput({ audioStreamEnd: true });
-                              else session.sendRealtimeInput({ audio: { data: chunk, mimeType: 'audio/pcm;rate=16000' } });
+                              if (chunk.type === 'activity-start') session.sendRealtimeInput({ activityStart: {} });
+                              else if (chunk.type === 'activity-end') session.sendRealtimeInput({ activityEnd: {} });
+                              else if (chunk.type === 'audio') session.sendRealtimeInput({ audio: { data: chunk.data, mimeType: 'audio/pcm;rate=16000' } });
                             } catch (flushError) {
                               console.warn('[Live] queued audio replay failed:', flushError && flushError.message ? flushError.message : flushError);
                             }
@@ -329,8 +342,9 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                         if (session) {
                           for (const chunk of queued) {
                             try {
-                              if (chunk === null) session.sendRealtimeInput({ audioStreamEnd: true });
-                              else session.sendRealtimeInput({ audio: { data: chunk, mimeType: 'audio/pcm;rate=16000' } });
+                              if (chunk.type === 'activity-start') session.sendRealtimeInput({ activityStart: {} });
+                              else if (chunk.type === 'activity-end') session.sendRealtimeInput({ activityEnd: {} });
+                              else if (chunk.type === 'audio') session.sendRealtimeInput({ audio: { data: chunk.data, mimeType: 'audio/pcm;rate=16000' } });
                             } catch {}
                           }
                         }
@@ -411,14 +425,17 @@ function attachLiveWebSocket(server, liveAi, textAi) {
         if (message.type === 'audio' && typeof message.data === 'string' && message.data.length <= 90000) {
           turnInputSeen = true;
           if (switchingModels) {
-            pendingAudioChunks.push(message.data);
+            pendingAudioChunks.push({ type: 'audio', data: message.data });
             if (pendingAudioChunks.length > MAX_PENDING_AUDIO_CHUNKS) pendingAudioChunks.shift();
             return;
           }
           session.sendRealtimeInput({ audio: { data: message.data, mimeType: 'audio/pcm;rate=16000' } });
+        } else if (message.type === 'activity-start') {
+          if (switchingModels) pendingAudioChunks.push({ type: 'activity-start' });
+          else if (session) session.sendRealtimeInput({ activityStart: {} });
         } else if (message.type === 'audio-end') {
-          if (switchingModels) pendingAudioChunks.push(null);
-          else if (session) session.sendRealtimeInput({ audioStreamEnd: true });
+          if (switchingModels) pendingAudioChunks.push({ type: 'activity-end' });
+          else if (session) session.sendRealtimeInput({ activityEnd: {} });
         } else if (message.type === 'text' && typeof message.text === 'string' && session) {
           session.sendRealtimeInput({ text: message.text.slice(0, 4000) });
         }
