@@ -19,7 +19,7 @@
   let reconnecting = false, reconnectCount = 0, tokenIssuedAt = 0;
   let nextPlayTime = 0, activeSources = new Set();
   let inputBubble = null, outputBubble = null, inputText = '', outputText = '';
-  let setupTimer = null, turnWatchdog = null, pendingUserTurn = null;
+  let setupTimer = null, turnWatchdog = null, pendingUserTurn = null, lastOutputAudioAt = 0;
 
   function status(message) {
     const node = el('liveVoiceStatus');
@@ -160,7 +160,7 @@
     if (content.inputTranscription?.text) {
       const spoken = content.inputTranscription.text;
       addTranscript('user', spoken);
-      if (!pendingUserTurn) pendingUserTurn = { text: '', audioSeen: false, retry: 0 };
+      if (!pendingUserTurn) pendingUserTurn = { text: '', audioSeen: Date.now() - lastOutputAudioAt < 1500, retry: 0 };
       pendingUserTurn.text = mergeTranscript(pendingUserTurn.text, spoken);
       armSilentWatchdog(12000);
     }
@@ -170,6 +170,7 @@
     if (content.modelTurn?.parts) {
       for (const part of content.modelTurn.parts) {
         if (part.inlineData?.data && part.inlineData.data.length > 16 && String(part.inlineData.mimeType || '').includes('audio')) {
+          lastOutputAudioAt = Date.now();
           if (pendingUserTurn) pendingUserTurn.audioSeen = true;
           clearTimeout(turnWatchdog);
           playPcm(part.inlineData.data);
@@ -180,11 +181,12 @@
       stopPlayback();
       clearTimeout(turnWatchdog);
       pendingUserTurn = null;
+      lastOutputAudioAt = 0;
       status('سمعتك — تفضل كمل حديثك');
     } else if (content.turnComplete) {
       status('تمام، أنا معك…');
       if (pendingUserTurn) {
-        if (pendingUserTurn.audioSeen) { pendingUserTurn = null; clearTimeout(turnWatchdog); }
+        if (pendingUserTurn.audioSeen) { pendingUserTurn = null; lastOutputAudioAt = 0; clearTimeout(turnWatchdog); }
         else setTimeout(recoverSilentTurn, 1400);
       }
     }
