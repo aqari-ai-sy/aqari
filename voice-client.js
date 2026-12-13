@@ -152,7 +152,7 @@
       let ready = false;
       setupTimer = setTimeout(() => {
         if (!ready) { try { ws.close(); } catch (_) {} reject(new Error('انتهت مهلة إعداد Gemini')); }
-      }, 12000);
+      }, 18000);
       ws.onopen = () => {
         ws.send(JSON.stringify({ setup: { model: 'models/' + requestedModel, ...directConfig(resumeHandle) } }));
       };
@@ -197,7 +197,7 @@
       let ready = false;
       setupTimer = setTimeout(() => {
         if (!ready) { try { ws.close(); } catch (_) {} reject(new Error('انتهت مهلة الاتصال بخادم الصوت')); }
-      }, 15000);
+      }, 45000);
       ws.onopen = () => ws.send(JSON.stringify({ type: 'start', model, resumeHandle }));
       ws.onmessage = event => {
         let message;
@@ -248,11 +248,9 @@
   }
   async function connectVoice() {
     let lastError;
-    for (const candidate of MODELS) {
-      try { await connectDirect(candidate); return; }
-      catch (error) { lastError = error; try { socket?.close(); } catch (_) {} socket = null; connected = false; }
-    }
-    try { await connectProxy(); }
+    try { await connectDirect(MODELS[0]); return; }
+    catch (error) { lastError = error; try { socket?.close(); } catch (_) {} socket = null; connected = false; }
+    try { await connectProxy(MODELS[0]); }
     catch (error) { throw new Error((lastError?.message || 'Gemini المباشر غير متاح') + ' — ' + (error?.message || 'الخادم غير متاح')); }
   }
   async function startAudio() {
