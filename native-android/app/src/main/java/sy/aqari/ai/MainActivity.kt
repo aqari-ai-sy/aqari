@@ -354,7 +354,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  Box(Modifier.fillMaxSize().background(Color.Black)){
   // Original user-provided splash artwork; preserve the complete image without cropping.
   Image(
-   painter=painterResource(id=R.drawable.splash_screen),
+   painter=painterResource(id=R.drawable.splash_screen1),
    contentDescription="شاشة البداية الأصلية لعقاري AI",
    modifier=Modifier.fillMaxSize(),
    contentScale=ContentScale.Fit
