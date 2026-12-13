@@ -134,9 +134,9 @@ private fun AdminApp(initialToken: String, saveToken: (String)->Unit, clearToken
                     TextButton(onClick = { logout() }) { Text("خروج", color = Gold) }
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TabButton("الإعلانات", tab == "ads") { tab = "ads"; editAd = null }
-                    TabButton("المكاتب", tab == "offices") { tab = "offices"; editOffice = null }
-                    TabButton("الشريط", tab == "banner") { tab = "banner" }
+                    TabButton("الإعلانات", tab == "ads", Modifier.weight(1f)) { tab = "ads"; editAd = null }
+                    TabButton("المكاتب", tab == "offices", Modifier.weight(1f)) { tab = "offices"; editOffice = null }
+                    TabButton("الشريط", tab == "banner", Modifier.weight(1f)) { tab = "banner" }
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(when(tab) { "ads" -> "إعلانات الصفحة الرئيسية"; "offices" -> "دليل المكاتب العقارية"; else -> "الشريط المتحرك" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
@@ -167,7 +167,7 @@ private fun AdminApp(initialToken: String, saveToken: (String)->Unit, clearToken
     var url by remember(selected?.optInt("id") ?: 0) { mutableStateOf(selected?.optString("target_url") ?: "") }
     var order by remember(selected?.optInt("id") ?: 0) { mutableStateOf((selected?.optInt("sort_order") ?: 0).toString()) }
     var active by remember(selected?.optInt("id") ?: 0) { mutableStateOf(selected?.optBoolean("active",true) ?: true) }
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal=16.dp, vertical=8.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=16.dp, vertical=8.dp)) {
         CardBox {
             Text(if(selected==null) "إضافة إعلان جديد" else "تعديل الإعلان #${selected.optInt("id")}", color=Gold, fontWeight=FontWeight.Bold)
             Field("تصنيف الإعلان",tag,{tag=it}); Field("عنوان الإعلان *",title,{title=it})
@@ -217,7 +217,7 @@ private val officeKeys = listOf(
     var background by remember(data.optString("background_color")) { mutableStateOf(data.optString("background_color","#251b11")) }
     var textColor by remember(data.optString("text_color")) { mutableStateOf(data.optString("text_color","#f4d99e")) }
     var enabled by remember(data.optBoolean("enabled",true)) { mutableStateOf(data.optBoolean("enabled",true)) }
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
         CardBox {
             Text("التحكم بالشريط المتحرك",color=Gold,fontWeight=FontWeight.Bold)
             Field("النص الظاهر للزوار",message,{message=it},multiline=true)
