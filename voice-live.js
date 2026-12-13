@@ -83,7 +83,9 @@ function registerLiveVoice(app, httpServer) {
     'https://www.aqari.sy',
     'https://localhost',
     'capacitor://localhost',
-    'http://localhost'
+    'http://localhost',
+    'http://localhost:8080',
+    'http://127.0.0.1:8080'
   ]);
   const wss = new WebSocketServer({ noServer: true, maxPayload: 96 * 1024, perMessageDeflate: false });
 
@@ -92,7 +94,8 @@ function registerLiveVoice(app, httpServer) {
     try { pathname = new URL(request.url, 'http://localhost').pathname; } catch {}
     if (pathname !== '/api/voice/live') return;
     const origin = String(request.headers.origin || '');
-    if (origin && !allowedOrigins.has(origin)) {
+    const isLocalOrigin = /^https?:\\/\\/(localhost|127\\.0\\.0\\.1)(:\\d+)?$/.test(origin);
+    if (origin && !allowedOrigins.has(origin) && !isLocalOrigin) {
       socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
       socket.destroy();
       return;
