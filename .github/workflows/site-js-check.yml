@@ -5,6 +5,8 @@ on:
     paths:
       - 'index.html'
       - 'index.js'
+      - 'live.js'
+      - 'live-client.js'
       - '.github/workflows/site-js-check.yml'
 jobs:
   syntax:
