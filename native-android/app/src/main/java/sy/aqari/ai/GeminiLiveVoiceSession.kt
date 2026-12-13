@@ -37,9 +37,12 @@ class GeminiLiveVoiceSession(
     private val running = AtomicBoolean(false)
     private val ready = AtomicBoolean(false)
     private val muted = AtomicBoolean(false)
+    private val reconnecting = AtomicBoolean(false)
     private val audioExecutor = Executors.newSingleThreadExecutor()
     @Volatile private var socket: WebSocket? = null
     @Volatile private var transport = "direct"
+    @Volatile private var currentModel = "gemini-3.8-live"
+    @Volatile private var sessionHandle: String? = null
     @Volatile private var recorder: AudioRecord? = null
     @Volatile private var player: AudioTrack? = null
     @Volatile private var aec: AcousticEchoCanceler? = null
@@ -76,7 +79,8 @@ class GeminiLiveVoiceSession(
         }
     }
 
-    private fun connectDirect(model: String) {
+    private fun connectDirect(model: String, resumeHandle: String? = null) {
+        currentModel = model
         transport = "direct"
         onStatus("عم نتصل بـ $model…")
         val token = requestToken(model)
@@ -95,7 +99,7 @@ class GeminiLiveVoiceSession(
                     .put("generationConfig", generation)
                     .put("inputAudioTranscription", JSONObject())
                     .put("outputAudioTranscription", JSONObject())
-                    .put("sessionResumption", JSONObject())
+                    .put("sessionResumption", if (resumeHandle.isNullOrBlank()) JSONObject() else JSONObject().put("handle", resumeHandle))
                     .put("systemInstruction", JSONObject().put("parts", org.json.JSONArray().put(JSONObject().put("text", systemPrompt)))))
                 webSocket.send(setup.toString())
             }
@@ -104,7 +108,7 @@ class GeminiLiveVoiceSession(
                 val json = runCatching { JSONObject(text) }.getOrNull()
                 if (json?.has("setupComplete") == true) {
                     ready.set(true); latch.countDown(); startAudio()
-                    sendText("ابدأ بتحية قصيرة باللهجة السورية، وقل للمستخدم إنك جاهز للاستماع.")
+                    if (resumeHandle.isNullOrBlank()) sendText("ابدأ بتحية قصيرة باللهجة السورية، وقل للمستخدم إنك جاهز للاستماع.")
                 }
                 if (json?.has("error") == true && !ready.get()) {
                     failure.set(IllegalStateException(json.optJSONObject("error")?.optString("message") ?: "رفض Gemini الاتصال"))
@@ -113,11 +117,11 @@ class GeminiLiveVoiceSession(
             }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 failure.set(t); latch.countDown()
-                if (ready.get()) onStatus("انقطع اتصال Gemini الصوتي")
+                if (socket === webSocket && ready.get() && !reconnecting.get()) onStatus("انقطع اتصال Gemini الصوتي")
             }
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
                 if (!ready.get()) { failure.set(IllegalStateException("أغلق Gemini الاتصال ($code)")); latch.countDown() }
-                else if (running.get()) onStatus("انتهت جلسة الاتصال")
+                else if (socket === webSocket && running.get() && !reconnecting.get()) onStatus("انتهت جلسة الاتصال")
             }
         })
         if (!latch.await(13, TimeUnit.SECONDS)) { socket?.cancel(); error("انتهت مهلة إعداد Gemini") }
@@ -125,7 +129,8 @@ class GeminiLiveVoiceSession(
         if (!ready.get()) error("لم تكتمل جلسة Gemini")
     }
 
-    private fun connectProxy() {
+    private fun connectProxy(resumeHandle: String? = null) {
+        currentModel = currentModel.ifBlank { "gemini-3.8-live" }
         transport = "proxy"
         onStatus("عم نجرب الاتصال الاحتياطي عبر خادم عقاري AI…")
         val latch = CountDownLatch(1)
@@ -134,16 +139,16 @@ class GeminiLiveVoiceSession(
             .header("Origin", "https://aqari-ai-sy.github.io").build()
         socket = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
-                webSocket.send(JSONObject().put("type", "start").put("model", "gemini-3.8-live").toString())
+                webSocket.send(JSONObject().put("type", "start").put("model", currentModel).put("resumeHandle", resumeHandle).toString())
             }
             override fun onMessage(webSocket: WebSocket, text: String) {
                 val outer = runCatching { JSONObject(text) }.getOrNull() ?: return
                 when (outer.optString("type")) {
                     "ready" -> {
-                        ready.set(true); latch.countDown()
+                        ready.set(true); latch.countDown(); currentModel = outer.optString("model", currentModel)
                         onStatus("متصل — احكي براحتك، فيك تقاطعني بأي لحظة")
                         startAudio()
-                        sendText("ابدأ بتحية قصيرة باللهجة السورية، وقل للمستخدم إنك جاهز للاستماع.")
+                        if (resumeHandle.isNullOrBlank()) sendText("ابدأ بتحية قصيرة باللهجة السورية، وقل للمستخدم إنك جاهز للاستماع.")
                     }
                     "gemini" -> handleMessage(outer.optJSONObject("message")?.toString().orEmpty())
                     "error" -> {
@@ -155,11 +160,11 @@ class GeminiLiveVoiceSession(
             }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 failure.set(t); latch.countDown()
-                if (ready.get()) onStatus("انقطع الاتصال بخادم الصوت")
+                if (socket === webSocket && ready.get() && !reconnecting.get()) onStatus("انقطع الاتصال بخادم الصوت")
             }
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
                 if (!ready.get()) { failure.set(IllegalStateException("أغلق خادم الصوت الاتصال ($code)")); latch.countDown() }
-                else if (running.get()) onStatus("انقطع اتصال الصوت")
+                else if (socket === webSocket && running.get() && !reconnecting.get()) onStatus("انقطع اتصال الصوت")
             }
         })
         if (!latch.await(16, TimeUnit.SECONDS)) { socket?.cancel(); error("انتهت مهلة خادم الصوت") }
@@ -169,6 +174,9 @@ class GeminiLiveVoiceSession(
 
     private fun handleMessage(text: String) {
         val json = runCatching { JSONObject(text) }.getOrNull() ?: return
+        val newHandle = json.optJSONObject("sessionResumptionUpdate")?.optString("newHandle").orEmpty()
+        if (newHandle.isNotBlank()) sessionHandle = newHandle
+        if (json.has("goAway")) scheduleResume()
         val content = json.optJSONObject("serverContent") ?: return
         content.optJSONObject("inputTranscription")?.optString("text")?.takeIf { it.isNotBlank() }?.let { onTranscript("أنت: $it") }
         content.optJSONObject("outputTranscription")?.optString("text")?.takeIf { it.isNotBlank() }?.let { onTranscript("عقاري AI: $it") }
@@ -183,6 +191,34 @@ class GeminiLiveVoiceSession(
             val pcm = runCatching { Base64.decode(encoded, Base64.DEFAULT) }.getOrNull() ?: continue
             audioExecutor.execute { runCatching { player?.write(pcm, 0, pcm.size) } }
         }
+    }
+
+    private fun scheduleResume() {
+        val handle = sessionHandle
+        if (handle.isNullOrBlank()) {
+            onStatus("جلسة Gemini تقترب من نهايتها؛ يلزم إعادة الاتصال.")
+            return
+        }
+        if (!running.get() || !reconnecting.compareAndSet(false, true)) return
+        Thread({
+            val oldSocket = socket
+            val previousTransport = transport
+            ready.set(false)
+            try {
+                if (previousTransport == "direct") {
+                    try { connectDirect(currentModel, handle) }
+                    catch (_: Throwable) { closeSocket(); connectProxy(handle) }
+                } else {
+                    connectProxy(handle)
+                }
+                if (oldSocket != null && oldSocket !== socket) runCatching { oldSocket.close(1000, "Session resumed") }
+                onStatus("رجع الاتصال — كمل حديثك")
+            } catch (error: Throwable) {
+                onStatus("تعذر تجديد جلسة Gemini تلقائياً: ${error.message ?: "أعد الاتصال يدوياً"}")
+            } finally {
+                reconnecting.set(false)
+            }
+        }, "aqari-gemini-live-resume").apply { isDaemon = true; start() }
     }
 
     private fun startAudio() {
