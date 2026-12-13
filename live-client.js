@@ -52,12 +52,7 @@
         for (let i = 0; i < input.length; i++) energy += input[i] * input[i];
         const rms = Math.sqrt(energy / Math.max(1, input.length));
         const speakingNow = rms > 0.012;
-        if (speakingNow) {
-          silenceFrames = 0;
-          if (!speechActive) { speechActive = true; send({ type: 'activity-start' }); }
-        } else if (speechActive) {
-          silenceFrames++;
-        }
+        setSpeaking(speakingNow);
         const pcm = new Int16Array(input.length);
         for (let i = 0; i < input.length; i++) {
           const sample = Math.max(-1, Math.min(1, input[i]));
@@ -66,13 +61,9 @@
         let binary = '';
         const bytes = new Uint8Array(pcm.buffer);
         for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-        if (speechActive) send({ type: 'audio', data: btoa(binary) });
-        if (speechActive && silenceFrames >= 10) {
-          speechActive = false;
-          silenceFrames = 0;
-          send({ type: 'activity-end' });
-          setSpeaking(false);
-        }
+        // Stream continuous PCM, including silence. Gemini's server-side VAD
+        // determines when the user's turn starts and ends.
+        send({ type: 'audio', data: btoa(binary) });
       };
       source.connect(processor);
       processor.connect(audioContext.destination);
@@ -125,7 +116,7 @@
     if (!stream) return;
     const track = stream.getAudioTracks()[0]; track.enabled = !track.enabled;
     micBtn.textContent = track.enabled ? 'كتم الميكروفون' : 'تشغيل الميكروفون';
-    if (!track.enabled) { if (speechActive) send({ type: 'activity-end' }); speechActive = false; silenceFrames = 0; send({ type: 'audio-end' }); }
+    if (!track.enabled) { speechActive = false; silenceFrames = 0; send({ type: 'audio-end' }); }
     else setStatus('الميكروفون شغال — تفضل احكي');
   }
   function stopCall() {
