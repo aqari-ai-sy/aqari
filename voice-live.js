@@ -20,6 +20,9 @@ const liveAi = liveApiKey
 const buckets = new Map();
 function allowedByRateLimit(ip, max = 10, windowMs = 10 * 60 * 1000) {
   const now = Date.now();
+  if (buckets.size > 2000) {
+    for (const [key, value] of buckets) if (now - value.startedAt > 20 * 60 * 1000) buckets.delete(key);
+  }
   const old = buckets.get(ip);
   if (!old || now - old.startedAt > windowMs) {
     buckets.set(ip, { startedAt: now, count: 1 });
@@ -92,7 +95,7 @@ function registerLiveVoice(app, httpServer) {
   httpServer.on('upgrade', (request, socket, head) => {
     let pathname = '';
     try { pathname = new URL(request.url, 'http://localhost').pathname; } catch {}
-    if (pathname !== '/api/voice/live') return;
+    if (pathname !== '/api/voice/live') { socket.destroy(); return; }
     const origin = String(request.headers.origin || '');
     const isLocalOrigin = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
     if (origin && !allowedOrigins.has(origin) && !isLocalOrigin) {
@@ -119,6 +122,7 @@ function registerLiveVoice(app, httpServer) {
       const candidates = resumeHandle ? [requestedModel] : MODELS.slice(Math.max(0, MODELS.indexOf(requestedModel)));
       let lastError;
       for (const model of (candidates.length ? candidates : MODELS)) {
+        if (closing || client.readyState !== WebSocket.OPEN) return;
         try {
           send({ type: 'connecting', model });
           const nextSession = await liveAi.live.connect({
@@ -135,6 +139,7 @@ function registerLiveVoice(app, httpServer) {
               }
             }
           });
+          if (closing || client.readyState !== WebSocket.OPEN) { try { nextSession.close(); } catch {} return; }
           session = nextSession;
           selectedModel = model;
           send({ type: 'ready', model });
