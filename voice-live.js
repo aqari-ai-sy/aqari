@@ -69,8 +69,7 @@ function registerLiveVoice(app, httpServer) {
               speechConfig: config.speechConfig,
               inputAudioTranscription: {},
               outputAudioTranscription: {},
-              sessionResumption: {},
-              systemInstruction: config.systemInstruction
+              sessionResumption: {}
             }
           }
         }
