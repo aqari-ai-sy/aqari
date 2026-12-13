@@ -83,10 +83,10 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
     nav.forEach{d->NavigationDrawerItem(label={Text(d.title,color=Color.White)},selected=page==d.id,onClick={page=d.id;drawer=false},icon={Icon(Icons.Default.ChevronLeft,null,tint=Gold)},colors=NavigationDrawerItemDefaults.colors(selectedContainerColor=Color(0xFF34302A)),modifier=Modifier.padding(horizontal=9.dp))}
    }
   }
- },gesturesEnabled=true){
- Scaffold(containerColor=Ink,topBar={CenterAlignedTopAppBar(title={Text("عقاري AI",color=Gold,fontWeight=FontWeight.Bold)},navigationIcon={IconButton(onClick={drawer=true}){Icon(Icons.Default.Menu,null,tint=Gold)}},actions={if(!loggedIn)TextButton(onClick={authStart="login";page="auth"}){Text("تسجيل الدخول",color=Gold)}} ,colors=TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor=Ink))}){p->
+ },gesturesEnabled=page!="splash"&&page!="auth"){
+ Scaffold(containerColor=Ink,topBar={if(page!="splash"&&page!="auth")CenterAlignedTopAppBar(title={Text("عقاري AI",color=Gold,fontWeight=FontWeight.Bold)},navigationIcon={IconButton(onClick={drawer=true}){Icon(Icons.Default.Menu,null,tint=Gold)}},actions={if(!loggedIn)TextButton(onClick={authStart="login";page="auth"}){Text("تسجيل الدخول",color=Gold)}} ,colors=TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor=Ink))}){p->
   CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontSize=appFontSize.sp)){
-  Column(Modifier.fillMaxSize().padding(p).padding(horizontal=16.dp)){
+  Column(Modifier.fillMaxSize().then(if(page=="splash")Modifier else Modifier.padding(p)).then(if(page=="splash")Modifier else Modifier.padding(horizontal=16.dp))){
    when(page){
     "splash"->SplashScreen(); "home"->Home{page=it};"tools"->ToolsHub{page=it};"legaltools"->LegalToolsHub{page=it};"agencies"->AgencyScreen(openChat={page="chat"}); "chat"->ChatScreen()
     "card"->PropertyCardScreen(); "compare"->CompareScreen(); "cladding"->CladdingScreen()
@@ -325,18 +325,27 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
 @Composable private fun SplashScreen(){
  val context=LocalContext.current
  val versionName=remember { context.packageManager.getPackageInfo(context.packageName,0).versionName ?: "1.0.0" }
- val transition= rememberInfiniteTransition(label="splash-progress")
- val progress by transition.animateFloat(initialValue=0.12f,targetValue=0.92f,animationSpec=infiniteRepeatable(animation=tween(1350,easing=LinearEasing),repeatMode=RepeatMode.Reverse),label="progress")
- Column(Modifier.fillMaxSize().background(Ink).padding(horizontal=28.dp, vertical=24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center){
-  Spacer(Modifier.weight(0.7f))
-  Image(painter=painterResource(id=R.drawable.ic_launcher),contentDescription="شعار عقاري AI",modifier=Modifier.size(205.dp),contentScale=ContentScale.Fit)
-  Spacer(Modifier.height(22.dp));Text("عقاري AI",color=Gold,fontSize=30.sp,fontWeight=FontWeight.Bold)
-  Spacer(Modifier.height(8.dp));Text("منصتك العقارية الذكية",color=Gold,fontSize=18.sp,fontWeight=FontWeight.SemiBold)
-  Spacer(Modifier.height(20.dp));Text("نفهم العقار، نراجع التفاصيل،\nونساعدك تتخذ قرارك بثقة.",color=Color.White,fontSize=16.sp,lineHeight=25.sp,textAlign=androidx.compose.ui.text.style.TextAlign.Center)
-  Spacer(Modifier.weight(0.65f));Text("جاري جلب المعلومات...",color=Gold,fontSize=17.sp,fontWeight=FontWeight.Bold)
-  Spacer(Modifier.height(14.dp));Box(Modifier.fillMaxWidth().height(9.dp).clip(RoundedCornerShape(50)).background(Color(0xFF292A2D))){Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Gold, RoundedCornerShape(50)))}
-  Spacer(Modifier.height(26.dp));Text("الإصدار: v$versionName",color=Muted,fontSize=13.sp)
-  Spacer(Modifier.weight(0.35f))
+ val transition=rememberInfiniteTransition(label="splash-progress")
+ val progress by transition.animateFloat(initialValue=0.18f,targetValue=0.94f,animationSpec=infiniteRepeatable(animation=tween(1350,easing=LinearEasing),repeatMode=RepeatMode.Reverse),label="progress")
+ Box(Modifier.fillMaxSize().background(Ink)){
+  // The original Aqari logo is the full-screen artwork; Fit preserves every logo detail.
+  Image(painter=painterResource(id=R.drawable.ic_launcher),contentDescription="الشعار الأصلي الكامل لعقاري AI",modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Fit)
+  Column(Modifier.fillMaxSize().padding(horizontal=24.dp, vertical=26.dp),horizontalAlignment=Alignment.CenterHorizontally){
+   Spacer(Modifier.weight(0.18f))
+   Text("عقاري AI",color=Gold,fontSize=27.sp,fontWeight=FontWeight.ExtraBold,style=androidx.compose.ui.text.TextStyle(shadow=androidx.compose.ui.graphics.Shadow(color=Ink,blurRadius=14f)))
+   Spacer(Modifier.height(7.dp))
+   Text("منصتك العقارية الذكية",color=Color.White,fontSize=17.sp,fontWeight=FontWeight.Bold,style=androidx.compose.ui.text.TextStyle(shadow=androidx.compose.ui.graphics.Shadow(color=Ink,blurRadius=12f)))
+   Spacer(Modifier.weight(1f))
+   Text("نفهم العقار، نراجع التفاصيل، ونساعدك تتخذ قرارك بثقة.",color=Color.White,fontSize=14.sp,fontWeight=FontWeight.SemiBold,textAlign=androidx.compose.ui.text.style.TextAlign.Center,style=androidx.compose.ui.text.TextStyle(shadow=androidx.compose.ui.graphics.Shadow(color=Ink,blurRadius=14f)))
+   Spacer(Modifier.weight(0.55f))
+   Text("جاري جلب المعلومات...",color=Gold,fontSize=16.sp,fontWeight=FontWeight.Bold,style=androidx.compose.ui.text.TextStyle(shadow=androidx.compose.ui.graphics.Shadow(color=Ink,blurRadius=12f)))
+   Spacer(Modifier.height(12.dp))
+   Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)).background(Color(0xAA292A2D))){
+    Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Gold,RoundedCornerShape(50)))
+   }
+   Spacer(Modifier.height(18.dp))
+   Text("الإصدار: v$versionName",color=Color.White,fontSize=12.sp,style=androidx.compose.ui.text.TextStyle(shadow=androidx.compose.ui.graphics.Shadow(color=Ink,blurRadius=10f)))
+  }
  }
 }
 @Composable private fun AuthScreen(initial:String,onMode:(String)->Unit,onSuccess:()->Unit,onGuest:()->Unit){
