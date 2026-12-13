@@ -101,7 +101,9 @@
         else if (data.type === 'diagnostic') { addTranscript('assistant', '⚠️ ' + data.message); setStatus('تعذر توليد الرد'); }
         else if (data.type === 'model-warning') { setStatus(data.message || 'عم نجرب نموذجاً احتياطياً…'); }
         else if (data.type === 'fallback-start') { setStatus('النموذج الصوتي تأخر — عم نجهّز الرد الاحتياطي…'); }
-        else if (data.type === 'fallback-response') { addTranscript('assistant', data.text); setStatus('وصل الرد كتابةً — الصوت الطبيعي من Gemini غير متاح لهذه الإجابة.'); }
+        else if (data.type === 'fallback-response') { addTranscript('assistant', data.text); setStatus('وصل الرد — عم حضّر الصوت الاحتياطي…'); }
+        else if (data.type === 'fallback-audio-complete') setStatus('عقاري AI رد عليك صوتياً.');
+        else if (data.type === 'fallback-audio-error') setStatus('وصل الرد كتابةً، لكن تعذر توليد الصوت الاحتياطي.');
         
         else if (data.type === 'audio') playPcm(data.data, data.mimeType);
         else if (data.type === 'interrupted') { stopPlayback(); setStatus('عم اسمعك…'); }
