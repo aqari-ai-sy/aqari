@@ -282,6 +282,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
 
                     (async () => {
                       let fallbackAnswer = '';
+                      let fallbackSpeechCompleted = false;
                       try {
                         if (!textAi) throw new Error('text model unavailable');
                         const response = await textAi.models.generateContent({
@@ -300,6 +301,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                         send({ type: 'fallback-response', text: fallbackAnswer, model });
                         try {
                           const chunks = await sendFallbackSpeech(fallbackAnswer);
+                          fallbackSpeechCompleted = chunks > 0;
                           console.log('[Live] fallback speech completed:', JSON.stringify({ model, ttsModel: process.env.GEMINI_LIVE_TTS_MODEL || 'gemini-2.5-flash-preview-tts', chunks, at: new Date().toISOString() }));
                         } catch (ttsError) {
                           console.error('[Live] fallback speech failed:', JSON.stringify({ model, ...safeErrorDetails(ttsError), at: new Date().toISOString() }));
@@ -312,7 +314,11 @@ function attachLiveWebSocket(server, liveAi, textAi) {
 
                       let replacement = null;
                       try {
-                        if (LIVE_MODELS.length > 1 && !closed) {
+                        // Once the text+TTS fallback has spoken successfully, keep this
+                        // browser call alive. Rotating immediately used sendClientContent
+                        // on the replacement Live model; Gemini closed it with code 1007,
+                        // which surfaced to the user as "انقطع الاتصال".
+                        if (LIVE_MODELS.length > 1 && !closed && !fallbackSpeechCompleted) {
                           send({ type: 'model-switching' });
                           const nextHistory = [
                             ...history.slice(-10),
@@ -356,7 +362,12 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                               else session.sendRealtimeInput({ audio: { data: chunk, mimeType: 'audio/pcm;rate=16000' } });
                             }
                           }
-                          send({ type: 'diagnostic', message: 'لا يوجد نموذج صوت بديل مضبوط حالياً؛ بقي الاتصال الحالي متاحاً.' });
+                          send({
+                            type: 'diagnostic',
+                            message: fallbackSpeechCompleted
+                              ? 'المحادثة مستمرة بالصوت الاحتياطي؛ فيك تكمل حكي.'
+                              : 'لا يوجد نموذج صوت بديل مضبوط حالياً؛ بقي الاتصال الحالي متاحاً.'
+                          });
                         }
                       } catch (switchError) {
                         if (replacement) {
