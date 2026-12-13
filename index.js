@@ -28,7 +28,7 @@ const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 // Gemini Live uses the beta bidiGenerateContent WebSocket endpoint.
 // Keep the existing text/image client on the stable API version.
 const liveApiKey = process.env.GEMINI_LIVE_API_KEY || process.env.GEMINI_API_KEY;
-const liveAi = new GoogleGenAI({ apiKey: liveApiKey, apiVersion: 'v1beta' });
+const liveAi = new GoogleGenAI({ apiKey: liveApiKey, httpOptions: { apiVersion: 'v1beta' } });
 
 // Signed, expiring account tokens for private chat-session endpoints.
 const TOKEN_SECRET = process.env.SESSION_SECRET || process.env.DATABASE_URL;
