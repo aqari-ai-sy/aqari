@@ -37,5 +37,5 @@ jobs:
           fi
 
           git remote add origin "$AUTH_URL"
-          git push --force --mirror origin
+          git push --force origin '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
           echo "All mirrored branches and tags were rewritten without chats.csv."
