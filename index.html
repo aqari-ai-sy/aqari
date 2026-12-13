@@ -148,6 +148,7 @@
   <div class="nav-label">حسابك</div>
   <button data-page="profile"><span class="ico">♙</span>الملف الشخصي</button>
   <button data-page="appdownload"><span class="ico">⇩</span>تحميل التطبيق عقاري AI</button>
+  <button data-page="referral"><span class="ico">↗</span>شارك واربح</button>
  </nav>
  
 </aside>
@@ -214,6 +215,19 @@
   <section class="page" id="myads"><div class="eyebrow">YOUR LISTING</div><h1 class="page-title">إعلاناتكم</h1><p class="sub">اكتب تفاصيل إعلانك، سواء كان عن عقار أو مطعم أو متجر أو أي خدمة أو منتج.</p><div class="panel" style="max-width:760px"><div class="field"><label for="myAdDetails">تفاصيل الإعلان</label><textarea id="myAdDetails" placeholder="اكتب تفاصيل إعلانك كاملة هنا…" style="min-height:170px"></textarea></div><a class="btn gold" id="myAdWhatsAppBtn" href="https://wa.me/963950509594" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;margin-top:16px" onclick="return sendMyPropertyAd(event)">إرسال الإعلان عبر واتساب</a></div></section>
   <section class="page" id="contact"><div class="eyebrow">WE ARE HERE TO HELP</div><h1 class="page-title">تواصل معنا</h1><p class="sub">عندك استفسار، اقتراح، أو واجهتك مشكلة بالمنصة؟ فريق عقاري AI جاهز يسمع منك.</p><div class="support-grid"><article class="support-card"><div class="support-icon">✉</div><div><h3>البريد الإلكتروني</h3><p>للاستفسارات والمقترحات والدعم الفني.</p><a class="support-contact" href="mailto:aqariaisy@gmail.com">aqariaisy@gmail.com ↗</a></div></article><article class="support-card"><div class="support-icon">☏</div><div><h3>واتساب الدعم</h3><p>تواصل معنا مباشرة إذا كنت تفضل المراسلة السريعة.</p><a class="btn gold" href="https://wa.me/963950509594" target="_blank" rel="noopener">راسل الدعم عبر واتساب ↗</a></div></article></div><p class="support-note">يسعدنا استقبال رسائلك، وسنحاول مساعدتك بأسرع وقت ممكن.</p></section>
   <section class="page" id="exchange"><div class="eyebrow">CURRENCY CONVERTER</div><h1 class="page-title">سعر الصرف</h1><p class="sub">تحديث تلقائي من مصدر سعر الصرف المرتبط بخادم عقاري AI، مع عرض أسعار السوق والمصرف المركزي.</p><div class="panel" style="max-width:760px"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px"><div><strong style="color:var(--gold2)">أسعار الدولار المباشرة</strong><div class="muted" id="rateStatus" style="margin-top:5px">جارٍ الاتصال بمصدر الأسعار…</div></div><button class="btn gold" onclick="fetchLiraScopeRate()">↻ تحديث السعر</button></div><div id="dollarRate" style="font-size:14px;line-height:1.9"><div class="muted">جارٍ تحميل الأسعار…</div></div><div class="divider" style="height:1px;background:var(--line);margin:18px 0"></div><h3 style="font-size:15px;margin:0 0 12px">حاسبة التحويل</h3><div class="form-grid"><div class="field"><label>المبلغ بالدولار ($)</label><input id="usdAmount" type="number" min="0" step="any" value="" oninput="convertCurrency()"></div><div class="field"><label>ما يعادله بالليرة السورية – حسب سعر المبيع</label><input id="sypAmount" type="text" readonly placeholder="بانتظار السعر المباشر"></div><div class="field"><label>المبلغ بالليرة السورية</label><input id="sypInput" type="number" min="0" step="any" placeholder="أدخل المبلغ" oninput="convertFromSyp()"></div><div class="field"><label>ما يعادله بالدولار ($) – حسب سعر المبيع</label><input id="usdOutput" type="text" readonly placeholder="بانتظار السعر المباشر"></div></div><div class="muted" style="margin-top:13px">الحاسبة تستخدم سعر مبيع الدولار في السوق عند توفره. الأسعار المعروضة من المصدر المرتبط بخادم المنصة.</div></div></section>
+  <section class="page" id="referral">
+   <div class="eyebrow">AQARI AI · INVITE & GROW</div><h1 class="page-title">شارك عقاري AI</h1>
+   <p class="sub">انسخ رابطك الخاص وشاركه مع أصدقائك. كل متصفح جديد يزور المنصة من رابطك يُسجّل كزيارة فريدة.</p>
+   <div class="panel" style="max-width:720px">
+    <div><strong style="color:var(--gold2)">رابط الدعوة الخاص بك</strong><div class="muted" style="margin-top:5px">الرابط مرتبط بحسابك، ولا يحتاج الزائر إلى تسجيل الدخول.</div></div>
+    <div id="referralLoginHint" class="muted" style="margin-top:16px">سجّل الدخول لإنشاء رابط الدعوة الخاص بك.</div>
+    <div id="referralControls" hidden style="margin-top:14px">
+     <div class="field"><label>رابطك الخاص</label><input id="referralLink" readonly dir="ltr" style="font-size:12px"></div>
+     <div style="display:flex;gap:9px;flex-wrap:wrap"><button class="btn gold" onclick="copyReferralLink()">نسخ الرابط ومشاركة</button><button class="btn" onclick="loadReferralInfo()">تحديث</button></div>
+     <div class="stats" style="margin-top:18px"><div class="stat"><small>الزيارات الفريدة المسجلة</small><strong id="referralVisits">—</strong></div></div>
+    </div>
+   </div>
+  </section>
   <section class="page" id="profile"><div class="eyebrow">YOUR ACCOUNT</div><h1 class="page-title">حسابي</h1><p class="sub">إدارة بيانات حسابك وتخصيص مظهر المنصة.</p><div class="panel" style="max-width:650px"><div style="display:flex;align-items:center;gap:15px;margin-bottom:22px"><div class="avatar" id="profileAvatar" style="width:68px;height:68px;font-size:25px;overflow:hidden">م</div><div><h3 id="profileDisplayName" style="margin:0 0 5px">ملفك الشخصي</h3><span class="muted" id="profileDisplayStatus">تصفح دون تسجيل الدخول</span><div style="margin-top:9px"><label class="btn" for="avatarUpload">اختيار صورة شخصية</label><input id="avatarUpload" type="file" accept="image/*" style="display:none" onchange="setAvatar(event)"></div></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:-8px 0 20px"><button class="btn" onclick="chooseAvatar('م')">م</button><button class="btn" onclick="chooseAvatar('⌂')">⌂</button><button class="btn" onclick="chooseAvatar('⚖')">⚖</button><button class="btn" onclick="chooseAvatar('✦')">✦</button><button class="btn" onclick="chooseAvatar('🏡')">🏡</button></div><div id="profileAccountStatus" class="panel" style="margin:12px 0;padding:12px">لم تسجل الدخول بعد. <button class="btn gold" onclick="openAuthModal()">تسجيل الدخول / إنشاء حساب</button></div><div class="panel" style="margin:12px 0;padding:14px"><h3 style="font-size:14px;margin:0 0 10px">تعديل بيانات الحساب</h3><div class="field"><label>الاسم</label><input id="accountNewName" placeholder="اسمك الكامل" oninput="toggleAccountPassword()"></div><div id="accountPasswordWrap" class="field" style="display:none"><label>كلمة المرور الحالية للتأكيد</label><input id="accountPassword" name="account-name-confirmation" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="أدخل كلمة المرور الحالية"></div><p id="accountPasswordHint" class="muted" style="margin:8px 0 0">كلمة المرور مطلوبة فقط عند تغيير الاسم.</p><button class="btn gold" style="margin-top:10px" onclick="updateAccountName()">حفظ التغييرات</button></div><button class="btn" id="logoutBtn" style="display:none;margin:0 0 12px" onclick="logout()">تسجيل الخروج</button><p class="muted">تخصيصات العرض التالية تُحفظ على هذا الجهاز فقط.</p><div style="margin-top:24px;padding-top:20px;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b>حجم الخط</b><strong id="fontSizeValue" style="color:var(--gold2)">14px</strong></div><p class="muted">حرّك المؤشر لتكبير أو تصغير النصوص في المنصة كلها.</p><input id="fontSizeSlider" type="range" min="12" max="34" step="1" value="14" style="width:100%;accent-color:#d7ad62" oninput="setFontSize(this.value)"><div class="muted" style="display:flex;justify-content:space-between"><span>12px</span><span>34px</span></div></div><button class="btn gold" style="margin-top:20px" onclick="savePreferences()">حفظ تفضيلات العرض</button></div></section>
   <section class="page" id="appdownload">
    <div class="eyebrow">AQARI AI · ANDROID APP</div>
@@ -284,7 +298,7 @@
 <div class="toast" id="toast"></div>
 <script>
 const BACKEND_URL='https://aqari-backend-b6sk.onrender.com';
-const titles={home:'الرئيسية / لوحة التحكم',chat:'المساعد الذكي',agencies:'دليل المكاتب العقارية',legaltools:'الأدوات العقارية القانونية',tools:'مركز الأدوات',card:'بطاقة العقار',compare:'مقارنة العقارات',calculator:'حاسبة التكاليف',cladding:'حاسبة الإكساء',shares:'حاسبة الأسهم',checklist:'قائمة الفحص',adgen:'كاتب الإعلانات',exchange:'سعر الصرف',profile:'تفضيلات العرض',contract:'مسودات العقود',myads:'إعلاناتكم',contact:'تواصل معنا',appdownload:'تحميل التطبيق عقاري AI'};
+const titles={referral:'شارك واربح',home:'الرئيسية / لوحة التحكم',chat:'المساعد الذكي',agencies:'دليل المكاتب العقارية',legaltools:'الأدوات العقارية القانونية',tools:'مركز الأدوات',card:'بطاقة العقار',compare:'مقارنة العقارات',calculator:'حاسبة التكاليف',cladding:'حاسبة الإكساء',shares:'حاسبة الأسهم',checklist:'قائمة الفحص',adgen:'كاتب الإعلانات',exchange:'سعر الصرف',profile:'تفضيلات العرض',contract:'مسودات العقود',myads:'إعلاناتكم',contact:'تواصل معنا',appdownload:'تحميل التطبيق عقاري AI'};
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const api=async(path,options={})=>{
  const user=(()=>{try{return JSON.parse(localStorage.getItem('aqari_user')||'null')}catch{return null}})();
@@ -312,7 +326,7 @@ const api=async(path,options={})=>{
 };
 // Wake the free Render instance when the site opens, before the user records a message.
 fetch(BACKEND_URL+'/health',{cache:'no-store'}).catch(()=>{});
-function go(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.getElementById('crumb').textContent='عقاري AI / '+(titles[id]||id);document.getElementById('sidebar').classList.remove('open');document.body.classList.remove('sidebar-open');window.scrollTo(0,0);if(id==='exchange')fetchLiraScopeRate();if(id==='agencies')loadAgencies()}
+function go(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.getElementById('crumb').textContent='عقاري AI / '+(titles[id]||id);document.getElementById('sidebar').classList.remove('open');document.body.classList.remove('sidebar-open');window.scrollTo(0,0);if(id==='exchange')fetchLiraScopeRate();if(id==='agencies')loadAgencies();if(id==='referral')loadReferralInfo()}
 document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 function setSidebarOpen(open){const side=document.getElementById('sidebar');if(!side)return;side.classList.toggle('open',!!open);document.body.classList.toggle('sidebar-open',!!open)}
 function toggleSidebar(){const side=document.getElementById('sidebar');setSidebarOpen(!side.classList.contains('open'))}
@@ -568,6 +582,36 @@ function resetCardImage(){const p=document.getElementById('cardPhoto');p.style.b
 
 
 let currentVerificationId=null,isResending=false;
+
+async function loadReferralInfo(){
+ const user=getCurrentUser(),hint=document.getElementById('referralLoginHint'),controls=document.getElementById('referralControls');
+ if(!user||!user.token){hint.textContent='لإنشاء رابط دعوة خاص، سجّل الدخول إلى حسابك أولاً.';controls.hidden=true;return}
+ hint.textContent='جارٍ تجهيز رابط الدعوة...';
+ try{
+  const d=await api('/api/referrals/me');
+  const link=location.origin+location.pathname+'?ref='+encodeURIComponent(d.code);
+  document.getElementById('referralLink').value=link;
+  document.getElementById('referralVisits').textContent=Number(d.unique_visits||0).toLocaleString('ar');
+  controls.hidden=false;hint.textContent='رابطك جاهز للمشاركة.';
+ }catch(e){hint.textContent=e.message;controls.hidden=true}
+}
+async function copyReferralLink(){
+ const user=getCurrentUser();if(!user||!user.token){openAuthModal('login');return}
+ const input=document.getElementById('referralLink');if(!input.value){await loadReferralInfo();if(!input.value)return}
+ try{
+  await navigator.clipboard.writeText(input.value);
+  await api('/api/referrals/share',{method:'POST',body:JSON.stringify({})});
+  toast('تم نسخ رابط الدعوة بنجاح');
+ }catch(e){input.select();document.execCommand('copy');toast('تم نسخ الرابط');}
+}
+function trackReferralVisit(){
+ const params=new URLSearchParams(location.search),code=(params.get('ref')||'').toUpperCase();
+ if(!/^[A-F0-9]{10}$/.test(code))return;
+ let visitorId=localStorage.getItem('aqari_ref_visitor');
+ if(!visitorId){visitorId=(crypto.randomUUID?crypto.randomUUID():('v'+Date.now().toString(36)+Math.random().toString(36).slice(2)));localStorage.setItem('aqari_ref_visitor',visitorId)}
+ api('/api/referrals/visit',{method:'POST',body:JSON.stringify({code,visitor_id:visitorId})}).catch(()=>{});
+}
+
 function getCurrentUser(){try{return JSON.parse(localStorage.getItem('aqari_user')||'null')}catch(e){return null}}
 function formatPhoneNumber(phone){let p=(phone||'').trim().replace(/\s/g,'');if(p.startsWith('+9630'))p='+963'+p.slice(5);else if(p.startsWith('09'))p='+963'+p.slice(1);else if(p.startsWith('9'))p='+963'+p;else if(!p.startsWith('+'))p='+963'+p;return p}
 function openAuthModal(view='login'){document.getElementById('authModal').classList.add('active');switchAuthView(view)}
@@ -655,5 +699,6 @@ const savedFont=localStorage.getItem('aqari-font-size');if(savedFont)setFontSize
   ticker.setAttribute('aria-label','إعلان متحرك: '+message);
  }catch(error){console.warn('تعذر تحميل إعدادات الشريط المتحرك:',error)}
 })();
+trackReferralVisit();
 </script>
 </body></html>
