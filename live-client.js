@@ -20,6 +20,7 @@
   }
 
   function setStatus(text) { if (statusEl) statusEl.textContent = text; }
+  function setSpeaking(active) { if (overlay) overlay.classList.toggle('user-speaking', !!active); }
   function addTranscript(speaker, text) {
     if (!text) return;
     transcriptLines.push((speaker === 'user' ? 'أنت: ' : 'عقاري AI: ') + text);
@@ -44,8 +45,12 @@
       source = audioContext.createMediaStreamSource(stream);
       processor = audioContext.createScriptProcessor(2048, 1, 1);
       processor.onaudioprocess = event => {
-        if (!connected || !stream || !stream.getAudioTracks()[0].enabled) return;
+        if (!connected || !stream || !stream.getAudioTracks()[0].enabled) { setSpeaking(false); return; }
         const input = event.inputBuffer.getChannelData(0);
+        let energy = 0;
+        for (let i = 0; i < input.length; i++) energy += input[i] * input[i];
+        const rms = Math.sqrt(energy / Math.max(1, input.length));
+        setSpeaking(rms > 0.018);
         const pcm = new Int16Array(input.length);
         for (let i = 0; i < input.length; i++) {
           const sample = Math.max(-1, Math.min(1, input[i]));
@@ -60,7 +65,7 @@
       processor.connect(audioContext.destination);
       socket = new WebSocket(API_WS);
       socket.onopen = () => {
-        setStatus('عم نفتح الاتصال مع Gemini…');
+        setStatus('عم يتصل بخوادم عقاري AI…');
         const history = (typeof chatHistory !== 'undefined' && Array.isArray(chatHistory)) ? chatHistory.slice(-12) : [];
         send({ type: 'start', history });
       };
@@ -96,11 +101,13 @@
       playingAt = Math.max(playingAt, now + 0.03);
       node.start(playingAt); playingAt += buffer.duration;
       playingSources.push(node);
-      node.onended = () => { playingSources = playingSources.filter(x => x !== node); };
+      
+      if (overlay) overlay.classList.add('assistant-speaking');
       setStatus('عقاري AI عم يرد عليك…');
+      node.onended = () => { playingSources = playingSources.filter(x => x !== node); if (!playingSources.length && overlay) overlay.classList.remove('assistant-speaking'); };
     } catch {}
   }
-  function stopPlayback() { playingSources.forEach(node => { try { node.stop(); } catch {} }); playingSources = []; playingAt = 0; }
+  function stopPlayback() { if (overlay) overlay.classList.remove('assistant-speaking'); playingSources.forEach(node => { try { node.stop(); } catch {} }); playingSources = []; playingAt = 0; }
   function toggleMic() {
     if (!stream) return;
     const track = stream.getAudioTracks()[0]; track.enabled = !track.enabled;
@@ -110,6 +117,7 @@
   }
   function stopCall() {
     connected = false;
+    setSpeaking(false);
     if (processor) { processor.disconnect(); processor.onaudioprocess = null; processor = null; }
     if (source) { source.disconnect(); source = null; }
     if (stream) { stream.getTracks().forEach(track => track.stop()); stream = null; }
@@ -125,7 +133,7 @@
     if (!head || head.querySelector('.aqari-live-start')) return;
     callBtn = document.createElement('button');
     callBtn.type = 'button'; callBtn.className = 'aqari-live-start';
-    callBtn.innerHTML = '<span aria-hidden="true">☎</span> مكالمة مباشرة';
+    callBtn.innerHTML = '<span aria-hidden="true">☎</span> مكالمة صوتية';
     callBtn.title = 'تحدث مباشرة مع عقاري AI';
     callBtn.onclick = startCall;
     head.insertBefore(callBtn, head.lastElementChild);
