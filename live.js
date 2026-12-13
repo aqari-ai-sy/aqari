@@ -1,11 +1,12 @@
 const { WebSocketServer, WebSocket } = require('ws');
 
+// Prefer the realtime model that has been the most reliable with streamed audio.
 const DEFAULT_LIVE_MODELS = [
+  'gemini-3.1-flash-live-preview',
+  'gemini-3.8-live-extended-thinking',
   'gemini-4-live',
   'gemini-3.8-live',
-  'gemini-3.8-live-extended-thinking',
-  'gemini-live-2.5-flash-native-audio',
-  'gemini-3.1-flash-live-preview'
+  'gemini-live-2.5-flash-native-audio'
 ];
 const LIVE_MODELS = [...new Set(
   String(process.env.GEMINI_LIVE_MODELS || DEFAULT_LIVE_MODELS.join(','))
@@ -75,6 +76,8 @@ function attachLiveWebSocket(server, liveAi, textAi) {
     let session = null;
     let closed = false;
     let activeModel = null;
+    let switchingModels = false;
+    let pendingAudioChunks = [];
     let turnInputText = '';
     let turnInputSeen = false;
     let turnAudioSeen = false;
@@ -148,9 +151,10 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                   turnAudioSeen = false;
                   turnTextSeen = false;
                   if (needsFallback) {
-                    markModelFailure(model, 'empty response');
+                    markModelFailure(model, 'empty audio response');
                     send({ type: 'fallback-start', model });
                     (async () => {
+                      let fallbackAnswer = '';
                       try {
                         if (!textAi) throw new Error('text model unavailable');
                         const response = await textAi.models.generateContent({
@@ -161,12 +165,49 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                           ],
                           config: { systemInstruction: LIVE_SYSTEM_INSTRUCTION, temperature: 0.6, maxOutputTokens: 900 }
                         });
-                        const answer = String(response.text || '').trim();
-                        if (!answer) throw new Error('empty text fallback');
-                        send({ type: 'fallback-response', text: answer, model });
+                        fallbackAnswer = String(response.text || '').trim();
+                        if (!fallbackAnswer) throw new Error('empty text fallback');
+                        send({ type: 'fallback-response', text: fallbackAnswer, model });
                       } catch (error) {
                         console.error('[Live] text fallback failed:', error && error.message ? error.message : error);
-                        send({ type: 'diagnostic', message: 'وصل كلامك، لكن كلّاً من الرد الصوتي والرد الاحتياطي تعذّر. جرّب إنهاء المكالمة وفتحها من جديد.' });
+                        send({ type: 'diagnostic', message: 'وصل كلامك، لكن الرد الصوتي والرد الاحتياطي تعذّرَا. عم نحاول تبديل نموذج الصوت.' });
+                      }
+
+                      // A failed audio turn must rotate the actual Live session, not
+                      // merely change the preferred model for the next phone call.
+                      if (LIVE_MODELS.length > 1 && !closed) {
+                        switchingModels = true;
+                        send({ type: 'model-switching' });
+                        const previousSession = session;
+                        session = null;
+                        try { if (previousSession) previousSession.close(); } catch {}
+                        try {
+                          const nextHistory = [
+                            ...history.slice(-10),
+                            { role: 'user', text: input },
+                            ...(fallbackAnswer ? [{ role: 'assistant', text: fallbackAnswer }] : [])
+                          ];
+                          const nextSession = await buildSession(nextHistory);
+                          if (closed) { try { nextSession.close(); } catch {} switchingModels = false; return; }
+                          const turns = nextHistory.map(item => ({
+                            role: item.role === 'assistant' || item.role === 'model' ? 'model' : 'user',
+                            parts: [{ text: String(item.text || '').slice(0, 4000) }]
+                          })).filter(item => item.parts[0].text);
+                          if (turns.length) nextSession.sendClientContent({ turns, turnComplete: false });
+                          session = nextSession;
+                          const queued = pendingAudioChunks.splice(0);
+                          switchingModels = false;
+                          for (const chunk of queued) {
+                            if (chunk === null) nextSession.sendRealtimeInput({ audioStreamEnd: true });
+                            else nextSession.sendRealtimeInput({ audio: { data: chunk, mimeType: 'audio/pcm;rate=16000' } });
+                          }
+                          send({ type: 'model-switched', model: activeModel });
+                        } catch (switchError) {
+                          switchingModels = false;
+                          pendingAudioChunks = [];
+                          console.error('[Live] model rotation failed:', switchError && switchError.message ? switchError.message : switchError);
+                          send({ type: 'diagnostic', message: 'تعذر تبديل نموذج الصوت تلقائياً. أنهِ المكالمة وابدأها من جديد.' });
+                        }
                       }
                     })();
                   }
@@ -178,7 +219,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                 markModelFailure(model, reason);
                 send({ type: 'model-warning', model, message: 'تعذر استخدام النموذج الحالي، عم نجرب البديل تلقائياً.' });
               },
-              onclose: event => send({ type: 'closed', reason: event && event.reason ? event.reason : '' })
+              onclose: event => { if (!switchingModels) send({ type: 'closed', reason: event && event.reason ? event.reason : '' }); }
             }
           });
           activeModel = model;
@@ -211,12 +252,18 @@ function attachLiveWebSocket(server, liveAi, textAi) {
           send({ type: 'ready', model: activeModel, availableModels: LIVE_MODELS });
           return;
         }
-        if (!session) return send({ type: 'error', message: 'ابدأ الاتصال أولاً' });
+        if (!session && !switchingModels) return send({ type: 'error', message: 'ابدأ الاتصال أولاً' });
         if (message.type === 'audio' && typeof message.data === 'string' && message.data.length <= 90000) {
+          if (switchingModels) {
+            pendingAudioChunks.push(message.data);
+            if (pendingAudioChunks.length > 100) pendingAudioChunks.shift();
+            return;
+          }
           session.sendRealtimeInput({ audio: { data: message.data, mimeType: 'audio/pcm;rate=16000' } });
         } else if (message.type === 'audio-end') {
-          session.sendRealtimeInput({ audioStreamEnd: true });
-        } else if (message.type === 'text' && typeof message.text === 'string') {
+          if (switchingModels) pendingAudioChunks.push(null);
+          else if (session) session.sendRealtimeInput({ audioStreamEnd: true });
+        } else if (message.type === 'text' && typeof message.text === 'string' && session) {
           session.sendRealtimeInput({ text: message.text.slice(0, 4000) });
         }
       } catch (error) {
