@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const API = 'https://aqari-backend-b6sk.onrender.com';
-  const MODELS = ['gemini-3.8-live', 'gemini-3.1-flash-live-preview'];
+  const MODELS = ['gemini-3.8-live', 'gemini-2.5-flash-native-audio-preview-12-2025', 'gemini-3.1-flash-live-preview'];
   const VOICE = 'Aoede';
   const PROMPT = [
     'أنت المساعد الصوتي الرسمي لمنصة عقاري AI، مستشار عقاري وقانوني سوري.',
