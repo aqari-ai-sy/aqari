@@ -171,17 +171,22 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
   Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)){
    IconButton(enabled=!busy,onClick={send()}){Icon(Icons.Default.Send,null,tint=Gold)}
    Box(
-    modifier = Modifier.size(46.dp).pointerInput(Unit) {
+    modifier = Modifier.size(50.dp).pointerInput(Unit) {
+     var dragX = 0f
+     var dragY = 0f
      detectDragGesturesAfterLongPress(
       onDragStart = {
+       dragX = 0f; dragY = 0f
        voiceGestureActive = true
        recordingLocked = false
        permission.launch(Manifest.permission.RECORD_AUDIO)
       },
       onDrag = { change, delta ->
        change.consume()
-       if (delta.y < -8 && recording) recordingLocked = true
-       if (delta.x < -75f && recording) {
+       dragX += delta.x
+       dragY += delta.y
+       if (dragY < -75f && recording) recordingLocked = true
+       if (dragX < -105f && recording) {
         voiceGestureActive = false
         stopRecording(false)
         Toast.makeText(ctx, "تم إلغاء التسجيل", Toast.LENGTH_SHORT).show()
@@ -199,7 +204,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
     },
     contentAlignment = Alignment.Center
    ) {
-    Icon(Icons.Default.Mic, null, tint = if (recording) Color.Red else Gold)
+    Box(Modifier.size(46.dp).background(if(recording)Color(0xFF3A2420) else Panel, RoundedCornerShape(50)),contentAlignment=Alignment.Center){Icon(Icons.Default.Mic, null, tint = if (recording) Color(0xFFFF6B62) else Gold)}
    }
    OutlinedTextField(draft,{draft=it},modifier=Modifier.weight(1f),placeholder={Text("اكتب سؤالك العقاري…",color=Muted)},maxLines=4,colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color.White,cursorColor=Gold,focusedBorderColor=Gold,unfocusedBorderColor=Muted))
    IconButton(onClick={imagePicker.launch("image/*")},enabled=!busy){Icon(Icons.Default.Image,null,tint=Gold)}
