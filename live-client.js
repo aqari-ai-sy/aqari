@@ -80,7 +80,7 @@
         else if (data.type === 'diagnostic') { addTranscript('assistant', '⚠️ ' + data.message); setStatus('تعذر توليد الرد'); }
         else if (data.type === 'model-warning') { setStatus(data.message || 'عم نجرب نموذجاً احتياطياً…'); }
         else if (data.type === 'fallback-start') { setStatus('النموذج الصوتي تأخر — عم نجهّز الرد الاحتياطي…'); }
-        else if (data.type === 'fallback-response') { addTranscript('assistant', data.text); speakFallback(data.text); }
+        else if (data.type === 'fallback-response') { addTranscript('assistant', data.text); setStatus('وصل الرد كتابةً — الصوت الطبيعي من Gemini غير متاح لهذه الإجابة.'); }
         
         else if (data.type === 'audio') playPcm(data.data);
         else if (data.type === 'interrupted') { stopPlayback(); setStatus('عم اسمعك…'); }
