@@ -262,9 +262,17 @@ ${userDetails}
 });
 
 app.post('/api/send-otp', async (req, res) => {
-  const { phone } = req.body;
+  const { phone, purpose } = req.body;
   if (!phone) return res.status(400).json({ error: 'رقم الهاتف مطلوب' });
   try {
+    // Password recovery is only allowed for an existing account.
+    // Check the exact normalized phone value before contacting the OTP provider.
+    if (purpose === 'password_reset') {
+      const account = await pool.query('SELECT 1 FROM users WHERE phone = $1 LIMIT 1', [phone]);
+      if (account.rows.length === 0) {
+        return res.status(404).json({ error: 'هذا الرقم غير مسجل في عقاري AI' });
+      }
+    }
     const response = await axios.post('https://otprun.com/v1/verifications', { to: phone }, {
       headers: { 'Authorization': `Bearer ${process.env.OTP_RUN_API_KEY}`, 'Content-Type': 'application/json' }
     });
