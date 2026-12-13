@@ -941,7 +941,7 @@ app.post('/api/admin/banner', requireAdmin, async (req, res) => {
 
 const PORT = process.env.PORT || 3000;
 const server = http.createServer(app);
-attachLiveWebSocket(server, liveAi);
+attachLiveWebSocket(server, liveAi, ai);
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`✅ السيرفر شغال على المنفذ ${PORT}`);
 });
