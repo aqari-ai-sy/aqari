@@ -19,7 +19,7 @@
   let reconnecting = false, reconnectCount = 0, tokenIssuedAt = 0;
   let nextPlayTime = 0, activeSources = new Set();
   let inputBubble = null, outputBubble = null, inputText = '', outputText = '';
-  let setupTimer = null;
+  let setupTimer = null, turnWatchdog = null, pendingUserTurn = null;
 
   function status(message) {
     const node = el('liveVoiceStatus');
@@ -63,7 +63,7 @@
     nextPlayTime = audioContext ? audioContext.currentTime : 0;
   }
   function playPcm(base64) {
-    if (!audioContext || !base64) return;
+    if (!audioContext || !base64 || base64.length < 16) return;
     const raw = atob(base64);
     const samples = new Int16Array(raw.length / 2);
     for (let i = 0; i < samples.length; i++) {
@@ -95,6 +95,53 @@
     else outputText = mergeTranscript(outputText, text);
     transcript((inputText ? 'أنت: ' + inputText : '') + (outputText ? '\nعقاري AI: ' + outputText : ''));
   }
+  function armSilentWatchdog(delay = 12000) {
+    clearTimeout(turnWatchdog);
+    turnWatchdog = setTimeout(recoverSilentTurn, delay);
+  }
+  function recoverSilentTurn() {
+    if (!pendingUserTurn || pendingUserTurn.audioSeen || closing || reconnecting) return;
+    if (pendingUserTurn.retry < 1) {
+      pendingUserTurn.retry += 1;
+      status('ما وصلنا صوت الرد؛ عم نطلب من Gemini يعيد الإجابة…');
+      sendText('أجب الآن بصوت مسموع عن آخر طلب للمستخدم، وباللهجة السورية. لا تذكر وجود مشكلة تقنية. طلب المستخدم: ' + pendingUserTurn.text);
+      armSilentWatchdog(8500);
+      return;
+    }
+    switchToFallbackModel();
+  }
+  async function switchToFallbackModel() {
+    if (!pendingUserTurn || closing || reconnecting) return;
+    const currentIndex = Math.max(0, MODELS.indexOf(model));
+    const nextModel = MODELS[currentIndex + 1];
+    if (!nextModel) {
+      status('Gemini لم يُخرج صوتاً بعد محاولات الاستعادة. أنهِ المكالمة وأعد الاتصال.');
+      return;
+    }
+    reconnecting = true;
+    const oldSocket = socket;
+    const oldTransport = transport;
+    const requestText = pendingUserTurn.text;
+    connected = false;
+    status('عم ننتقل تلقائياً إلى نموذج Gemini احتياطي…');
+    try {
+      if (oldTransport === 'direct') {
+        try { await connectDirect(nextModel); }
+        catch (_) { try { socket?.close(); } catch (_) {} await connectProxy(nextModel); }
+      } else {
+        await connectProxy(nextModel);
+      }
+      if (closing) { try { socket?.close(); } catch (_) {} socket = null; connected = false; return; }
+      if (oldSocket && oldSocket !== socket) { try { oldSocket.close(1000, 'Fallback model selected'); } catch (_) {} }
+      pendingUserTurn = { text: requestText, audioSeen: false, retry: 0 };
+      sendText('استكمل المحادثة السابقة. ما سبق أن قلته: ' + outputText.slice(-900) + '. آخر طلب للمستخدم: ' + requestText + '. أجب عنه الآن بصوت واضح ومسموع.');
+      armSilentWatchdog(12000);
+    } catch (error) {
+      status('تعذر تشغيل نموذج Gemini الاحتياطي: ' + (error?.message || 'أعد المحاولة'));
+    } finally {
+      reconnecting = false;
+    }
+  }
   function handleGemini(message) {
     if (message?.setupComplete) {
       connected = true;
@@ -110,18 +157,36 @@
     }
     const content = message?.serverContent;
     if (!content) return;
-    if (content.inputTranscription?.text) addTranscript('user', content.inputTranscription.text);
-    if (content.outputTranscription?.text) addTranscript('assistant', content.outputTranscription.text);
+    if (content.inputTranscription?.text) {
+      const spoken = content.inputTranscription.text;
+      addTranscript('user', spoken);
+      if (!pendingUserTurn) pendingUserTurn = { text: '', audioSeen: false, retry: 0 };
+      pendingUserTurn.text = mergeTranscript(pendingUserTurn.text, spoken);
+      armSilentWatchdog(12000);
+    }
+    if (content.outputTranscription?.text) {
+      addTranscript('assistant', content.outputTranscription.text);
+    }
     if (content.modelTurn?.parts) {
       for (const part of content.modelTurn.parts) {
-        if (part.inlineData?.data && String(part.inlineData.mimeType || '').includes('audio')) playPcm(part.inlineData.data);
+        if (part.inlineData?.data && part.inlineData.data.length > 16 && String(part.inlineData.mimeType || '').includes('audio')) {
+          if (pendingUserTurn) pendingUserTurn.audioSeen = true;
+          clearTimeout(turnWatchdog);
+          playPcm(part.inlineData.data);
+        }
       }
     }
     if (content.interrupted) {
       stopPlayback();
+      clearTimeout(turnWatchdog);
+      pendingUserTurn = null;
       status('سمعتك — تفضل كمل حديثك');
     } else if (content.turnComplete) {
       status('تمام، أنا معك…');
+      if (pendingUserTurn) {
+        if (pendingUserTurn.audioSeen) { pendingUserTurn = null; clearTimeout(turnWatchdog); }
+        else setTimeout(recoverSilentTurn, 1400);
+      }
     }
   }
   function directConfig(resume) {
@@ -271,7 +336,7 @@
   }
   async function startCall() {
     if (connected || stream) return;
-    closing = false; muted = false; sessionHandle = null; reconnectCount = 0; tokenIssuedAt = 0;
+    closing = false; muted = false; sessionHandle = null; reconnectCount = 0; tokenIssuedAt = 0; pendingUserTurn = null; clearTimeout(turnWatchdog);
     inputBubble = outputBubble = null; inputText = outputText = '';
     setCallVisible(true); status('عم نجهّز الميكروفون ونتصل بـ Gemini…'); transcript('');
     try {
@@ -286,7 +351,7 @@
     }
   }
   function stopCall(hide = true) {
-    closing = true; connected = false; reconnecting = false; clearTimeout(setupTimer);
+    closing = true; connected = false; reconnecting = false; clearTimeout(setupTimer); clearTimeout(turnWatchdog); pendingUserTurn = null;
     try {
       if (socket && socket.readyState === WebSocket.OPEN) {
         if (transport === 'proxy') socket.send(JSON.stringify({ type: 'close' }));
