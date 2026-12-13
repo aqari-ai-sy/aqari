@@ -1,8 +1,14 @@
 const { WebSocketServer, WebSocket } = require('ws');
 
-// Use the GA native-audio Live model as the default. The 3.8 Live model
-// has shown intermittent audio-output omissions in real-world sessions.
-const LIVE_MODEL = process.env.GEMINI_LIVE_MODEL || 'gemini-3.1-flash-live-preview';
+const DEFAULT_LIVE_MODELS = [
+  'gemini-3.8-live',
+  'gemini-live-2.5-flash-native-audio',
+  'gemini-3.1-flash-live-preview'
+];
+const LIVE_MODELS = [...new Set(
+  String(process.env.GEMINI_LIVE_MODELS || DEFAULT_LIVE_MODELS.join(','))
+    .split(',').map(value => value.trim()).filter(Boolean)
+)];
 const LIVE_SYSTEM_INSTRUCTION = [
   'أنت عقاري AI، مستشار عقاري وقانوني ذكي متخصص بالعقارات السورية.',
   'تحدث باللهجة السورية البيضاء الواضحة وبأسلوب طبيعي ومختصر وودود.',
@@ -12,7 +18,27 @@ const LIVE_SYSTEM_INSTRUCTION = [
   'لا تذكر رقم الدعم إلا إذا طلب المستخدم الدعم أو المساعدة، أو قال إنه واجه مشكلة، أو يريد نشر إعلان أو يبحث عن بيت.'
 ].join('\n');
 
-function attachLiveWebSocket(server, ai) {
+let preferredModelIndex = 0;
+const modelFailures = new Map();
+
+function modelOrder() {
+  return LIVE_MODELS.map((_, index) => LIVE_MODELS[(preferredModelIndex + index) % LIVE_MODELS.length]);
+}
+function markModelSuccess(model) {
+  const index = LIVE_MODELS.indexOf(model);
+  if (index >= 0) preferredModelIndex = index;
+  modelFailures.delete(model);
+}
+function markModelFailure(model, reason) {
+  modelFailures.set(model, (modelFailures.get(model) || 0) + 1);
+  console.warn('[Live] model failed:', model, reason);
+  if (modelFailures.get(model) >= 2 && LIVE_MODELS.length > 1) {
+    const index = LIVE_MODELS.indexOf(model);
+    if (index === preferredModelIndex) preferredModelIndex = (preferredModelIndex + 1) % LIVE_MODELS.length;
+  }
+}
+
+function attachLiveWebSocket(server, liveAi, textAi) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 256 * 1024 });
   const allowedOrigins = new Set([
     'https://aqari-ai-sy.github.io',
@@ -25,20 +51,17 @@ function attachLiveWebSocket(server, ai) {
     let pathname = '';
     try { pathname = new URL(request.url, 'http://localhost').pathname; } catch {}
     if (pathname !== '/live') return socket.destroy();
-
     const origin = request.headers.origin;
     if (origin && !allowedOrigins.has(origin)) {
       socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
       return socket.destroy();
     }
-
     const ip = String(request.headers['x-forwarded-for'] || request.socket.remoteAddress || 'unknown').split(',')[0].trim();
     const active = activeByIp.get(ip) || 0;
     if (active >= 3) {
       socket.write('HTTP/1.1 429 Too Many Requests\r\n\r\n');
       return socket.destroy();
     }
-
     activeByIp.set(ip, active + 1);
     wss.handleUpgrade(request, socket, head, ws => {
       ws.__aqariIp = ip;
@@ -49,96 +72,125 @@ function attachLiveWebSocket(server, ai) {
   wss.on('connection', async client => {
     let session = null;
     let closed = false;
+    let activeModel = null;
+    let turnInputText = '';
     let turnInputSeen = false;
     let turnOutputSeen = false;
     const send = payload => {
       if (!closed && client.readyState === WebSocket.OPEN) client.send(JSON.stringify(payload));
     };
-
-    client.on('message', async raw => {
-      let message;
-      try { message = JSON.parse(raw.toString()); } catch { return send({ type: 'error', message: 'صيغة رسالة غير صالحة' }); }
-
-      try {
-        if (message.type === 'start') {
-          if (session) return;
-          console.log('[Live] session start requested');
-          const history = Array.isArray(message.history) ? message.history.slice(-16) : [];
-          session = await ai.live.connect({
-            model: LIVE_MODEL,
+    const buildSession = async history => {
+      let lastError;
+      for (const model of modelOrder()) {
+        try {
+          console.log('[Live] trying model:', model);
+          const candidate = await liveAi.live.connect({
+            model,
             config: {
               responseModalities: ['AUDIO'],
               systemInstruction: LIVE_SYSTEM_INSTRUCTION,
               inputAudioTranscription: {},
               outputAudioTranscription: {},
-              // Let Gemini detect speech boundaries automatically.
-              // Manual activity signaling was causing empty model turns.
-              speechConfig: {
-                voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } }
-              }
+              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } } }
             },
             callbacks: {
               onmessage: event => {
                 const data = event && event.data ? event.data : event;
                 const content = data && data.serverContent;
-                if (data && !client.__aqariFirstMessageShapeLogged) {
-                  client.__aqariFirstMessageShapeLogged = true;
-                  console.log('[Live] first Gemini message fields:', Object.keys(data).join(','));
-                }
-                if (data && data.setupComplete) console.log('[Live] Gemini setup complete');
-                if (content && !client.__aqariResponseShapeLogged) {
-                  client.__aqariResponseShapeLogged = true;
-                  console.log('[Live] first server content fields:', Object.keys(content).join(','));
+                if (data && data.setupComplete) {
+                  markModelSuccess(model);
+                  console.log('[Live] setup complete:', model);
                 }
                 if (content && content.interrupted) send({ type: 'interrupted' });
-                // Gemini Live places transcription inside serverContent.
                 if (content && content.inputTranscription) {
-                  const text = content.inputTranscription.text || '';
-                  if (text) { turnInputSeen = true; turnOutputSeen = false; }
+                  const text = String(content.inputTranscription.text || '').trim();
                   if (text) {
-                    console.log('[Live] input transcription received');
+                    turnInputSeen = true;
+                    // Google may emit incremental or cumulative transcript fragments.
+                    if (!turnInputText) turnInputText = text;
+                    else if (text.startsWith(turnInputText)) turnInputText = text;
+                    else if (!turnInputText.endsWith(text)) turnInputText += ' ' + text;
                     send({ type: 'transcript', speaker: 'user', text });
                   }
                 }
                 if (content && content.outputTranscription) {
-                  const text = content.outputTranscription.text || '';
-                  if (text) turnOutputSeen = true;
+                  const text = String(content.outputTranscription.text || '').trim();
                   if (text) {
-                    console.log('[Live] output transcription received');
+                    turnOutputSeen = true;
                     send({ type: 'transcript', speaker: 'assistant', text });
                   }
                 }
                 if (content && content.modelTurn) {
                   const parts = content.modelTurn.parts || [];
-                  if (parts.length) turnOutputSeen = true;
-                  console.log('[Live] model turn parts:', parts.length, parts.map(part => Object.keys(part || {}).join('/')).join(','));
-                  let audioParts = 0;
                   for (const part of parts) {
                     const inline = part.inlineData || part.inline_data;
                     if (inline && inline.data) {
-                      audioParts++;
+                      turnOutputSeen = true;
                       send({ type: 'audio', data: inline.data, mimeType: inline.mimeType || inline.mime_type || 'audio/pcm;rate=24000' });
                     }
+                    if (part.text) {
+                      turnOutputSeen = true;
+                      send({ type: 'transcript', speaker: 'assistant', text: part.text });
+                    }
                   }
-                  if (audioParts) console.log('[Live] audio output parts forwarded:', audioParts);
                 }
                 if (content && content.turnComplete) {
-                  console.log('[Live] model turn complete; input seen:', turnInputSeen, 'output seen:', turnOutputSeen);
-                  if (turnInputSeen && !turnOutputSeen) {
-                    const diagnostic = 'وصل كلامك لعقاري AI وتم تحويله إلى نص، لكن Gemini أنهى المعالجة من دون أن يولّد رداً صوتياً أو نصياً. هذا يعني أن الميكروفون والاتصال يعملان، والمشكلة في توليد الرد من خدمة Gemini Live. النموذج الحالي: ' + LIVE_MODEL + '. راجع سجلات Render لمعرفة سبب عدم التوليد.';
-                    console.error('[Live] EMPTY_MODEL_TURN:', diagnostic);
-                    send({ type: 'diagnostic', message: diagnostic });
-                  }
+                  const input = turnInputText.trim();
+                  const needsFallback = turnInputSeen && !turnOutputSeen && input;
+                  console.log('[Live] turn complete:', model, 'input:', !!input, 'output:', turnOutputSeen);
+                  turnInputText = '';
                   turnInputSeen = false;
                   turnOutputSeen = false;
+                  if (needsFallback) {
+                    markModelFailure(model, 'empty response');
+                    send({ type: 'fallback-start', model });
+                    (async () => {
+                      try {
+                        if (!textAi) throw new Error('text model unavailable');
+                        const response = await textAi.models.generateContent({
+                          model: process.env.GEMINI_LIVE_FALLBACK_MODEL || 'gemini-3.5-flash-lite',
+                          contents: [{ role: 'user', parts: [{ text: input }] }],
+                          config: { systemInstruction: LIVE_SYSTEM_INSTRUCTION, temperature: 0.6, maxOutputTokens: 900 }
+                        });
+                        const answer = String(response.text || '').trim();
+                        if (!answer) throw new Error('empty text fallback');
+                        send({ type: 'fallback-response', text: answer, model });
+                      } catch (error) {
+                        console.error('[Live] text fallback failed:', error && error.message ? error.message : error);
+                        send({ type: 'diagnostic', message: 'وصل كلامك، لكن كلّاً من الرد الصوتي والرد الاحتياطي تعذّر. جرّب إنهاء المكالمة وفتحها من جديد.' });
+                      }
+                    })();
+                  }
                 }
                 if (data && data.goAway) send({ type: 'reconnect-soon' });
               },
-              onerror: error => send({ type: 'error', message: error && error.message ? error.message : 'تعذر الاتصال بخدمة الصوت' }),
+              onerror: error => {
+                const reason = error && error.message ? error.message : 'Live API error';
+                markModelFailure(model, reason);
+                send({ type: 'model-warning', model, message: 'تعذر استخدام النموذج الحالي، عم نجرب البديل تلقائياً.' });
+              },
               onclose: event => send({ type: 'closed', reason: event && event.reason ? event.reason : '' })
             }
           });
+          activeModel = model;
+          markModelSuccess(model);
+          return candidate;
+        } catch (error) {
+          lastError = error;
+          markModelFailure(model, error && error.message ? error.message : 'connection failed');
+        }
+      }
+      throw lastError || new Error('No Gemini Live models configured');
+    };
 
+    client.on('message', async raw => {
+      let message;
+      try { message = JSON.parse(raw.toString()); } catch { return send({ type: 'error', message: 'صيغة رسالة غير صالحة' }); }
+      try {
+        if (message.type === 'start') {
+          if (session) return;
+          const history = Array.isArray(message.history) ? message.history.slice(-16) : [];
+          session = await buildSession(history);
           if (closed) { session.close(); return; }
           if (history.length) {
             const turns = history.map(item => ({
@@ -147,25 +199,20 @@ function attachLiveWebSocket(server, ai) {
             })).filter(item => item.parts[0].text);
             if (turns.length) session.sendClientContent({ turns, turnComplete: false });
           }
-          send({ type: 'ready', model: LIVE_MODEL });
+          send({ type: 'ready', model: activeModel, availableModels: LIVE_MODELS });
           return;
         }
-
         if (!session) return send({ type: 'error', message: 'ابدأ الاتصال أولاً' });
         if (message.type === 'audio' && typeof message.data === 'string' && message.data.length <= 90000) {
-          if (!client.__aqariFirstAudioLogged) {
-            client.__aqariFirstAudioLogged = true;
-            console.log('[Live] first microphone audio chunk received');
-          }
           session.sendRealtimeInput({ audio: { data: message.data, mimeType: 'audio/pcm;rate=16000' } });
         } else if (message.type === 'audio-end') {
           session.sendRealtimeInput({ audioStreamEnd: true });
         } else if (message.type === 'text' && typeof message.text === 'string') {
-          session.sendClientContent({ turns: [{ role: 'user', parts: [{ text: message.text.slice(0, 4000) }] }], turnComplete: true });
+          session.sendRealtimeInput({ text: message.text.slice(0, 4000) });
         }
       } catch (error) {
         console.error('[Live] session error:', error && error.message ? error.message : error);
-        send({ type: 'error', message: 'تعذر بدء المحادثة الصوتية حالياً. تحقق من صلاحية نموذج Gemini Live ومفتاح الخدمة.' });
+        send({ type: 'error', message: 'تعذر بدء المحادثة الصوتية حالياً. عم نجرب النماذج الاحتياطية تلقائياً؛ تحقق من صلاحية مفتاح Gemini Live.' });
       }
     });
 
@@ -180,7 +227,6 @@ function attachLiveWebSocket(server, ai) {
     client.on('close', cleanup);
     client.on('error', cleanup);
   });
-
   return wss;
 }
 
