@@ -24,6 +24,31 @@ const LIVE_SYSTEM_INSTRUCTION = [
 let preferredModelIndex = 0;
 const modelFailures = new Map();
 
+function mergeTranscript(current, fragment) {
+  const next = String(fragment || '').trim();
+  if (!next) return current;
+  if (!current) return next;
+  if (next === current || current.endsWith(next)) return current;
+  if (next.startsWith(current)) return next;
+  let overlap = Math.min(current.length, next.length);
+  while (overlap > 0 && current.slice(-overlap) !== next.slice(0, overlap)) overlap--;
+  const remainder = next.slice(overlap);
+  return remainder ? current + (/[\\s]$/.test(current) || /^[،.!؟]/.test(remainder) ? '' : ' ') + remainder : current;
+}
+
+function extractVisibleText(response) {
+  const parts = response && response.candidates && response.candidates[0] &&
+    response.candidates[0].content && response.candidates[0].content.parts;
+  if (Array.isArray(parts)) {
+    return parts
+      .filter(part => part && part.thought !== true && typeof part.text === 'string')
+      .map(part => part.text)
+      .join('')
+      .trim();
+  }
+  return String(response && response.text || '').trim();
+}
+
 function modelOrder() {
   return LIVE_MODELS.map((_, index) => LIVE_MODELS[(preferredModelIndex + index) % LIVE_MODELS.length]);
 }
@@ -84,6 +109,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
     let turnInputSeen = false;
     let turnAudioSeen = false;
     let turnTextSeen = false;
+    let turnAssistantText = '';
     const send = payload => {
       if (!closed && client.readyState === WebSocket.OPEN) client.send(JSON.stringify(payload));
     };
@@ -91,6 +117,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
       let lastError;
       for (const model of modelOrder()) {
         try {
+          let retired = false;
           console.log('[Live] trying model:', model);
           const candidate = await liveAi.live.connect({
             model,
@@ -103,6 +130,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
             },
             callbacks: {
               onmessage: event => {
+                if (retired) return;
                 const data = event && event.data ? event.data : event;
                 const content = data && data.serverContent;
                 if (data && data.setupComplete) {
@@ -118,14 +146,13 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                     if (!turnInputText) turnInputText = text;
                     else if (text.startsWith(turnInputText)) turnInputText = text;
                     else if (!turnInputText.endsWith(text)) turnInputText += ' ' + text;
-                    send({ type: 'transcript', speaker: 'user', text });
                   }
                 }
                 if (content && content.outputTranscription) {
                   const text = String(content.outputTranscription.text || '').trim();
                   if (text) {
                     turnTextSeen = true;
-                    send({ type: 'transcript', speaker: 'assistant', text });
+                    turnAssistantText = mergeTranscript(turnAssistantText, text);
                   }
                 }
                 if (content && content.modelTurn) {
@@ -138,20 +165,28 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                       console.log('[Live] audio chunk:', model, 'base64Chars:', inline.data.length, 'mimeType:', mimeType);
                       send({ type: 'audio', data: inline.data, mimeType });
                     }
-                    if (part.text) {
+                    if (part.thought === true) {
+                      console.log('[Live] suppressed internal thought part:', model);
+                      continue;
+                    }
+                    if (typeof part.text === 'string' && part.text.trim()) {
                       turnTextSeen = true;
-                      send({ type: 'transcript', speaker: 'assistant', text: part.text });
+                      turnAssistantText = mergeTranscript(turnAssistantText, part.text);
                     }
                   }
                 }
                 if (content && content.turnComplete) {
                   const input = turnInputText.trim();
                   const needsFallback = turnInputSeen && !turnAudioSeen && !!input && !turnFallbackInProgress;
-                  console.log('[Live] turn complete:', model, 'input:', !!input, 'audio:', turnAudioSeen, 'text:', turnTextSeen);
+                  const completedText = turnAssistantText.trim();
+                  console.log('[Live] turn complete:', model, 'input:', !!input, 'audio:', turnAudioSeen, 'text:', !!completedText, 'fallback:', needsFallback);
+                  if (input) send({ type: 'transcript', speaker: 'user', text: input });
+                  if (!needsFallback && completedText) send({ type: 'transcript', speaker: 'assistant', text: completedText });
                   turnInputText = '';
                   turnInputSeen = false;
                   turnAudioSeen = false;
                   turnTextSeen = false;
+                  turnAssistantText = '';
 
                   if (needsFallback) {
                     markModelFailure(model, 'empty audio response');
@@ -176,7 +211,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                           ],
                           config: { systemInstruction: LIVE_SYSTEM_INSTRUCTION, temperature: 0.6, maxOutputTokens: 900 }
                         });
-                        fallbackAnswer = String(response.text || '').trim();
+                        fallbackAnswer = extractVisibleText(response);
                         if (!fallbackAnswer) throw new Error('empty text fallback');
                         send({ type: 'fallback-response', text: fallbackAnswer, model });
                       } catch (error) {
@@ -196,6 +231,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                           // Establish the replacement before closing the working socket.
                           replacement = await buildSession(nextHistory);
                           if (closed) {
+                            try { replacement.__aqariRetire && replacement.__aqariRetire(); } catch {}
                             try { replacement.close(); } catch {}
                             return;
                           }
@@ -208,6 +244,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                           const previousSession = session;
                           session = replacement;
                           replacement = null;
+                          try { if (previousSession && previousSession.__aqariRetire) previousSession.__aqariRetire(); } catch {}
                           try { if (previousSession) previousSession.close(); } catch {}
 
                           const queued = pendingAudioChunks.splice(0);
@@ -231,7 +268,10 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                           send({ type: 'diagnostic', message: 'لا يوجد نموذج صوت بديل مضبوط حالياً؛ بقي الاتصال الحالي متاحاً.' });
                         }
                       } catch (switchError) {
-                        if (replacement) { try { replacement.close(); } catch {} }
+                        if (replacement) {
+                          try { replacement.__aqariRetire && replacement.__aqariRetire(); } catch {}
+                          try { replacement.close(); } catch {}
+                        }
                         switchingModels = false;
                         const queued = pendingAudioChunks.splice(0);
                         console.error('[Live] model rotation failed:', switchError && switchError.message ? switchError.message : switchError);
@@ -254,13 +294,15 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                 if (data && data.goAway) send({ type: 'reconnect-soon' });
               },
               onerror: error => {
+                if (retired) return;
                 const reason = error && error.message ? error.message : 'Live API error';
                 markModelFailure(model, reason);
                 send({ type: 'model-warning', model, message: 'تعذر استخدام النموذج الحالي، عم نجرب البديل تلقائياً.' });
               },
-              onclose: event => { if (!switchingModels) send({ type: 'closed', reason: event && event.reason ? event.reason : '' }); }
+              onclose: event => { if (!retired && !switchingModels) send({ type: 'closed', reason: event && event.reason ? event.reason : '' }); }
             }
           });
+          candidate.__aqariRetire = () => { retired = true; };
           activeModel = model;
           markModelSuccess(model);
           return candidate;
@@ -315,7 +357,10 @@ function attachLiveWebSocket(server, liveAi, textAi) {
     const cleanup = () => {
       if (closed) return;
       closed = true;
-      if (session) { try { session.close(); } catch {} }
+      if (session) {
+        try { session.__aqariRetire && session.__aqariRetire(); } catch {}
+        try { session.close(); } catch {}
+      }
       const ip = client.__aqariIp;
       const count = Math.max(0, (activeByIp.get(ip) || 1) - 1);
       if (count) activeByIp.set(ip, count); else activeByIp.delete(ip);
