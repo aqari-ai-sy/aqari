@@ -1,14 +1,8 @@
-# Signed Android release build trigger
-name: Build Aqari AI Android APK
+# Legacy Capacitor WebView build — manual only; official builds use native-android.yml
+name: Legacy Capacitor WebView APK (manual only)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "mobile/**"
-      - "index.html"
-      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
