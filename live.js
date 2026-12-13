@@ -69,9 +69,8 @@ function attachLiveWebSocket(server, ai) {
               systemInstruction: LIVE_SYSTEM_INSTRUCTION,
               inputAudioTranscription: {},
               outputAudioTranscription: {},
-              realtimeInputConfig: {
-                automaticActivityDetection: { disabled: true }
-              },
+              // Let Gemini detect speech boundaries automatically.
+              // Manual activity signaling was causing empty model turns.
               speechConfig: {
                 voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } }
               }
@@ -139,18 +138,14 @@ function attachLiveWebSocket(server, ai) {
         }
 
         if (!session) return send({ type: 'error', message: 'ابدأ الاتصال أولاً' });
-        if (message.type === 'activity-start') {
-          session.sendRealtimeInput({ activityStart: {} });
-        } else if (message.type === 'activity-end') {
-          session.sendRealtimeInput({ activityEnd: {} });
-        } else if (message.type === 'audio' && typeof message.data === 'string' && message.data.length <= 90000) {
+        if (message.type === 'audio' && typeof message.data === 'string' && message.data.length <= 90000) {
           if (!client.__aqariFirstAudioLogged) {
             client.__aqariFirstAudioLogged = true;
             console.log('[Live] first microphone audio chunk received');
           }
           session.sendRealtimeInput({ audio: { data: message.data, mimeType: 'audio/pcm;rate=16000' } });
         } else if (message.type === 'audio-end') {
-          session.sendRealtimeInput({ activityEnd: {} });
+          session.sendRealtimeInput({ audioStreamEnd: true });
         } else if (message.type === 'text' && typeof message.text === 'string') {
           session.sendClientContent({ turns: [{ role: 'user', parts: [{ text: message.text.slice(0, 4000) }] }], turnComplete: true });
         }
