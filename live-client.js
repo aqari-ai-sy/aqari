@@ -2,6 +2,7 @@
   const API_WS = 'wss://aqari-backend-b6sk.onrender.com/live';
   let socket = null, stream = null, audioContext = null, processor = null, source = null;
   let playingAt = 0, playingSources = [], connected = false, transcriptLines = [];
+  let speechActive = false, silenceFrames = 0;
   let overlay, statusEl, callBtn, transcriptEl, micBtn, endBtn;
 
   function ensureUi() {
@@ -43,14 +44,20 @@
       audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
       await audioContext.resume();
       source = audioContext.createMediaStreamSource(stream);
-      processor = audioContext.createScriptProcessor(2048, 1, 1);
+      processor = audioContext.createScriptProcessor(1024, 1, 1);
       processor.onaudioprocess = event => {
         if (!connected || !stream || !stream.getAudioTracks()[0].enabled) { setSpeaking(false); return; }
         const input = event.inputBuffer.getChannelData(0);
         let energy = 0;
         for (let i = 0; i < input.length; i++) energy += input[i] * input[i];
         const rms = Math.sqrt(energy / Math.max(1, input.length));
-        setSpeaking(rms > 0.018);
+        const speakingNow = rms > 0.012;
+        if (speakingNow) {
+          silenceFrames = 0;
+          if (!speechActive) { speechActive = true; send({ type: 'activity-start' }); }
+        } else if (speechActive) {
+          silenceFrames++;
+        }
         const pcm = new Int16Array(input.length);
         for (let i = 0; i < input.length; i++) {
           const sample = Math.max(-1, Math.min(1, input[i]));
@@ -59,7 +66,13 @@
         let binary = '';
         const bytes = new Uint8Array(pcm.buffer);
         for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-        send({ type: 'audio', data: btoa(binary) });
+        if (speechActive) send({ type: 'audio', data: btoa(binary) });
+        if (speechActive && silenceFrames >= 10) {
+          speechActive = false;
+          silenceFrames = 0;
+          send({ type: 'activity-end' });
+          setSpeaking(false);
+        }
       };
       source.connect(processor);
       processor.connect(audioContext.destination);
@@ -112,11 +125,12 @@
     if (!stream) return;
     const track = stream.getAudioTracks()[0]; track.enabled = !track.enabled;
     micBtn.textContent = track.enabled ? 'كتم الميكروفون' : 'تشغيل الميكروفون';
-    if (!track.enabled) send({ type: 'audio-end' });
+    if (!track.enabled) { if (speechActive) send({ type: 'activity-end' }); speechActive = false; silenceFrames = 0; send({ type: 'audio-end' }); }
     else setStatus('الميكروفون شغال — تفضل احكي');
   }
   function stopCall() {
     connected = false;
+    speechActive = false; silenceFrames = 0;
     setSpeaking(false);
     if (processor) { processor.disconnect(); processor.onaudioprocess = null; processor = null; }
     if (source) { source.disconnect(); source = null; }
