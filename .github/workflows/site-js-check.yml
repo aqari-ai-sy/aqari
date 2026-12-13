@@ -1,7 +1,7 @@
 name: Site and Backend JavaScript Checks
 on:
   push:
-    branches: [native-kotlin-rebuild]
+    branches: [main]
     paths:
       - 'index.html'
       - 'index.js'
