@@ -1,0 +1,462 @@
+package sy.aqari.ai
+import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
+import android.Manifest
+import android.media.MediaRecorder
+import android.provider.MediaStore
+import android.content.ContentValues
+import android.os.Build
+import android.os.Environment
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import java.io.ByteArrayOutputStream
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.util.Base64
+import android.widget.Toast
+import java.io.File
+import java.io.FileOutputStream
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.painterResource
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.window.Dialog
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import org.json.JSONArray
+import java.net.URLEncoder
+
+private val Ink=Color(0xFF0B0C0E); private val Panel=Color(0xFF17191D); private val Gold=Color(0xFFD7AD62); private val Muted=Color(0xFF9A9DA5)
+private const val API="https://aqari-backend-b6sk.onrender.com"
+class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);window.statusBarColor=android.graphics.Color.rgb(11,12,14);window.navigationBarColor=android.graphics.Color.rgb(11,12,14);setContent{AqariApp()}}}
+private data class Dest(val title:String,val id:String)
+private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد الذكي","chat"),Dest("دليل المكاتب العقارية","agencies"),Dest("سعر الصرف","exchange"),Dest("كل الأدوات","tools"),Dest("الأدوات القانونية","legaltools"),Dest("بطاقة العقار","card"),Dest("مقارنة العقارات","compare"),Dest("حاسبة الإكساء التفصيلية","cladding"),Dest("حاسبة الأسهم العقارية","shares"),Dest("قائمة فحص العقار","checklist"),Dest("كاتب الإعلانات","adgen"),Dest("مسودات العقود","contract"),Dest("إعلاناتكم","myads"),Dest("تواصل معنا","contact"),Dest("معلومات التطبيق","about"),Dest("الملف الشخصي","profile"))
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable private fun AqariApp(){
+ val appContext=LocalContext.current;val prefs=remember{appContext.getSharedPreferences("aqari_session",0)};var page by remember{mutableStateOf("splash")};var drawer by remember{mutableStateOf(false)};var authStart by remember{mutableStateOf("login")};var loggedIn by remember{mutableStateOf(prefs.getString("phone","").orEmpty().isNotBlank())};var appFontSize by remember{mutableFloatStateOf(prefs.getFloat("font_size",14f))}
+ LaunchedEffect(Unit){kotlinx.coroutines.delay(5000);page=if(prefs.getString("phone","").orEmpty().isNotBlank()||prefs.getBoolean("entry_chosen",false))"home" else "auth"}
+ LaunchedEffect(Unit){val phone=prefs.getString("phone","").orEmpty();val token=prefs.getString("token","").orEmpty();if(phone.isNotBlank()&&token.isNotBlank()){runCatching{apiPostAuth("/api/profile/get",JSONObject().put("phone",phone),token)}.onSuccess{val serverName=it.optString("name").trim();if(serverName.isNotBlank())prefs.edit().putString("name",serverName).apply()}}}
+ val ds=rememberDrawerState(DrawerValue.Closed);LaunchedEffect(drawer){if(drawer)ds.open()else ds.close()}
+ BackHandler(enabled=page!="home"&&page!="splash"||drawer){if(drawer)drawer=false else if(page!="splash")page="home"}
+ CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl){
+ ModalNavigationDrawer(drawerState=ds,drawerContent={
+  ModalDrawerSheet(drawerContainerColor=Panel,modifier=Modifier.width(305.dp)){
+   Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom=20.dp)){
+    Text("عقاري AI",color=Gold,fontSize=27.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(22.dp))
+    nav.forEach{d->NavigationDrawerItem(label={Text(d.title,color=Color.White)},selected=page==d.id,onClick={page=d.id;drawer=false},icon={Icon(Icons.Default.ChevronLeft,null,tint=Gold)},colors=NavigationDrawerItemDefaults.colors(selectedContainerColor=Color(0xFF34302A)),modifier=Modifier.padding(horizontal=9.dp))}
+   }
+  }
+ },gesturesEnabled=page!="splash"&&page!="auth"){
+ Scaffold(containerColor=Ink,topBar={if(page!="splash"&&page!="auth")CenterAlignedTopAppBar(title={Text("عقاري AI",color=Gold,fontWeight=FontWeight.Bold)},navigationIcon={IconButton(onClick={drawer=true}){Icon(Icons.Default.Menu,null,tint=Gold)}},actions={if(!loggedIn)TextButton(onClick={authStart="login";page="auth"}){Text("تسجيل الدخول",color=Gold)}} ,colors=TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor=Ink))}){p->
+  CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontSize=appFontSize.sp)){
+  Column(Modifier.fillMaxSize().then(if(page=="splash")Modifier else Modifier.padding(p)).then(if(page=="splash")Modifier else Modifier.padding(horizontal=16.dp))){
+   when(page){
+    "splash"->SplashScreen(); "home"->Home{page=it};"tools"->ToolsHub{page=it};"legaltools"->LegalToolsHub{page=it};"agencies"->AgencyScreen(openChat={page="chat"}); "chat"->ChatScreen()
+    "card"->PropertyCardScreen(); "compare"->CompareScreen(); "cladding"->CladdingScreen()
+    "shares"->SharesScreen(); "checklist"->ChecklistScreen(); "adgen"->AdGeneratorScreen(); "contract"->ContractScreen()
+    "myads"->MyAdsScreen(); "contact"->ContactScreen(); "exchange"->ExchangeScreen(); "about"->AboutScreen(); "profile"->ProfileScreen(openAuth={authStart="login";page="auth"},openForgot={authStart="forgot";page="auth"},onLogout={loggedIn=false},fontSize=appFontSize,onFontSize={appFontSize=it;appContext.getSharedPreferences("aqari_session",0).edit().putFloat("font_size",it).apply()}); "auth"->AuthScreen(authStart,onMode={authStart=it},onSuccess={prefs.edit().putBoolean("entry_chosen",true).putBoolean("guest_mode",false).apply();loggedIn=true;page="home"},onGuest={prefs.edit().putBoolean("entry_chosen",true).putBoolean("guest_mode",true).apply();loggedIn=false;page="home"})
+    else->Home{page=it}
+   }
+  }
+  }
+ }
+ }
+ }
+}
+@Composable private fun Home(open:(String)->Unit){
+ val ctx=LocalContext.current
+ var ads by remember{mutableStateOf<List<JSONObject>>(emptyList())};var status by remember{mutableStateOf("جارٍ تحميل الإعلانات…")}
+ LaunchedEffect(Unit){runCatching{apiGet("/api/ads").optJSONArray("ads").toObjects()}.onSuccess{ads=it;status=if(it.isEmpty())"لا توجد إعلانات منشورة حالياً" else ""}.onFailure{status="تعذر تحميل الإعلانات"}}
+ LazyColumn(verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=14.dp)){
+  item{Card(colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(20.dp)){Text("SMART REAL ESTATE LEGAL ADVISOR",color=Gold,fontSize=10.sp);Spacer(Modifier.height(10.dp));Text("قبل ما توقّع… خلّي عقاري AI يراجع معك الصورة كاملة.",color=Color.White,fontSize=23.sp,fontWeight=FontWeight.Bold);Text("مستشارك العقاري الذكي في مكان واحد",color=Muted,modifier=Modifier.padding(top=8.dp));OutlinedButton(onClick={open("legaltools")},modifier=Modifier.fillMaxWidth().padding(top=8.dp)){Text("استكشف الأدوات القانونية",color=Gold)};Button(onClick={open("chat")},colors=ButtonDefaults.buttonColors(containerColor=Gold),modifier=Modifier.fillMaxWidth().padding(top=10.dp)){Text("ابدأ المحادثة",color=Ink)}}}}
+  item{Text("أحدث الإعلانات العقارية",color=Gold,fontSize=19.sp,fontWeight=FontWeight.Bold)}
+  if(status.isNotBlank())item{Text(status,color=Muted)}
+  items(ads){a->Card(colors=CardDefaults.cardColors(containerColor=Panel),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){Text(a.optString("tag","إعلان عقاري"),color=Muted,fontSize=11.sp);Text(a.optString("title","إعلان عقاري"),color=Gold,fontSize=18.sp,fontWeight=FontWeight.Bold);Text(a.optString("description"),color=Color.White);val target=a.optString("target_url");if(target.isNotBlank()){Button(onClick={runCatching{ctx.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(target))) }},colors=ButtonDefaults.buttonColors(containerColor=Gold),modifier=Modifier.fillMaxWidth()){Text(a.optString("button_text").ifBlank{"عرض الإعلان"},color=Ink)}}}}}
+  item{Button(onClick={open("tools")},colors=ButtonDefaults.buttonColors(containerColor=Gold),modifier=Modifier.fillMaxWidth()){Text("استعراض كل الأدوات",color=Ink)}}
+ }
+}
+@Composable private fun ToolsHub(open:(String)->Unit){
+ val toolIds=listOf("card","compare","cladding","shares","checklist","adgen","contract","exchange")
+ LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(vertical=14.dp)){item{Text("مركز الأدوات العقارية",color=Gold,fontSize=23.sp,fontWeight=FontWeight.Bold);Text("كل أدوات الموقع في مكان واحد",color=Muted)}
+ items(toolIds){id->val d=nav.first{it.id==id};Card(Modifier.fillMaxWidth().clickable{open(id)},colors=CardDefaults.cardColors(containerColor=Panel)){Row(Modifier.padding(17.dp),verticalAlignment=Alignment.CenterVertically){Text(d.title,color=Color.White,fontWeight=FontWeight.SemiBold);Spacer(Modifier.weight(1f));Icon(Icons.Default.ChevronLeft,null,tint=Gold)}}}}
+}
+@Composable private fun LegalToolsHub(open:(String)->Unit){
+ val ids=listOf("compare","checklist","contract")
+ LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(vertical=14.dp)){item{Title("الأدوات العقارية القانونية");Text("اختر الأداة القانونية التي تحتاجها.",color=Muted)};items(ids){id->val d=nav.first{it.id==id};Card(Modifier.fillMaxWidth().clickable{open(id)},colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(16.dp)){Text(d.title,color=Gold,fontWeight=FontWeight.Bold);Text(when(id){"compare"->"قارن البيانات الأساسية بين خيارين عقاريين.";"checklist"->"تحقق من أهم النقاط قبل الشراء أو الاستئجار.";else->"أنشئ مسودة أولية قابلة للتعبئة والمراجعة."},color=Muted)}}}}
+}
+@Composable private fun AgencyScreen(openChat:()->Unit){
+ val ctx=LocalContext.current;var offices by remember{mutableStateOf<List<JSONObject>>(emptyList())};var q by remember{mutableStateOf("")};var status by remember{mutableStateOf("جارٍ تحميل المكاتب…")}
+ LaunchedEffect(Unit){runCatching{apiGet("/api/agencies").optJSONArray("agencies").toObjects()}.onSuccess{offices=it;status=if(it.isEmpty())"لا توجد مكاتب منشورة حالياً" else ""}.onFailure{status="تعذر تحميل الدليل: "+it.message}}
+ Column(Modifier.fillMaxSize().padding(top=12.dp)){Title("دليل المكاتب العقارية");Text("مكاتب عقارية موثّقة — ابحث حسب الاسم أو المنطقة",color=Muted,fontSize=12.sp);OutlinedButton(onClick=openChat,modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Chat,null,tint=Gold);Text("العودة إلى المساعد الذكي",color=Gold)};Field("ابحث باسم المكتب أو المنطقة",q){q=it}
+ LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(vertical=10.dp)){
+ val list=offices.filter{it.optString("name").contains(q,true)||it.optString("region").contains(q,true)}
+ if(list.isEmpty())item{Text(status.ifBlank{"لا توجد نتائج مطابقة"},color=Muted)}
+ items(list){o->val phone=first(o,"phone","alternate_phone");val wa=first(o,"whatsapp","phone","alternate_phone")
+ Card(colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){Row(verticalAlignment=Alignment.CenterVertically){Text(first(o,"name","office_name").ifBlank{"مكتب عقاري"},color=Gold,fontSize=18.sp,fontWeight=FontWeight.Bold);if(o.optBoolean("is_verified")){Spacer(Modifier.width(7.dp));Text("موثّق ✓",color=Gold,fontSize=10.sp)}};Text("📍 "+first(o,"region","city","area"),color=Muted);Text(first(o,"description","details"),color=Color.White);val addr=first(o,"address","location");if(addr.isNotBlank())Text("العنوان: $addr",color=Muted);val hours=first(o,"working_hours");if(hours.isNotBlank())Text("ساعات العمل: $hours",color=Muted)
+ Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){if(phone.isNotBlank())Button(onClick={ctx.startActivity(Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+phone.filter{it.isDigit()||it=='+'})))},colors=ButtonDefaults.buttonColors(containerColor=Gold)){Icon(Icons.Default.Call,null);Text("اتصال",color=Ink)}
+ if(wa.isNotBlank())OutlinedButton(onClick={val raw=wa.filter{it.isDigit()};val n=if(raw.startsWith("09"))"963"+raw.drop(1) else raw;ctx.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/$n")))}){Box(Modifier.size(20.dp).background(Color(0xFF25D366),RoundedCornerShape(50)),contentAlignment=Alignment.Center){Icon(Icons.Default.Call,null,tint=Color.White,modifier=Modifier.size(13.dp))};Text("واتساب",color=Gold)};val map=first(o,"map_url","website");if(map.isNotBlank())TextButton(onClick={ctx.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(map)))}){Text("الموقع والتفاصيل",color=Gold)}}
+ }}
+ }
+ }
+ }
+}
+@Composable private fun ChatScreen(){
+ val ctx=LocalContext.current
+ val prefs=ctx.getSharedPreferences("aqari_session",0)
+ val phone=prefs.getString("phone","").orEmpty()
+ val token=prefs.getString("token","").orEmpty()
+ var draft by remember{mutableStateOf("")};var attachedImage by remember{mutableStateOf<String?>(null)};var attachedAudio by remember{mutableStateOf<String?>(null)}
+ var audioPath by remember{mutableStateOf<File?>(null)};var recorder by remember{mutableStateOf<MediaRecorder?>(null)};var recording by remember{mutableStateOf(false)};var recordingLocked by remember{mutableStateOf(false)};var voiceGestureActive by remember{mutableStateOf(false)};var showImagePreview by remember{mutableStateOf(false)}
+ var lines by remember{mutableStateOf(listOf<Pair<Boolean,String>>(false to "أهلاً بك! أنا مستشارك القانوني العقاري الذكي. شو حابب تسألني؟"))}
+ var history by remember{mutableStateOf(listOf<JSONObject>())};var sessions by remember{mutableStateOf(listOf<JSONObject>())};var currentSession by remember{mutableStateOf("")};var showSessions by remember{mutableStateOf(false)};var busy by remember{mutableStateOf(false)};var status by remember{mutableStateOf("")}
+ val scope=rememberCoroutineScope()
+ fun renderHistory(h:List<JSONObject>){history=h;lines=h.map{(it.optString("role")=="user") to it.optString("text")}.ifEmpty{listOf(false to "أهلاً بك! أنا مستشارك القانوني العقاري الذكي. شو حابب تسألني؟")}}
+ suspend fun loadSessions(){if(phone.isBlank()||token.isBlank())return;runCatching{apiPostAuth("/api/get-sessions",JSONObject().put("phone",phone),token)}.onSuccess{data->val a=data.optJSONArray("sessions");sessions=(0 until (a?.length()?:0)).mapNotNull{a?.optJSONObject(it)}}.onFailure{status="تعذر تحميل المحادثات السابقة"}}
+ suspend fun persist(){if(phone.isBlank()||token.isBlank()||history.isEmpty())return;if(currentSession.isBlank())currentSession="session_"+System.currentTimeMillis();val title=history.firstOrNull{it.optString("role")=="user"}?.optString("text").orEmpty().ifBlank{"محادثة جديدة"}.take(35);runCatching{apiPostAuth("/api/save-chat",JSONObject().put("phone",phone).put("sessionId",currentSession).put("title",title).put("history",JSONArray(history)),token)}.onFailure{status="تعذر حفظ المحادثة: "+it.message};loadSessions()}
+ fun beginRecording(){runCatching{val file=File(ctx.cacheDir,"aqari_voice_${System.currentTimeMillis()}.m4a");val mr=if(Build.VERSION.SDK_INT>=31)MediaRecorder(ctx) else MediaRecorder();mr.setAudioSource(MediaRecorder.AudioSource.MIC);mr.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);mr.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);mr.setAudioEncodingBitRate(128000);mr.setAudioSamplingRate(44100);mr.setOutputFile(file.absolutePath);mr.prepare();mr.start();recorder=mr;audioPath=file;recording=true;recordingLocked=false}.onFailure{Toast.makeText(ctx,"تعذر بدء التسجيل: ${it.message}",Toast.LENGTH_LONG).show()}}
+ fun stopRecording(keep:Boolean){val active=recorder;if(active!=null){runCatching{active.stop()};runCatching{active.release()}};recorder=null;recording=false;recordingLocked=false;if(keep)attachedAudio=runCatching{audioPath?.readBytes()?.let{Base64.encodeToString(it,Base64.NO_WRAP)}}.getOrNull() else{attachedAudio=null;audioPath?.delete()}}
+ val permission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->if(granted&&voiceGestureActive)beginRecording()else if(!granted)Toast.makeText(ctx,"يلزم السماح باستخدام الميكروفون",Toast.LENGTH_SHORT).show()}
+ val imagePicker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){uri->if(uri!=null)runCatching{val bytes=ctx.contentResolver.openInputStream(uri)?.use{it.readBytes()}?:error("تعذر قراءة الصورة");val mime=ctx.contentResolver.getType(uri)?:"image/jpeg";attachedImage="data:$mime;base64,"+Base64.encodeToString(bytes,Base64.NO_WRAP)}.onFailure{Toast.makeText(ctx,it.message?:"تعذر إرفاق الصورة",Toast.LENGTH_SHORT).show()}}
+ LaunchedEffect(phone,token){loadSessions()}
+ fun openSession(id:String){scope.launch{runCatching{apiPostAuth("/api/get-chat",JSONObject().put("phone",phone).put("sessionId",id),token)}.onSuccess{currentSession=id;val a=it.optJSONArray("history");renderHistory((0 until (a?.length()?:0)).mapNotNull{a?.optJSONObject(it)});showSessions=false;status=""}.onFailure{status="تعذر فتح المحادثة: "+it.message}}}
+ fun send(){val message=draft.trim();val image=attachedImage;val audio=attachedAudio;if((message.isEmpty()&&image==null&&audio==null)||busy)return
+  val visible=buildString{append(message.ifBlank{"رسالة مرفقة"});if(image!=null)append("\n📷 صورة مرفقة");if(audio!=null)append("\n🎙️ تسجيل صوتي مرفق")}
+  val priorHistory=history;history=history+(JSONObject().put("role","user").put("text",visible));lines=lines+(true to visible);draft="";attachedImage=null;attachedAudio=null;busy=true
+  scope.launch{val response=runCatching{val body=JSONObject().put("message",message).put("history",JSONArray(priorHistory)).put("phone",phone);if(image!=null)body.put("image",image);if(audio!=null){body.put("audio",audio);body.put("audioMimeType","audio/mp4")};first(apiPost("/api/chat",body),"reply","response","message")}.getOrElse{"تعذر الحصول على رد: "+it.message};history=history+(JSONObject().put("role","assistant").put("text",response));lines=lines+(false to response);busy=false;persist()}
+ }
+ val previewBitmap=remember(attachedImage){attachedImage?.substringAfter("base64,")?.let{raw->runCatching{val bytes=Base64.decode(raw,Base64.DEFAULT);BitmapFactory.decodeByteArray(bytes,0,bytes.size)}.getOrNull()}}
+ Column(Modifier.fillMaxSize().padding(vertical=8.dp)){
+  Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Title("المساعد الذكي");Spacer(Modifier.weight(1f));Box{IconButton(onClick={showSessions=true}){Icon(Icons.Default.History,null,tint=Gold)};DropdownMenu(expanded=showSessions,onDismissRequest={showSessions=false}){DropdownMenuItem(text={Text("محادثة جديدة")},onClick={showSessions=false;currentSession="";history=emptyList();lines=listOf(false to "أهلاً بك! أنا مستشارك القانوني العقاري الذكي. شو حابب تسألني؟")});if(phone.isBlank())DropdownMenuItem(text={Text("سجّل الدخول لمزامنة محادثاتك")},onClick={showSessions=false}) else if(sessions.isEmpty())DropdownMenuItem(text={Text("لا توجد محادثات محفوظة")},onClick={showSessions=false}) else sessions.forEach{session->DropdownMenuItem(text={Text(session.optString("title","محادثة سابقة"),maxLines=1)},onClick={openSession(session.optString("id"))})}}}}
+  if(status.isNotBlank())Text(status,color=Gold,fontSize=11.sp)
+  LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(9.dp),contentPadding=PaddingValues(vertical=8.dp)){items(lines){(user,msg)->Row(Modifier.fillMaxWidth(),horizontalArrangement=if(user)Arrangement.Start else Arrangement.End){Card(colors=CardDefaults.cardColors(containerColor=if(user)Color(0xFF44351E)else Panel),shape=RoundedCornerShape(16.dp),modifier=Modifier.widthIn(max=310.dp)){Text(msg,color=Color.White,modifier=Modifier.padding(13.dp))}}};if(busy)item{Text("عقاري AI عم يجهّز الرد…",color=Gold)}}
+  if(previewBitmap!=null){Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.padding(bottom=7.dp)){Image(bitmap=previewBitmap.asImageBitmap(),contentDescription="معاينة الصورة",modifier=Modifier.size(76.dp).clickable{showImagePreview=true},contentScale=ContentScale.Crop);IconButton(onClick={attachedImage=null;showImagePreview=false}){Icon(Icons.Default.Close,"حذف الصورة",tint=Color.Red)};Text("اضغط على الصورة لمعاينتها",color=Muted,fontSize=11.sp)}}
+  if(attachedAudio!=null)Row(verticalAlignment=Alignment.CenterVertically){Text("🎙️ تسجيل صوتي جاهز للإرسال",color=Gold,fontSize=12.sp,modifier=Modifier.weight(1f));IconButton(onClick={attachedAudio=null;audioPath?.delete()}){Icon(Icons.Default.Close,"حذف التسجيل",tint=Color.Red)}}
+  Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)){
+   IconButton(enabled=!busy,onClick={send()}){Icon(Icons.Default.Send,null,tint=Gold)}
+   Box(
+    modifier = Modifier.size(50.dp).pointerInput(Unit) {
+     var dragX = 0f
+     var dragY = 0f
+     detectDragGesturesAfterLongPress(
+      onDragStart = {
+       dragX = 0f; dragY = 0f
+       voiceGestureActive = true
+       recordingLocked = false
+       permission.launch(Manifest.permission.RECORD_AUDIO)
+      },
+      onDrag = { change, delta ->
+       change.consume()
+       dragX += delta.x
+       dragY += delta.y
+       if (dragY < -75f && recording) recordingLocked = true
+       if (dragX < -105f && recording) {
+        voiceGestureActive = false
+        stopRecording(false)
+        Toast.makeText(ctx, "تم إلغاء التسجيل", Toast.LENGTH_SHORT).show()
+       }
+      },
+      onDragEnd = {
+       voiceGestureActive = false
+       if (recording && !recordingLocked) { stopRecording(true); send() }
+      },
+      onDragCancel = {
+       voiceGestureActive = false
+       if (recording && !recordingLocked) { stopRecording(true); send() }
+      }
+     )
+    },
+    contentAlignment = Alignment.Center
+   ) {
+    Box(Modifier.size(46.dp).background(if(recording)Color(0xFF3A2420) else Panel, RoundedCornerShape(50)),contentAlignment=Alignment.Center){Icon(Icons.Default.Mic, null, tint = if (recording) Color(0xFFFF6B62) else Gold)}
+   }
+   OutlinedTextField(draft,{draft=it},modifier=Modifier.weight(1f),placeholder={Text("اكتب سؤالك العقاري…",color=Muted)},maxLines=4,colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color.White,cursorColor=Gold,focusedBorderColor=Gold,unfocusedBorderColor=Muted))
+   IconButton(onClick={imagePicker.launch("image/*")},enabled=!busy){Icon(Icons.Default.Image,null,tint=Gold)}
+  }
+  if(recording) Text(if(recordingLocked)"التسجيل مستمر" else "جارٍ التسجيل…",color=Gold,fontSize=10.sp,modifier=Modifier.padding(start=8.dp))
+  if(recording&&recordingLocked){Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.End,verticalAlignment=Alignment.CenterVertically){IconButton(onClick={stopRecording(false)}){Icon(Icons.Default.DeleteOutline,"إلغاء التسجيل",tint=Color(0xFFFF6B62))};IconButton(onClick={stopRecording(true);send()},enabled=!busy){Icon(Icons.Default.Send,"إرسال التسجيل",tint=Gold)}}}
+  if (showImagePreview && previewBitmap != null) {
+   Dialog(onDismissRequest = { showImagePreview = false }) {
+    Surface(color = Panel, shape = RoundedCornerShape(16.dp)) {
+     Image(
+      bitmap = previewBitmap.asImageBitmap(),
+      contentDescription = "الصورة بالحجم الكامل",
+      modifier = Modifier.fillMaxWidth().clickable { showImagePreview = false },
+      contentScale = ContentScale.Fit
+     )
+    }
+   }
+  }
+ }
+}
+@Composable private fun CladdingScreen(){
+ var area by remember{mutableStateOf("")};var level by remember{mutableStateOf("اقتصادي")};var result by remember{mutableStateOf("")};val rates=listOf("اقتصادي" to 120.0,"متوسط" to 180.0,"جيد" to 250.0,"ممتاز" to 350.0)
+ Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){Title("حاسبة الإكساء التفصيلية");Text("المساحة (م²)",color=Muted);Field("أدخل المساحة",area){area=it};Text("مستوى الإكساء",color=Muted);rates.forEach{(n,_)->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(level==n,{level=n},colors=RadioButtonDefaults.colors(selectedColor=Gold));Text(n,color=Color.White)}};Text("أسعار تقديرية للمتر المربع بالدولار، وقد تختلف حسب المدينة والمواد وأجور التنفيذ.",color=Muted,fontSize=12.sp);Text("سعر المتر للمستوى المحدد: $"+fmt(rates.first{it.first==level}.second),color=Gold,fontWeight=FontWeight.Bold);GoldButton("احسب التكلفة"){val a=area.toDoubleOrNull()?:0.0;val rate=rates.first{it.first==level}.second;result=if(a<=0)"أدخل مساحة صحيحة" else "المستوى: $level\nسعر المتر التقديري: $"+fmt(rate)+"\nالمساحة: "+fmt(a)+" م²\nالإجمالي التقديري: $"+fmt(a*rate)};Result(result)}
+}
+@Composable private fun SharesScreen(){
+ var area by remember{mutableStateOf("")};var units by remember{mutableStateOf("")};var value by remember{mutableStateOf("")};var mode by remember{mutableStateOf("area")};var result by remember{mutableStateOf("")}
+ Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){Title("حاسبة الأسهم العقارية");Field("المساحة الإجمالية (م²)",area){area=it};Field("عدد الأسهم الإجمالي",units){units=it};Field("أدخل قيمة",value){value=it};Text("نوع الإدخال",color=Muted);Row(verticalAlignment=Alignment.CenterVertically){RadioButton(mode=="area",{mode="area"},colors=RadioButtonDefaults.colors(selectedColor=Gold));Text("مساحة بالمتر المربع",color=Color.White);Spacer(Modifier.width(12.dp));RadioButton(mode=="shares",{mode="shares"},colors=RadioButtonDefaults.colors(selectedColor=Gold));Text("عدد الأسهم",color=Color.White)}
+ GoldButton("احسب"){val a=area.toDoubleOrNull()?:0.0;val u=units.toDoubleOrNull()?:0.0;val v=value.toDoubleOrNull()?:0.0;if(a<=0||u<=0||v<=0)result="أدخل جميع القيم بشكل صحيح" else{val one=a/u;val r=if(mode=="area")"${"%.4f".format(v/one)} سهم" else "${"%.2f".format(v*one)} م²";val pct=if(mode=="area")v/a*100 else v*one/a*100;result="مساحة السهم الواحد: ${"%.2f".format(one)} م²\nالنتيجة: $r\nالنسبة: ${"%.2f".format(pct)}%"}};Result(result)}
+}
+@Composable private fun ChecklistScreen(){
+ val checks=listOf("مطابقة هوية المالك وصفته القانونية","الاطلاع على سند الملكية والطابو والقيود","التحقق من الرهون والحجوزات والإشارات","التأكد من المساحة والحدود والوصف","فحص سلامة البناء والرطوبة والتمديدات","مراجعة فواتير الخدمات والالتزامات","توثيق السعر وطريقة الدفع والتسليم","مراجعة العقد مع محامٍ مختص")
+ val state= remember{ mutableStateListOf<Boolean>().apply{repeat(checks.size){add(false)}}}
+ Column(Modifier.fillMaxSize().padding(vertical=14.dp)){Title("قائمة فحص العقار");Text("علّم على ما تحققت منه قبل الشراء أو الاستئجار.",color=Muted);LazyColumn(Modifier.weight(1f)){items(checks.size){i->Card(Modifier.fillMaxWidth().padding(vertical=4.dp),colors=CardDefaults.cardColors(containerColor=Panel)){Row(Modifier.clickable{state[i]=!state[i]}.padding(12.dp),verticalAlignment=Alignment.CenterVertically){Checkbox(state[i],{state[i]=it},colors=CheckboxDefaults.colors(checkedColor=Gold));Text(checks[i],color=Color.White)}}}};val done=state.count{it};Text("أنجزت $done من ${checks.size} (${done*100/checks.size}%).",color=Gold);Text("هذه القائمة للتذكير ولا تغني عن تدقيق المستندات لدى الجهات المختصة.",color=Muted,fontSize=12.sp)}
+}
+@Composable private fun CompareScreen(){
+ var an by remember{mutableStateOf("")};var ap by remember{mutableStateOf("")};var aa by remember{mutableStateOf("")};var bn by remember{mutableStateOf("")};var bp by remember{mutableStateOf("")};var ba by remember{mutableStateOf("")};var result by remember{mutableStateOf("")}
+ Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){Title("مقارنة العقارات");Text("الخيار الأول",color=Gold);Field("اسم العقار",an){an=it};Field("السعر",ap){ap=it};Field("المساحة",aa){aa=it};Divider(color=Muted);Text("الخيار الثاني",color=Gold);Field("اسم العقار",bn){bn=it};Field("السعر",bp){bp=it};Field("المساحة",ba){ba=it};GoldButton("قارن البيانات"){val p1=ap.toDoubleOrNull()?:0.0;val a1=aa.toDoubleOrNull()?:0.0;val p2=bp.toDoubleOrNull()?:0.0;val a2=ba.toDoubleOrNull()?:0.0;result=if(p1<=0||a1<=0||p2<=0||a2<=0)"أدخل السعر والمساحة بشكل صحيح" else{val x=p1/a1;val y=p2/a2;"${an.ifBlank{"الخيار الأول"}}: $"+fmt(x)+" / م²\n${bn.ifBlank{"الخيار الثاني"}}: $"+fmt(y)+" / م²\nالأقل سعراً للمتر: "+if(x<y)an.ifBlank{"الخيار الأول"}else bn.ifBlank{"الخيار الثاني"}+"\nلا تعتمد على السعر وحده؛ قارن الموقع والحالة القانونية وجودة البناء."}};Result(result)}
+}
+@Composable private fun AdGeneratorScreen(){
+ var type by remember{mutableStateOf("شقة سكنية")};var area by remember{mutableStateOf("")};var size by remember{mutableStateOf("")};var price by remember{mutableStateOf("")};var features by remember{mutableStateOf("")};val ctx=LocalContext.current;var result by remember{mutableStateOf<List<String>>(emptyList())};var status by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};val scope=rememberCoroutineScope()
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){Title("كاتب الإعلانات العقارية");Text("نوع العقار",color=Muted);var expanded by remember{mutableStateOf(false)};Box{OutlinedButton(onClick={expanded=true}){Text(type,color=Gold)};DropdownMenu(expanded,{expanded=false}){listOf("شقة سكنية","منزل مستقل","محل تجاري","مكتب","أرض").forEach{DropdownMenuItem(text={Text(it)},onClick={type=it;expanded=false})}}};Field("المنطقة",area){area=it};Field("المساحة",size){size=it};Field("السعر بالدولار",price){price=it};Field("ميزات العقار",features){features=it};GoldButton(if(busy)"جارٍ إنشاء الإعلان…" else "إنشاء 3 إعلانات"){if(area.isBlank()||features.isBlank()||busy)status="أدخل المنطقة والميزات أولاً" else{busy=true;status="";scope.launch{val data=JSONObject().put("area",area).put("specs","نوع العقار: $type؛ $size؛ $features").put("price",price);val res=runCatching{apiPost("/api/generate-ad",data)};res.onSuccess{result=it.optJSONArray("ads").toStrings().map{stripAdHeading(it)};if(result.isEmpty())status="لم تصل نصوص الإعلانات"} .onFailure{status="تعذر إنشاء الإعلان: "+it.message};busy=false}}};if(status.isNotBlank())Text(status,color=Gold);result.forEachIndexed{i,a->Card(colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(12.dp)){Text(listOf("النسخة الأولى (رسمية احترافية)","النسخة الثانية (تسويقية جذابة)","النسخة الثالثة (مختصرة ومباشرة)").getOrElse(i){"النسخة ${i+1}"},color=Gold,fontWeight=FontWeight.Bold);Text(a,color=Color.White);TextButton(onClick={copyText(ctx,a)}){Text("نسخ نص الإعلان فقط",color=Gold)}}}}}
+}
+@Composable private fun ContractScreen(){
+ val ctx=LocalContext.current;var type by remember{mutableStateOf("عقد إيجار عقار")};var region by remember{mutableStateOf("")};var details by remember{mutableStateOf("")};var result by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};val scope=rememberCoroutineScope()
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){Title("منشئ مسودات العقود");var expanded by remember{mutableStateOf(false)};Box{OutlinedButton(onClick={expanded=true}){Text(type,color=Gold)};DropdownMenu(expanded,{expanded=false}){listOf("عقد إيجار عقار","عقد بيع عقار","اتفاق وعد بالبيع","عقد استثمار عقاري","اتفاق تسوية عقارية").forEach{DropdownMenuItem(text={Text(it)},onClick={type=it;expanded=false})}}};Field("المدينة / المنطقة (اختياري)",region){region=it};Field("التفاصيل والشروط (اختياري)",details){details=it};GoldButton(if(busy)"جارٍ إعداد المسودة…" else "إنشاء مسودة العقد"){if(!busy){busy=true;scope.launch{result=runCatching{apiPost("/api/generate-contract",JSONObject().put("type",type).put("details",(if(region.isNotBlank())"المنطقة: $region\n" else "")+details)).optString("contract")}.getOrElse{"تعذر إنشاء المسودة: "+it.message};busy=false}}};if(result.isNotBlank()){Card(colors=CardDefaults.cardColors(containerColor=Panel)){Text(result,color=Color.White,modifier=Modifier.padding(14.dp))};Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick={copyText(ctx,result)}){Text("نسخ المسودة",color=Gold)};Button(onClick={saveTextAsPdf(ctx,"Aqari-AI-Contract",result)},colors=ButtonDefaults.buttonColors(containerColor=Gold)){Text("حفظ PDF",color=Ink)}}};Text("هذه مسودة استرشادية ولا تغني عن مراجعة محامٍ مختص.",color=Muted,fontSize=12.sp)}
+}
+@Composable private fun MyAdsScreen(){
+ val ctx=LocalContext.current;var details by remember{mutableStateOf("")}
+ Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){Title("إعلاناتكم");Text("اكتب تفاصيل إعلانك لإرساله إلى فريق عقاري AI عبر واتساب.",color=Muted);Field("تفاصيل الإعلان",details){details=it};GoldButton("إرسال الإعلان عبر واتساب"){if(details.isNotBlank()){val message="📢 إعلان عبر عقاري AI\n\n"+details;val uri=Uri.parse("https://wa.me/963950509594?text="+URLEncoder.encode(message,"UTF-8"));ctx.startActivity(Intent(Intent.ACTION_VIEW,uri))}}}
+}
+@Composable private fun ContactScreen(){
+ val ctx=LocalContext.current
+ Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){Title("تواصل معنا");Text("البريد الإلكتروني للدعم",color=Muted);GoldButton("إرسال بريد إلكتروني"){ctx.startActivity(Intent(Intent.ACTION_SENDTO,Uri.parse("mailto:aqariaisy@gmail.com")))};Text("واتساب الدعم",color=Muted);GoldButton("مراسلة الدعم عبر واتساب"){ctx.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://wa.me/963950509594")))}}
+}
+@Composable private fun ExchangeScreen(){
+ var marketBuy by remember{mutableStateOf(0.0)};var marketSell by remember{mutableStateOf(0.0)};var cbsBuy by remember{mutableStateOf(0.0)};var cbsSell by remember{mutableStateOf(0.0)}
+ var status by remember{mutableStateOf("جارٍ تحميل الأسعار…")};var usd by remember{mutableStateOf("")};var syp by remember{mutableStateOf("")};var fromUsd by remember{mutableStateOf(true)};var busy by remember{mutableStateOf(false)};val scope=rememberCoroutineScope()
+ fun fmtRate(v:Double)=if(v>0)String.format("%,.0f",v) else "—"
+ fun refresh(){busy=true;scope.launch{runCatching{apiGet("/api/get-rate")}.onSuccess{data->
+  val m=data.optJSONArray("marketRates")?.let{a->(0 until a.length()).mapNotNull{a.optJSONObject(it)}.firstOrNull{it.optString("currency")=="USD"}}
+  val c=data.optJSONArray("cbsRates")?.let{a->(0 until a.length()).mapNotNull{a.optJSONObject(it)}.firstOrNull{it.optString("currency")=="USD"}}
+  marketBuy=m?.optDouble("buy",0.0)?:0.0;marketSell=m?.optDouble("sell",0.0)?:0.0;cbsBuy=c?.optDouble("buy",0.0)?:0.0;cbsSell=c?.optDouble("sell",0.0)?:0.0
+  status=if(marketSell>0||cbsSell>0)"تم التحديث من المصدر المرتبط" else "لم يرجع المصدر أسعار الدولار"
+ }.onFailure{status="تعذر جلب السعر: "+it.message};busy=false}}
+ LaunchedEffect(Unit){refresh()}
+ Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+  Title("سعر الصرف");Text(status,color=Muted);GoldButton(if(busy)"جارٍ التحديث…" else "تحديث الأسعار"){if(!busy)refresh()}
+  RateCard("سعر السوق",marketBuy,marketSell,::fmtRate);RateCard("المصرف المركزي",cbsBuy,cbsSell,::fmtRate)
+  Text("حاسبة التحويل",color=Gold,fontSize=18.sp,fontWeight=FontWeight.Bold)
+  Row(verticalAlignment=Alignment.CenterVertically){RadioButton(fromUsd,{fromUsd=true},colors=RadioButtonDefaults.colors(selectedColor=Gold));Text("دولار إلى ليرة",color=Color.White);RadioButton(!fromUsd,{fromUsd=false},colors=RadioButtonDefaults.colors(selectedColor=Gold));Text("ليرة إلى دولار",color=Color.White)}
+  if(fromUsd){Field("المبلغ بالدولار ($)",usd){usd=it;val n=it.toDoubleOrNull()?:0.0;syp=if(marketSell>0)fmtRate(n*marketSell) else ""};Field("ما يعادله بالليرة السورية",syp){}}else{Field("المبلغ بالليرة السورية",syp){syp=it;val n=it.toDoubleOrNull()?:0.0;usd=if(marketSell>0)String.format("%,.2f",n/marketSell) else ""};Field("ما يعادله بالدولار ($)",usd){}}
+  Text("تستخدم الحاسبة سعر مبيع الدولار في السوق عند توفره، وإلا سعر المصرف المركزي.",color=Muted,fontSize=12.sp)
+ }
+}
+@Composable private fun RateCard(title:String,buy:Double,sell:Double,format:(Double)->String){Card(colors=CardDefaults.cardColors(containerColor=Panel),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){Text(title,color=Gold,fontWeight=FontWeight.Bold);Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("شراء الدولار",color=Muted);Text(format(buy)+" ل.س",color=Color.White)};Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){Text("مبيع الدولار",color=Muted);Text(format(sell)+" ل.س",color=Color.White)}}}}
+@Composable private fun PropertyCardScreen(){
+ val ctx=LocalContext.current
+ var title by remember{mutableStateOf("")};var area by remember{mutableStateOf("")};var price by remember{mutableStateOf("")};var size by remember{mutableStateOf("")};var rooms by remember{mutableStateOf("")};var phone by remember{mutableStateOf("")};var desc by remember{mutableStateOf("")};var officeLogo by remember{mutableStateOf<Bitmap?>(null)}
+ val logoPicker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){uri->if(uri!=null)runCatching{val bytes=ctx.contentResolver.openInputStream(uri)?.use{it.readBytes()}?:error("تعذر قراءة الشعار");officeLogo=BitmapFactory.decodeByteArray(bytes,0,bytes.size)?:error("ملف الشعار غير صالح")}.onFailure{Toast.makeText(ctx,it.message?: "تعذر تحميل الشعار",Toast.LENGTH_SHORT).show()}}
+ Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
+  Title("مصمّم بطاقة العقار")
+  Field("عنوان العقار",title){title=it};Field("المنطقة",area){area=it};Field("السعر",price){price=it};Field("المساحة (م²)",size){size=it};Field("عدد الغرف",rooms){rooms=it};Field("رقم التواصل / المكتب",phone){phone=it};Field("وصف مختصر",desc){desc=it}
+  OutlinedButton(onClick={logoPicker.launch("image/*")},modifier=Modifier.fillMaxWidth()){Icon(Icons.Default.Image,null,tint=Gold);Text(if(officeLogo==null)"إضافة شعار المكتب" else "تغيير شعار المكتب",color=Gold)}
+  Card(colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.fillMaxWidth().padding(18.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+   Row(verticalAlignment=Alignment.CenterVertically){if(officeLogo!=null)Image(officeLogo!!.asImageBitmap(),contentDescription="شعار المكتب",modifier=Modifier.size(62.dp).clip(RoundedCornerShape(12.dp)),contentScale=ContentScale.Fit);Spacer(Modifier.width(10.dp));Column{Text("AQARI AI  •  REAL ESTATE",color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold);Text("بطاقة عقارية احترافية",color=Muted,fontSize=11.sp)}}
+   Divider(color=Gold.copy(alpha=.55f));Text(title.ifBlank{"عنوان العقار"},color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold);Text(area.ifBlank{"المنطقة"},color=Muted);Text(price.ifBlank{"السعر عند التواصل"},color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
+   Row(horizontalArrangement=Arrangement.spacedBy(18.dp)){Text("$size م²",color=Color.White);Text("$rooms غرف",color=Color.White)}
+   Text(desc.ifBlank{"وصف العقار يظهر هنا"},color=Color.White);Divider(color=Gold.copy(alpha=.35f));Text("للتواصل: $phone",color=Gold,fontWeight=FontWeight.SemiBold)
+  }}
+  GoldButton("حفظ البطاقة كصورة PNG"){savePropertyCardImage(ctx,title,area,price,size,rooms,phone,desc,officeLogo)}
+  Text("سيتم حفظ البطاقة ضمن صور الجهاز.",color=Muted,fontSize=12.sp)
+ }
+}
+@Composable private fun AboutScreen(){
+ val ctx=LocalContext.current
+ val version=runCatching{ctx.packageManager.getPackageInfo(ctx.packageName,0).versionName}.getOrNull()?: "1.0.0"
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical=18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){Title("معلومات التطبيق");Card(colors=CardDefaults.cardColors(containerColor=Panel),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){Text("عقاري AI",color=Gold,fontSize=25.sp,fontWeight=FontWeight.Bold);Text("منصتك العقارية الذكية",color=Color.White);Text("مستشار عقاري وقانوني ذكي وأدوات عقارية في تطبيق واحد.",color=Muted);Divider(color=Muted);Text("الإصدار: $version",color=Color.White);Text("نوع التطبيق: Android Native",color=Color.White);Text("الخدمة الخلفية: Aqari AI API",color=Color.White);Text("© عقاري AI",color=Muted,fontSize=12.sp)}}}
+}
+@Composable private fun ProfileScreen(openAuth:()->Unit,openForgot:()->Unit,onLogout:()->Unit,fontSize:Float,onFontSize:(Float)->Unit){
+ val ctx=LocalContext.current;val prefs=ctx.getSharedPreferences("aqari_session",0);val scope=rememberCoroutineScope()
+ var phone by remember{mutableStateOf(prefs.getString("phone","")?: "")};var name by remember{mutableStateOf(prefs.getString("name","")?: "")};var newName by remember{mutableStateOf(name)};var password by remember{mutableStateOf("")};var size by remember{mutableFloatStateOf(fontSize)};var status by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};var avatar by remember{mutableStateOf("")}
+ val token=prefs.getString("token","").orEmpty()
+ fun saveAvatar(value:String){if(phone.isBlank()||token.isBlank()){status="سجّل الدخول أولاً لمزامنة الصورة مع حسابك.";return};avatar=value;busy=true;scope.launch{status=runCatching{val r=apiPostAuth("/api/profile/avatar",JSONObject().put("phone",phone).put("avatar",value),token);if(!r.optBoolean("success"))error(r.optString("error","تعذر حفظ الصورة")); "تم حفظ الصورة ومزامنتها مع حسابك."}.getOrElse{it.message?: "تعذر حفظ الصورة"};busy=false}}
+ val gallery=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){uri->if(uri!=null)runCatching{val bytes=ctx.contentResolver.openInputStream(uri)?.use{it.readBytes()}?:error("تعذر قراءة الصورة");val bmp=BitmapFactory.decodeByteArray(bytes,0,bytes.size)?:error("ملف الصورة غير صالح");saveAvatar(encodeAvatar(bmp));bmp.recycle()}.onFailure{status=it.message?: "تعذر اختيار الصورة"}}
+ val camera=rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()){bmp->if(bmp!=null)saveAvatar(encodeAvatar(bmp))else status="لم يتم التقاط صورة."}
+ LaunchedEffect(phone,token){if(phone.isNotBlank()&&token.isNotBlank()){while(true){runCatching{apiPostAuth("/api/profile/get",JSONObject().put("phone",phone),token)}.onSuccess{val remoteName=it.optString("name").trim();if(remoteName.isNotBlank()&&remoteName!=name){val previousName=name;name=remoteName;if(newName==previousName)newName=remoteName;prefs.edit().putString("name",remoteName).apply()};val data=it.optString("avatarData");avatar=if(data.isNotBlank())data else it.optString("avatarSymbol")}.onFailure{if(status.isBlank())status="تعذر تحديث الملف الشخصي: "+it.message};kotlinx.coroutines.delay(30000)}}}
+ val avatarBitmap=remember(avatar){if(avatar.startsWith("data:image/"))runCatching{val raw=avatar.substringAfter("base64,");val bytes=Base64.decode(raw,Base64.DEFAULT);BitmapFactory.decodeByteArray(bytes,0,bytes.size)}.getOrNull() else null}
+ Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+  Title("الملف الشخصي")
+  Card(colors=CardDefaults.cardColors(containerColor=Panel),modifier=Modifier.fillMaxWidth()){Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically){
+   Box(Modifier.size(68.dp).background(Color(0xFF29251E),RoundedCornerShape(50)),contentAlignment=Alignment.Center){if(avatarBitmap!=null)Image(bitmap=avatarBitmap.asImageBitmap(),contentDescription="الصورة الشخصية",modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Crop)else Text(avatar.ifBlank{"م"},color=Gold,fontSize=25.sp,fontWeight=FontWeight.Bold)}
+   Spacer(Modifier.width(12.dp));Column{Text(name.ifBlank{"مرحباً بك في عقاري AI"},color=Gold,fontSize=18.sp,fontWeight=FontWeight.Bold);Text(if(phone.isBlank())"حساب زائر" else phone,color=Muted,fontSize=12.sp)}
+  }}
+  if(phone.isBlank()){Text("أنت تتصفح كزائر. سجّل الدخول لحفظ صورتك ومزامنتها بين التطبيق والموقع.",color=Muted);GoldButton("تسجيل الدخول / إنشاء حساب",openAuth)}
+  else{
+   Text("الصورة الشخصية — تتزامن تلقائياً مع حسابك عند فتح الملف الشخصي",color=Gold,fontWeight=FontWeight.Bold)
+   Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()){
+    OutlinedButton(onClick={gallery.launch("image/*")},modifier=Modifier.weight(1f)){Icon(Icons.Default.PhotoLibrary,null,tint=Gold);Text("المعرض",color=Gold)}
+    OutlinedButton(onClick={camera.launch(null)},modifier=Modifier.weight(1f)){Icon(Icons.Default.PhotoCamera,null,tint=Gold);Text("الكاميرا",color=Gold)}
+   }
+   Text("أو اختر صورة رمزية من صور الموقع نفسها:",color=Muted,fontSize=12.sp)
+   Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()){listOf("م","⌂","⚖","✦","🏡").forEach{symbol->OutlinedButton(onClick={saveAvatar(symbol)},modifier=Modifier.weight(1f),contentPadding=PaddingValues(4.dp)){Text(symbol,color=Gold,fontSize=20.sp)}}}
+   Field("الاسم الكامل",newName){newName=it};PasswordField("كلمة المرور الحالية لتأكيد تغيير الاسم",password,{password=it})
+   GoldButton(if(busy)"جارٍ الحفظ…" else "حفظ تغييرات الحساب"){if(!busy){busy=true;scope.launch{status=runCatching{val r=apiPost("/api/update-name",JSONObject().put("phone",phone).put("password",password).put("newName",newName).put("newPhone",phone));if(!r.optBoolean("success"))error(r.optString("error","فشل تحديث الحساب"));name=r.optString("name",newName);prefs.edit().putString("name",name).putString("token",r.optString("token")).apply();password="";"تم تحديث الاسم بنجاح"}.getOrElse{it.message?: "تعذر الحفظ"};busy=false}}}
+   TextButton(onClick=openForgot){Text("نسيت كلمة السر؟ إعادة تعيين عبر رمز تحقق",color=Gold)}
+   TextButton(onClick={prefs.edit().clear().apply();phone="";name="";newName="";password="";avatar="";status="تم تسجيل الخروج";onLogout()}){Text("تسجيل الخروج",color=Gold)}
+  }
+  if(status.isNotBlank())Text(status,color=if(status.startsWith("تعذر"))Color(0xFFFF8A80) else Gold)
+  Divider(color=Muted);Text("تخصيصات العرض",color=Gold,fontWeight=FontWeight.Bold);Text("حجم الخط: ${size.toInt()} px",color=Color.White);Slider(size,{size=it;onFontSize(it)},valueRange=12f..34f,colors=SliderDefaults.colors(thumbColor=Gold,activeTrackColor=Gold));Text("يتغير حجم النص داخل التطبيق وتُحفظ القيمة تلقائياً.",color=Muted,fontSize=12.sp)
+ }
+}
+@Composable private fun PasswordField(label:String,value:String,onChange:(String)->Unit){
+ var visible by remember{mutableStateOf(false)}
+ OutlinedTextField(value=value,onValueChange=onChange,label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=true,visualTransformation=if(visible)androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),trailingIcon={IconButton(onClick={visible=!visible}){Icon(if(visible)Icons.Default.VisibilityOff else Icons.Default.Visibility,contentDescription=if(visible)"إخفاء كلمة المرور" else "إظهار كلمة المرور",tint=Gold)}},colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color.White,cursorColor=Gold,focusedBorderColor=Gold,unfocusedBorderColor=Muted,focusedLabelColor=Gold,unfocusedLabelColor=Muted))
+}
+@Composable private fun SplashScreen(){
+ val transition=rememberInfiniteTransition(label="splash-progress")
+ val progress by transition.animateFloat(
+  initialValue=0.12f,
+  targetValue=0.96f,
+  animationSpec=infiniteRepeatable(
+   animation=tween(1400,easing=LinearEasing),
+   repeatMode=RepeatMode.Reverse
+  ),
+  label="progress"
+ )
+ Box(Modifier.fillMaxSize().background(Color.Black)){
+  // Original user-provided splash artwork; preserve the complete image without cropping.
+  Image(
+   painter=painterResource(id=R.drawable.splash_screen1),
+   contentDescription="شاشة البداية الأصلية لعقاري AI",
+   modifier=Modifier.fillMaxSize(),
+   contentScale=ContentScale.Fit
+  )
+  Column(
+   Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal=30.dp, vertical=24.dp),
+   horizontalAlignment=Alignment.CenterHorizontally
+  ){
+   Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(50)).background(Color(0x88333333))){
+    Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Gold,RoundedCornerShape(50)))
+   }
+   Spacer(Modifier.height(10.dp))
+   Text("الإصدار 1.0.0",color=Color.White,fontSize=12.sp,fontWeight=FontWeight.Medium)
+  }
+ }
+}
+@Composable private fun AuthScreen(initial:String,onMode:(String)->Unit,onSuccess:()->Unit,onGuest:()->Unit){
+ val ctx=LocalContext.current;var mode by remember{mutableStateOf(initial)};var phone by remember{mutableStateOf("")};var password by remember{mutableStateOf("")};var confirm by remember{mutableStateOf("")};var name by remember{mutableStateOf("")};var code by remember{mutableStateOf("")};var verificationId by remember{mutableStateOf("")};var status by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};val scope=rememberCoroutineScope()
+ LaunchedEffect(initial){mode=initial}
+ fun saveSession(r:JSONObject){ctx.getSharedPreferences("aqari_session",0).edit().putString("phone",r.optString("phone")).putString("name",r.optString("name")).putString("token",r.optString("token")).apply()}
+ Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=16.dp),verticalArrangement=Arrangement.spacedBy(11.dp)){
+  Title(when(mode){"register"->"إنشاء حساب جديد";"otp"->"تأكيد رقم الهاتف";"forgot"->"استعادة الحساب";"forgotOtp"->"إعادة تعيين كلمة المرور";else->"تسجيل الدخول"})
+  if(mode=="login"||mode=="register"||mode=="forgot")Field("رقم الهاتف",phone){phone=it}
+  if(mode=="register")Field("الاسم الكامل",name){name=it}
+  if(mode=="login"||mode=="register")PasswordField(if(mode=="login")"كلمة المرور" else "كلمة المرور الجديدة",password,{password=it})
+  if(mode=="register")PasswordField("تأكيد كلمة المرور",confirm,{confirm=it})
+  if(mode=="otp"||mode=="forgotOtp")Field("رمز التحقق OTP",code){code=it}
+  if(mode=="forgotOtp")PasswordField("كلمة المرور الجديدة",password,{password=it})
+  GoldButton(if(busy)"يرجى الانتظار…" else when(mode){"register"->"إرسال رمز التحقق";"otp"->"تأكيد وإنشاء الحساب";"forgot"->"إرسال رمز الاستعادة";"forgotOtp"->"حفظ كلمة المرور الجديدة";else->"دخول"}){
+   if(!busy){busy=true;scope.launch{
+    try{
+     when(mode){
+      "login"->{if(phone.isBlank()||password.isBlank())error("أدخل رقم الهاتف وكلمة المرور");val r=apiPost("/api/login",JSONObject().put("phone",normalizePhone(phone)).put("password",password));if(!r.optBoolean("success"))error(r.optString("error","فشل تسجيل الدخول"));saveSession(r);status="تم تسجيل الدخول بنجاح";onSuccess()}
+      "register"->{if(name.trim().length<2)error("أدخل اسمك الكامل");if(password.length<6)error("كلمة المرور يجب ألا تقل عن 6 أحرف");if(password!=confirm)error("كلمتا المرور غير متطابقتين");val r=apiPost("/api/send-otp",JSONObject().put("phone",normalizePhone(phone)));verificationId=r.optString("verificationId");if(verificationId.isBlank())error(r.optString("error","تعذر إرسال الرمز"));mode="otp";status="سيصلك رمز التحقق على رقمك."}
+      "otp"->{val r=apiPost("/api/register",JSONObject().put("phone",normalizePhone(phone)).put("name",name).put("password",password).put("verificationId",verificationId).put("code",code));if(!r.optBoolean("success"))error(r.optString("error","فشل إنشاء الحساب"));saveSession(r);status="تم إنشاء الحساب بنجاح";onSuccess()}
+      "forgot"->{val r=apiPost("/api/send-otp",JSONObject().put("phone",normalizePhone(phone)).put("purpose","password_reset"));verificationId=r.optString("verificationId");if(verificationId.isBlank())error(r.optString("error","تعذر إرسال الرمز"));mode="forgotOtp";status="أدخل رمز التحقق ثم كلمة المرور الجديدة."}
+      "forgotOtp"->{if(password.length<6)error("كلمة المرور يجب ألا تقل عن 6 أحرف");val r=apiPost("/api/reset-password",JSONObject().put("phone",normalizePhone(phone)).put("verificationId",verificationId).put("code",code).put("newPassword",password));if(!r.optBoolean("success"))error(r.optString("error","فشل تغيير كلمة المرور"));mode="login";status="تم تغيير كلمة المرور. سجّل الدخول الآن."}
+     }
+    }catch(e:Exception){status=e.message?: "حدث خطأ"};busy=false
+   }}
+  }
+  if(status.isNotBlank())Text(status,color=Gold)
+  when(mode){
+   "login"->{TextButton(onClick={mode="forgot";status=""}){Text("هل نسيت كلمة السر؟",color=Gold)};TextButton(onClick={mode="register";status=""}){Text("إنشاء حساب جديد",color=Gold)};OutlinedButton(onClick=onGuest,modifier=Modifier.fillMaxWidth()){Text("الاستمرار كزائر",color=Gold)}}
+   "register"->{Text("سيصلك رمز تحقق OTP على رقم هاتفك.",color=Muted);TextButton(onClick={mode="login";status=""}){Text("لدي حساب بالفعل",color=Gold)}}
+   "otp"->{TextButton(onClick={val raw=phone;scope.launch{runCatching{apiPost("/api/send-otp",JSONObject().put("phone",normalizePhone(raw)))}.onSuccess{verificationId=it.optString("verificationId");status="تم طلب رمز جديد"}.onFailure{status=it.message?: "تعذر إعادة الإرسال"}}}){Text("إعادة إرسال الرمز",color=Gold)}}
+   "forgot"->{TextButton(onClick={mode="login";status=""}){Text("العودة لتسجيل الدخول",color=Gold)}}
+   "forgotOtp"->{TextButton(onClick={mode="forgot";status=""}){Text("تغيير رقم الهاتف",color=Gold)}}
+  }
+ }
+}
+@Composable private fun Field(label:String,value:String,onChange:(String)->Unit){OutlinedTextField(value,onChange,label={Text(label)},modifier=Modifier.fillMaxWidth(),colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color.White,focusedBorderColor=Gold,unfocusedBorderColor=Muted,focusedLabelColor=Gold,unfocusedLabelColor=Muted))}
+@Composable private fun Title(s:String){Text(s,color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)}
+@Composable private fun GoldButton(s:String,onClick:()->Unit){Button(onClick=onClick,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Gold)){Text(s,color=Ink,fontWeight=FontWeight.Bold)}}
+@Composable private fun Result(s:String){if(s.isNotBlank())Card(colors=CardDefaults.cardColors(containerColor=Panel),modifier=Modifier.fillMaxWidth()){Text(s,color=Color.White,modifier=Modifier.padding(15.dp))}}
+private fun JSONArray?.toObjects():List<JSONObject>{if(this==null)return emptyList();return buildList{for(i in 0 until length()){val x=optJSONObject(i);if(x!=null)add(x)}}}
+private fun JSONArray?.toStrings():List<String>{if(this==null)return emptyList();return buildList{for(i in 0 until length()){val x=opt(i);if(x!=null&&x!=JSONObject.NULL)add(x.toString())}}}
+private fun first(o:JSONObject,vararg keys:String):String{for(k in keys){val v=o.optString(k);if(v.isNotBlank()&&v!="null")return v};return ""}
+private fun fmt(n:Double)=String.format("%,.2f",n)
+private fun encodeAvatar(bitmap:Bitmap):String{val max=640;val scale=minOf(1f,max.toFloat()/maxOf(bitmap.width,bitmap.height));val scaled=if(scale<1f)Bitmap.createScaledBitmap(bitmap,(bitmap.width*scale).toInt().coerceAtLeast(1),(bitmap.height*scale).toInt().coerceAtLeast(1),true)else bitmap;val out=ByteArrayOutputStream();scaled.compress(Bitmap.CompressFormat.JPEG,78,out);if(scaled!==bitmap)scaled.recycle();return "data:image/jpeg;base64,"+Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP)}
+
+// Keep only the advertisement body; the version title remains a UI label.
+private fun stripAdHeading(value:String):String = value.replace(Regex("^\\s*\\*{0,2}\\s*النسخة\\s+(?:الأولى|الثانية|الثالثة|\\d+)\\s*(?:\\([^\\n)]*\\))?\\s*:?\\s*\\*{0,2}\\s*(?:\\r?\\n)?", RegexOption.IGNORE_CASE), "").trim()
+
+private fun normalizePhone(s:String):String{val x=s.trim().replace(" ","");return if(x.startsWith("09"))"+963"+x.drop(1) else x}
+
+private fun saveTextAsPdf(context:android.content.Context,fileBase:String,content:String){
+ runCatching{
+  val doc=android.graphics.pdf.PdfDocument()
+  val paint=Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply{color=android.graphics.Color.BLACK;textSize=12f;textAlign=Paint.Align.RIGHT;typeface=Typeface.create("sans-serif",Typeface.NORMAL)}
+  val pageWidth=595;val pageHeight=842;val margin=42f;val maxWidth=pageWidth-2*margin
+  val lines=mutableListOf<String>()
+  content.lines().forEach{line->if(line.isBlank()){lines.add("");return@forEach};var rest=line;while(rest.isNotEmpty()){var cut=rest.length;while(cut>1&&paint.measureText(rest.substring(0,cut))>maxWidth)cut--;if(cut<rest.length){val space=rest.lastIndexOf(' ',cut);if(space>0)cut=space};lines.add(rest.substring(0,cut));rest=rest.substring(cut).trimStart()}}
+  lines.chunked(48).forEachIndexed{index,chunk->val page=doc.startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(pageWidth,pageHeight,index+1).create());var y=margin+8;chunk.forEach{line->page.canvas.drawText(line,pageWidth-margin,y,paint);y+=16f};doc.finishPage(page)}
+  val temp=File(context.cacheDir,"$fileBase.pdf");FileOutputStream(temp).use{doc.writeTo(it)};doc.close()
+  val values=ContentValues().apply{put(MediaStore.MediaColumns.DISPLAY_NAME,"$fileBase-${System.currentTimeMillis()}.pdf");put(MediaStore.MediaColumns.MIME_TYPE,"application/pdf");if(Build.VERSION.SDK_INT>=29)put(MediaStore.MediaColumns.RELATIVE_PATH,Environment.DIRECTORY_DOWNLOADS+"/Aqari AI")}
+  val uri=context.contentResolver.insert(MediaStore.Files.getContentUri("external"),values)?:error("تعذر إنشاء ملف PDF")
+  context.contentResolver.openOutputStream(uri)?.use{out->temp.inputStream().use{it.copyTo(out)}}?:error("تعذر كتابة ملف PDF")
+  Toast.makeText(context,"تم حفظ العقد في مجلد التنزيلات",Toast.LENGTH_LONG).show()
+ }.onFailure{Toast.makeText(context,"فشل حفظ PDF: ${it.message}",Toast.LENGTH_LONG).show()}
+}
+private fun savePropertyCardImage(context:android.content.Context,title:String,area:String,price:String,size:String,rooms:String,phone:String,description:String,officeLogo:Bitmap?=null){
+ runCatching{
+  val width=1200;val height=900;val bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);val canvas=Canvas(bitmap)
+  canvas.drawColor(android.graphics.Color.rgb(11,12,14))
+  val border=Paint(3).apply{color=android.graphics.Color.rgb(215,173,98);style=Paint.Style.STROKE;strokeWidth=8f};canvas.drawRoundRect(24f,24f,1176f,876f,34f,34f,border)
+  val gold=Paint(3).apply{color=android.graphics.Color.rgb(215,173,98);textSize=44f;typeface=Typeface.create("sans-serif",Typeface.BOLD);textAlign=Paint.Align.RIGHT}
+  val white=Paint(3).apply{color=android.graphics.Color.WHITE;textSize=38f;textAlign=Paint.Align.RIGHT}
+  val muted=Paint(3).apply{color=android.graphics.Color.LTGRAY;textSize=30f;textAlign=Paint.Align.RIGHT}
+  val right=width-78f
+  officeLogo?.let{logo->val max=170f;val scale=minOf(max/logo.width,max/logo.height);val w=(logo.width*scale).toInt();val h=(logo.height*scale).toInt();canvas.drawBitmap(logo,null,android.graphics.Rect(70,65,70+w,65+h),Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))}
+  canvas.drawText("عقاري AI  |  فرصة عقارية",right,105f,gold);canvas.drawLine(70f,155f,1130f,155f,border);canvas.drawText(title.ifBlank{"عنوان العقار"},right,260f,white);canvas.drawText(area,right,330f,muted);canvas.drawText(price.ifBlank{"السعر عند التواصل"},right,450f,gold);canvas.drawText("$size م²   •   $rooms غرف",right,540f,white)
+  var y=635f;description.chunked(42).take(2).forEach{canvas.drawText(it,right,y,muted);y+=48f};canvas.drawText("للتواصل: $phone",right,805f,gold)
+  val values=ContentValues().apply{put(MediaStore.Images.Media.DISPLAY_NAME,"aqari-property-${System.currentTimeMillis()}.png");put(MediaStore.Images.Media.MIME_TYPE,"image/png");if(Build.VERSION.SDK_INT>=29)put(MediaStore.Images.Media.RELATIVE_PATH,Environment.DIRECTORY_PICTURES+"/Aqari AI")}
+  val uri=context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values)?:error("تعذر إنشاء ملف الصورة")
+  context.contentResolver.openOutputStream(uri)?.use{bitmap.compress(Bitmap.CompressFormat.PNG,100,it)}?:error("تعذر حفظ الصورة")
+  bitmap.recycle();Toast.makeText(context,"تم حفظ بطاقة العقار كصورة PNG",Toast.LENGTH_LONG).show()
+ }.onFailure{Toast.makeText(context,"فشل حفظ الصورة: ${it.message}",Toast.LENGTH_LONG).show()}
+}
+
+private fun copyText(ctx:android.content.Context,s:String){val cm=ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager;cm.setPrimaryClip(android.content.ClipData.newPlainText("عقاري AI",s))}
+private suspend fun apiPost(path:String,data:JSONObject):JSONObject=withContext(Dispatchers.IO){val body=data.toString().toRequestBody("application/json".toMediaType());val req=Request.Builder().url(API+path).post(body).build();OkHttpClient().newCall(req).execute().use{r->val t=r.body?.string().orEmpty();val o=runCatching{JSONObject(t)}.getOrElse{JSONObject().put("raw",t)};if(!r.isSuccessful)error(o.optString("error","HTTP ${r.code}"));o}}
+private suspend fun apiPostAuth(path:String,data:JSONObject,token:String):JSONObject=withContext(Dispatchers.IO){val body=data.toString().toRequestBody("application/json".toMediaType());val req=Request.Builder().url(API+path).header("Authorization","Bearer "+token).post(body).build();OkHttpClient().newCall(req).execute().use{r->val t=r.body?.string().orEmpty();val o=runCatching{JSONObject(t)}.getOrElse{JSONObject().put("raw",t)};if(!r.isSuccessful)error(o.optString("error","HTTP ${r.code}"));o}}
+private suspend fun apiGet(path:String):JSONObject=withContext(Dispatchers.IO){val req=Request.Builder().url(API+path).get().build();OkHttpClient().newCall(req).execute().use{r->val t=r.body?.string().orEmpty();if(!r.isSuccessful)error("HTTP ${r.code}: $t");JSONObject(t)}}
