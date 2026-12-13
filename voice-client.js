@@ -256,12 +256,12 @@
     catch (error) { throw new Error((lastError?.message || 'Gemini المباشر غير متاح') + ' — ' + (error?.message || 'الخادم غير متاح')); }
   }
   async function startAudio() {
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    await audioContext.resume();
     stream = await navigator.mediaDevices.getUserMedia({
       audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
     });
-    audioContext = new (window.AudioContext || window.webkitAudioContext)();
-    await audioContext.resume();
-    await audioContext.audioWorklet.addModule(new URL('./voice-worklet.js', document.baseURI));
+    await audioContext.audioWorklet.addModule(new URL('./voice-worklet.js?v=20261214a', document.baseURI));
     source = audioContext.createMediaStreamSource(stream);
     worklet = new AudioWorkletNode(audioContext, 'aqari-pcm16-processor', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
     silentGain = audioContext.createGain();
