@@ -257,6 +257,7 @@
   }
   function connectProxy(requestedModel = MODELS[0], resumeHandle = null) {
     return new Promise((resolve, reject) => {
+      if (closing) { reject(new Error('تم إنهاء المكالمة')); return; }
       transport = 'proxy';
       model = requestedModel;
       const url = API.replace(/^https:/, 'wss:').replace(/^http:/, 'ws:') + '/api/voice/live';
@@ -306,10 +307,11 @@
       } else {
         await connectProxy(oldModel, handle);
       }
+      if (closing) { try { socket?.close(1000, 'Call ended'); } catch (_) {} socket = null; connected = false; return; }
       if (oldSocket && oldSocket !== socket) { try { oldSocket.close(1000, 'Session resumed'); } catch (_) {} }
       status('رجع الاتصال — كمل حديثك');
     } catch (error) {
-      status('تعذر تجديد جلسة Gemini تلقائياً: ' + (error?.message || 'أعد الاتصال يدوياً'));
+      if (!closing) status('تعذر تجديد جلسة Gemini تلقائياً: ' + (error?.message || 'أعد الاتصال يدوياً'));
     } finally {
       reconnecting = false;
     }
