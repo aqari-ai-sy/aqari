@@ -23,7 +23,7 @@
 
   function status(message) {
     const node = el('liveVoiceStatus');
-    if (node) node.textContent = message;
+    if (node) node.textContent = String(message || '').replace(/Gemini(?:\s*Live)?/gi, 'عقاري AI');
   }
   function transcript(message) {
     const node = el('liveVoiceTranscript');
@@ -103,7 +103,7 @@
     if (!pendingUserTurn || pendingUserTurn.audioSeen || closing || reconnecting) return;
     if (pendingUserTurn.retry < 1) {
       pendingUserTurn.retry += 1;
-      status('ما وصلنا صوت الرد؛ عم نطلب من Gemini يعيد الإجابة…');
+      status('ما وصلنا صوت الرد؛ عم نطلب من عقاري AI يعيد الإجابة…');
       sendText('أجب الآن بصوت مسموع عن آخر طلب للمستخدم، وباللهجة السورية. لا تذكر وجود مشكلة تقنية. طلب المستخدم: ' + pendingUserTurn.text);
       armSilentWatchdog(8500);
       return;
@@ -115,7 +115,7 @@
     const currentIndex = Math.max(0, MODELS.indexOf(model));
     const nextModel = MODELS[currentIndex + 1];
     if (!nextModel) {
-      status('Gemini لم يُخرج صوتاً بعد محاولات الاستعادة. أنهِ المكالمة وأعد الاتصال.');
+      status('ما وصلنا صوت الرد بعد محاولات الاستعادة. أنهِ المكالمة وأعد الاتصال.');
       return;
     }
     reconnecting = true;
@@ -123,7 +123,7 @@
     const oldTransport = transport;
     const requestText = pendingUserTurn.text;
     connected = false;
-    status('عم ننتقل تلقائياً إلى نموذج Gemini احتياطي…');
+    status('عم ننتقل تلقائياً إلى مسار صوت احتياطي…');
     try {
       if (oldTransport === 'direct') {
         try { await connectDirect(nextModel); }
@@ -137,7 +137,7 @@
       sendText('استكمل المحادثة السابقة. ما سبق أن قلته: ' + outputText.slice(-900) + '. آخر طلب للمستخدم: ' + requestText + '. أجب عنه الآن بصوت واضح ومسموع.');
       armSilentWatchdog(12000);
     } catch (error) {
-      status('تعذر تشغيل نموذج Gemini الاحتياطي: ' + (error?.message || 'أعد المحاولة'));
+      status('تعذر تشغيل المسار الصوتي الاحتياطي: ' + (error?.message || 'أعد المحاولة'));
     } finally {
       reconnecting = false;
     }
@@ -152,7 +152,7 @@
     const newHandle = message?.sessionResumptionUpdate?.newHandle || message?.serverContent?.sessionResumptionUpdate?.newHandle;
     if (newHandle) sessionHandle = newHandle;
     if (message?.goAway) {
-      status('عم نجدد جلسة Gemini قبل انتهاء الاتصال…');
+      status('عم نجدد جلسة الاتصال قبل انتهائها…');
       if (sessionHandle && !reconnecting) setTimeout(resumeSession, 250);
     }
     const content = message?.serverContent;
@@ -219,7 +219,7 @@
     return new Promise((resolve, reject) => {
       let ready = false;
       setupTimer = setTimeout(() => {
-        if (!ready) { try { ws.close(); } catch (_) {} reject(new Error('انتهت مهلة إعداد Gemini')); }
+        if (!ready) { try { ws.close(); } catch (_) {} reject(new Error('انتهت مهلة إعداد الاتصال الصوتي')); }
       }, 18000);
       ws.onopen = () => {
         ws.send(JSON.stringify({ setup: { model: 'models/' + requestedModel, ...directConfig(resumeHandle) } }));
@@ -229,14 +229,14 @@
         try { message = JSON.parse(event.data); } catch (_) { return; }
         handleGemini(message);
         if (message.setupComplete && !ready) { ready = true; clearTimeout(setupTimer); resolve(); }
-        if (message.error && !ready) { clearTimeout(setupTimer); reject(new Error(message.error.message || 'Gemini رفض الاتصال')); }
+        if (message.error && !ready) { clearTimeout(setupTimer); reject(new Error(message.error.message || 'تم رفض الاتصال الصوتي')); }
       };
       ws.onerror = () => {
-        if (!ready) { clearTimeout(setupTimer); reject(new Error('تعذر فتح اتصال Gemini المباشر')); }
+        if (!ready) { clearTimeout(setupTimer); reject(new Error('تعذر فتح الاتصال الصوتي المباشر')); }
         else status('حدث خلل في اتصال الصوت');
       };
       ws.onclose = event => {
-        if (!ready) { clearTimeout(setupTimer); reject(new Error('أغلق Gemini الاتصال قبل بدء الجلسة (' + event.code + ')')); }
+        if (!ready) { clearTimeout(setupTimer); reject(new Error('أُغلق الاتصال قبل بدء الجلسة (' + event.code + ')')); }
         else if (socket === ws && !closing && !reconnecting) { connected = false; status('انقطع الاتصال. أنهِ المكالمة ثم أعد المحاولة.'); }
       };
     });
@@ -281,7 +281,7 @@
           if (!ready) { clearTimeout(setupTimer); reject(new Error(message.message || 'فشل الاتصال')); }
           else status(message.message || 'حدث خطأ في الصوت');
         } else if (message.type === 'upstream-error') {
-          status(message.message || 'انقطع اتصال Gemini');
+          status(message.message || 'انقطع الاتصال بالخدمة الصوتية');
         }
       };
       ws.onerror = () => { if (!ready) { clearTimeout(setupTimer); reject(new Error('تعذر الاتصال بخادم عقاري AI')); } };
@@ -311,7 +311,7 @@
       if (oldSocket && oldSocket !== socket) { try { oldSocket.close(1000, 'Session resumed'); } catch (_) {} }
       status('رجع الاتصال — كمل حديثك');
     } catch (error) {
-      if (!closing) status('تعذر تجديد جلسة Gemini تلقائياً: ' + (error?.message || 'أعد الاتصال يدوياً'));
+      if (!closing) status('تعذر تجديد جلسة الاتصال تلقائياً: ' + (error?.message || 'أعد الاتصال يدوياً'));
     } finally {
       reconnecting = false;
     }
@@ -321,7 +321,7 @@
     try { await connectDirect(MODELS[0]); return; }
     catch (error) { lastError = error; try { socket?.close(); } catch (_) {} socket = null; connected = false; }
     try { await connectProxy(MODELS[0]); }
-    catch (error) { throw new Error((lastError?.message || 'Gemini المباشر غير متاح') + ' — ' + (error?.message || 'الخادم غير متاح')); }
+    catch (error) { throw new Error((lastError?.message || 'الاتصال المباشر غير متاح') + ' — ' + (error?.message || 'الخادم غير متاح')); }
   }
   async function startAudio() {
     audioContext = new (window.AudioContext || window.webkitAudioContext)();
@@ -329,7 +329,7 @@
     stream = await navigator.mediaDevices.getUserMedia({
       audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
     });
-    await audioContext.audioWorklet.addModule(new URL('./voice-worklet.js?v=20261214a', document.baseURI));
+    await audioContext.audioWorklet.addModule(new URL('./voice-worklet.js?v=20261214b', document.baseURI));
     source = audioContext.createMediaStreamSource(stream);
     worklet = new AudioWorkletNode(audioContext, 'aqari-pcm16-processor', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
     silentGain = audioContext.createGain();
@@ -343,7 +343,7 @@
     if (connected || stream) return;
     closing = false; muted = false; sessionHandle = null; reconnectCount = 0; tokenIssuedAt = 0; pendingUserTurn = null; clearTimeout(turnWatchdog);
     inputBubble = outputBubble = null; inputText = outputText = '';
-    setCallVisible(true); status('عم نجهّز الميكروفون ونتصل بـ Gemini…'); transcript('');
+    setCallVisible(true); status('جار الاتصال بخوادم عقاري AI…'); transcript('');
     try {
       if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) throw new Error('المتصفح لا يدعم المحادثة الصوتية المباشرة. حدّث Chrome أو استخدم التطبيق.');
       await startAudio();
