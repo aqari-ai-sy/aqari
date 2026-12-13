@@ -100,7 +100,11 @@ function registerLiveVoice(app, httpServer) {
     wss.handleUpgrade(request, socket, head, ws => wss.emit('connection', ws, request));
   });
 
-  wss.on('connection', client => {
+  wss.on('connection', (client, request) => {
+    if (!allowedByRateLimit(clientIp(request), 20, 10 * 60 * 1000)) {
+      client.close(1008, 'Rate limit exceeded');
+      return;
+    }
     let session = null;
     let started = false;
     let closing = false;
@@ -109,7 +113,7 @@ function registerLiveVoice(app, httpServer) {
 
     async function connectGemini(requestedModel, resumeHandle) {
       if (!liveAi) throw new Error('Live API key is not configured');
-      const candidates = MODELS.slice(Math.max(0, MODELS.indexOf(requestedModel)));
+      const candidates = resumeHandle ? [requestedModel] : MODELS.slice(Math.max(0, MODELS.indexOf(requestedModel)));
       let lastError;
       for (const model of (candidates.length ? candidates : MODELS)) {
         try {
