@@ -145,16 +145,24 @@
 
   function installButton() {
     const head = document.querySelector('#chat .chat-head');
-    if (!head || head.querySelector('.aqari-live-start')) return;
-    callBtn = document.createElement('button');
-    callBtn.type = 'button'; callBtn.className = 'aqari-live-start';
-    callBtn.innerHTML = '<span aria-hidden="true">☎</span> مكالمة صوتية';
-    callBtn.title = 'تحدث مباشرة مع عقاري AI';
-    callBtn.onclick = startCall;
-    head.insertBefore(callBtn, head.lastElementChild);
+    if (!head) return;
+    callBtn = head.querySelector('#aqariLiveStartBtn') || head.querySelector('.aqari-live-start');
+    if (!callBtn) {
+      callBtn = document.createElement('button');
+      callBtn.type = 'button';
+      callBtn.id = 'aqariLiveStartBtn';
+      callBtn.className = 'aqari-live-start';
+      callBtn.innerHTML = '<span aria-hidden="true">☎</span> مكالمة صوتية';
+      callBtn.title = 'تحدث مباشرة مع عقاري AI';
+      head.appendChild(callBtn);
+    }
+    if (callBtn.dataset.aqariLiveBound === '1') return;
+    callBtn.dataset.aqariLiveBound = '1';
+    callBtn.addEventListener('click', startCall);
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installButton);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installButton, { once: true });
   else installButton();
   new MutationObserver(installButton).observe(document.documentElement, { childList: true, subtree: true });
+  window.aqariLiveStart = startCall;
   window.aqariLiveStop = stopCall;
 })();
