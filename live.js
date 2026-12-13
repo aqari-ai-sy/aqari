@@ -4,8 +4,8 @@ const { WebSocketServer, WebSocket } = require('ws');
 // Gemini Developer API models documented for native Live audio.
 // Keep the list configurable because model availability can vary by API project.
 const DEFAULT_LIVE_MODELS = [
-  // Pin the supported GA Live model. Do not rotate across incompatible preview models.
-  'gemini-3.8-live'
+  // Gemini 4 Live is the stable current Live endpoint; keep fast mode by omitting thinkingLevel.
+  'gemini-4-live'
 ];
 const LIVE_MODELS = [...new Set(
   String(process.env.GEMINI_LIVE_MODELS || DEFAULT_LIVE_MODELS.join(','))
