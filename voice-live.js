@@ -64,7 +64,7 @@ function registerLiveVoice(app, httpServer) {
           newSessionExpireTime: new Date(now + 60 * 1000).toISOString(),
           liveConnectConstraints: {
             model: requested,
-            config: { responseModalities: ['AUDIO'] }
+            config: { responseModalities: ['AUDIO'], sessionResumption: {} }
           }
         }
       });
