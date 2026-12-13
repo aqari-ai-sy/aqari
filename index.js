@@ -871,12 +871,12 @@ app.post('/api/admin/ads', requireAdmin, async (req, res) => {
     let result;
     if (id) {
       result = await pool.query(
-        'UPDATE site_ads SET tag=$1,title=$2,description=$3,button_text=$4,target_url=$5,active=$6,sort_order=$7,duration_days=$8,expires_at=CASE WHEN $9 THEN now() + ($8 * interval \'1 day\') ELSE expires_at END,updated_at=now() WHERE id=$10 RETURNING *',
+        'UPDATE site_ads SET tag=$1,title=$2,description=$3,button_text=$4,target_url=$5,active=$6,sort_order=$7,duration_days=$8,expires_at=CASE WHEN $9 THEN now() + ($8::int * interval \'1 day\') ELSE expires_at END,updated_at=now() WHERE id=$10 RETURNING *',
         [clean.tag,clean.title,clean.description,clean.button_text,clean.target_url,clean.active,clean.sort_order,clean.duration_days,reset_expiration === true,Number(id)]
       );
     } else {
       result = await pool.query(
-        'INSERT INTO site_ads (tag,title,description,button_text,target_url,active,sort_order,duration_days,expires_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,now() + ($8 * interval \'1 day\')) RETURNING *',
+        'INSERT INTO site_ads (tag,title,description,button_text,target_url,active,sort_order,duration_days,expires_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,now() + ($8::int * interval \'1 day\')) RETURNING *',
         [clean.tag,clean.title,clean.description,clean.button_text,clean.target_url,clean.active,clean.sort_order,clean.duration_days]
       );
     }
