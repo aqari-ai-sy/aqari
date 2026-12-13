@@ -34,6 +34,21 @@
   }
   function send(data) { if (socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(data)); }
 
+  function resampleTo16k(input, sourceRate) {
+    if (sourceRate === 16000) return input;
+    const outputLength = Math.max(1, Math.round(input.length * 16000 / sourceRate));
+    const output = new Float32Array(outputLength);
+    const ratio = sourceRate / 16000;
+    for (let i = 0; i < outputLength; i++) {
+      const position = i * ratio;
+      const left = Math.min(input.length - 1, Math.floor(position));
+      const right = Math.min(input.length - 1, left + 1);
+      const fraction = position - left;
+      output[i] = input[left] * (1 - fraction) + input[right] * fraction;
+    }
+    return output;
+  }
+
   async function startCall() {
     ensureUi();
     overlay.classList.add('open');
@@ -53,9 +68,11 @@
         const rms = Math.sqrt(energy / Math.max(1, input.length));
         const speakingNow = rms > 0.012;
         setSpeaking(speakingNow);
-        const pcm = new Int16Array(input.length);
-        for (let i = 0; i < input.length; i++) {
-          const sample = Math.max(-1, Math.min(1, input[i]));
+        // Do not label audio as 16 kHz unless the samples really are 16 kHz.
+        const audio16k = resampleTo16k(input, audioContext.sampleRate);
+        const pcm = new Int16Array(audio16k.length);
+        for (let i = 0; i < audio16k.length; i++) {
+          const sample = Math.max(-1, Math.min(1, audio16k[i]));
           pcm[i] = sample < 0 ? sample * 32768 : sample * 32767;
         }
         let binary = '';
@@ -76,6 +93,8 @@
       socket.onmessage = event => {
         let data; try { data = JSON.parse(event.data); } catch { return; }
         if (data.type === 'ready') { connected = true; setStatus('متصل — احكي، أنا عم اسمعك'); }
+        else if (data.type === 'model-switching') setStatus('النموذج الصوتي ما رد — عم نبدّل تلقائياً لنموذج Gemini آخر…');
+        else if (data.type === 'model-switched') setStatus('تم التبديل إلى ' + data.model + ' — كمل حكي، أنا معك');
         else if (data.type === 'transcript') addTranscript(data.speaker, data.text);
         else if (data.type === 'diagnostic') { addTranscript('assistant', '⚠️ ' + data.message); setStatus('تعذر توليد الرد'); }
         else if (data.type === 'model-warning') { setStatus(data.message || 'عم نجرب نموذجاً احتياطياً…'); }
@@ -100,11 +119,13 @@
     try {
       const raw = atob(base64), bytes = new Uint8Array(raw.length);
       for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-      const pcm = new Int16Array(bytes.buffer);
+      if (bytes.byteLength % 2 !== 0) throw new Error('PCM chunk has an odd byte count');
+      const pcm = new Int16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 2);
       const samples = new Float32Array(pcm.length);
       for (let i = 0; i < pcm.length; i++) samples[i] = pcm[i] / 32768;
       const rateMatch = String(mimeType || '').match(/rate=(\d+)/i);
       const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
+      if (!Number.isFinite(sampleRate) || sampleRate < 8000 || sampleRate > 96000) throw new Error('Unsupported PCM sample rate');
       const buffer = audioContext.createBuffer(1, samples.length, sampleRate);
       buffer.copyToChannel(samples, 0);
       const node = audioContext.createBufferSource(); node.buffer = buffer; node.connect(audioContext.destination);
@@ -116,7 +137,10 @@
       if (overlay) overlay.classList.add('assistant-speaking');
       setStatus('عقاري AI عم يرد عليك…');
       node.onended = () => { playingSources = playingSources.filter(x => x !== node); if (!playingSources.length && overlay) overlay.classList.remove('assistant-speaking'); };
-    } catch {}
+    } catch (error) {
+      console.error('[Aqari Live] audio playback failed:', error);
+      setStatus('وصل صوت من Gemini لكن تعذر تشغيله على هذا الجهاز.');
+    }
   }
   function stopPlayback() { if (overlay) overlay.classList.remove('assistant-speaking'); playingSources.forEach(node => { try { node.stop(); } catch {} }); playingSources = []; playingAt = 0; }
   function toggleMic() {
