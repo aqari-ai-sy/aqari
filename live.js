@@ -2,7 +2,7 @@ const { WebSocketServer, WebSocket } = require('ws');
 
 // Use the GA native-audio Live model as the default. The 3.8 Live model
 // has shown intermittent audio-output omissions in real-world sessions.
-const LIVE_MODEL = process.env.GEMINI_LIVE_MODEL || 'gemini-2.5-flash-native-audio-preview-12-2025';
+const LIVE_MODEL = process.env.GEMINI_LIVE_MODEL || 'gemini-3.1-flash-live-preview';
 const LIVE_SYSTEM_INSTRUCTION = [
   'أنت عقاري AI، مستشار عقاري وقانوني ذكي متخصص بالعقارات السورية.',
   'تحدث باللهجة السورية البيضاء الواضحة وبأسلوب طبيعي ومختصر وودود.',
