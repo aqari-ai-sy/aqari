@@ -75,6 +75,10 @@ function attachLiveWebSocket(server, ai) {
               onmessage: event => {
                 const data = event && event.data ? event.data : event;
                 const content = data && data.serverContent;
+                if (content && !client.__aqariResponseShapeLogged) {
+                  client.__aqariResponseShapeLogged = true;
+                  console.log('[Live] first server content fields:', Object.keys(content).join(','));
+                }
                 if (content && content.interrupted) send({ type: 'interrupted' });
                 // Gemini Live places transcription inside serverContent.
                 if (content && content.inputTranscription) {
@@ -86,11 +90,16 @@ function attachLiveWebSocket(server, ai) {
                 }
                 if (content && content.outputTranscription) {
                   const text = content.outputTranscription.text || '';
-                  if (text) send({ type: 'transcript', speaker: 'assistant', text });
+                  if (text) {
+                    console.log('[Live] output transcription received');
+                    send({ type: 'transcript', speaker: 'assistant', text });
+                  }
                 }
                 if (content && content.modelTurn) {
+                  const parts = content.modelTurn.parts || [];
+                  console.log('[Live] model turn parts:', parts.length, parts.map(part => Object.keys(part || {}).join('/')).join(','));
                   let audioParts = 0;
-                  for (const part of (content.modelTurn.parts || [])) {
+                  for (const part of parts) {
                     const inline = part.inlineData || part.inline_data;
                     if (inline && inline.data) {
                       audioParts++;
