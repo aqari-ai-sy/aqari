@@ -51,6 +51,7 @@ class GeminiLiveVoiceSession(
     @Volatile private var pendingUserText = ""
     @Volatile private var lastAssistantText = ""
     @Volatile private var pendingAudioSeen = false
+    @Volatile private var lastOutputAudioAt = 0L
     @Volatile private var silentRetryCount = 0
     @Volatile private var socket: WebSocket? = null
     @Volatile private var transport = "direct"
@@ -192,7 +193,7 @@ class GeminiLiveVoiceSession(
         val content = json.optJSONObject("serverContent") ?: return
         content.optJSONObject("inputTranscription")?.optString("text")?.takeIf { it.isNotBlank() }?.let {
             pendingUserText = mergeText(pendingUserText, it)
-            pendingAudioSeen = false
+            pendingAudioSeen = System.currentTimeMillis() - lastOutputAudioAt < 1500L
             silentRetryCount = 0
             onTranscript("أنت: $it")
             scheduleSilentCheck(12000)
@@ -205,18 +206,21 @@ class GeminiLiveVoiceSession(
             cancelSilentCheck()
             pendingUserText = ""
             pendingAudioSeen = false
+            lastOutputAudioAt = 0L
             audioExecutor.execute { runCatching { player?.pause(); player?.flush(); player?.play() } }
             onStatus("سمعتك — تفضل كمل حديثك")
         } else if (content.optBoolean("turnComplete")) {
             onStatus("تمام، أنا معك…")
             if (pendingUserText.isNotBlank() && !pendingAudioSeen) scheduleSilentCheck(1400)
             else { pendingUserText = ""; cancelSilentCheck() }
+            lastOutputAudioAt = 0L
         }
         val parts = content.optJSONObject("modelTurn")?.optJSONArray("parts") ?: return
         for (i in 0 until parts.length()) {
             val encoded = parts.optJSONObject(i)?.optJSONObject("inlineData")?.optString("data").orEmpty()
             if (encoded.length <= 16) continue
             pendingAudioSeen = true
+            lastOutputAudioAt = System.currentTimeMillis()
             cancelSilentCheck()
             val pcm = runCatching { Base64.decode(encoded, Base64.DEFAULT) }.getOrNull() ?: continue
             audioExecutor.execute { runCatching { player?.write(pcm, 0, pcm.size) } }
