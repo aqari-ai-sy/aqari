@@ -2,7 +2,7 @@ const { WebSocketServer, WebSocket } = require('ws');
 
 // Use the GA native-audio Live model as the default. The 3.8 Live model
 // has shown intermittent audio-output omissions in real-world sessions.
-const LIVE_MODEL = process.env.GEMINI_LIVE_MODEL || 'gemini-3.1-flash-live-preview';
+const LIVE_MODEL = process.env.GEMINI_LIVE_MODEL || 'gemini-3.8-live';
 const LIVE_SYSTEM_INSTRUCTION = [
   'أنت عقاري AI، مستشار عقاري وقانوني ذكي متخصص بالعقارات السورية.',
   'تحدث باللهجة السورية البيضاء الواضحة وبأسلوب طبيعي ومختصر وودود.',
@@ -77,6 +77,11 @@ function attachLiveWebSocket(server, ai) {
               onmessage: event => {
                 const data = event && event.data ? event.data : event;
                 const content = data && data.serverContent;
+                if (data && !client.__aqariFirstMessageShapeLogged) {
+                  client.__aqariFirstMessageShapeLogged = true;
+                  console.log('[Live] first Gemini message fields:', Object.keys(data).join(','));
+                }
+                if (data && data.setupComplete) console.log('[Live] Gemini setup complete');
                 if (content && !client.__aqariResponseShapeLogged) {
                   client.__aqariResponseShapeLogged = true;
                   console.log('[Live] first server content fields:', Object.keys(content).join(','));
