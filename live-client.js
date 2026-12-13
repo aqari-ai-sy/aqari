@@ -77,10 +77,12 @@
         let data; try { data = JSON.parse(event.data); } catch { return; }
         if (data.type === 'ready') { connected = true; setStatus('متصل — احكي، أنا عم اسمعك'); }
         else if (data.type === 'transcript') addTranscript(data.speaker, data.text);
+        else if (data.type === 'diagnostic') { addTranscript('assistant', '⚠️ ' + data.message); setStatus('Gemini استقبل كلامك لكنه لم يولّد رداً — ظهر التشخيص بالمحادثة'); }
+        
         else if (data.type === 'audio') playPcm(data.data);
         else if (data.type === 'interrupted') { stopPlayback(); setStatus('عم اسمعك…'); }
         else if (data.type === 'reconnect-soon') setStatus('الاتصال قرب ينتهي، أنهِ المكالمة وابدأ من جديد للحفاظ على الاستقرار.');
-        else if (data.type === 'error') setStatus(data.message || 'حدث خطأ');
+        else if (data.type === 'error') { const detail = data.message || 'حدث خطأ غير معروف'; setStatus(detail); addTranscript('assistant', '⚠️ خطأ من خدمة الصوت: ' + detail); }
         else if (data.type === 'closed') setStatus('انقطع الاتصال');
       };
       socket.onerror = () => setStatus('تعذر الاتصال بالخادم. جرّب مرة ثانية.');
