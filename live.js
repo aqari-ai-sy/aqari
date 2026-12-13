@@ -226,8 +226,20 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                     turnCompleteReason: content.turnCompleteReason || null,
                     waitingForInput: !!content.waitingForInput,
                     diagnostic: turnAudioSeen ? 'AUDIO_PARTS_RECEIVED' : 'NO_INLINE_AUDIO_PARTS_RECEIVED',
+                    inputLanguageHint: 'ar-EG',
+                    recognizedInput: input ? input.slice(0, 500) : '',
+                    recognizedInputTruncated: input.length > 500,
                     at: new Date().toISOString()
                   }));
+                  if (input) {
+                    console.log('[Live] recognized user speech:', JSON.stringify({
+                      model,
+                      languageHint: 'ar-EG',
+                      transcript: input.slice(0, 500),
+                      truncated: input.length > 500,
+                      at: new Date().toISOString()
+                    }));
+                  }
                   if (input) send({ type: 'transcript', speaker: 'user', text: input });
                   if (!needsFallback && completedText) send({ type: 'transcript', speaker: 'assistant', text: completedText });
                   turnInputText = '';
@@ -353,7 +365,13 @@ function attachLiveWebSocket(server, liveAi, textAi) {
               },
               onerror: error => {
                 const details = safeErrorDetails(error);
-                console.error('[Live] websocket onerror:', JSON.stringify({ model, retired, switchingModels, activeModel, ...details, at: new Date().toISOString() }));
+                console.error('[Live] websocket onerror:', JSON.stringify({
+                  model, retired, switchingModels, activeModel,
+                  errorMessage: details.message || 'unknown websocket error',
+                  errorCode: details.code || details.status || null,
+                  details,
+                  at: new Date().toISOString()
+                }));
                 if (retired) return;
                 const reason = details.message || 'Live API error';
                 markModelFailure(model, reason);
@@ -361,7 +379,14 @@ function attachLiveWebSocket(server, liveAi, textAi) {
               },
               onclose: event => {
                 const details = safeCloseDetails(event);
-                console.warn('[Live] websocket onclose:', JSON.stringify({ model, activeModel, retired, switchingModels, ...details, at: new Date().toISOString() }));
+                console.warn('[Live] websocket onclose:', JSON.stringify({
+                  model, activeModel, retired, switchingModels,
+                  closeCode: details.code,
+                  closeReason: details.reason,
+                  wasClean: details.wasClean,
+                  details,
+                  at: new Date().toISOString()
+                }));
                 if (!retired && !switchingModels) send({ type: 'closed', reason: details.reason });
               }
             }
