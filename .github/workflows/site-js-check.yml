@@ -5,8 +5,6 @@ on:
     paths:
       - 'index.html'
       - 'index.js'
-      - 'live.js'
-      - 'live-client.js'
       - '.github/workflows/site-js-check.yml'
 jobs:
   syntax:
@@ -16,8 +14,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Check backend and voice JavaScript
-        run: node --check index.js && node --check live.js && node --check live-client.js
+      - name: Check backend JavaScript
+        run: node --check index.js
       - name: Check every inline site script
         run: |
           python3 - <<'PY'
