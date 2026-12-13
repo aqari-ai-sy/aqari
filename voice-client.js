@@ -83,15 +83,15 @@
     activeSources.add(node);
     node.onended = () => activeSources.delete(node);
   }
+  function mergeTranscript(previous, next) {
+    if (!next || next === previous || previous.endsWith(next)) return previous;
+    if (next.startsWith(previous)) return next;
+    return previous + next;
+  }
   function addTranscript(role, text) {
-    if (!text) return;
-    const area = el('liveVoiceTranscript');
-    if (!area) return;
-    if (role === 'user') {
-      inputText += text;
-    } else {
-      outputText += text;
-    }
+    if (!text || !el('liveVoiceTranscript')) return;
+    if (role === 'user') inputText = mergeTranscript(inputText, text);
+    else outputText = mergeTranscript(outputText, text);
     transcript((inputText ? 'أنت: ' + inputText : '') + (outputText ? '\nعقاري AI: ' + outputText : ''));
   }
   function handleGemini(message) {
@@ -121,8 +121,10 @@
   }
   function directConfig(resume) {
     return {
-      responseModalities: ['AUDIO'],
-      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } } },
+      generationConfig: {
+        responseModalities: ['AUDIO'],
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } } }
+      },
       inputAudioTranscription: {},
       outputAudioTranscription: {},
       sessionResumption: resume ? { handle: resume } : {},
@@ -215,7 +217,7 @@
     let lastError;
     for (const candidate of MODELS) {
       try { await connectDirect(candidate); return; }
-      catch (error) { lastError = error; }
+      catch (error) { lastError = error; try { socket?.close(); } catch (_) {} socket = null; connected = false; }
     }
     try { await connectProxy(); }
     catch (error) { throw new Error((lastError?.message || 'Gemini المباشر غير متاح') + ' — ' + (error?.message || 'الخادم غير متاح')); }
@@ -248,8 +250,8 @@
       if (!connected) throw new Error('اتصلنا لكن لم تكتمل جلسة الصوت.');
       sendText('ابدأ بتحية قصيرة باللهجة السورية، وقل للمستخدم إنك جاهز للاستماع.');
     } catch (error) {
-      status(error.message || 'تعذر تشغيل المحادثة الصوتية');
       stopCall(false);
+      status(error.message || 'تعذر تشغيل المحادثة الصوتية');
     }
   }
   function stopCall(hide = true) {
