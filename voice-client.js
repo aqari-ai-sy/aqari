@@ -173,7 +173,7 @@
     token = issued.token;
     model = issued.model;
     transport = 'direct';
-    const url = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?access_token=' + encodeURIComponent(token);
+    const url = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=' + encodeURIComponent(token);
     const ws = new WebSocket(url);
     socket = ws;
     await waitForDirect(ws, model);
