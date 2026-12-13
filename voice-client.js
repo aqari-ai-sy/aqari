@@ -16,6 +16,7 @@
   let socket = null, transport = '', model = '', token = '';
   let stream = null, audioContext = null, source = null, worklet = null, silentGain = null;
   let connected = false, closing = false, muted = false, sessionHandle = null;
+  let reconnecting = false, reconnectCount = 0, tokenIssuedAt = 0;
   let nextPlayTime = 0, activeSources = new Set();
   let inputBubble = null, outputBubble = null, inputText = '', outputText = '';
   let setupTimer = null;
@@ -101,8 +102,12 @@
       status('متصل — احكي براحتك، فيك تقاطعني بأي لحظة');
       return;
     }
-    if (message?.sessionResumptionUpdate?.newHandle) sessionHandle = message.sessionResumptionUpdate.newHandle;
-    if (message?.goAway) status('جلسة الصوت تقترب من نهايتها، أنهِ المكالمة وأعد الاتصال إذا لزم.');
+    const newHandle = message?.sessionResumptionUpdate?.newHandle || message?.serverContent?.sessionResumptionUpdate?.newHandle;
+    if (newHandle) sessionHandle = newHandle;
+    if (message?.goAway) {
+      status('عم نجدد جلسة Gemini قبل انتهاء الاتصال…');
+      if (sessionHandle && !reconnecting) setTimeout(resumeSession, 250);
+    }
     const content = message?.serverContent;
     if (!content) return;
     if (content.inputTranscription?.text) addTranscript('user', content.inputTranscription.text);
@@ -142,14 +147,14 @@
     if (!response.ok || !data.token) throw new Error(data.error || 'تعذر الحصول على تصريح اتصال آمن');
     return data;
   }
-  function waitForDirect(ws, requestedModel) {
+  function waitForDirect(ws, requestedModel, resumeHandle) {
     return new Promise((resolve, reject) => {
       let ready = false;
       setupTimer = setTimeout(() => {
         if (!ready) { try { ws.close(); } catch (_) {} reject(new Error('انتهت مهلة إعداد Gemini')); }
       }, 12000);
       ws.onopen = () => {
-        ws.send(JSON.stringify({ setup: { model: 'models/' + requestedModel, ...directConfig(null) } }));
+        ws.send(JSON.stringify({ setup: { model: 'models/' + requestedModel, ...directConfig(resumeHandle) } }));
       };
       ws.onmessage = event => {
         let message;
@@ -164,24 +169,28 @@
       };
       ws.onclose = event => {
         if (!ready) { clearTimeout(setupTimer); reject(new Error('أغلق Gemini الاتصال قبل بدء الجلسة (' + event.code + ')')); }
-        else if (!closing) { connected = false; status('انقطع الاتصال. أنهِ المكالمة ثم أعد المحاولة.'); }
+        else if (socket === ws && !closing && !reconnecting) { connected = false; status('انقطع الاتصال. أنهِ المكالمة ثم أعد المحاولة.'); }
       };
     });
   }
-  async function connectDirect(requestedModel) {
-    const issued = await getToken(requestedModel);
-    token = issued.token;
-    model = issued.model;
+  async function connectDirect(requestedModel, resumeHandle = null) {
+    const needsNewToken = !resumeHandle || !token || Date.now() - tokenIssuedAt > 25 * 60 * 1000;
+    if (needsNewToken) {
+      const issued = await getToken(requestedModel);
+      token = issued.token;
+      tokenIssuedAt = Date.now();
+      model = issued.model;
+    } else model = requestedModel;
     transport = 'direct';
     const url = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=' + encodeURIComponent(token);
     const ws = new WebSocket(url);
     socket = ws;
-    await waitForDirect(ws, model);
+    await waitForDirect(ws, model, resumeHandle);
   }
-  function connectProxy() {
+  function connectProxy(requestedModel = MODELS[0], resumeHandle = null) {
     return new Promise((resolve, reject) => {
       transport = 'proxy';
-      model = MODELS[0];
+      model = requestedModel;
       const url = API.replace(/^https:/, 'wss:').replace(/^http:/, 'ws:') + '/api/voice/live';
       const ws = new WebSocket(url);
       socket = ws;
@@ -189,7 +198,7 @@
       setupTimer = setTimeout(() => {
         if (!ready) { try { ws.close(); } catch (_) {} reject(new Error('انتهت مهلة الاتصال بخادم الصوت')); }
       }, 15000);
-      ws.onopen = () => ws.send(JSON.stringify({ type: 'start', model }));
+      ws.onopen = () => ws.send(JSON.stringify({ type: 'start', model, resumeHandle }));
       ws.onmessage = event => {
         let message;
         try { message = JSON.parse(event.data); } catch (_) { return; }
@@ -209,9 +218,33 @@
       ws.onerror = () => { if (!ready) { clearTimeout(setupTimer); reject(new Error('تعذر الاتصال بخادم عقاري AI')); } };
       ws.onclose = event => {
         if (!ready) { clearTimeout(setupTimer); reject(new Error('أغلق خادم الصوت الاتصال (' + event.code + ')')); }
-        else if (!closing) { connected = false; status('انقطع الاتصال بخادم الصوت.'); }
+        else if (socket === ws && !closing && !reconnecting) { connected = false; status('انقطع الاتصال بخادم الصوت.'); }
       };
     });
+  }
+  async function resumeSession() {
+    if (reconnecting || closing || !sessionHandle || reconnectCount >= 4) return;
+    reconnecting = true;
+    reconnectCount += 1;
+    const oldSocket = socket;
+    const oldTransport = transport;
+    const oldModel = model;
+    const handle = sessionHandle;
+    connected = false;
+    try {
+      if (oldTransport === 'direct') {
+        try { await connectDirect(oldModel, handle); }
+        catch (_) { try { socket?.close(); } catch (_) {} await connectProxy(oldModel, handle); }
+      } else {
+        await connectProxy(oldModel, handle);
+      }
+      if (oldSocket && oldSocket !== socket) { try { oldSocket.close(1000, 'Session resumed'); } catch (_) {} }
+      status('رجع الاتصال — كمل حديثك');
+    } catch (error) {
+      status('تعذر تجديد جلسة Gemini تلقائياً: ' + (error?.message || 'أعد الاتصال يدوياً'));
+    } finally {
+      reconnecting = false;
+    }
   }
   async function connectVoice() {
     let lastError;
@@ -240,7 +273,7 @@
   }
   async function startCall() {
     if (connected || stream) return;
-    closing = false; muted = false; sessionHandle = null;
+    closing = false; muted = false; sessionHandle = null; reconnectCount = 0; tokenIssuedAt = 0;
     inputBubble = outputBubble = null; inputText = outputText = '';
     setCallVisible(true); status('عم نجهّز الميكروفون ونتصل بـ Gemini…'); transcript('');
     try {
@@ -255,7 +288,7 @@
     }
   }
   function stopCall(hide = true) {
-    closing = true; connected = false; clearTimeout(setupTimer);
+    closing = true; connected = false; reconnecting = false; clearTimeout(setupTimer);
     try {
       if (socket && socket.readyState === WebSocket.OPEN) {
         if (transport === 'proxy') socket.send(JSON.stringify({ type: 'close' }));
