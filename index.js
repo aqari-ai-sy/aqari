@@ -554,10 +554,6 @@ app.get('/api/agencies', async (req, res) => {
 
 
 /* Referral tracking: opaque browser installation IDs; never collect IMEI or raw IP. */
-function referralIpHash(req) {
-  const ip = String(req.ip || req.socket.remoteAddress || '').slice(0, 100);
-  return crypto.createHmac('sha256', TOKEN_SECRET).update(ip).digest('hex');
-}
 function makeReferralCode() { return crypto.randomBytes(5).toString('hex').toUpperCase(); }
 
 app.get('/api/referrals/me', requireSession, async (req, res) => {
@@ -612,13 +608,12 @@ app.post('/api/referrals/visit', async (req, res) => {
     const owner = await pool.query('SELECT 1 FROM users WHERE referral_code=$1', [code]);
     if (!owner.rowCount) return res.status(404).json({ error:'رابط الدعوة غير موجود' });
     const visitorHash = crypto.createHmac('sha256', TOKEN_SECRET).update(visitorId).digest('hex');
-    const ipHash = referralIpHash(req);
     await pool.query(
-      `INSERT INTO referral_visits (referral_code,visitor_hash,ip_hash)
-       VALUES ($1,$2,$3)
+      `INSERT INTO referral_visits (referral_code,visitor_hash)
+       VALUES ($1,$2)
        ON CONFLICT (visitor_hash) DO UPDATE
        SET last_seen=now(), visit_count=referral_visits.visit_count+1`,
-      [code, visitorHash, ipHash]
+      [code, visitorHash]
     );
     res.set('Cache-Control','no-store');
     res.json({ success:true });
