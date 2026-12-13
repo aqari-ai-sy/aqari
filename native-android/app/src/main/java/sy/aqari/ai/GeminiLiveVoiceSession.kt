@@ -64,6 +64,7 @@ class GeminiLiveVoiceSession(
                 catch (error: Throwable) { lastError = error; closeSocket() }
             }
             if (!running.get()) return@Thread
+            currentModel = "gemini-3.8-live"
             try { connectProxy() }
             catch (error: Throwable) {
                 lastError = error
