@@ -47,7 +47,7 @@ class GeminiLiveVoiceSession(
     private val audioExecutor = Executors.newSingleThreadExecutor()
     @Volatile private var socket: WebSocket? = null
     @Volatile private var transport = "direct"
-    @Volatile private var currentModel = "gemini-3.8-live"
+    @Volatile private var currentModel = "gemini-4-live"
     @Volatile private var sessionHandle: String? = null
     @Volatile private var recorder: AudioRecord? = null
     @Volatile private var player: AudioTrack? = null
@@ -59,7 +59,7 @@ class GeminiLiveVoiceSession(
         onStatus("عم نطلب تصريح اتصال آمن من Gemini…")
         Thread({
             var lastError: Throwable? = null
-            try { connectDirect("gemini-3.8-live"); return@Thread }
+            try { connectDirect("gemini-4-live"); return@Thread }
             catch (error: Throwable) { lastError = error; closeSocket() }
             if (!running.get()) return@Thread
             currentModel = "gemini-3.8-live"
