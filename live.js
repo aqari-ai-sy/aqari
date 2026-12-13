@@ -207,7 +207,6 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                 const data = event && event.data ? event.data : event;
                 const content = data && data.serverContent;
                 if (data && data.setupComplete) {
-                  markModelSuccess(model);
                   console.log('[Live] setup complete:', model);
                 }
                 if (content && content.interrupted) {
@@ -245,6 +244,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                     const inline = part.inlineData || part.inline_data;
                     if (inline && inline.data) {
                       turnAudioSeen = true;
+                      markModelSuccess(model);
                       turnInlineAudioCount++;
                       turnAudioMimeTypes.add(inline.mimeType || inline.mime_type || 'audio/pcm;rate=24000');
                       const mimeType = inline.mimeType || inline.mime_type || 'audio/pcm;rate=24000';
@@ -333,6 +333,11 @@ function attachLiveWebSocket(server, liveAi, textAi) {
 
                     (async () => {
                       let fallbackAnswer = '';
+                      let fallbackAudioSent = false;
+                      // A completed turn with no native audio is a failed Live turn.
+                      // Rotate the preferred model for the next session and provide a
+                      // genuine Gemini-generated voice response for this utterance.
+                      markModelFailure(model, 'completed turn without native audio');
                       try {
                         if (!textAi) throw new Error('text model unavailable');
                         const response = await textAi.models.generateContent({
@@ -348,12 +353,46 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                         });
                         fallbackAnswer = extractVisibleText(response);
                         if (!fallbackAnswer) throw new Error('empty text fallback');
-                        // The browser speaks this text with its built-in speech engine.
-                        // No Gemini TTS request or server-side fallback audio is used.
                         send({ type: 'fallback-response', text: fallbackAnswer, model });
+
+                        // Use Gemini TTS, never the browser's robotic speech synthesis.
+                        const tts = await textAi.models.generateContent({
+                          model: process.env.GEMINI_LIVE_TTS_MODEL || 'gemini-3.8-flash-tts',
+                          contents: [{
+                            role: 'user',
+                            parts: [{
+                              text: fallbackAnswer,
+                              speechMetadata: { style: 'Speak naturally and warmly in clear Syrian Arabic, at a conversational pace.' }
+                            }]
+                          }],
+                          config: {
+                            responseModalities: ['AUDIO'],
+                            speechConfig: { voiceConfig: { voice: 'Kore' } }
+                          }
+                        });
+                        const audioPart = tts && tts.candidates && tts.candidates[0] &&
+                          tts.candidates[0].content && (tts.candidates[0].content.parts || []).find(part => {
+                            const inline = part && (part.inlineData || part.inline_data);
+                            return inline && inline.data;
+                          });
+                        const inline = audioPart && (audioPart.inlineData || audioPart.inline_data);
+                        if (!inline || !inline.data) throw new Error('Gemini TTS returned no audio data');
+                        const audioBase64 = typeof inline.data === 'string'
+                          ? inline.data
+                          : Buffer.from(inline.data).toString('base64');
+                        const audioMimeType = inline.mimeType || inline.mime_type || 'audio/wav';
+                        send({ type: 'fallback-audio', data: audioBase64, mimeType: audioMimeType });
+                        fallbackAudioSent = true;
+                        console.log('[Live] Gemini TTS fallback audio sent:', model, audioMimeType, audioBase64.length);
                       } catch (error) {
-                        console.error('[Live] text fallback failed:', error && error.message ? error.message : error);
-                        send({ type: 'diagnostic', message: 'وصل كلامك، لكن تعذّر تجهيز الرد حالياً. جرّب مرة ثانية.' });
+                        console.error('[Live] Gemini voice fallback failed:', JSON.stringify({
+                          model, ...safeErrorDetails(error), at: new Date().toISOString()
+                        }));
+                        if (!fallbackAnswer) {
+                          send({ type: 'diagnostic', message: 'وصل كلامك، لكن تعذّر تجهيز الرد حالياً. جرّب مرة ثانية.' });
+                        } else {
+                          send({ type: 'diagnostic', message: 'الرد جاهز كتابةً، لكن تعذّر توليد الصوت هذه المرة.' });
+                        }
                       }
 
                       try {
@@ -370,7 +409,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                         }
                         send({
                           type: 'diagnostic',
-                          message: fallbackAnswer ? 'الرد جاهز؛ فيك تكمل حكي.' : 'وصل كلامك؛ فيك تعيد السؤال أو تكمل حكي.'
+                          message: fallbackAudioSent ? 'عقاري AI رد عليك بالصوت — كمل حكي.' : fallbackAnswer ? 'الرد وصل كتابةً؛ فيك تكمل حكي.' : 'وصل كلامك؛ فيك تعيد السؤال أو تكمل حكي.'
                         });
                       } catch (switchError) {
                         switchingModels = false;
@@ -381,7 +420,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                             for (const chunk of queued) sendRealtimeAudioEvent(chunk);
                           } catch {}
                         }
-                        send({ type: 'diagnostic', message: 'الرد الاحتياطي انتهى؛ الجلسة الحالية لم نغلقها، جرّب تكمل حكي.' });
+                        send({ type: 'diagnostic', message: 'انتهى الرد الاحتياطي؛ فيك تكمل حكي.' });
                       } finally {
                         turnFallbackInProgress = false;
                       }
