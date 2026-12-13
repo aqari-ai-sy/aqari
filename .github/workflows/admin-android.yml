@@ -1,0 +1,73 @@
+name: Aqari AI Admin Native Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'admin-android/**'
+      - '.github/workflows/admin-android.yml'
+permissions:
+  contents: write
+concurrency:
+  group: aqari-admin-native-release
+  cancel-in-progress: true
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    env:
+      AQARI_KEYSTORE_BASE64: ${{ secrets.AQARI_KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Validate signing credentials
+        shell: bash
+        run: |
+          test -n "$AQARI_KEYSTORE_BASE64" || { echo "Missing AQARI_KEYSTORE_BASE64 secret"; exit 1; }
+          test -n "$KEYSTORE_PASSWORD" || { echo "Missing KEYSTORE_PASSWORD secret"; exit 1; }
+      - name: Decode and identify signing key
+        shell: bash
+        run: |
+          KEYSTORE_FILE="$RUNNER_TEMP/aqari-release.keystore"
+          printf '%s' "$AQARI_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_FILE"
+          test -s "$KEYSTORE_FILE"
+          if keytool -list -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" -storetype PKCS12 >/dev/null 2>&1; then STORE_TYPE=PKCS12
+          elif keytool -list -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" -storetype JKS >/dev/null 2>&1; then STORE_TYPE=JKS
+          else echo "Cannot open signing key"; exit 1; fi
+          keytool -list -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" -storetype "$STORE_TYPE" -alias aqari >/dev/null
+          echo "AQARI_KEYSTORE_PATH=$KEYSTORE_FILE" >> "$GITHUB_ENV"
+          echo "AQARI_KEYSTORE_TYPE=$STORE_TYPE" >> "$GITHUB_ENV"
+      - name: Build signed admin APK
+        working-directory: admin-android
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
+      - name: Verify and package APK
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose admin-android/app/build/outputs/apk/release/app-release.apk
+          mkdir -p dist
+          cp admin-android/app/build/outputs/apk/release/app-release.apk "dist/Aqari AI Admin 1.0.0.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aqari-ai-admin-1.0.0-release
+          path: 'dist/Aqari AI Admin 1.0.0.apk'
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish Admin GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: admin-v1.0.0
+          name: Aqari AI Admin 1.0.0
+          files: 'dist/Aqari AI Admin 1.0.0.apk'
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
