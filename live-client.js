@@ -77,7 +77,10 @@
         let data; try { data = JSON.parse(event.data); } catch { return; }
         if (data.type === 'ready') { connected = true; setStatus('متصل — احكي، أنا عم اسمعك'); }
         else if (data.type === 'transcript') addTranscript(data.speaker, data.text);
-        else if (data.type === 'diagnostic') { addTranscript('assistant', '⚠️ ' + data.message); setStatus('تعذر توليد الرد'); }\n        else if (data.type === 'model-warning') { setStatus(data.message || 'عم نجرب نموذجاً احتياطياً…'); }\n        else if (data.type === 'fallback-start') { setStatus('النموذج الصوتي تأخر — عم نجهّز الرد الاحتياطي…'); }\n        else if (data.type === 'fallback-response') { addTranscript('assistant', data.text); speakFallback(data.text); }
+        else if (data.type === 'diagnostic') { addTranscript('assistant', '⚠️ ' + data.message); setStatus('تعذر توليد الرد'); }
+        else if (data.type === 'model-warning') { setStatus(data.message || 'عم نجرب نموذجاً احتياطياً…'); }
+        else if (data.type === 'fallback-start') { setStatus('النموذج الصوتي تأخر — عم نجهّز الرد الاحتياطي…'); }
+        else if (data.type === 'fallback-response') { addTranscript('assistant', data.text); speakFallback(data.text); }
         
         else if (data.type === 'audio') playPcm(data.data);
         else if (data.type === 'interrupted') { stopPlayback(); setStatus('عم اسمعك…'); }
@@ -92,7 +95,12 @@
     }
   }
 
-  function speakFallback(text) {\n    if (!('speechSynthesis' in window) || !text) { setStatus('وصل الرد النصي، لكن الصوت غير متاح على هذا الجهاز.'); return; }\n    try { window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(text); utterance.lang = 'ar-SY'; utterance.rate = 1; utterance.onstart = () => setStatus('عقاري AI عم يرد عليك…'); utterance.onend = () => setStatus('متصل — احكي، أنا عم اسمعك'); window.speechSynthesis.speak(utterance); } catch { setStatus('وصل الرد النصي، لكن تعذر تشغيل الصوت.'); }\n  }\n\n  function playPcm(base64) {
+  function speakFallback(text) {
+    if (!('speechSynthesis' in window) || !text) { setStatus('وصل الرد النصي، لكن الصوت غير متاح على هذا الجهاز.'); return; }
+    try { window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance(text); utterance.lang = 'ar-SY'; utterance.rate = 1; utterance.onstart = () => setStatus('عقاري AI عم يرد عليك…'); utterance.onend = () => setStatus('متصل — احكي، أنا عم اسمعك'); window.speechSynthesis.speak(utterance); } catch { setStatus('وصل الرد النصي، لكن تعذر تشغيل الصوت.'); }
+  }
+
+  function playPcm(base64) {
     if (!audioContext) return;
     try {
       const raw = atob(base64), bytes = new Uint8Array(raw.length);
