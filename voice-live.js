@@ -2,7 +2,8 @@ const { GoogleGenAI } = require('@google/genai');
 const { WebSocketServer, WebSocket } = require('ws');
 
 const MODELS = ['gemini-3.8-live', 'gemini-3.1-flash-live-preview', 'gemini-2.5-flash-native-audio-preview-12-2025'];
-const VOICE_NAME = 'Aoede';
+const DEFAULT_VOICE = 'Aoede';
+const VOICE_NAMES = new Set(["Zephyr","Puck","Charon","Kore","Fenrir","Leda","Orus","Aoede","Callirrhoe","Autonoe","Enceladus","Iapetus","Umbriel","Algieba","Despina","Erinome","Algenib","Rasalgethi","Laomedeia","Achernar","Alnilam","Schedar","Gacrux","Pulcherrima","Achird","Zubenelgenubi","Vindemiatrix","Sadachbia","Sadaltager","Sulafat"]);
 const SYSTEM_INSTRUCTION = [
   'أنت المساعد الصوتي الرسمي لمنصة عقاري AI، مستشار عقاري وقانوني سوري.',
   'تحدث بالعربية السورية الطبيعية والواضحة، بصوت هادئ وودود ومهني.',
@@ -38,10 +39,10 @@ function clientIp(req) {
 function sendJson(socket, value) {
   if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(value));
 }
-function liveConfig(resumeHandle) {
+function liveConfig(resumeHandle, voiceName = DEFAULT_VOICE) {
   return {
     responseModalities: ['AUDIO'],
-    speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE_NAME } } },
+    speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } },
     inputAudioTranscription: {},
     outputAudioTranscription: {},
     sessionResumption: resumeHandle ? { handle: resumeHandle } : {},
@@ -73,7 +74,7 @@ function registerLiveVoice(app, httpServer) {
       });
       if (!token?.name) throw new Error('Gemini did not return an ephemeral token');
       res.set('Cache-Control', 'no-store');
-      res.json({ token: token.name, model: requested, voice: VOICE_NAME, expiresInSeconds: 1800 });
+      res.json({ token: token.name, model: requested, voice: DEFAULT_VOICE, expiresInSeconds: 1800 });
     } catch (error) {
       console.error('[Gemini Live] Token creation failed:', error?.message || error);
       res.status(502).json({ error: 'تعذر تهيئة اتصال Gemini Live حالياً. حاول مرة أخرى بعد قليل.' });
@@ -116,9 +117,10 @@ function registerLiveVoice(app, httpServer) {
     let started = false;
     let closing = false;
     let selectedModel = '';
+    let selectedVoice = DEFAULT_VOICE;
     const send = value => sendJson(client, value);
 
-    async function connectGemini(requestedModel, resumeHandle) {
+    async function connectGemini(requestedModel, resumeHandle, voiceName = DEFAULT_VOICE) {
       if (!liveAi) throw new Error('Live API key is not configured');
       const candidates = resumeHandle ? [requestedModel] : MODELS.slice(Math.max(0, MODELS.indexOf(requestedModel)));
       let lastError;
@@ -128,7 +130,7 @@ function registerLiveVoice(app, httpServer) {
           send({ type: 'connecting', model });
           const nextSession = await liveAi.live.connect({
             model,
-            config: liveConfig(resumeHandle),
+            config: liveConfig(resumeHandle, voiceName),
             callbacks: {
               onmessage: message => send({ type: 'gemini', message }),
               onerror: error => {
@@ -162,7 +164,8 @@ function registerLiveVoice(app, httpServer) {
         if (started) return;
         started = true;
         const model = MODELS.includes(message.model) ? message.model : MODELS[0];
-        try { await connectGemini(model, message.resumeHandle || null); }
+        selectedVoice = VOICE_NAMES.has(message.voice) ? message.voice : DEFAULT_VOICE;
+        try { await connectGemini(model, message.resumeHandle || null, selectedVoice); }
         catch (error) {
           console.error('[Gemini Live] All upstream models failed:', error?.message || error);
           send({ type: 'error', message: 'لم نتمكن من فتح جلسة Gemini Live. تحقق من المفتاح والحصة ثم أعد المحاولة.' });
