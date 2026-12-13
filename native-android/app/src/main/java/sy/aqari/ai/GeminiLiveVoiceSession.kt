@@ -2,6 +2,7 @@ package sy.aqari.ai
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.AudioTrack
@@ -34,6 +35,9 @@ class GeminiLiveVoiceSession(
     private val onTranscript: (String) -> Unit
 ) : Closeable {
     private val api = "https://aqari-backend-b6sk.onrender.com"
+    private val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private val previousAudioMode = audioManager.mode
+    private val previousSpeakerphone = audioManager.isSpeakerphoneOn
     private val client = OkHttpClient.Builder().connectTimeout(12, TimeUnit.SECONDS).readTimeout(0, TimeUnit.MILLISECONDS).build()
     private val running = AtomicBoolean(false)
     private val ready = AtomicBoolean(false)
@@ -225,6 +229,8 @@ class GeminiLiveVoiceSession(
     private fun startAudio() {
         if (!running.get()) return
         runCatching {
+            audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+            audioManager.isSpeakerphoneOn = true
             if (player == null) {
                 val minOut = AudioTrack.getMinBufferSize(24000, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
                 player = AudioTrack.Builder()
@@ -292,6 +298,7 @@ class GeminiLiveVoiceSession(
         recorder = null
         try { player?.pause(); player?.flush(); player?.stop(); player?.release() } catch (_: Throwable) {}
         player = null
+        try { audioManager.isSpeakerphoneOn = previousSpeakerphone; audioManager.mode = previousAudioMode } catch (_: Throwable) {}
         try { aec?.release(); noiseSuppressor?.release() } catch (_: Throwable) {}
         aec = null; noiseSuppressor = null
         audioExecutor.shutdownNow()
