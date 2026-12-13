@@ -1,32 +1,4 @@
 package sy.aqari.ai
-@Composable
-private fun LinkifiedMessage(message: String) {
-    val uriHandler = LocalUriHandler.current
-    val urlPattern = Regex("https?://[^\\s]+", RegexOption.IGNORE_CASE)
-    val annotated = buildAnnotatedString {
-        var cursor = 0
-        urlPattern.findAll(message).forEach { match ->
-            append(message.substring(cursor, match.range.first))
-            val raw = match.value
-            val url = raw.trimEnd('.', ',', '!', '?', '،', '؛', ':', ')', ']', '}')
-            val trailing = raw.substring(url.length)
-            if (url.isNotEmpty()) {
-                withLink(LinkAnnotation.Url(url, linkInteractionListener = { uriHandler.openUri(url) })) {
-                    withStyle(SpanStyle(color = Gold, textDecoration = TextDecoration.Underline)) {
-                        append(url)
-                    }
-                }
-                append(trailing)
-            } else {
-                append(raw)
-            }
-            cursor = match.range.last + 1
-        }
-        append(message.substring(cursor))
-    }
-    Text(annotated, color = Color.White)
-}
-
 import android.os.Bundle
 import android.content.Intent
 import android.net.Uri
@@ -101,6 +73,36 @@ import java.net.URLEncoder
 
 private val Ink=Color(0xFF0B0C0E); private val Panel=Color(0xFF17191D); private val Gold=Color(0xFFD7AD62); private val Muted=Color(0xFF9A9DA5)
 private const val API="https://aqari-backend-b6sk.onrender.com"
+
+@Composable
+private fun LinkifiedMessage(message: String) {
+    val uriHandler = LocalUriHandler.current
+    val urlPattern = Regex("https?://[^\\s]+", RegexOption.IGNORE_CASE)
+    val annotated = buildAnnotatedString {
+        var cursor = 0
+        urlPattern.findAll(message).forEach { match ->
+            append(message.substring(cursor, match.range.first))
+            val raw = match.value
+            val url = raw.trimEnd('.', ',', '!', '?', '،', '؛', ':', ')', ']', '}')
+            val trailing = raw.substring(url.length)
+            if (url.isNotEmpty()) {
+                withLink(LinkAnnotation.Url(url, linkInteractionListener = { uriHandler.openUri(url) })) {
+                    withStyle(SpanStyle(color = Gold, textDecoration = TextDecoration.Underline)) {
+                        append(url)
+                    }
+                }
+                append(trailing)
+            } else {
+                append(raw)
+            }
+            cursor = match.range.last + 1
+        }
+        append(message.substring(cursor))
+    }
+    Text(annotated, color = Color.White)
+}
+
+
 class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);window.statusBarColor=android.graphics.Color.rgb(11,12,14);window.navigationBarColor=android.graphics.Color.rgb(11,12,14);setContent{AqariApp()}}}
 private data class Dest(val title:String,val id:String)
 private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد الذكي","chat"),Dest("دليل المكاتب العقارية","agencies"),Dest("سعر الصرف","exchange"),Dest("كل الأدوات","tools"),Dest("الأدوات القانونية","legaltools"),Dest("بطاقة العقار","card"),Dest("مقارنة العقارات","compare"),Dest("حاسبة الإكساء التفصيلية","cladding"),Dest("حاسبة الأسهم العقارية","shares"),Dest("قائمة فحص العقار","checklist"),Dest("كاتب الإعلانات","adgen"),Dest("مسودات العقود","contract"),Dest("إعلاناتكم","myads"),Dest("تواصل معنا","contact"),Dest("معلومات التطبيق","about"),Dest("الملف الشخصي","profile"))
