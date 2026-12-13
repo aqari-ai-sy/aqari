@@ -3,18 +3,12 @@ const { WebSocketServer, WebSocket } = require('ws');
 // Prefer the realtime model that has been the most reliable with streamed audio.
 // Gemini Developer API models documented for native Live audio.
 // Keep the list configurable because model availability can vary by API project.
-const DEFAULT_LIVE_MODELS = [
-  // Gemini 4 Live is the stable current Live endpoint; keep fast mode by omitting thinkingLevel.
-  'gemini-4-live'
-];
-const LIVE_MODELS = [...new Set(
-  String(process.env.GEMINI_LIVE_MODELS || DEFAULT_LIVE_MODELS.join(','))
-    .split(',').map(value => value.trim()).filter(Boolean)
-)];
+// Temporary one-model diagnostic: pin this test to Gemini 3.8 Live.
+const LIVE_MODELS = ['gemini-3.8-live'];
 const LIVE_SYSTEM_INSTRUCTION = [
   'أنت عقاري AI، مستشار عقاري وقانوني ذكي متخصص بالعقارات السورية.',
   'تحدث باللهجة السورية البيضاء الواضحة وبأسلوب طبيعي ومختصر وودود.',
-  'أجب صوتياً على كل دور كلامي مفهوم من المستخدم، بما في ذلك التحية والاختبار وكلمات مثل ألو ومرحبا؛ لا تتعمد الصمت بعد كلام واضح.',
+  'أرسل رداً صوتياً مسموعاً في كل دور كلامي مفهوم من المستخدم، حتى لو كانت الرسالة مجرد تحية قصيرة أو اختبار ميكروفون مثل ألو أو مرحبا. لا تكتفِ بالنص ولا تُنهِ الدور بصمت عندما يكون كلام المستخدم واضحاً.',
   'افهم كلام المستخدم المنطوق على أنه عربي سوري باللهجة الشامية، واستخدم العربية كلغة أساسية للتعرف والرد.',
   'لا تحوّل كلام المستخدم إلى الصينية أو الألمانية أو الهندية أو أي لغة أخرى، ولا تبدّل لغة المحادثة بسبب كلمة غير واضحة.',
   'إذا لم تفهم كلمة أو جملة، لا تخمّن معناها ولا تترجمها؛ اطلب من المستخدم إعادتها بالعربية.',
@@ -163,7 +157,6 @@ function attachLiveWebSocket(server, liveAi, textAi) {
               speechConfig: {
                 voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } }
               },
-              ...(history.length ? { historyConfig: { initialHistoryInClientContent: true } } : {})
             },
             callbacks: {
               onmessage: event => {
