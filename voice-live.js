@@ -94,7 +94,7 @@ function registerLiveVoice(app, httpServer) {
     try { pathname = new URL(request.url, 'http://localhost').pathname; } catch {}
     if (pathname !== '/api/voice/live') return;
     const origin = String(request.headers.origin || '');
-    const isLocalOrigin = /^https?:\\/\\/(localhost|127\\.0\\.0\\.1)(:\\d+)?$/.test(origin);
+    const isLocalOrigin = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
     if (origin && !allowedOrigins.has(origin) && !isLocalOrigin) {
       socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
       socket.destroy();
