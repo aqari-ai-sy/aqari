@@ -24,6 +24,7 @@ import java.nio.ByteOrder
 import java.net.URLEncoder
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -45,6 +46,12 @@ class GeminiLiveVoiceSession(
     private val muted = AtomicBoolean(false)
     private val reconnecting = AtomicBoolean(false)
     private val audioExecutor = Executors.newSingleThreadExecutor()
+    private val watchdog = Executors.newSingleThreadScheduledExecutor()
+    @Volatile private var watchdogFuture: ScheduledFuture<*>? = null
+    @Volatile private var pendingUserText = ""
+    @Volatile private var lastAssistantText = ""
+    @Volatile private var pendingAudioSeen = false
+    @Volatile private var silentRetryCount = 0
     @Volatile private var socket: WebSocket? = null
     @Volatile private var transport = "direct"
     @Volatile private var currentModel = "gemini-4-live"
@@ -183,16 +190,34 @@ class GeminiLiveVoiceSession(
         if (newHandle.isNotBlank()) sessionHandle = newHandle
         if (json.has("goAway")) scheduleResume()
         val content = json.optJSONObject("serverContent") ?: return
-        content.optJSONObject("inputTranscription")?.optString("text")?.takeIf { it.isNotBlank() }?.let { onTranscript("أنت: $it") }
-        content.optJSONObject("outputTranscription")?.optString("text")?.takeIf { it.isNotBlank() }?.let { onTranscript("عقاري AI: $it") }
+        content.optJSONObject("inputTranscription")?.optString("text")?.takeIf { it.isNotBlank() }?.let {
+            pendingUserText = mergeText(pendingUserText, it)
+            pendingAudioSeen = false
+            silentRetryCount = 0
+            onTranscript("أنت: $it")
+            scheduleSilentCheck(12000)
+        }
+        content.optJSONObject("outputTranscription")?.optString("text")?.takeIf { it.isNotBlank() }?.let {
+            lastAssistantText = mergeText(lastAssistantText, it)
+            onTranscript("عقاري AI: $it")
+        }
         if (content.optBoolean("interrupted")) {
+            cancelSilentCheck()
+            pendingUserText = ""
+            pendingAudioSeen = false
             audioExecutor.execute { runCatching { player?.pause(); player?.flush(); player?.play() } }
             onStatus("سمعتك — تفضل كمل حديثك")
-        } else if (content.optBoolean("turnComplete")) onStatus("تمام، أنا معك…")
+        } else if (content.optBoolean("turnComplete")) {
+            onStatus("تمام، أنا معك…")
+            if (pendingUserText.isNotBlank() && !pendingAudioSeen) scheduleSilentCheck(1400)
+            else { pendingUserText = ""; cancelSilentCheck() }
+        }
         val parts = content.optJSONObject("modelTurn")?.optJSONArray("parts") ?: return
         for (i in 0 until parts.length()) {
             val encoded = parts.optJSONObject(i)?.optJSONObject("inlineData")?.optString("data").orEmpty()
-            if (encoded.isBlank()) continue
+            if (encoded.length <= 16) continue
+            pendingAudioSeen = true
+            cancelSilentCheck()
             val pcm = runCatching { Base64.decode(encoded, Base64.DEFAULT) }.getOrNull() ?: continue
             audioExecutor.execute { runCatching { player?.write(pcm, 0, pcm.size) } }
         }
@@ -224,6 +249,71 @@ class GeminiLiveVoiceSession(
                 reconnecting.set(false)
             }
         }, "aqari-gemini-live-resume").apply { isDaemon = true; start() }
+    }
+
+    private fun mergeText(previous: String, next: String): String {
+        if (next.isBlank() || next == previous || previous.endsWith(next)) return previous
+        return if (next.startsWith(previous)) next else previous + next
+    }
+
+    private fun scheduleSilentCheck(delayMs: Long) {
+        if (!running.get()) return
+        watchdogFuture?.cancel(false)
+        watchdogFuture = watchdog.schedule({ recoverSilentTurn() }, delayMs, TimeUnit.MILLISECONDS)
+    }
+
+    private fun cancelSilentCheck() {
+        watchdogFuture?.cancel(false)
+        watchdogFuture = null
+    }
+
+    private fun recoverSilentTurn() {
+        if (!running.get() || pendingUserText.isBlank() || pendingAudioSeen || reconnecting.get()) return
+        if (silentRetryCount < 1) {
+            silentRetryCount += 1
+            onStatus("ما وصلنا صوت الرد؛ عم نطلب من Gemini يعيد الإجابة…")
+            sendText("أجب الآن بصوت مسموع عن آخر طلب للمستخدم وباللهجة السورية. لا تذكر وجود مشكلة تقنية. طلب المستخدم: " + pendingUserText)
+            scheduleSilentCheck(8500)
+            return
+        }
+        switchToFallbackModel()
+    }
+
+    private fun switchToFallbackModel() {
+        val models = listOf("gemini-4-live", "gemini-3.1-flash-live-preview", "gemini-2.5-flash-native-audio-preview-12-2025", "gemini-3.8-live")
+        val index = models.indexOf(currentModel).coerceAtLeast(0)
+        if (index + 1 >= models.size) {
+            onStatus("Gemini لم يُخرج صوتاً بعد محاولات الاستعادة. أنهِ المكالمة وأعد الاتصال.")
+            return
+        }
+        if (!running.get() || !reconnecting.compareAndSet(false, true)) return
+        val nextModel = models[index + 1]
+        val requestText = pendingUserText
+        val oldSocket = socket
+        val oldTransport = transport
+        ready.set(false)
+        onStatus("عم ننتقل تلقائياً إلى نموذج Gemini احتياطي…")
+        Thread({
+            try {
+                if (oldTransport == "direct") {
+                    try { connectDirect(nextModel) }
+                    catch (_: Throwable) { closeSocket(); currentModel = nextModel; connectProxy() }
+                } else {
+                    currentModel = nextModel
+                    connectProxy()
+                }
+                if (!running.get()) { closeSocket(); return@Thread }
+                if (oldSocket != null && oldSocket !== socket) runCatching { oldSocket.close(1000, "Fallback model selected") }
+                pendingAudioSeen = false
+                silentRetryCount = 0
+                sendText("استكمل المحادثة السابقة. ما سبق أن قلته: " + lastAssistantText.takeLast(800) + ". آخر طلب للمستخدم: " + requestText + ". أجب عنه الآن بصوت واضح ومسموع.")
+                scheduleSilentCheck(12000)
+            } catch (error: Throwable) {
+                onStatus("تعذر تشغيل نموذج Gemini الاحتياطي: " + (error.message ?: "أعد المحاولة"))
+            } finally {
+                reconnecting.set(false)
+            }
+        }, "aqari-gemini-live-fallback").apply { isDaemon = true; start() }
     }
 
     private fun startAudio() {
@@ -291,6 +381,9 @@ class GeminiLiveVoiceSession(
     fun stop() {
         if (!running.getAndSet(false)) return
         ready.set(false)
+        cancelSilentCheck()
+        pendingUserText = ""
+        watchdog.shutdownNow()
         try { if (transport == "proxy") socket?.send(JSONObject().put("type", "close").toString()) } catch (_: Throwable) {}
         closeSocket()
         try { recorder?.stop() } catch (_: Throwable) {}
