@@ -1,0 +1,137 @@
+(() => {
+  const API_WS = 'wss://aqari-backend-b6sk.onrender.com/live';
+  let socket = null, stream = null, audioContext = null, processor = null, source = null;
+  let playingAt = 0, playingSources = [], connected = false, transcriptLines = [];
+  let overlay, statusEl, callBtn, transcriptEl, micBtn, endBtn;
+
+  function ensureUi() {
+    if (overlay) return;
+    overlay = document.createElement('div');
+    overlay.id = 'aqariLiveOverlay';
+    overlay.innerHTML = '<div class="aqari-live-panel" dir="rtl"><button class="aqari-live-close" aria-label="إغلاق">×</button><div class="aqari-live-orb">✧</div><h2>محادثة صوتية مباشرة</h2><p class="aqari-live-status">جارٍ التجهيز…</p><div class="aqari-live-transcript" aria-live="polite"></div><div class="aqari-live-actions"><button class="aqari-live-mic">كتم الميكروفون</button><button class="aqari-live-end">إنهاء المكالمة</button></div><small>تقدر تحكي وتقاطع رد عقاري AI بأي لحظة.</small></div>';
+    document.body.appendChild(overlay);
+    statusEl = overlay.querySelector('.aqari-live-status');
+    transcriptEl = overlay.querySelector('.aqari-live-transcript');
+    micBtn = overlay.querySelector('.aqari-live-mic');
+    endBtn = overlay.querySelector('.aqari-live-end');
+    overlay.querySelector('.aqari-live-close').onclick = stopCall;
+    endBtn.onclick = stopCall;
+    micBtn.onclick = toggleMic;
+  }
+
+  function setStatus(text) { if (statusEl) statusEl.textContent = text; }
+  function addTranscript(speaker, text) {
+    if (!text) return;
+    transcriptLines.push((speaker === 'user' ? 'أنت: ' : 'عقاري AI: ') + text);
+    transcriptLines = transcriptLines.slice(-12);
+    transcriptEl.textContent = transcriptLines.join('\n');
+    transcriptEl.scrollTop = transcriptEl.scrollHeight;
+    const role = speaker === 'user' ? 'user' : 'assistant';
+    if (typeof chatHistory !== 'undefined' && Array.isArray(chatHistory)) chatHistory.push({ role, text });
+    if (typeof addMsg === 'function') addMsg(text, role === 'user' ? 'user' : 'ai');
+  }
+  function send(data) { if (socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(data)); }
+
+  async function startCall() {
+    ensureUi();
+    overlay.classList.add('open');
+    transcriptLines = []; transcriptEl.textContent = '';
+    setStatus('عم نطلب إذن الميكروفون…');
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+      await audioContext.resume();
+      source = audioContext.createMediaStreamSource(stream);
+      processor = audioContext.createScriptProcessor(2048, 1, 1);
+      processor.onaudioprocess = event => {
+        if (!connected || !stream || !stream.getAudioTracks()[0].enabled) return;
+        const input = event.inputBuffer.getChannelData(0);
+        const pcm = new Int16Array(input.length);
+        for (let i = 0; i < input.length; i++) {
+          const sample = Math.max(-1, Math.min(1, input[i]));
+          pcm[i] = sample < 0 ? sample * 32768 : sample * 32767;
+        }
+        let binary = '';
+        const bytes = new Uint8Array(pcm.buffer);
+        for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+        send({ type: 'audio', data: btoa(binary) });
+      };
+      source.connect(processor);
+      processor.connect(audioContext.destination);
+      socket = new WebSocket(API_WS);
+      socket.onopen = () => {
+        setStatus('عم نفتح الاتصال مع Gemini…');
+        const history = (typeof chatHistory !== 'undefined' && Array.isArray(chatHistory)) ? chatHistory.slice(-12) : [];
+        send({ type: 'start', history });
+      };
+      socket.onmessage = event => {
+        let data; try { data = JSON.parse(event.data); } catch { return; }
+        if (data.type === 'ready') { connected = true; setStatus('متصل — احكي، أنا عم اسمعك'); }
+        else if (data.type === 'transcript') addTranscript(data.speaker, data.text);
+        else if (data.type === 'audio') playPcm(data.data);
+        else if (data.type === 'interrupted') { stopPlayback(); setStatus('عم اسمعك…'); }
+        else if (data.type === 'reconnect-soon') setStatus('الاتصال قرب ينتهي، أنهِ المكالمة وابدأ من جديد للحفاظ على الاستقرار.');
+        else if (data.type === 'error') setStatus(data.message || 'حدث خطأ');
+        else if (data.type === 'closed') setStatus('انقطع الاتصال');
+      };
+      socket.onerror = () => setStatus('تعذر الاتصال بالخادم. جرّب مرة ثانية.');
+      socket.onclose = () => { connected = false; };
+    } catch (error) {
+      setStatus(error && error.name === 'NotAllowedError' ? 'لازم تسمح باستخدام الميكروفون.' : 'تعذر تشغيل الصوت على هذا الجهاز.');
+    }
+  }
+
+  function playPcm(base64) {
+    if (!audioContext) return;
+    try {
+      const raw = atob(base64), bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+      const pcm = new Int16Array(bytes.buffer);
+      const samples = new Float32Array(pcm.length);
+      for (let i = 0; i < pcm.length; i++) samples[i] = pcm[i] / 32768;
+      const buffer = audioContext.createBuffer(1, samples.length, 24000);
+      buffer.copyToChannel(samples, 0);
+      const node = audioContext.createBufferSource(); node.buffer = buffer; node.connect(audioContext.destination);
+      const now = audioContext.currentTime;
+      playingAt = Math.max(playingAt, now + 0.03);
+      node.start(playingAt); playingAt += buffer.duration;
+      playingSources.push(node);
+      node.onended = () => { playingSources = playingSources.filter(x => x !== node); };
+      setStatus('عقاري AI عم يرد عليك…');
+    } catch {}
+  }
+  function stopPlayback() { playingSources.forEach(node => { try { node.stop(); } catch {} }); playingSources = []; playingAt = 0; }
+  function toggleMic() {
+    if (!stream) return;
+    const track = stream.getAudioTracks()[0]; track.enabled = !track.enabled;
+    micBtn.textContent = track.enabled ? 'كتم الميكروفون' : 'تشغيل الميكروفون';
+    if (!track.enabled) send({ type: 'audio-end' });
+    else setStatus('الميكروفون شغال — تفضل احكي');
+  }
+  function stopCall() {
+    connected = false;
+    if (processor) { processor.disconnect(); processor.onaudioprocess = null; processor = null; }
+    if (source) { source.disconnect(); source = null; }
+    if (stream) { stream.getTracks().forEach(track => track.stop()); stream = null; }
+    stopPlayback();
+    if (socket) { try { socket.close(); } catch {} socket = null; }
+    if (audioContext) { audioContext.close().catch(() => {}); audioContext = null; }
+    if (typeof saveChatHistory === 'function') Promise.resolve(saveChatHistory()).catch(() => {});
+    if (overlay) overlay.classList.remove('open');
+  }
+
+  function installButton() {
+    const head = document.querySelector('#chat .chat-head');
+    if (!head || head.querySelector('.aqari-live-start')) return;
+    callBtn = document.createElement('button');
+    callBtn.type = 'button'; callBtn.className = 'aqari-live-start';
+    callBtn.innerHTML = '<span aria-hidden="true">☎</span> مكالمة مباشرة';
+    callBtn.title = 'تحدث مباشرة مع عقاري AI';
+    callBtn.onclick = startCall;
+    head.insertBefore(callBtn, head.lastElementChild);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installButton);
+  else installButton();
+  new MutationObserver(installButton).observe(document.documentElement, { childList: true, subtree: true });
+  window.aqariLiveStop = stopCall;
+})();
