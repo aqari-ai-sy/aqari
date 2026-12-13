@@ -49,6 +49,8 @@ function attachLiveWebSocket(server, ai) {
   wss.on('connection', async client => {
     let session = null;
     let closed = false;
+    let turnInputSeen = false;
+    let turnOutputSeen = false;
     const send = payload => {
       if (!closed && client.readyState === WebSocket.OPEN) client.send(JSON.stringify(payload));
     };
@@ -92,6 +94,7 @@ function attachLiveWebSocket(server, ai) {
                 // Gemini Live places transcription inside serverContent.
                 if (content && content.inputTranscription) {
                   const text = content.inputTranscription.text || '';
+                  if (text) { turnInputSeen = true; turnOutputSeen = false; }
                   if (text) {
                     console.log('[Live] input transcription received');
                     send({ type: 'transcript', speaker: 'user', text });
@@ -99,6 +102,7 @@ function attachLiveWebSocket(server, ai) {
                 }
                 if (content && content.outputTranscription) {
                   const text = content.outputTranscription.text || '';
+                  if (text) turnOutputSeen = true;
                   if (text) {
                     console.log('[Live] output transcription received');
                     send({ type: 'transcript', speaker: 'assistant', text });
@@ -106,6 +110,7 @@ function attachLiveWebSocket(server, ai) {
                 }
                 if (content && content.modelTurn) {
                   const parts = content.modelTurn.parts || [];
+                  if (parts.length) turnOutputSeen = true;
                   console.log('[Live] model turn parts:', parts.length, parts.map(part => Object.keys(part || {}).join('/')).join(','));
                   let audioParts = 0;
                   for (const part of parts) {
@@ -117,7 +122,16 @@ function attachLiveWebSocket(server, ai) {
                   }
                   if (audioParts) console.log('[Live] audio output parts forwarded:', audioParts);
                 }
-                if (content && content.turnComplete) console.log('[Live] model turn complete');
+                if (content && content.turnComplete) {
+                  console.log('[Live] model turn complete; input seen:', turnInputSeen, 'output seen:', turnOutputSeen);
+                  if (turnInputSeen && !turnOutputSeen) {
+                    const diagnostic = 'وصل كلامك لعقاري AI وتم تحويله إلى نص، لكن Gemini أنهى المعالجة من دون أن يولّد رداً صوتياً أو نصياً. هذا يعني أن الميكروفون والاتصال يعملان، والمشكلة في توليد الرد من خدمة Gemini Live. النموذج الحالي: ' + LIVE_MODEL + '. راجع سجلات Render لمعرفة سبب عدم التوليد.';
+                    console.error('[Live] EMPTY_MODEL_TURN:', diagnostic);
+                    send({ type: 'diagnostic', message: diagnostic });
+                  }
+                  turnInputSeen = false;
+                  turnOutputSeen = false;
+                }
                 if (data && data.goAway) send({ type: 'reconnect-soon' });
               },
               onerror: error => send({ type: 'error', message: error && error.message ? error.message : 'تعذر الاتصال بخدمة الصوت' }),
