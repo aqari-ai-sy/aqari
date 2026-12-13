@@ -265,13 +265,10 @@ app.post('/api/send-otp', async (req, res) => {
   const { phone, purpose } = req.body;
   if (!phone) return res.status(400).json({ error: 'رقم الهاتف مطلوب' });
   try {
-    // Password recovery is only allowed for an existing account.
-    // Check the exact normalized phone value before contacting the OTP provider.
+    // Password recovery is only allowed for an existing account. Do not send OTP to unknown numbers.
     if (purpose === 'password_reset') {
       const account = await pool.query('SELECT 1 FROM users WHERE phone = $1 LIMIT 1', [phone]);
-      if (account.rows.length === 0) {
-        return res.status(404).json({ error: 'هذا الرقم غير مسجل في عقاري AI' });
-      }
+      if (account.rows.length === 0) return res.status(404).json({ error: 'هذا الرقم غير مسجل في عقاري AI' });
     }
     const response = await axios.post('https://otprun.com/v1/verifications', { to: phone }, {
       headers: { 'Authorization': `Bearer ${process.env.OTP_RUN_API_KEY}`, 'Content-Type': 'application/json' }
@@ -317,7 +314,7 @@ app.post('/api/login', async (req, res) => {
     const result = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
     const user = result.rows[0];
 
-    if (!user) return res.status(400).json({ error: 'رقم الهاتف أو كلمة المرور غير صحيحة' });
+    if (!user) return res.status(404).json({ error: 'هذا الرقم غير مسجل في عقاري AI' });
     const match = await bcrypt.compare(password, user.password_hash);
     if (!match) return res.status(400).json({ error: 'رقم الهاتف أو كلمة المرور غير صحيحة' });
 
@@ -355,13 +352,15 @@ app.post('/api/update-name', async (req, res) => {
 app.post('/api/reset-password', async (req, res) => {
   const { phone, verificationId, code, newPassword } = req.body;
   try {
+    if (!phone) return res.status(400).json({ error: 'رقم الهاتف مطلوب' });
+    if (!newPassword || newPassword.length < 6) return res.status(400).json({ error: 'كلمة المرور يجب ألا تقل عن 6 أحرف' });
+    const checkUser = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
+    if (checkUser.rows.length === 0) return res.status(404).json({ error: 'هذا الرقم غير مسجل في عقاري AI' });
+    if (!verificationId || !code) return res.status(400).json({ error: 'أدخل رمز التحقق' });
     const otpVerify = await axios.post(`https://otprun.com/v1/verifications/${verificationId}/check`, { code: code }, {
       headers: { 'Authorization': `Bearer ${process.env.OTP_RUN_API_KEY}`, 'Content-Type': 'application/json' }
     });
     if (otpVerify.data.status !== 'verified') return res.status(400).json({ error: 'رمز التحقق غير صحيح' });
-
-    const checkUser = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
-    if (checkUser.rows.length === 0) return res.status(400).json({ error: 'هذا الرقم غير مسجل لدينا' });
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     await pool.query('UPDATE users SET password_hash = $1 WHERE phone = $2', [hashedPassword, phone]);
@@ -370,6 +369,44 @@ app.post('/api/reset-password', async (req, res) => {
   } catch (error) {
     console.error('Reset Password Error:', error.response?.data || error.message);
     res.status(500).json({ error: 'حدث خطأ أثناء تغيير كلمة المرور.' });
+  }
+});
+
+
+app.post('/api/profile/get', requireSession, async (req, res) => {
+  if (!requireOwnPhone(req, res)) return;
+  try {
+    const result = await pool.query(
+      "SELECT phone, name, avatar_path, encode(avatar_data, 'base64') AS avatar_base64 FROM users WHERE phone = $1",
+      [req.authPhone]
+    );
+    if (!result.rows.length) return res.status(404).json({ error: 'الحساب غير موجود' });
+    const row = result.rows[0];
+    res.json({ success: true, phone: row.phone, name: row.name || '', avatarSymbol: row.avatar_path || '', avatarData: row.avatar_base64 ? 'data:image/jpeg;base64,' + row.avatar_base64 : '' });
+  } catch (error) {
+    console.error('Get Profile Error:', error);
+    res.status(500).json({ error: 'تعذر تحميل الملف الشخصي' });
+  }
+});
+
+app.post('/api/profile/avatar', requireSession, async (req, res) => {
+  if (!requireOwnPhone(req, res)) return;
+  const avatar = String(req.body.avatar || '');
+  try {
+    if (avatar.startsWith('data:image/')) {
+      const match = avatar.match(/^data:image\/(?:jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/i);
+      if (!match) return res.status(400).json({ error: 'صيغة الصورة غير صالحة' });
+      const bytes = Buffer.from(match[1], 'base64');
+      if (!bytes.length || bytes.length > 5 * 1024 * 1024) return res.status(413).json({ error: 'حجم الصورة يجب أن يكون أقل من 5 ميغابايت' });
+      await pool.query('UPDATE users SET avatar_data = $1, avatar_path = NULL WHERE phone = $2', [bytes, req.authPhone]);
+    } else {
+      if (!['م', '⌂', '⚖', '✦', '🏡'].includes(avatar)) return res.status(400).json({ error: 'الصورة الرمزية غير معتمدة' });
+      await pool.query('UPDATE users SET avatar_data = NULL, avatar_path = $1 WHERE phone = $2', [avatar, req.authPhone]);
+    }
+    res.json({ success: true, message: 'تم حفظ الصورة الشخصية' });
+  } catch (error) {
+    console.error('Update Avatar Error:', error);
+    res.status(500).json({ error: 'تعذر حفظ الصورة الشخصية' });
   }
 });
 
