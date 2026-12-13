@@ -58,6 +58,7 @@ function attachLiveWebSocket(server, ai) {
       try {
         if (message.type === 'start') {
           if (session) return;
+          console.log('[Live] session start requested');
           const history = Array.isArray(message.history) ? message.history.slice(-16) : [];
           session = await ai.live.connect({
             model: LIVE_MODEL,
@@ -73,15 +74,32 @@ function attachLiveWebSocket(server, ai) {
             callbacks: {
               onmessage: event => {
                 const data = event && event.data ? event.data : event;
-                if (data && data.serverContent && data.serverContent.interrupted) send({ type: 'interrupted' });
-                if (data && data.inputTranscription) send({ type: 'transcript', speaker: 'user', text: data.inputTranscription.text || '' });
-                if (data && data.outputTranscription) send({ type: 'transcript', speaker: 'assistant', text: data.outputTranscription.text || '' });
-                if (data && data.serverContent && data.serverContent.modelTurn) {
-                  for (const part of (data.serverContent.modelTurn.parts || [])) {
-                    const inline = part.inlineData || part.inline_data;
-                    if (inline && inline.data) send({ type: 'audio', data: inline.data, mimeType: inline.mimeType || inline.mime_type || 'audio/pcm;rate=24000' });
+                const content = data && data.serverContent;
+                if (content && content.interrupted) send({ type: 'interrupted' });
+                // Gemini Live places transcription inside serverContent.
+                if (content && content.inputTranscription) {
+                  const text = content.inputTranscription.text || '';
+                  if (text) {
+                    console.log('[Live] input transcription received');
+                    send({ type: 'transcript', speaker: 'user', text });
                   }
                 }
+                if (content && content.outputTranscription) {
+                  const text = content.outputTranscription.text || '';
+                  if (text) send({ type: 'transcript', speaker: 'assistant', text });
+                }
+                if (content && content.modelTurn) {
+                  let audioParts = 0;
+                  for (const part of (content.modelTurn.parts || [])) {
+                    const inline = part.inlineData || part.inline_data;
+                    if (inline && inline.data) {
+                      audioParts++;
+                      send({ type: 'audio', data: inline.data, mimeType: inline.mimeType || inline.mime_type || 'audio/pcm;rate=24000' });
+                    }
+                  }
+                  if (audioParts) console.log('[Live] audio output parts forwarded:', audioParts);
+                }
+                if (content && content.turnComplete) console.log('[Live] model turn complete');
                 if (data && data.goAway) send({ type: 'reconnect-soon' });
               },
               onerror: error => send({ type: 'error', message: error && error.message ? error.message : 'تعذر الاتصال بخدمة الصوت' }),
@@ -103,6 +121,10 @@ function attachLiveWebSocket(server, ai) {
 
         if (!session) return send({ type: 'error', message: 'ابدأ الاتصال أولاً' });
         if (message.type === 'audio' && typeof message.data === 'string' && message.data.length <= 90000) {
+          if (!client.__aqariFirstAudioLogged) {
+            client.__aqariFirstAudioLogged = true;
+            console.log('[Live] first microphone audio chunk received');
+          }
           session.sendRealtimeInput({ audio: { data: message.data, mimeType: 'audio/pcm;rate=16000' } });
         } else if (message.type === 'audio-end') {
           session.sendRealtimeInput({ audioStreamEnd: true });
