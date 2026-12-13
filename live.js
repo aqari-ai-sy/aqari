@@ -140,7 +140,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
     };
     async function sendFallbackSpeech(text) {
       const ttsModel = process.env.GEMINI_LIVE_TTS_MODEL || 'gemini-2.5-flash-preview-tts';
-      const stream = await liveAi.models.generateContentStream({
+      const stream = await textAi.models.generateContentStream({
         model: ttsModel,
         contents: [{ role: 'user', parts: [{ text: 'اقرأ النص التالي بصوت عربي سوري واضح وطبيعي، من دون إضافة أو حذف: ' + String(text).slice(0, 2400) }] }],
         config: {
