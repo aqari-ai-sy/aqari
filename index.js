@@ -100,6 +100,20 @@ app.post('/api/chat', async (req, res) => {
     const { message, image, audio, audioMimeType, history, phone } = req.body;
     if (!message && !image && !audio) return res.status(400).json({ error: 'الرسالة فاضية' });
 
+    // Return the official Android app link deterministically in both the website and native app.
+    const normalizedQuestion = String(message || '')
+      .toLowerCase()
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/[ىي]/g, 'ي')
+      .replace(/\s+/g, ' ');
+    const mentionsApp = /(?:عقاري\s*ai|aqari\s*ai|التطبيق|تطبيق|ابلكيشن|اندرويد|android|apk)/i.test(normalizedQuestion);
+    const asksForDownload = /(?:تحميل|تنزيل|حمل|نزل|رابط|لينك|download|apk|من وين|وين)/i.test(normalizedQuestion);
+    if (mentionsApp && asksForDownload) {
+      return res.json({
+        reply: 'تطبيق عقاري AI متاح حالياً لأجهزة Android فقط.\n\n📲 رابط التحميل المباشر:\nhttps://www.mediafire.com/file/mrti06dwrntjdho/Aqari%20AI%201.0.0.apk\n\nملاحظة: هذا ملف APK لأجهزة Android، ولا يتوفر إصدار iPhone حالياً.'
+      });
+    }
+
     let userName = null;
     if (phone) {
       const result = await pool.query('SELECT name FROM users WHERE phone = $1', [phone]);
@@ -129,6 +143,7 @@ app.post('/api/chat', async (req, res) => {
 5. مهم جداً: لا تذكر أرقام القوانين أو سنوات إصدارها نهائياً.
 6. إذا وصلك صورة، اقرأ النص اللي فيها وحلله.${userNameLine}
 7. تحذير هام جداً: يُمنع منعاً باتاً ذكر أي أرقام أو أسعار للدولار أو الليرة. إذا سألك المستخدم عن سعر الصرف أو الدولار، قل له حرفياً: "أنا ذكاء اصطناعي ومعلوماتي قد لا تكون محدثة، الرجاء الاطلاع على سعر الصرف اللحظي من خلال قسم (سعر الصرف) في القائمة الجانبية للمنصة، أو التواصل معنا عبر الواتساب."
+8. إذا سألك المستخدم عن رابط تحميل أو تنزيل تطبيق عقاري AI، أو كيف يحصل على التطبيق، أعطه رابط التحميل الرسمي التالي كما هو: https://www.mediafire.com/file/mrti06dwrntjdho/Aqari%20AI%201.0.0.apk، ووضّح أن التطبيق متاح حالياً لأجهزة Android فقط ولا يوجد إصدار iPhone حالياً. لا تخترع روابط تحميل أخرى.
 `;
 
     // تجهيز المحتوى (Contents)
