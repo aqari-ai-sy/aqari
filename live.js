@@ -4,9 +4,10 @@ const { WebSocketServer, WebSocket } = require('ws');
 // Gemini Developer API models documented for native Live audio.
 // Keep the list configurable because model availability can vary by API project.
 const DEFAULT_LIVE_MODELS = [
-  'gemini-3.8-live',
+  // Prefer 3.1 while 3.8 Live has reported silent-audio regressions.
   'gemini-3.1-flash-live-preview',
-  'gemini-2.5-flash-native-audio-preview-12-2025'
+  'gemini-2.5-flash-native-audio-preview-12-2025',
+  'gemini-3.8-live'
 ];
 const LIVE_MODELS = [...new Set(
   String(process.env.GEMINI_LIVE_MODELS || DEFAULT_LIVE_MODELS.join(','))
