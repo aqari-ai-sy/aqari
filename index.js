@@ -821,7 +821,7 @@ app.post('/api/admin/agencies', requireAdmin, async (req, res) => {
 app.get('/api/ads', async (_req, res) => {
   try {
     const result = await pool.query(
-      'SELECT id, tag, title, description, button_text, target_url FROM site_ads WHERE active = true ORDER BY sort_order ASC, id DESC'
+      'SELECT id, tag, title, description, button_text, target_url FROM site_ads WHERE active = true AND (expires_at IS NULL OR expires_at > now()) ORDER BY sort_order ASC, id DESC'
     );
     res.set('Cache-Control', 'public, max-age=60');
     res.json({ success: true, ads: result.rows });
@@ -834,7 +834,7 @@ app.get('/api/ads', async (_req, res) => {
 app.get('/api/admin/ads', requireAdmin, async (_req, res) => {
   try {
     const result = await pool.query(
-      'SELECT id, tag, title, description, button_text, target_url, active, sort_order, created_at FROM site_ads ORDER BY sort_order ASC, id DESC'
+      'SELECT id, tag, title, description, button_text, target_url, active, sort_order, duration_days, expires_at, created_at FROM site_ads ORDER BY sort_order ASC, id DESC'
     );
     res.json({ success: true, ads: result.rows });
   } catch (error) {
@@ -844,7 +844,7 @@ app.get('/api/admin/ads', requireAdmin, async (_req, res) => {
 });
 
 app.post('/api/admin/ads', requireAdmin, async (req, res) => {
-  const { action, id, tag, title, description, button_text, target_url, active, sort_order } = req.body || {};
+  const { action, id, tag, title, description, button_text, target_url, active, sort_order, duration_days, reset_expiration } = req.body || {};
   try {
     if (action === 'delete') {
       if (!Number.isInteger(Number(id))) return res.status(400).json({ error: 'معرّف الإعلان غير صحيح' });
@@ -859,21 +859,25 @@ app.post('/api/admin/ads', requireAdmin, async (req, res) => {
       button_text: String(button_text || 'اعرف المزيد').trim().slice(0, 60),
       target_url: String(target_url || '').trim(),
       active: active !== false,
-      sort_order: Math.max(0, Math.min(10000, Number(sort_order) || 0))
+      sort_order: Math.max(0, Math.min(10000, Number(sort_order) || 0)),
+      duration_days: Number(duration_days)
     };
     if (!clean.title || !/^https?:\/\//i.test(clean.target_url)) {
       return res.status(400).json({ error: 'العنوان ورابط يبدأ بـ https:// أو http:// مطلوبان' });
     }
+    if (!Number.isInteger(clean.duration_days) || clean.duration_days < 1 || clean.duration_days > 3650) {
+      return res.status(400).json({ error: 'مدة الإعلان يجب أن تكون بين يوم واحد و3650 يوماً' });
+    }
     let result;
     if (id) {
       result = await pool.query(
-        'UPDATE site_ads SET tag=$1,title=$2,description=$3,button_text=$4,target_url=$5,active=$6,sort_order=$7,updated_at=now() WHERE id=$8 RETURNING *',
-        [clean.tag,clean.title,clean.description,clean.button_text,clean.target_url,clean.active,clean.sort_order,Number(id)]
+        'UPDATE site_ads SET tag=$1,title=$2,description=$3,button_text=$4,target_url=$5,active=$6,sort_order=$7,duration_days=$8,expires_at=CASE WHEN $9 THEN now() + ($8 * interval \'1 day\') ELSE expires_at END,updated_at=now() WHERE id=$10 RETURNING *',
+        [clean.tag,clean.title,clean.description,clean.button_text,clean.target_url,clean.active,clean.sort_order,clean.duration_days,reset_expiration === true,Number(id)]
       );
     } else {
       result = await pool.query(
-        'INSERT INTO site_ads (tag,title,description,button_text,target_url,active,sort_order) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *',
-        [clean.tag,clean.title,clean.description,clean.button_text,clean.target_url,clean.active,clean.sort_order]
+        'INSERT INTO site_ads (tag,title,description,button_text,target_url,active,sort_order,duration_days,expires_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,now() + ($8 * interval \'1 day\')) RETURNING *',
+        [clean.tag,clean.title,clean.description,clean.button_text,clean.target_url,clean.active,clean.sort_order,clean.duration_days]
       );
     }
     res.json({ success: true, ad: result.rows[0] });
