@@ -14,6 +14,7 @@ const LIVE_MODELS = [...new Set(
 const LIVE_SYSTEM_INSTRUCTION = [
   'أنت عقاري AI، مستشار عقاري وقانوني ذكي متخصص بالعقارات السورية.',
   'تحدث باللهجة السورية البيضاء الواضحة وبأسلوب طبيعي ومختصر وودود.',
+  'أجب صوتياً على كل دور كلامي مفهوم من المستخدم، بما في ذلك التحية والاختبار وكلمات مثل ألو ومرحبا؛ لا تتعمد الصمت بعد كلام واضح.',
   'افهم كلام المستخدم المنطوق على أنه عربي سوري باللهجة الشامية، واستخدم العربية كلغة أساسية للتعرف والرد.',
   'لا تحوّل كلام المستخدم إلى الصينية أو الألمانية أو الهندية أو أي لغة أخرى، ولا تبدّل لغة المحادثة بسبب كلمة غير واضحة.',
   'إذا لم تفهم كلمة أو جملة، لا تخمّن معناها ولا تترجمها؛ اطلب من المستخدم إعادتها بالعربية.',
@@ -156,9 +157,10 @@ function attachLiveWebSocket(server, liveAi, textAi) {
               systemInstruction: LIVE_SYSTEM_INSTRUCTION,
               // Arabic language hints reduce multilingual ASR mis-detection.
               inputAudioTranscription: { languageCodes: ['ar-EG'] },
-              outputAudioTranscription: { languageCodes: ['ar-EG'] },
+              // Native-audio Live models select the spoken language from the system instruction.
+              // Keep output transcription enabled, but do not send input-only language hints here.
+              outputAudioTranscription: {},
               speechConfig: {
-                languageCode: 'ar-EG',
                 voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } }
               },
               ...(history.length ? { historyConfig: { initialHistoryInClientContent: true } } : {})
@@ -213,6 +215,31 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                     }
                   }
                 }
+                if (content && content.turnComplete && !turnAudioSeen) {
+                  const parts = content.modelTurn && Array.isArray(content.modelTurn.parts) ? content.modelTurn.parts : [];
+                  console.warn('[Live] empty-audio serverContent diagnostic:', JSON.stringify({
+                    model,
+                    serverContentKeys: Object.keys(content),
+                    modelTurnPartCount: parts.length,
+                    modelTurnParts: parts.map(part => ({
+                      keys: Object.keys(part || {}),
+                      hasText: !!(part && typeof part.text === 'string' && part.text.trim()),
+                      text: part && typeof part.text === 'string' ? part.text.slice(0, 300) : '',
+                      hasInlineData: !!(part && (part.inlineData || part.inline_data)),
+                      inlineDataMimeType: (part && (part.inlineData || part.inline_data) && ((part.inlineData || part.inline_data).mimeType || (part.inlineData || part.inline_data).mime_type)) || null,
+                      inlineDataBase64Chars: (part && (part.inlineData || part.inline_data) && (part.inlineData || part.inline_data).data && (part.inlineData || part.inline_data).data.length) || 0
+                    })),
+                    inputTranscription: content.inputTranscription && String(content.inputTranscription.text || '').slice(0, 300),
+                    outputTranscription: content.outputTranscription && String(content.outputTranscription.text || '').slice(0, 300),
+                    generationComplete: !!content.generationComplete,
+                    turnComplete: !!content.turnComplete,
+                    turnCompleteReason: content.turnCompleteReason || null,
+                    interactionStatus: content.interactionStatus || null,
+                    waitingForInput: !!content.waitingForInput,
+                    usageMetadata: content.usageMetadata || null,
+                    at: new Date().toISOString()
+                  }));
+                }
                 if (content && content.turnComplete) {
                   const input = turnInputText.trim();
                   const needsFallback = turnInputSeen && !turnAudioSeen && !!input && !turnFallbackInProgress;
@@ -252,7 +279,6 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                   turnAudioMimeTypes.clear();
 
                   if (needsFallback) {
-                    markModelFailure(model, 'empty audio response');
                     // Freeze forwarding immediately after the silent completed turn.
                     // Any new microphone frames are queued until the replacement session is ready.
                     turnFallbackInProgress = true;
@@ -284,68 +310,29 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                         send({ type: 'diagnostic', message: 'وصل كلامك، لكن تعذّر تجهيز الرد حالياً. جرّب مرة ثانية.' });
                       }
 
-                      let replacement = null;
                       try {
-                        // Rotate to the next Live model after delivering the text fallback.
-                        // The browser handles speech synthesis independently of this socket.
-                        if (LIVE_MODELS.length > 1 && !closed) {
-                          send({ type: 'model-switching' });
-                          const nextHistory = [
-                            ...history.slice(-10),
-                            { role: 'user', text: input },
-                            ...(fallbackAnswer ? [{ role: 'assistant', text: fallbackAnswer }] : [])
-                          ];
-                          // Establish the replacement before closing the working socket.
-                          replacement = await buildSession(nextHistory);
-                          if (closed) {
-                            try { replacement.__aqariRetire && replacement.__aqariRetire(); } catch {}
-                            try { replacement.close(); } catch {}
-                            return;
-                          }
-                          const turns = nextHistory.map(item => ({
-                            role: item.role === 'assistant' || item.role === 'model' ? 'model' : 'user',
-                            parts: [{ text: String(item.text || '').slice(0, 4000) }]
-                          })).filter(item => item.parts[0].text);
-                          if (turns.length) replacement.sendClientContent({ turns, turnComplete: true });
-
-                          const previousSession = session;
-                          session = replacement;
-                          replacement = null;
-                          try { if (previousSession && previousSession.__aqariRetire) previousSession.__aqariRetire(); } catch {}
-                          try { if (previousSession) previousSession.close(); } catch {}
-
-                          const queued = pendingAudioChunks.splice(0);
-                          switchingModels = false;
+                        // A completed turn without audio can be an intentional/known Live-model
+                        // silence condition. Do not rotate or close the current WebSocket for it.
+                        const queued = pendingAudioChunks.splice(0);
+                        switchingModels = false;
+                        if (session) {
                           for (const chunk of queued) {
-                            if (chunk === null) session.sendRealtimeInput({ audioStreamEnd: true });
-                            else session.sendRealtimeInput({ audio: { data: chunk, mimeType: 'audio/pcm;rate=16000' } });
-                          }
-                          send({ type: 'model-switched', model: activeModel });
-                        } else {
-                          // No alternative configured: keep the current session alive
-                          // and flush queued audio back to it rather than dropping input.
-                          const queued = pendingAudioChunks.splice(0);
-                          switchingModels = false;
-                          if (session) {
-                            for (const chunk of queued) {
+                            try {
                               if (chunk === null) session.sendRealtimeInput({ audioStreamEnd: true });
                               else session.sendRealtimeInput({ audio: { data: chunk, mimeType: 'audio/pcm;rate=16000' } });
+                            } catch (flushError) {
+                              console.warn('[Live] queued audio replay failed:', flushError && flushError.message ? flushError.message : flushError);
                             }
                           }
-                          send({
-                            type: 'diagnostic',
-                            message: 'الرد جاهز؛ فيك تكمل حكي.'
-                          });
                         }
+                        send({
+                          type: 'diagnostic',
+                          message: fallbackAnswer ? 'الرد جاهز؛ فيك تكمل حكي.' : 'وصل كلامك؛ فيك تعيد السؤال أو تكمل حكي.'
+                        });
                       } catch (switchError) {
-                        if (replacement) {
-                          try { replacement.__aqariRetire && replacement.__aqariRetire(); } catch {}
-                          try { replacement.close(); } catch {}
-                        }
                         switchingModels = false;
                         const queued = pendingAudioChunks.splice(0);
-                        console.error('[Live] model rotation failed:', JSON.stringify({ model: activeModel, ...safeErrorDetails(switchError), at: new Date().toISOString() }));
-                        // Preserve the old session if replacement setup failed.
+                        console.error('[Live] post-fallback recovery failed:', JSON.stringify({ model: activeModel, ...safeErrorDetails(switchError), at: new Date().toISOString() }));
                         if (session) {
                           for (const chunk of queued) {
                             try {
@@ -354,7 +341,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                             } catch {}
                           }
                         }
-                        send({ type: 'diagnostic', message: 'تعذر تبديل نموذج الصوت تلقائياً. أبقينا الجلسة الحالية إن كانت ما تزال متاحة.' });
+                        send({ type: 'diagnostic', message: 'الرد الاحتياطي انتهى؛ الجلسة الحالية لم نغلقها، جرّب تكمل حكي.' });
                       } finally {
                         turnFallbackInProgress = false;
                       }
