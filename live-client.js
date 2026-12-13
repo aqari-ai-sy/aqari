@@ -82,7 +82,7 @@
         else if (data.type === 'fallback-start') { setStatus('النموذج الصوتي تأخر — عم نجهّز الرد الاحتياطي…'); }
         else if (data.type === 'fallback-response') { addTranscript('assistant', data.text); setStatus('وصل الرد كتابةً — الصوت الطبيعي من Gemini غير متاح لهذه الإجابة.'); }
         
-        else if (data.type === 'audio') playPcm(data.data);
+        else if (data.type === 'audio') playPcm(data.data, data.mimeType);
         else if (data.type === 'interrupted') { stopPlayback(); setStatus('عم اسمعك…'); }
         else if (data.type === 'reconnect-soon') setStatus('الاتصال قرب ينتهي، أنهِ المكالمة وابدأ من جديد للحفاظ على الاستقرار.');
         else if (data.type === 'error') { const detail = data.message || 'حدث خطأ غير معروف'; setStatus(detail); addTranscript('assistant', '⚠️ خطأ من خدمة الصوت: ' + detail); }
@@ -95,7 +95,7 @@
     }
   }
 
-  function playPcm(base64) {
+  function playPcm(base64, mimeType) {
     if (!audioContext) return;
     try {
       const raw = atob(base64), bytes = new Uint8Array(raw.length);
@@ -103,7 +103,9 @@
       const pcm = new Int16Array(bytes.buffer);
       const samples = new Float32Array(pcm.length);
       for (let i = 0; i < pcm.length; i++) samples[i] = pcm[i] / 32768;
-      const buffer = audioContext.createBuffer(1, samples.length, 24000);
+      const rateMatch = String(mimeType || '').match(/rate=(\\d+)/i);
+      const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
+      const buffer = audioContext.createBuffer(1, samples.length, sampleRate);
       buffer.copyToChannel(samples, 0);
       const node = audioContext.createBufferSource(); node.buffer = buffer; node.connect(audioContext.destination);
       const now = audioContext.currentTime;
