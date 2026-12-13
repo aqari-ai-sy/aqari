@@ -59,7 +59,7 @@ class GeminiLiveVoiceSession(
             try { connectProxy() }
             catch (error: Throwable) {
                 lastError = error
-                onStatus("تعذر الاتصال بـ Gemini: \${lastError?.message ?: "حاول مرة أخرى"}")
+                onStatus("تعذر الاتصال بـ Gemini: ${lastError?.message ?: "حاول مرة أخرى"}")
                 stop()
             }
         }, "aqari-gemini-live-connect").start()
@@ -220,7 +220,7 @@ class GeminiLiveVoiceSession(
             }
             onStatus("متصل — احكي براحتك، فيك تقاطعني بأي لحظة")
         }.onFailure {
-            onStatus("تعذر تشغيل الميكروفون: \${it.message}")
+            onStatus("تعذر تشغيل الميكروفون: ${it.message}")
             stop()
         }
     }
