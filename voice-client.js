@@ -163,6 +163,11 @@
     if (content.inputTranscription?.text) {
       const spoken = content.inputTranscription.text;
       addTranscript('user', spoken);
+      if (/(?:غيّر|غير|بدّل|بدل).*(?:صوتك|الصوت)|(?:صوتك|الصوت).*(?:تاني|ثاني|جديد)/i.test(spoken)) {
+        const current = VOICES.findIndex(item => item.name === selectedVoice);
+        const next = VOICES[(current + 1 + VOICES.length) % VOICES.length];
+        changeVoice(next.name);
+      }
       if (!pendingUserTurn) pendingUserTurn = { text: '', audioSeen: Date.now() - lastOutputAudioAt < 1500, retry: 0 };
       pendingUserTurn.text = mergeTranscript(pendingUserTurn.text, spoken);
       armSilentWatchdog(12000);
