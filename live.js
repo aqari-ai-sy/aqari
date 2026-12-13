@@ -1,12 +1,12 @@
 const { WebSocketServer, WebSocket } = require('ws');
 
 // Prefer the realtime model that has been the most reliable with streamed audio.
+// Gemini Developer API models documented for native Live audio.
+// Keep the list configurable because model availability can vary by API project.
 const DEFAULT_LIVE_MODELS = [
-  'gemini-3.1-flash-live-preview',
-  'gemini-3.8-live-extended-thinking',
-  'gemini-4-live',
   'gemini-3.8-live',
-  'gemini-live-2.5-flash-native-audio'
+  'gemini-3.1-flash-live-preview',
+  'gemini-2.5-flash-native-audio-preview-12-2025'
 ];
 const LIVE_MODELS = [...new Set(
   String(process.env.GEMINI_LIVE_MODELS || DEFAULT_LIVE_MODELS.join(','))
@@ -77,7 +77,9 @@ function attachLiveWebSocket(server, liveAi, textAi) {
     let closed = false;
     let activeModel = null;
     let switchingModels = false;
+    let turnFallbackInProgress = false;
     let pendingAudioChunks = [];
+    const MAX_PENDING_AUDIO_CHUNKS = 180;
     let turnInputText = '';
     let turnInputSeen = false;
     let turnAudioSeen = false;
@@ -144,15 +146,20 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                 }
                 if (content && content.turnComplete) {
                   const input = turnInputText.trim();
-                  const needsFallback = turnInputSeen && !turnAudioSeen && input;
+                  const needsFallback = turnInputSeen && !turnAudioSeen && !!input && !turnFallbackInProgress;
                   console.log('[Live] turn complete:', model, 'input:', !!input, 'audio:', turnAudioSeen, 'text:', turnTextSeen);
                   turnInputText = '';
                   turnInputSeen = false;
                   turnAudioSeen = false;
                   turnTextSeen = false;
+
                   if (needsFallback) {
-                    markModelFailure(model, 'empty audio response');
+                    // Freeze forwarding immediately after the silent completed turn.
+                    // Any new microphone frames are queued until the replacement session is ready.
+                    turnFallbackInProgress = true;
+                    switchingModels = true;
                     send({ type: 'fallback-start', model });
+
                     (async () => {
                       let fallbackAnswer = '';
                       try {
@@ -160,7 +167,10 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                         const response = await textAi.models.generateContent({
                           model: process.env.GEMINI_LIVE_FALLBACK_MODEL || 'gemini-3.5-flash-lite',
                           contents: [
-                            ...history.slice(-12).map(item => ({ role: item.role === 'assistant' || item.role === 'model' ? 'model' : 'user', parts: [{ text: String(item.text || '').slice(0, 3000) }] })).filter(item => item.parts[0].text),
+                            ...history.slice(-12).map(item => ({
+                              role: item.role === 'assistant' || item.role === 'model' ? 'model' : 'user',
+                              parts: [{ text: String(item.text || '').slice(0, 3000) }]
+                            })).filter(item => item.parts[0].text),
                             { role: 'user', parts: [{ text: input }] }
                           ],
                           config: { systemInstruction: LIVE_SYSTEM_INSTRUCTION, temperature: 0.6, maxOutputTokens: 900 }
@@ -170,44 +180,72 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                         send({ type: 'fallback-response', text: fallbackAnswer, model });
                       } catch (error) {
                         console.error('[Live] text fallback failed:', error && error.message ? error.message : error);
-                        send({ type: 'diagnostic', message: 'وصل كلامك، لكن الرد الصوتي والرد الاحتياطي تعذّرَا. عم نحاول تبديل نموذج الصوت.' });
+                        send({ type: 'diagnostic', message: 'وصل كلامك، لكن الرد الصوتي والرد الاحتياطي تعذّرَا. عم نجرّب نموذج صوت Gemini آخر.' });
                       }
 
-                      // A failed audio turn must rotate the actual Live session, not
-                      // merely change the preferred model for the next phone call.
-                      if (LIVE_MODELS.length > 1 && !closed) {
-                        switchingModels = true;
-                        send({ type: 'model-switching' });
-                        const previousSession = session;
-                        session = null;
-                        try { if (previousSession) previousSession.close(); } catch {}
-                        try {
+                      let replacement = null;
+                      try {
+                        if (LIVE_MODELS.length > 1 && !closed) {
+                          send({ type: 'model-switching' });
                           const nextHistory = [
                             ...history.slice(-10),
                             { role: 'user', text: input },
                             ...(fallbackAnswer ? [{ role: 'assistant', text: fallbackAnswer }] : [])
                           ];
-                          const nextSession = await buildSession(nextHistory);
-                          if (closed) { try { nextSession.close(); } catch {} switchingModels = false; return; }
+                          // Establish the replacement before closing the working socket.
+                          replacement = await buildSession(nextHistory);
+                          if (closed) {
+                            try { replacement.close(); } catch {}
+                            return;
+                          }
                           const turns = nextHistory.map(item => ({
                             role: item.role === 'assistant' || item.role === 'model' ? 'model' : 'user',
                             parts: [{ text: String(item.text || '').slice(0, 4000) }]
                           })).filter(item => item.parts[0].text);
-                          if (turns.length) nextSession.sendClientContent({ turns, turnComplete: false });
-                          session = nextSession;
+                          if (turns.length) replacement.sendClientContent({ turns, turnComplete: false });
+
+                          const previousSession = session;
+                          session = replacement;
+                          replacement = null;
+                          try { if (previousSession) previousSession.close(); } catch {}
+
                           const queued = pendingAudioChunks.splice(0);
                           switchingModels = false;
                           for (const chunk of queued) {
-                            if (chunk === null) nextSession.sendRealtimeInput({ audioStreamEnd: true });
-                            else nextSession.sendRealtimeInput({ audio: { data: chunk, mimeType: 'audio/pcm;rate=16000' } });
+                            if (chunk === null) session.sendRealtimeInput({ audioStreamEnd: true });
+                            else session.sendRealtimeInput({ audio: { data: chunk, mimeType: 'audio/pcm;rate=16000' } });
                           }
                           send({ type: 'model-switched', model: activeModel });
-                        } catch (switchError) {
+                        } else {
+                          // No alternative configured: keep the current session alive
+                          // and flush queued audio back to it rather than dropping input.
+                          const queued = pendingAudioChunks.splice(0);
                           switchingModels = false;
-                          pendingAudioChunks = [];
-                          console.error('[Live] model rotation failed:', switchError && switchError.message ? switchError.message : switchError);
-                          send({ type: 'diagnostic', message: 'تعذر تبديل نموذج الصوت تلقائياً. أنهِ المكالمة وابدأها من جديد.' });
+                          if (session) {
+                            for (const chunk of queued) {
+                              if (chunk === null) session.sendRealtimeInput({ audioStreamEnd: true });
+                              else session.sendRealtimeInput({ audio: { data: chunk, mimeType: 'audio/pcm;rate=16000' } });
+                            }
+                          }
+                          send({ type: 'diagnostic', message: 'لا يوجد نموذج صوت بديل مضبوط حالياً؛ بقي الاتصال الحالي متاحاً.' });
                         }
+                      } catch (switchError) {
+                        if (replacement) { try { replacement.close(); } catch {} }
+                        switchingModels = false;
+                        const queued = pendingAudioChunks.splice(0);
+                        console.error('[Live] model rotation failed:', switchError && switchError.message ? switchError.message : switchError);
+                        // Preserve the old session if replacement setup failed.
+                        if (session) {
+                          for (const chunk of queued) {
+                            try {
+                              if (chunk === null) session.sendRealtimeInput({ audioStreamEnd: true });
+                              else session.sendRealtimeInput({ audio: { data: chunk, mimeType: 'audio/pcm;rate=16000' } });
+                            } catch {}
+                          }
+                        }
+                        send({ type: 'diagnostic', message: 'تعذر تبديل نموذج الصوت تلقائياً. أبقينا الجلسة الحالية إن كانت ما تزال متاحة.' });
+                      } finally {
+                        turnFallbackInProgress = false;
                       }
                     })();
                   }
@@ -254,9 +292,10 @@ function attachLiveWebSocket(server, liveAi, textAi) {
         }
         if (!session && !switchingModels) return send({ type: 'error', message: 'ابدأ الاتصال أولاً' });
         if (message.type === 'audio' && typeof message.data === 'string' && message.data.length <= 90000) {
+          turnInputSeen = true;
           if (switchingModels) {
             pendingAudioChunks.push(message.data);
-            if (pendingAudioChunks.length > 100) pendingAudioChunks.shift();
+            if (pendingAudioChunks.length > MAX_PENDING_AUDIO_CHUNKS) pendingAudioChunks.shift();
             return;
           }
           session.sendRealtimeInput({ audio: { data: message.data, mimeType: 'audio/pcm;rate=16000' } });
