@@ -50,6 +50,27 @@ function extractVisibleText(response) {
   return String(response && response.text || '').trim();
 }
 
+function safeErrorDetails(error) {
+  if (!error) return { message: 'unknown error' };
+  const details = {};
+  for (const key of ['name', 'message', 'code', 'status', 'statusText']) {
+    if (error[key] !== undefined && error[key] !== null) details[key] = String(error[key]).slice(0, 500);
+  }
+  if (error.cause) details.cause = {
+    name: error.cause.name ? String(error.cause.name).slice(0, 120) : undefined,
+    message: error.cause.message ? String(error.cause.message).slice(0, 500) : String(error.cause).slice(0, 500)
+  };
+  if (error.stack) details.stack = String(error.stack).split(/\\r?\\n/).slice(0, 8).join('\\n').slice(0, 1800);
+  return details;
+}
+function safeCloseDetails(event) {
+  return {
+    code: event && event.code !== undefined ? event.code : null,
+    reason: String(event && event.reason || '').slice(0, 500),
+    wasClean: event && event.wasClean !== undefined ? event.wasClean : null
+  };
+}
+
 function modelOrder() {
   return LIVE_MODELS.map((_, index) => LIVE_MODELS[(preferredModelIndex + index) % LIVE_MODELS.length]);
 }
@@ -111,6 +132,9 @@ function attachLiveWebSocket(server, liveAi, textAi) {
     let turnAudioSeen = false;
     let turnTextSeen = false;
     let turnAssistantText = '';
+    let turnPartCount = 0;
+    let turnInlineAudioCount = 0;
+    const turnAudioMimeTypes = new Set();
     const send = payload => {
       if (!closed && client.readyState === WebSocket.OPEN) client.send(JSON.stringify(payload));
     };
@@ -120,7 +144,10 @@ function attachLiveWebSocket(server, liveAi, textAi) {
         try {
           let retired = false;
           console.log('[Live] trying model:', model);
-          const candidate = await liveAi.live.connect({
+          let candidate;
+          console.log('[Live] connect begin:', model, 'at:', new Date().toISOString());
+          try {
+            candidate = await liveAi.live.connect({
             model,
             config: {
               responseModalities: ['AUDIO'],
@@ -158,10 +185,13 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                 }
                 if (content && content.modelTurn) {
                   const parts = content.modelTurn.parts || [];
+                  turnPartCount += parts.length;
                   for (const part of parts) {
                     const inline = part.inlineData || part.inline_data;
                     if (inline && inline.data) {
                       turnAudioSeen = true;
+                      turnInlineAudioCount++;
+                      turnAudioMimeTypes.add(inline.mimeType || inline.mime_type || 'audio/pcm;rate=24000');
                       const mimeType = inline.mimeType || inline.mime_type || 'audio/pcm;rate=24000';
                       console.log('[Live] audio chunk:', model, 'base64Chars:', inline.data.length, 'mimeType:', mimeType);
                       send({ type: 'audio', data: inline.data, mimeType });
@@ -180,7 +210,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                   const input = turnInputText.trim();
                   const needsFallback = turnInputSeen && !turnAudioSeen && !!input && !turnFallbackInProgress;
                   const completedText = turnAssistantText.trim();
-                  console.log('[Live] turn complete:', model, 'input:', !!input, 'audio:', turnAudioSeen, 'text:', !!completedText, 'fallback:', needsFallback);
+                  console.log('[Live] turn complete:', JSON.stringify({ model, input: !!input, audio: turnAudioSeen, text: !!completedText, fallback: needsFallback, modelTurnParts: turnPartCount, inlineAudioParts: turnInlineAudioCount, audioMimeTypes: [...turnAudioMimeTypes], diagnostic: turnAudioSeen ? 'AUDIO_PARTS_RECEIVED' : 'NO_INLINE_AUDIO_PARTS_RECEIVED', at: new Date().toISOString() }));
                   if (input) send({ type: 'transcript', speaker: 'user', text: input });
                   if (!needsFallback && completedText) send({ type: 'transcript', speaker: 'assistant', text: completedText });
                   turnInputText = '';
@@ -188,6 +218,9 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                   turnAudioSeen = false;
                   turnTextSeen = false;
                   turnAssistantText = '';
+                  turnPartCount = 0;
+                  turnInlineAudioCount = 0;
+                  turnAudioMimeTypes.clear();
 
                   if (needsFallback) {
                     markModelFailure(model, 'empty audio response');
@@ -275,7 +308,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                         }
                         switchingModels = false;
                         const queued = pendingAudioChunks.splice(0);
-                        console.error('[Live] model rotation failed:', switchError && switchError.message ? switchError.message : switchError);
+                        console.error('[Live] model rotation failed:', JSON.stringify({ model: activeModel, ...safeErrorDetails(switchError), at: new Date().toISOString() }));
                         // Preserve the old session if replacement setup failed.
                         if (session) {
                           for (const chunk of queued) {
@@ -295,20 +328,31 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                 if (data && data.goAway) send({ type: 'reconnect-soon' });
               },
               onerror: error => {
+                const details = safeErrorDetails(error);
+                console.error('[Live] websocket onerror:', JSON.stringify({ model, retired, switchingModels, activeModel, ...details, at: new Date().toISOString() }));
                 if (retired) return;
-                const reason = error && error.message ? error.message : 'Live API error';
+                const reason = details.message || 'Live API error';
                 markModelFailure(model, reason);
                 send({ type: 'model-warning', model, message: 'تعذر استخدام النموذج الحالي، عم نجرب البديل تلقائياً.' });
               },
-              onclose: event => { if (!retired && !switchingModels) send({ type: 'closed', reason: event && event.reason ? event.reason : '' }); }
+              onclose: event => {
+                const details = safeCloseDetails(event);
+                console.warn('[Live] websocket onclose:', JSON.stringify({ model, activeModel, retired, switchingModels, ...details, at: new Date().toISOString() }));
+                if (!retired && !switchingModels) send({ type: 'closed', reason: details.reason });
+              }
             }
           });
+          } catch (connectError) {
+            console.error('[Live] live.connect failed:', JSON.stringify({ model, ...safeErrorDetails(connectError), at: new Date().toISOString() }));
+            throw connectError;
+          }
           candidate.__aqariRetire = () => { retired = true; };
           activeModel = model;
           markModelSuccess(model);
           return candidate;
         } catch (error) {
           lastError = error;
+          console.error('[Live] model attempt failed:', JSON.stringify({ model, ...safeErrorDetails(error), at: new Date().toISOString() }));
           markModelFailure(model, error && error.message ? error.message : 'connection failed');
         }
       }
@@ -350,7 +394,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
           session.sendRealtimeInput({ text: message.text.slice(0, 4000) });
         }
       } catch (error) {
-        console.error('[Live] session error:', error && error.message ? error.message : error);
+        console.error('[Live] client/session handler error:', JSON.stringify({ activeModel, ...safeErrorDetails(error), at: new Date().toISOString() }));
         send({ type: 'error', message: 'تعذر بدء المحادثة الصوتية حالياً. عم نجرب النماذج الاحتياطية تلقائياً؛ تحقق من صلاحية مفتاح Gemini Live.' });
       }
     });
