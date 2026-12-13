@@ -2,13 +2,16 @@
   'use strict';
   const API = 'https://aqari-voice-staging.onrender.com';
   const MODELS = ['gemini-3.8-live', 'gemini-3.1-flash-live-preview', 'gemini-2.5-flash-native-audio-preview-12-2025'];
-  const VOICE = 'Aoede';
+  const DEFAULT_VOICE = 'Aoede';
+  const VOICES = [{"name":"Zephyr","label":"مشرق"},{"name":"Puck","label":"مرح"},{"name":"Charon","label":"واضح"},{"name":"Kore","label":"حازم"},{"name":"Fenrir","label":"حماسي"},{"name":"Leda","label":"شاب"},{"name":"Orus","label":"حازم وعميق"},{"name":"Aoede","label":"ناعم"},{"name":"Callirrhoe","label":"هادئ"},{"name":"Autonoe","label":"مشرق"},{"name":"Enceladus","label":"هادئ ونَفَسي"},{"name":"Iapetus","label":"واضح"},{"name":"Umbriel","label":"عفوي"},{"name":"Algieba","label":"سلس"},{"name":"Despina","label":"سلس وهادئ"},{"name":"Erinome","label":"صافي"},{"name":"Algenib","label":"أجش"},{"name":"Rasalgethi","label":"إخباري"},{"name":"Laomedeia","label":"متحمس"},{"name":"Achernar","label":"ناعم جداً"},{"name":"Alnilam","label":"حازم"},{"name":"Schedar","label":"متوازن"},{"name":"Gacrux","label":"ناضج"},{"name":"Pulcherrima","label":"مباشر"},{"name":"Achird","label":"ودود"},{"name":"Zubenelgenubi","label":"عفوي"},{"name":"Vindemiatrix","label":"لطيف"},{"name":"Sadachbia","label":"حيوي"},{"name":"Sadaltager","label":"خبير"},{"name":"Sulafat","label":"دافئ"}];
+  let selectedVoice = DEFAULT_VOICE;
   const PROMPT = [
     'أنت المساعد الصوتي الرسمي لمنصة عقاري AI، مستشار عقاري وقانوني سوري.',
     'تحدث بالعربية السورية الطبيعية والواضحة، بصوت هادئ وودود ومهني.',
     'ابدأ بإجابة مباشرة ومختصرة، ثم وضّح عند الحاجة. لا تستخدم لغة فصحى متكلّفة ولا تطِل بلا داعٍ.',
     'لا تخترع مواد قانونية أو أسعاراً أو معلومات عن عقار. وضّح عندما تحتاج المعلومة إلى تحقق رسمي.',
-    'هذه محادثة صوتية مباشرة: استمع حتى ينتهي المستخدم، وأجب بصوت Gemini فقط. اسمح للمستخدم بمقاطعتك وتوقف فوراً عند مقاطعته.',
+    'هذه محادثة صوتية مباشرة. استمع حتى ينتهي المستخدم، وأجب بصوت طبيعي باللهجة السورية. اسمح للمستخدم بمقاطعتك وتوقف فوراً عند مقاطعته.',
+    'استخدم العربية السورية حصراً في الوضع الافتراضي. لا تنتقل إلى الإسبانية أو أي لغة أخرى بسبب كلمة عابرة أو خطأ في التفريغ. غيّر اللغة فقط إذا طلب المستخدم ذلك بوضوح.',
     'لا تقل إنك أرسلت أو نفذت إجراءً خارج المحادثة ما لم يحدث ذلك فعلاً.'
   ].join('\n');
 
@@ -126,10 +129,10 @@
     status('عم ننتقل تلقائياً إلى مسار صوت احتياطي…');
     try {
       if (oldTransport === 'direct') {
-        try { await connectDirect(nextModel); }
-        catch (_) { try { socket?.close(); } catch (_) {} await connectProxy(nextModel); }
+        try { await connectDirect(nextModel, null, selectedVoice); }
+        catch (_) { try { socket?.close(); } catch (_) {} await connectProxy(nextModel, null, selectedVoice); }
       } else {
-        await connectProxy(nextModel);
+        await connectProxy(nextModel, null, selectedVoice);
       }
       if (closing) { try { socket?.close(); } catch (_) {} socket = null; connected = false; return; }
       if (oldSocket && oldSocket !== socket) { try { oldSocket.close(1000, 'Fallback model selected'); } catch (_) {} }
@@ -192,11 +195,11 @@
       lastOutputAudioAt = 0;
     }
   }
-  function directConfig(resume) {
+  function directConfig(resume, voiceName = selectedVoice) {
     return {
       generationConfig: {
         responseModalities: ['AUDIO'],
-        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } } }
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
       },
       inputAudioTranscription: {},
       outputAudioTranscription: {},
@@ -222,7 +225,7 @@
         if (!ready) { try { ws.close(); } catch (_) {} reject(new Error('انتهت مهلة إعداد الاتصال الصوتي')); }
       }, 18000);
       ws.onopen = () => {
-        ws.send(JSON.stringify({ setup: { model: 'models/' + requestedModel, ...directConfig(resumeHandle) } }));
+        ws.send(JSON.stringify({ setup: { model: 'models/' + requestedModel, ...directConfig(resumeHandle, voiceName) } }));
       };
       ws.onmessage = event => {
         let message;
@@ -241,7 +244,7 @@
       };
     });
   }
-  async function connectDirect(requestedModel, resumeHandle = null) {
+  async function connectDirect(requestedModel, resumeHandle = null, voiceName = selectedVoice) {
     const needsNewToken = !resumeHandle || !token || Date.now() - tokenIssuedAt > 25 * 60 * 1000;
     if (needsNewToken) {
       const issued = await getToken(requestedModel);
@@ -255,7 +258,7 @@
     socket = ws;
     await waitForDirect(ws, model, resumeHandle);
   }
-  function connectProxy(requestedModel = MODELS[0], resumeHandle = null) {
+  function connectProxy(requestedModel = MODELS[0], resumeHandle = null, voiceName = selectedVoice) {
     return new Promise((resolve, reject) => {
       if (closing) { reject(new Error('تم إنهاء المكالمة')); return; }
       transport = 'proxy';
@@ -267,7 +270,7 @@
       setupTimer = setTimeout(() => {
         if (!ready) { try { ws.close(); } catch (_) {} reject(new Error('انتهت مهلة الاتصال بخادم الصوت')); }
       }, 45000);
-      ws.onopen = () => ws.send(JSON.stringify({ type: 'start', model, resumeHandle }));
+      ws.onopen = () => ws.send(JSON.stringify({ type: 'start', model, resumeHandle, voice: voiceName }));
       ws.onmessage = event => {
         let message;
         try { message = JSON.parse(event.data); } catch (_) { return; }
@@ -302,10 +305,10 @@
     connected = false;
     try {
       if (oldTransport === 'direct') {
-        try { await connectDirect(oldModel, handle); }
-        catch (_) { try { socket?.close(); } catch (_) {} await connectProxy(oldModel, handle); }
+        try { await connectDirect(oldModel, handle, selectedVoice); }
+        catch (_) { try { socket?.close(); } catch (_) {} await connectProxy(oldModel, handle, selectedVoice); }
       } else {
-        await connectProxy(oldModel, handle);
+        await connectProxy(oldModel, handle, selectedVoice);
       }
       if (closing) { try { socket?.close(1000, 'Call ended'); } catch (_) {} socket = null; connected = false; return; }
       if (oldSocket && oldSocket !== socket) { try { oldSocket.close(1000, 'Session resumed'); } catch (_) {} }
@@ -318,10 +321,53 @@
   }
   async function connectVoice() {
     let lastError;
-    try { await connectDirect(MODELS[0]); return; }
+    try { await connectDirect(MODELS[0], null, selectedVoice); return; }
     catch (error) { lastError = error; try { socket?.close(); } catch (_) {} socket = null; connected = false; }
-    try { await connectProxy(MODELS[0]); }
+    try { await connectProxy(MODELS[0], null, selectedVoice); }
     catch (error) { throw new Error((lastError?.message || 'الاتصال المباشر غير متاح') + ' — ' + (error?.message || 'الخادم غير متاح')); }
+  }
+  async function changeVoice(nextVoice) {
+    if (!VOICES.some(item => item.name === nextVoice) || nextVoice === selectedVoice) return;
+    const previousVoice = selectedVoice;
+    selectedVoice = nextVoice;
+    const selector = el('liveVoiceSelect');
+    if (!connected || !stream) {
+      status('الصوت المحدد: ' + nextVoice + ' — سيُستخدم عند بدء المكالمة');
+      return;
+    }
+    const oldSocket = socket, oldTransport = transport, oldModel = model;
+    const context = ('سياق المحادثة السابقة باختصار: ' + inputText.slice(-900) + '\nآخر رد للمساعد: ' + outputText.slice(-900)).slice(0, 1900);
+    reconnecting = true; connected = false; sessionHandle = null; token = ''; tokenIssuedAt = 0;
+    clearTimeout(turnWatchdog); pendingUserTurn = null; stopPlayback();
+    status('عم نبدّل الصوت إلى ' + nextVoice + '…');
+    try {
+      try { oldSocket?.close(1000, 'Voice changed'); } catch (_) {}
+      if (oldTransport === 'direct') {
+        try { await connectDirect(oldModel || MODELS[0], null, nextVoice); }
+        catch (_) { try { socket?.close(); } catch (_) {} await connectProxy(oldModel || MODELS[0], null, nextVoice); }
+      } else {
+        await connectProxy(oldModel || MODELS[0], null, nextVoice);
+      }
+      if (closing) { try { socket?.close(); } catch (_) {} return; }
+      if (selector) selector.value = nextVoice;
+      status('تم تبديل الصوت إلى ' + nextVoice + ' — جرّبه واحكي معي');
+      sendText(context + '\nغيّرنا الصوت الآن. لا تبدأ بتحية ولا تكرر الكلام السابق؛ انتظر كلام المستخدم التالي وأجب عنه باللهجة السورية.');
+    } catch (error) {
+      selectedVoice = previousVoice;
+      if (selector) selector.value = previousVoice;
+      status('تعذر تبديل الصوت. بقي الاختيار السابق: ' + previousVoice);
+      try {
+        token = ''; tokenIssuedAt = 0;
+        if (oldTransport === 'direct') {
+          try { await connectDirect(oldModel || MODELS[0], null, previousVoice); }
+          catch (_) { await connectProxy(oldModel || MODELS[0], null, previousVoice); }
+        } else await connectProxy(oldModel || MODELS[0], null, previousVoice);
+      } catch (_) {
+        status('تعذر استعادة الاتصال بعد محاولة تغيير الصوت. أنهِ المكالمة وأعد الاتصال.');
+      }
+    } finally {
+      reconnecting = false;
+    }
   }
   async function startAudio() {
     audioContext = new (window.AudioContext || window.webkitAudioContext)();
@@ -329,7 +375,7 @@
     stream = await navigator.mediaDevices.getUserMedia({
       audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
     });
-    await audioContext.audioWorklet.addModule(new URL('./voice-worklet.js?v=20261214b', document.baseURI));
+    await audioContext.audioWorklet.addModule(new URL('./voice-worklet.js?v=20261214c', document.baseURI));
     source = audioContext.createMediaStreamSource(stream);
     worklet = new AudioWorkletNode(audioContext, 'aqari-pcm16-processor', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
     silentGain = audioContext.createGain();
@@ -386,6 +432,7 @@
     el('liveVoiceBtn')?.addEventListener('click', startCall);
     el('liveVoiceEndBtn')?.addEventListener('click', () => stopCall(true));
     el('liveVoiceMuteBtn')?.addEventListener('click', toggleMute);
+    el('liveVoiceSelect')?.addEventListener('change', event => changeVoice(event.target.value));
     el('liveVoiceCloseBtn')?.addEventListener('click', () => stopCall(true));
     window.addEventListener('pagehide', () => stopCall(false));
   }
