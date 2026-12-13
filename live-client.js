@@ -92,13 +92,13 @@
         else if (data.type === 'model-switching') setStatus('لحظة، عم نعيد تهيئة الاتصال الصوتي…');
         else if (data.type === 'model-switched') setStatus('رجع الاتصال — كمل حكي، أنا معك');
         else if (data.type === 'transcript') addTranscript(data.speaker, data.text);
-        else if (data.type === 'diagnostic') setStatus('صار خلل مؤقت. جرّب تحكي مرة ثانية.')
+        else if (data.type === 'diagnostic') setStatus(data.message || 'صار خلل مؤقت. جرّب تحكي مرة ثانية.')
         else if (data.type === 'model-warning') { setStatus('لحظة، عم نجهّز الاتصال الصوتي…'); }
         else if (data.type === 'fallback-start') { setStatus('عم حضّرلك الرد…'); }
-        else if (data.type === 'fallback-response') { addTranscript('assistant', data.text); setStatus('وصل الرد — عم حضّر الصوت…'); }
-        else if (data.type === 'fallback-audio-complete') setStatus('عقاري AI رد عليك صوتياً.');
-        else if (data.type === 'fallback-audio-error') setStatus('وصل الرد، لكن تعذر تشغيل الصوت حالياً.');
-        
+        else if (data.type === 'fallback-response') {
+          addTranscript('assistant', data.text);
+          speakFallbackText(data.text);
+        }
         else if (data.type === 'audio') playPcm(data.data, data.mimeType);
         else if (data.type === 'interrupted') { stopPlayback(); setStatus('عم اسمعك…'); }
         else if (data.type === 'reconnect-soon') setStatus('الاتصال قرب ينتهي، أنهِ المكالمة وابدأ من جديد للحفاظ على الاستقرار.');
@@ -114,6 +114,41 @@
       };
     } catch (error) {
       setStatus(error && error.name === 'NotAllowedError' ? 'لازم تسمح باستخدام الميكروفون.' : 'تعذر تشغيل الصوت على هذا الجهاز.');
+    }
+  }
+
+  function speakFallbackText(text) {
+    if (!text) return;
+    if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
+      setStatus('وصل الرد كتابةً، لكن القراءة الصوتية غير مدعومة على هذا الجهاز.');
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(String(text));
+      const voices = window.speechSynthesis.getVoices();
+      const arabicVoice = voices.find(voice => /^ar(-|_)/i.test(voice.lang || '')) ||
+        voices.find(voice => /arabic|عربي/i.test(voice.name || ''));
+      utterance.lang = arabicVoice ? arabicVoice.lang : 'ar';
+      if (arabicVoice) utterance.voice = arabicVoice;
+      utterance.rate = 1;
+      utterance.pitch = 1;
+      utterance.onstart = () => {
+        if (overlay) overlay.classList.add('assistant-speaking');
+        setStatus('عقاري AI عم يرد عليك…');
+      };
+      utterance.onend = () => {
+        if (overlay) overlay.classList.remove('assistant-speaking');
+        setStatus('الرد وصل — فيك تكمل حكي.');
+      };
+      utterance.onerror = () => {
+        if (overlay) overlay.classList.remove('assistant-speaking');
+        setStatus('وصل الرد كتابةً، لكن تعذّر تشغيل الصوت على هذا الجهاز.');
+      };
+      window.speechSynthesis.speak(utterance);
+    } catch (error) {
+      console.error('[Aqari Live] browser speech failed:', error);
+      setStatus('وصل الرد كتابةً، لكن تعذّر تشغيل الصوت على هذا الجهاز.');
     }
   }
 
@@ -185,6 +220,7 @@
   }
 
   function stopPlayback() {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     if (overlay) overlay.classList.remove('assistant-speaking');
     const sourcesToStop = playingSources;
     playingSources = [];
