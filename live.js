@@ -138,6 +138,32 @@ function attachLiveWebSocket(server, liveAi, textAi) {
     const send = payload => {
       if (!closed && client.readyState === WebSocket.OPEN) client.send(JSON.stringify(payload));
     };
+    async function sendFallbackSpeech(text) {
+      const ttsModel = process.env.GEMINI_LIVE_TTS_MODEL || 'gemini-2.5-flash-preview-tts';
+      const stream = await liveAi.models.generateContentStream({
+        model: ttsModel,
+        contents: [{ role: 'user', parts: [{ text: 'اقرأ النص التالي بصوت عربي سوري واضح وطبيعي، من دون إضافة أو حذف: ' + String(text).slice(0, 2400) }] }],
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } } }
+        }
+      });
+      let chunks = 0;
+      for await (const chunk of stream) {
+        const parts = chunk && chunk.candidates && chunk.candidates[0] &&
+          chunk.candidates[0].content && chunk.candidates[0].content.parts;
+        if (!Array.isArray(parts)) continue;
+        for (const part of parts) {
+          const inline = part && (part.inlineData || part.inline_data);
+          if (!inline || !inline.data) continue;
+          chunks++;
+          send({ type: 'audio', data: inline.data, mimeType: inline.mimeType || inline.mime_type || 'audio/pcm;rate=24000', source: 'tts-fallback' });
+        }
+      }
+      if (!chunks) throw new Error('TTS returned no audio chunks');
+      send({ type: 'fallback-audio-complete', model: ttsModel, chunks });
+      return chunks;
+    }
     const buildSession = async history => {
       let lastError;
       for (const model of modelOrder()) {
@@ -154,7 +180,8 @@ function attachLiveWebSocket(server, liveAi, textAi) {
               systemInstruction: LIVE_SYSTEM_INSTRUCTION,
               inputAudioTranscription: {},
               outputAudioTranscription: {},
-              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } } }
+              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } } },
+              ...(history.length ? { historyConfig: { initialHistoryInClientContent: true } } : {})
             },
             callbacks: {
               onmessage: event => {
@@ -210,7 +237,17 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                   const input = turnInputText.trim();
                   const needsFallback = turnInputSeen && !turnAudioSeen && !!input && !turnFallbackInProgress;
                   const completedText = turnAssistantText.trim();
-                  console.log('[Live] turn complete:', JSON.stringify({ model, input: !!input, audio: turnAudioSeen, text: !!completedText, fallback: needsFallback, modelTurnParts: turnPartCount, inlineAudioParts: turnInlineAudioCount, audioMimeTypes: [...turnAudioMimeTypes], diagnostic: turnAudioSeen ? 'AUDIO_PARTS_RECEIVED' : 'NO_INLINE_AUDIO_PARTS_RECEIVED', at: new Date().toISOString() }));
+                  console.log('[Live] turn complete:', JSON.stringify({
+                    model, input: !!input, audio: turnAudioSeen, text: !!completedText,
+                    fallback: needsFallback, modelTurnParts: turnPartCount,
+                    inlineAudioParts: turnInlineAudioCount, audioMimeTypes: [...turnAudioMimeTypes],
+                    generationComplete: !!content.generationComplete,
+                    interactionStatus: content.interactionStatus || null,
+                    turnCompleteReason: content.turnCompleteReason || null,
+                    waitingForInput: !!content.waitingForInput,
+                    diagnostic: turnAudioSeen ? 'AUDIO_PARTS_RECEIVED' : 'NO_INLINE_AUDIO_PARTS_RECEIVED',
+                    at: new Date().toISOString()
+                  }));
                   if (input) send({ type: 'transcript', speaker: 'user', text: input });
                   if (!needsFallback && completedText) send({ type: 'transcript', speaker: 'assistant', text: completedText });
                   turnInputText = '';
@@ -248,6 +285,13 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                         fallbackAnswer = extractVisibleText(response);
                         if (!fallbackAnswer) throw new Error('empty text fallback');
                         send({ type: 'fallback-response', text: fallbackAnswer, model });
+                        try {
+                          const chunks = await sendFallbackSpeech(fallbackAnswer);
+                          console.log('[Live] fallback speech completed:', JSON.stringify({ model, ttsModel: process.env.GEMINI_LIVE_TTS_MODEL || 'gemini-2.5-flash-preview-tts', chunks, at: new Date().toISOString() }));
+                        } catch (ttsError) {
+                          console.error('[Live] fallback speech failed:', JSON.stringify({ model, ...safeErrorDetails(ttsError), at: new Date().toISOString() }));
+                          send({ type: 'fallback-audio-error', message: 'تعذر توليد الصوت الاحتياطي لهذه الإجابة.' });
+                        }
                       } catch (error) {
                         console.error('[Live] text fallback failed:', error && error.message ? error.message : error);
                         send({ type: 'diagnostic', message: 'وصل كلامك، لكن الرد الصوتي والرد الاحتياطي تعذّرَا. عم نجرّب نموذج صوت Gemini آخر.' });
@@ -273,7 +317,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                             role: item.role === 'assistant' || item.role === 'model' ? 'model' : 'user',
                             parts: [{ text: String(item.text || '').slice(0, 4000) }]
                           })).filter(item => item.parts[0].text);
-                          if (turns.length) replacement.sendClientContent({ turns, turnComplete: false });
+                          if (turns.length) replacement.sendClientContent({ turns, turnComplete: true });
 
                           const previousSession = session;
                           session = replacement;
@@ -373,7 +417,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
               role: item.role === 'assistant' || item.role === 'model' ? 'model' : 'user',
               parts: [{ text: String(item.text || '').slice(0, 4000) }]
             })).filter(item => item.parts[0].text);
-            if (turns.length) session.sendClientContent({ turns, turnComplete: false });
+            if (turns.length) session.sendClientContent({ turns, turnComplete: true });
           }
           send({ type: 'ready', model: activeModel, availableModels: LIVE_MODELS });
           return;
