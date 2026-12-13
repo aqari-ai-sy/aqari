@@ -3,6 +3,9 @@ on:
   push:
     branches:
       - feature/gemini-live-voice-20261214
+  pull_request:
+    branches:
+      - main
     paths:
       - 'index.html'
       - 'index.js'
