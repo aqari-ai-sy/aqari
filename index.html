@@ -121,6 +121,30 @@
 @media(max-width:650px){.chatbox{height:calc(100dvh - 205px);min-height:430px;border-radius:16px}.chat-messages{padding:14px 12px}.chat-composer-wrap{padding:9px 9px 5px}.chat-composer{gap:5px;padding:6px}.composer-action,.composer-send{width:39px;height:39px;flex-basis:39px}.chat-composer textarea{font-size:16px;min-height:40px}.composer-caption{font-size:9px}#snow-container{display:none}}
 @media(prefers-reduced-motion:reduce){.page{animation:none!important}.chat-messages{scroll-behavior:auto}}
 
+
+/* Aqari AI live voice call */
+.aqari-live-start{display:inline-flex;align-items:center;gap:8px;border:1px solid #80643b;background:linear-gradient(135deg,#302516,#1a1b1c);color:#f0d49b;border-radius:11px;padding:9px 13px;font-size:11px;font-weight:700;white-space:nowrap;transition:.2s}
+.aqari-live-start:hover{border-color:#d7ad62;box-shadow:0 0 18px #d7ad6225}
+.aqari-live-start span{font-size:17px;line-height:1}
+#aqariLiveOverlay{display:none;position:fixed;inset:0;z-index:2000;background:rgba(4,6,8,.88);backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:18px}
+#aqariLiveOverlay.open{display:flex}
+.aqari-live-panel{width:min(100%,430px);min-height:430px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:34px 24px 25px;border:1px solid #66502f;border-radius:25px;background:radial-gradient(ellipse at 50% 28%,#332719 0,transparent 45%),linear-gradient(145deg,#191c1f,#101214);box-shadow:0 25px 90px #000b;text-align:center}
+.aqari-live-close{position:absolute;top:13px;left:15px;width:36px;height:36px;border:1px solid #393d40;border-radius:50%;background:#202326;color:#f4f0e8;font-size:23px;line-height:1}
+.aqari-live-orb{width:132px;height:132px;display:grid;place-items:center;margin:10px auto 24px;border-radius:50%;border:1px solid #d7ad6266;background:radial-gradient(circle,#49371d 0,#251d12 48%,#141619 74%);color:#f5d99f;font-size:76px;line-height:1;box-shadow:0 0 0 10px #d7ad620b,0 0 45px #d7ad6220;transition:transform .15s,box-shadow .15s}
+#aqariLiveOverlay.user-speaking .aqari-live-orb{animation:aqariVoicePulse .85s ease-in-out infinite;box-shadow:0 0 0 12px #d7ad6218,0 0 55px #e8c78288}
+#aqariLiveOverlay.assistant-speaking .aqari-live-orb{animation:aqariVoicePulse 1.25s ease-in-out infinite;box-shadow:0 0 0 12px #d7ad6212,0 0 48px #d7ad6266}
+@keyframes aqariVoicePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+.aqari-live-panel h2{font-size:19px;margin:0 0 10px;color:#f4f0e8}
+.aqari-live-status{min-height:24px;margin:0 0 16px;color:#e0c48d;font-size:12px;line-height:1.8}
+.aqari-live-transcript{width:100%;max-height:115px;overflow:auto;white-space:pre-wrap;text-align:right;direction:rtl;color:#c5c3bd;font-size:11px;line-height:1.9;padding:10px 12px;border:1px solid #303438;border-radius:12px;background:#0d1012;margin:0 0 17px}
+.aqari-live-actions{display:flex;gap:9px;width:100%}
+.aqari-live-actions button{flex:1;border-radius:11px;padding:12px 9px;font-size:12px;font-weight:700}
+.aqari-live-mic{border:1px solid #625033;background:#292116;color:#f0d49b}
+.aqari-live-end{border:1px solid #713d3d;background:#351d1d;color:#f0aaaa}
+.aqari-live-panel small{color:#858990;font-size:10px;margin-top:13px}
+@media(max-width:650px){.aqari-live-panel{min-height:410px;padding:30px 18px 22px}.aqari-live-orb{width:118px;height:118px;font-size:68px}.aqari-live-start{padding:8px 10px;font-size:10px}}
+@media(prefers-reduced-motion:reduce){#aqariLiveOverlay.user-speaking .aqari-live-orb,#aqariLiveOverlay.assistant-speaking .aqari-live-orb{animation:none}}
+
 </style>
 </head>
 <body>
@@ -517,31 +541,7 @@ let adText='';async function generateAd(){const type=document.getElementById('ad
 function copyAdText(){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(adText).then(()=>toast('تم نسخ الإعلان')).catch(()=>toast('تعذر النسخ؛ حدّد النص وانسخه'))}else toast('حدّد نص الإعلان وانسخه يدوياً')}
 
 let contractText='';async function generateContract(){const type=document.getElementById('contractType').value,region=document.getElementById('contractRegion').value.trim(),details=document.getElementById('contractDetails').value.trim();const btn=document.getElementById('contractBtn'),result=document.getElementById('contractResult');btn.disabled=true;btn.textContent='جارٍ إعداد المسودة…';result.style.display='block';result.textContent='يتم إعداد مسودة أولية بخانات قابلة للتعبئة…';try{const data=await api('/api/generate-contract',{method:'POST',body:JSON.stringify({type,details:(region?'المنطقة: '+region+'\n':'')+(details||'لم يقدّم المستخدم تفاصيل إضافية. أنشئ نموذجاً عاماً بخانات فارغة واضحة.')})});contractText=data.contract||'';if(!contractText)throw new Error('لم تصل المسودة');result.textContent=contractText;document.getElementById('copyContract').style.display='inline-block';document.getElementById('downloadContractPdf').style.display='inline-block'}catch(e){const msg=e.message==='Failed to fetch'?'تعذّر الوصول إلى خادم عقاري AI. قد يكون الخادم نائماً أو الاتصال محجوباً؛ جرّب بعد قليل.':e.message;result.textContent='تعذر إنشاء المسودة: '+msg;document.getElementById('copyContract').style.display='none';document.getElementById('downloadContractPdf').style.display='none'}finally{btn.disabled=false;btn.textContent='إنشاء مسودة العقد'}}
-function downloadContractPdf(){if(!contractText){toast('أنشئ المسودة أولاً');return}const popup=window.open('','_blank');if(!popup){toast('اسمح بفتح النوافذ المنبثقة لتحميل PDF');return}const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));const title=document.getElementById('contractType').value;popup.document.open();popup.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>body{font-family:Arial,Tahoma,sans-serif;direction:rtl;text-align:right;color:#111;margin:32px;line-height:1.9}h1{font-size:22px;margin:0 0 8px}p{color:#555;font-size:12px;margin:0 0 22px}pre{font-family:Arial,Tahoma,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:2}@page{size:A4;margin:18mm}@media print{body{margin:0}}
-/* Aqari AI live voice call */
-.aqari-live-start{display:inline-flex;align-items:center;gap:8px;border:1px solid #80643b;background:linear-gradient(135deg,#302516,#1a1b1c);color:#f0d49b;border-radius:11px;padding:9px 13px;font-size:11px;font-weight:700;white-space:nowrap;transition:.2s}
-.aqari-live-start:hover{border-color:#d7ad62;box-shadow:0 0 18px #d7ad6225}
-.aqari-live-start span{font-size:17px;line-height:1}
-#aqariLiveOverlay{display:none;position:fixed;inset:0;z-index:2000;background:rgba(4,6,8,.88);backdrop-filter:blur(12px);align-items:center;justify-content:center;padding:18px}
-#aqariLiveOverlay.open{display:flex}
-.aqari-live-panel{width:min(100%,430px);min-height:430px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:34px 24px 25px;border:1px solid #66502f;border-radius:25px;background:radial-gradient(ellipse at 50% 28%,#332719 0,transparent 45%),linear-gradient(145deg,#191c1f,#101214);box-shadow:0 25px 90px #000b;text-align:center}
-.aqari-live-close{position:absolute;top:13px;left:15px;width:36px;height:36px;border:1px solid #393d40;border-radius:50%;background:#202326;color:#f4f0e8;font-size:23px;line-height:1}
-.aqari-live-orb{width:132px;height:132px;display:grid;place-items:center;margin:10px auto 24px;border-radius:50%;border:1px solid #d7ad6266;background:radial-gradient(circle,#49371d 0,#251d12 48%,#141619 74%);color:#f5d99f;font-size:76px;line-height:1;box-shadow:0 0 0 10px #d7ad620b,0 0 45px #d7ad6220;transition:transform .15s,box-shadow .15s}
-#aqariLiveOverlay.user-speaking .aqari-live-orb{animation:aqariVoicePulse .85s ease-in-out infinite;box-shadow:0 0 0 12px #d7ad6218,0 0 55px #e8c78288}
-#aqariLiveOverlay.assistant-speaking .aqari-live-orb{animation:aqariVoicePulse 1.25s ease-in-out infinite;box-shadow:0 0 0 12px #d7ad6212,0 0 48px #d7ad6266}
-@keyframes aqariVoicePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
-.aqari-live-panel h2{font-size:19px;margin:0 0 10px;color:#f4f0e8}
-.aqari-live-status{min-height:24px;margin:0 0 16px;color:#e0c48d;font-size:12px;line-height:1.8}
-.aqari-live-transcript{width:100%;max-height:115px;overflow:auto;white-space:pre-wrap;text-align:right;direction:rtl;color:#c5c3bd;font-size:11px;line-height:1.9;padding:10px 12px;border:1px solid #303438;border-radius:12px;background:#0d1012;margin:0 0 17px}
-.aqari-live-actions{display:flex;gap:9px;width:100%}
-.aqari-live-actions button{flex:1;border-radius:11px;padding:12px 9px;font-size:12px;font-weight:700}
-.aqari-live-mic{border:1px solid #625033;background:#292116;color:#f0d49b}
-.aqari-live-end{border:1px solid #713d3d;background:#351d1d;color:#f0aaaa}
-.aqari-live-panel small{color:#858990;font-size:10px;margin-top:13px}
-@media(max-width:650px){.aqari-live-panel{min-height:410px;padding:30px 18px 22px}.aqari-live-orb{width:118px;height:118px;font-size:68px}.aqari-live-start{padding:8px 10px;font-size:10px}}
-@media(prefers-reduced-motion:reduce){#aqariLiveOverlay.user-speaking .aqari-live-orb,#aqariLiveOverlay.assistant-speaking .aqari-live-orb{animation:none}}
-
-</style></head><body><h1>'+esc(title)+'</h1><p>مسودة استرشادية — يُنصح بمراجعتها مع محامٍ مختص قبل التوقيع.</p><pre>'+esc(contractText)+'</pre><script>window.onload=function(){setTimeout(function(){window.print()},400)};<\/script></body></html>');popup.document.close();toast('اختر «حفظ كملف PDF» من نافذة الطباعة')}
+function downloadContractPdf(){if(!contractText){toast('أنشئ المسودة أولاً');return}const popup=window.open('','_blank');if(!popup){toast('اسمح بفتح النوافذ المنبثقة لتحميل PDF');return}const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));const title=document.getElementById('contractType').value;popup.document.open();popup.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>body{font-family:Arial,Tahoma,sans-serif;direction:rtl;text-align:right;color:#111;margin:32px;line-height:1.9}h1{font-size:22px;margin:0 0 8px}p{color:#555;font-size:12px;margin:0 0 22px}pre{font-family:Arial,Tahoma,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:2}@page{size:A4;margin:18mm}@media print{body{margin:0}}</style></head><body><h1>'+esc(title)+'</h1><p>مسودة استرشادية — يُنصح بمراجعتها مع محامٍ مختص قبل التوقيع.</p><pre>'+esc(contractText)+'</pre><script>window.onload=function(){setTimeout(function(){window.print()},400)};<\/script></body></html>');popup.document.close();toast('اختر «حفظ كملف PDF» من نافذة الطباعة')}
 function copyContractText(){navigator.clipboard?.writeText(contractText).then(()=>toast('تم نسخ المسودة')).catch(()=>toast('تعذر النسخ؛ حدّد النص وانسخه'))}
 function sendMyPropertyAd(event){const details=document.getElementById('myAdDetails').value;if(!details.trim()){event?.preventDefault();toast('اكتب تفاصيل الإعلان أولاً');document.getElementById('myAdDetails').focus();return false}const message='📢 إعلان عبر عقاري AI\n\n'+details;const url='https://wa.me/963950509594?text='+encodeURIComponent(message);const opened=window.open(url,'_blank','noopener');if(!opened)window.location.href=url;return false}
 function savePreferences(){const size=Number(document.getElementById('fontSizeSlider').value)||14;localStorage.setItem('aqari-font-size',String(size));toast('تم حفظ تفضيلات العرض على هذا الجهاز')}
