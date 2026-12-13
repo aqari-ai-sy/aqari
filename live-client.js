@@ -121,7 +121,7 @@
         else if (data.type === 'fallback-start') { setStatus('عم حضّرلك الرد…'); }
         else if (data.type === 'fallback-response') {
           addTranscript('assistant', data.text);
-          speakFallbackText(data.text);
+          setStatus('وصل رد نصي احتياطي، لكن صوت Gemini لم يصل.');
         }
         else if (data.type === 'audio') playPcm(data.data, data.mimeType);
         else if (data.type === 'interrupted') { stopPlayback(); setStatus('عم اسمعك…'); }
