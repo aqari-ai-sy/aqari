@@ -253,8 +253,8 @@ private val officeKeys = listOf(
 @Composable private fun GoldButton(label:String,busy:Boolean,onClick:()->Unit) {
     Button(onClick=onClick,enabled=!busy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Color(0xFF17130D))) { if(busy) CircularProgressIndicator(Modifier.size(18.dp),strokeWidth=2.dp) else Text(label,fontWeight=FontWeight.Bold) }
 }
-@Composable private fun TabButton(label:String,selected:Boolean,onClick:()->Unit) {
-    Button(onClick=onClick,modifier=Modifier.weight(1f),contentPadding=PaddingValues(horizontal=5.dp,vertical=9.dp),colors=ButtonDefaults.buttonColors(containerColor=if(selected)Gold else Panel,contentColor=if(selected)Color.Black else Color.White)){Text(label,fontSize=12.sp)}
+@Composable private fun TabButton(label:String,selected:Boolean,modifier:Modifier=Modifier,onClick:()->Unit) {
+    Button(onClick=onClick,modifier=modifier,contentPadding=PaddingValues(horizontal=5.dp,vertical=9.dp),colors=ButtonDefaults.buttonColors(containerColor=if(selected)Gold else Panel,contentColor=if(selected)Color.Black else Color.White)){Text(label,fontSize=12.sp)}
 }
 @Composable private fun Notice(message:String) { if(message.isNotBlank()) Text(message,color=if(message.contains("تم"))Color(0xFF9AD7B0) else Color(0xFFFFAAAA),modifier=Modifier.padding(horizontal=16.dp,vertical=5.dp),fontSize=12.sp) }
 private fun JSONArray?.asObjects():List<JSONObject> = if(this==null) emptyList() else (0 until length()).mapNotNull{optJSONObject(it)}
