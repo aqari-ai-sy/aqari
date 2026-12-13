@@ -398,7 +398,9 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                         send({ type: 'fallback-response', text: fallbackAnswer, model });
 
                         // Use Gemini TTS, never the browser's robotic speech synthesis.
-                        const tts = await textAi.models.generateContent({
+                        // TTS is also v1beta-only for the current SDK generation.
+                        // liveAi is explicitly configured for v1beta in index.js.
+                        const tts = await liveAi.models.generateContent({
                           model: process.env.GEMINI_LIVE_TTS_MODEL || 'gemini-3.8-flash-tts',
                           contents: [{
                             role: 'user',
