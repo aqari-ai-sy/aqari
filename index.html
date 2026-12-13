@@ -535,6 +535,7 @@ async function loadHomepageAds(){
    const desc=document.createElement('p');desc.textContent=ad.description||'';
    const link=document.createElement('a');link.className='campaign-action';link.href=ad.target_url;link.target='_blank';link.rel='noopener noreferrer';link.textContent=(ad.button_text||'اعرف المزيد')+' ↗';
    card.append(tag,title,desc,link);host.append(card);
+   if(ad.expires_at){const expireCard=()=>{const remaining=new Date(ad.expires_at).getTime()-Date.now();if(remaining<=0){card.remove();if(!host.querySelector('.ad-campaign')){const empty=document.createElement('p');empty.className='muted';empty.textContent='لا توجد إعلانات مميزة حالياً.';host.append(empty)}return}setTimeout(expireCard,Math.min(remaining,2147483647))};expireCard()}
   });
   if(!host.children.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='لا توجد إعلانات مميزة حالياً.';host.append(empty)}
  }catch(e){host.replaceChildren();const err=document.createElement('p');err.className='muted';err.textContent='تعذر تحميل الإعلانات حالياً.';host.append(err)}
