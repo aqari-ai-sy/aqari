@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const API = 'https://aqari-backend-b6sk.onrender.com';
+  const API = 'https://aqari-voice-staging.onrender.com';
   const MODELS = ['gemini-3.8-live', 'gemini-3.1-flash-live-preview', 'gemini-2.5-flash-native-audio-preview-12-2025'];
   const VOICE = 'Aoede';
   const PROMPT = [
