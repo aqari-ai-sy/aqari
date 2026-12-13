@@ -139,25 +139,38 @@ function attachLiveWebSocket(server, liveAi, textAi) {
       if (!closed && client.readyState === WebSocket.OPEN) client.send(JSON.stringify(payload));
     };
     async function sendFallbackSpeech(text) {
-      const ttsModel = process.env.GEMINI_LIVE_TTS_MODEL || 'gemini-2.5-flash-preview-tts';
-      const stream = await textAi.models.generateContentStream({
+      // Gemini 3.8 TTS is served through the v1beta Interactions API.
+      // liveAi is already configured for v1beta; the old generateContentStream
+      // route rejected speechConfig with HTTP 400 (Unknown field).
+      const ttsModel = process.env.GEMINI_LIVE_TTS_MODEL || 'gemini-3.8-flash-tts';
+      const stream = await liveAi.interactions.create({
         model: ttsModel,
-        contents: [{ role: 'user', parts: [{ text: 'اقرأ النص التالي بصوت عربي سوري واضح وطبيعي، من دون إضافة أو حذف: ' + String(text).slice(0, 2400) }] }],
-        config: {
-          responseModalities: ['AUDIO'],
-          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } } }
-        }
+        input: [{
+          type: 'user_input',
+          content: [{
+            type: 'text',
+            text: String(text).slice(0, 2400),
+            annotations: [{
+              type: 'speech_metadata',
+              style: 'اقرأ باللهجة العربية السورية بوضوح ودفء وبأسلوب حواري طبيعي'
+            }]
+          }]
+        }],
+        response_format: { type: 'audio', mime_type: 'audio/l16', sample_rate: 24000 },
+        generation_config: { speech_config: [{ voice: 'Aoede' }] },
+        stream: true
       });
       let chunks = 0;
-      for await (const chunk of stream) {
-        const parts = chunk && chunk.candidates && chunk.candidates[0] &&
-          chunk.candidates[0].content && chunk.candidates[0].content.parts;
-        if (!Array.isArray(parts)) continue;
-        for (const part of parts) {
-          const inline = part && (part.inlineData || part.inline_data);
-          if (!inline || !inline.data) continue;
+      for await (const event of stream) {
+        if (event && event.event_type === 'step.delta' &&
+            event.delta && event.delta.type === 'audio' && event.delta.data) {
           chunks++;
-          send({ type: 'audio', data: inline.data, mimeType: inline.mimeType || inline.mime_type || 'audio/pcm;rate=24000', source: 'tts-fallback' });
+          send({
+            type: 'audio',
+            data: event.delta.data,
+            mimeType: 'audio/l16;rate=24000',
+            source: 'tts-fallback'
+          });
         }
       }
       if (!chunks) throw new Error('TTS returned no audio chunks');
