@@ -552,6 +552,82 @@ app.get('/api/agencies', async (req, res) => {
 });
 
 
+
+/* Referral tracking: opaque browser installation IDs; never collect IMEI or raw IP. */
+function referralIpHash(req) {
+  const ip = String(req.ip || req.socket.remoteAddress || '').slice(0, 100);
+  return crypto.createHmac('sha256', TOKEN_SECRET).update(ip).digest('hex');
+}
+function makeReferralCode() { return crypto.randomBytes(5).toString('hex').toUpperCase(); }
+
+app.get('/api/referrals/me', requireSession, async (req, res) => {
+  try {
+    let result = await pool.query('SELECT referral_code FROM users WHERE phone=$1', [req.authPhone]);
+    if (!result.rows.length) return res.status(404).json({ error: 'الحساب غير موجود' });
+    let code = result.rows[0].referral_code;
+    if (!code) {
+      for (let attempt=0; attempt<4 && !code; attempt++) {
+        const candidate = makeReferralCode();
+        try {
+          const saved = await pool.query('UPDATE users SET referral_code=$1 WHERE phone=$2 AND referral_code IS NULL RETURNING referral_code', [candidate, req.authPhone]);
+          code = saved.rows[0]?.referral_code || null;
+          if (!code) {
+            const current = await pool.query('SELECT referral_code FROM users WHERE phone=$1', [req.authPhone]);
+            code = current.rows[0]?.referral_code || null;
+          }
+        } catch (e) { if (e.code !== '23505') throw e; }
+      }
+    }
+    if (!code) return res.status(503).json({ error: 'تعذر إنشاء رابط الإحالة، حاول مجدداً' });
+    const stats = await pool.query('SELECT count(*)::int AS unique_visits FROM referral_visits WHERE referral_code=$1', [code]);
+    res.set('Cache-Control','no-store');
+    res.json({ success:true, code, unique_visits:stats.rows[0].unique_visits });
+  } catch (error) {
+    console.error('Referral Profile Error:', error.message);
+    res.status(500).json({ error: 'تعذر تحميل رابط الدعوة' });
+  }
+});
+
+app.post('/api/referrals/share', requireSession, async (req, res) => {
+  try {
+    const result = await pool.query(
+      'UPDATE users SET referral_code=COALESCE(referral_code,$1), referral_share_count=referral_share_count+1 WHERE phone=$2 RETURNING referral_code, referral_share_count',
+      [makeReferralCode(), req.authPhone]
+    );
+    if (!result.rows.length) return res.status(404).json({ error:'الحساب غير موجود' });
+    res.json({ success:true, share_count:result.rows[0].referral_share_count });
+  } catch (error) {
+    console.error('Referral Share Error:', error.message);
+    res.status(500).json({ error:'تعذر تسجيل مشاركة الرابط' });
+  }
+});
+
+app.post('/api/referrals/visit', async (req, res) => {
+  const code = String(req.body?.code || '').trim().toUpperCase();
+  const visitorId = String(req.body?.visitor_id || '');
+  if (!/^[A-F0-9]{10}$/.test(code) || !/^[a-zA-Z0-9_-]{16,100}$/.test(visitorId)) {
+    return res.status(400).json({ error:'بيانات الإحالة غير صالحة' });
+  }
+  try {
+    const owner = await pool.query('SELECT 1 FROM users WHERE referral_code=$1', [code]);
+    if (!owner.rowCount) return res.status(404).json({ error:'رابط الدعوة غير موجود' });
+    const visitorHash = crypto.createHmac('sha256', TOKEN_SECRET).update(visitorId).digest('hex');
+    const ipHash = referralIpHash(req);
+    await pool.query(
+      `INSERT INTO referral_visits (referral_code,visitor_hash,ip_hash)
+       VALUES ($1,$2,$3)
+       ON CONFLICT (visitor_hash) DO UPDATE
+       SET last_seen=now(), visit_count=referral_visits.visit_count+1`,
+      [code, visitorHash, ipHash]
+    );
+    res.set('Cache-Control','no-store');
+    res.json({ success:true });
+  } catch (error) {
+    console.error('Referral Visit Error:', error.message);
+    res.status(500).json({ error:'تعذر تسجيل الزيارة' });
+  }
+});
+
 /* Private site administration and dynamic homepage advertisements. */
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || '';
 const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH || '';
@@ -621,6 +697,37 @@ app.post('/api/admin/login', (req, res) => {
   }
   adminLoginAttempts.delete(ip);
   res.json({ success: true, token: issueAdminToken(), expiresIn: 8 * 60 * 60 });
+});
+
+
+app.get('/api/admin/referrals', requireAdmin, async (_req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT u.name, u.phone, u.referral_code,
+             COALESCE(u.referral_share_count,0)::int AS share_count,
+             COALESCE(v.unique_visits,0)::int AS unique_visits,
+             COALESCE(v.total_visits,0)::int AS total_visits,
+             v.last_visit
+      FROM users u
+      LEFT JOIN (
+        SELECT referral_code, count(*) AS unique_visits,
+               sum(visit_count) AS total_visits, max(last_seen) AS last_visit
+        FROM referral_visits GROUP BY referral_code
+      ) v ON v.referral_code=u.referral_code
+      WHERE u.referral_code IS NOT NULL OR u.referral_share_count > 0
+      ORDER BY COALESCE(v.unique_visits,0) DESC, u.created_at DESC
+    `);
+    const totals = await pool.query(`
+      SELECT count(*)::int AS unique_visits,
+             COALESCE(sum(visit_count),0)::int AS total_visits
+      FROM referral_visits
+    `);
+    res.set('Cache-Control','no-store');
+    res.json({success:true, referrals:result.rows, totals:totals.rows[0]});
+  } catch (error) {
+    console.error('Admin Referrals Error:', error.message);
+    res.status(500).json({error:'تعذر جلب إحصائيات الإحالات'});
+  }
 });
 
 /* Private agency directory management. Uses the same site-admin session as ads. */
