@@ -79,7 +79,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
     let switchingModels = false;
     let turnFallbackInProgress = false;
     let pendingAudioChunks = [];
-    const MAX_PENDING_AUDIO_CHUNKS = 180;
+    const MAX_PENDING_AUDIO_CHUNKS = 600;
     let turnInputText = '';
     let turnInputSeen = false;
     let turnAudioSeen = false;
