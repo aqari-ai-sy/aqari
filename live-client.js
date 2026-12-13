@@ -103,7 +103,7 @@
       const pcm = new Int16Array(bytes.buffer);
       const samples = new Float32Array(pcm.length);
       for (let i = 0; i < pcm.length; i++) samples[i] = pcm[i] / 32768;
-      const rateMatch = String(mimeType || '').match(/rate=(\\d+)/i);
+      const rateMatch = String(mimeType || '').match(/rate=(\d+)/i);
       const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
       const buffer = audioContext.createBuffer(1, samples.length, sampleRate);
       buffer.copyToChannel(samples, 0);
