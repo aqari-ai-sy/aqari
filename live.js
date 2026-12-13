@@ -4,9 +4,7 @@ const { WebSocketServer, WebSocket } = require('ws');
 // Gemini Developer API models documented for native Live audio.
 // Keep the list configurable because model availability can vary by API project.
 const DEFAULT_LIVE_MODELS = [
-  // Prefer 3.1 while 3.8 Live has reported silent-audio regressions.
-  'gemini-3.1-flash-live-preview',
-  'gemini-2.5-flash-native-audio-preview-12-2025',
+  // Pin the supported GA Live model. Do not rotate across incompatible preview models.
   'gemini-3.8-live'
 ];
 const LIVE_MODELS = [...new Set(
@@ -16,6 +14,10 @@ const LIVE_MODELS = [...new Set(
 const LIVE_SYSTEM_INSTRUCTION = [
   'أنت عقاري AI، مستشار عقاري وقانوني ذكي متخصص بالعقارات السورية.',
   'تحدث باللهجة السورية البيضاء الواضحة وبأسلوب طبيعي ومختصر وودود.',
+  'افهم كلام المستخدم المنطوق على أنه عربي سوري باللهجة الشامية، واستخدم العربية كلغة أساسية للتعرف والرد.',
+  'لا تحوّل كلام المستخدم إلى الصينية أو الألمانية أو الهندية أو أي لغة أخرى، ولا تبدّل لغة المحادثة بسبب كلمة غير واضحة.',
+  'إذا لم تفهم كلمة أو جملة، لا تخمّن معناها ولا تترجمها؛ اطلب من المستخدم إعادتها بالعربية.',
+  'أجب دائماً بالعربية السورية البيضاء، ولا تنتقل إلى لغة أخرى إلا إذا طلب المستخدم ذلك صراحةً.',
   'حلل أسئلة المستخدم المتعلقة بالعقارات السورية والعقود والإجراءات، ونبّه إلى ضرورة مراجعة محامٍ مختص عند الحاجة.',
   'لا تخترع معلومات قانونية أو أسعاراً أو بيانات عقارية. إذا لم تعرف، قل ذلك بوضوح.',
   'حافظ على سياق المحادثة السابقة الذي يرسله التطبيق. لا تخرج عن اختصاص المنصة.',
@@ -191,9 +193,13 @@ function attachLiveWebSocket(server, liveAi, textAi) {
             config: {
               responseModalities: ['AUDIO'],
               systemInstruction: LIVE_SYSTEM_INSTRUCTION,
-              inputAudioTranscription: {},
-              outputAudioTranscription: {},
-              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } } },
+              // Arabic language hints reduce multilingual ASR mis-detection.
+              inputAudioTranscription: { languageCodes: ['ar-EG'] },
+              outputAudioTranscription: { languageCodes: ['ar-EG'] },
+              speechConfig: {
+                languageCode: 'ar-EG',
+                voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } }
+              },
               ...(history.length ? { historyConfig: { initialHistoryInClientContent: true } } : {})
             },
             callbacks: {
