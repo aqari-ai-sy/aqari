@@ -543,7 +543,7 @@ app.get('/api/agencies', async (req, res) => {
        ORDER BY is_featured DESC, name ASC`,
       [region || '']
     );
-    res.set('Cache-Control', 'public, max-age=60');
+    res.set('Cache-Control', 'no-store, max-age=0');
     res.json({ success: true, agencies: result.rows });
   } catch (e) {
     console.error('Agencies Error:', e);
@@ -821,7 +821,7 @@ app.post('/api/admin/agencies', requireAdmin, async (req, res) => {
 app.get('/api/ads', async (_req, res) => {
   try {
     const result = await pool.query(
-      'SELECT id, tag, title, description, button_text, target_url FROM site_ads WHERE active = true AND (expires_at IS NULL OR expires_at > now()) ORDER BY sort_order ASC, id DESC'
+      'SELECT id, tag, title, description, button_text, target_url, expires_at FROM site_ads WHERE active = true AND (expires_at IS NULL OR expires_at > now()) ORDER BY sort_order ASC, id DESC'
     );
     res.set('Cache-Control', 'public, max-age=60');
     res.json({ success: true, ads: result.rows });
