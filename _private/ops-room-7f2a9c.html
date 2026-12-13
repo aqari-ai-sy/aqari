@@ -34,7 +34,7 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
 <div class="actions"><button class="primary" id="loginBtn">دخول آمن</button></div><div id="loginNotice" class="notice"></div>
 </section>
 <section id="adminBox" class="hidden">
-<div class="panel top"><div><h2 style="margin:0">مركز إدارة عقاري AI</h2><div class="muted">إدارة الإعلانات ودليل المكاتب من مكان واحد.</div></div><button class="secondary" id="logoutBtn">تسجيل الخروج</button></div><div class="tabs"><button class="tab active" id="tabAds">إعلانات الصفحة الرئيسية</button><button class="tab" id="tabOffices">دليل المكاتب العقارية</button><button class="tab" id="tabBanner">الشريط المتحرك</button></div>
+<div class="panel top"><div><h2 style="margin:0">مركز إدارة عقاري AI</h2><div class="muted">إدارة الإعلانات ودليل المكاتب من مكان واحد.</div></div><button class="secondary" id="logoutBtn">تسجيل الخروج</button></div><div class="tabs"><button class="tab active" id="tabAds">إعلانات الصفحة الرئيسية</button><button class="tab" id="tabOffices">دليل المكاتب العقارية</button><button class="tab" id="tabBanner">الشريط المتحرك</button><button class="tab" id="tabReferrals">الإحالات والانتشار</button></div>
 <div id="adsSection">
 <div class="panel">
 <h2 id="formTitle">إضافة إعلان جديد</h2><input id="adId" type="hidden">
@@ -77,6 +77,11 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
 <div class="panel"><div class="top"><h2 style="margin:0">المكاتب المسجلة</h2><button class="secondary" id="refreshOfficesBtn">تحديث القائمة</button></div><div id="officesList" class="muted" style="margin-top:12px">جاري تحميل المكاتب...</div></div>
 
 </div>
+<div id="referralsSection" class="hidden">
+ <div class="panel"><div class="top"><div><h2 style="margin:0">إحصائيات الإحالات والانتشار</h2><div class="muted">هذه البيانات خاصة بالإدارة فقط.</div></div><button class="secondary" id="refreshReferralsBtn">تحديث البيانات</button></div>
+ <div class="grid" style="margin:16px 0"><div class="item"><div class="muted">زيارات فريدة</div><h2 id="refTotalUnique">0</h2></div><div class="item"><div class="muted">مرات فتح الروابط (بما فيها التكرار)</div><h2 id="refTotalVisits">0</h2></div></div>
+ <div id="referralsList" class="muted">جاري تحميل البيانات...</div></div>
+</div>
 <div id="bannerSection" class="hidden">
  <div class="panel">
   <h2>التحكم بالشريط المتحرك</h2>
@@ -102,8 +107,8 @@ function notice(id,msg,error=false){const n=$(id);n.textContent=msg;n.className=
 async function call(path,options={}){const headers={'Content-Type':'application/json',...(options.headers||{})};if(adminToken)headers.Authorization='Bearer '+adminToken;const r=await fetch(API+path,{...options,headers});const d=await r.json().catch(()=>({error:'استجابة غير مفهومة'}));if(!r.ok){if(r.status===401){adminToken='';sessionStorage.removeItem('aqari_admin_token');showLogin()}throw new Error(d.error||'حدث خطأ')}return d}
 function showLogin(){$('loginBox').classList.remove('hidden');$('adminBox').classList.add('hidden')}
 function showAdmin(){$('loginBox').classList.add('hidden');$('adminBox').classList.remove('hidden');switchTab('ads');loadAds();loadOffices();loadBanner()}
-function switchTab(which){const ads=which==='ads',offices=which==='offices',banner=which==='banner';$('adsSection').classList.toggle('hidden',!ads);$('officesSection').classList.toggle('hidden',!offices);$('bannerSection').classList.toggle('hidden',!banner);$('tabAds').classList.toggle('active',ads);$('tabOffices').classList.toggle('active',offices);$('tabBanner').classList.toggle('active',banner)}
-$('tabAds').onclick=()=>switchTab('ads');$('tabOffices').onclick=()=>switchTab('offices');$('tabBanner').onclick=()=>switchTab('banner');
+function switchTab(which){const ads=which==='ads',offices=which==='offices',banner=which==='banner',referrals=which==='referrals';$('adsSection').classList.toggle('hidden',!ads);$('officesSection').classList.toggle('hidden',!offices);$('bannerSection').classList.toggle('hidden',!banner);$('referralsSection').classList.toggle('hidden',!referrals);$('tabAds').classList.toggle('active',ads);$('tabOffices').classList.toggle('active',offices);$('tabBanner').classList.toggle('active',banner);$('tabReferrals').classList.toggle('active',referrals);if(referrals)loadReferrals()}
+$('tabAds').onclick=()=>switchTab('ads');$('tabOffices').onclick=()=>switchTab('offices');$('tabBanner').onclick=()=>switchTab('banner');$('tabReferrals').onclick=()=>switchTab('referrals');
 $('loginBtn').onclick=async()=>{const b=$('loginBtn');b.disabled=true;try{const d=await call('/api/admin/login',{method:'POST',body:JSON.stringify({username:$('username').value,password:$('password').value})});adminToken=d.token;sessionStorage.setItem('aqari_admin_token',adminToken);$('password').value='';showAdmin()}catch(e){notice('loginNotice',e.message,true)}finally{b.disabled=false}};
 $('logoutBtn').onclick=()=>{adminToken='';sessionStorage.removeItem('aqari_admin_token');showLogin()};
 function updateBannerPreview(){const p=$('bannerPreview');p.textContent=$('bannerMessage').value||'معاينة الشريط المتحرك';p.style.background=$('bannerBackground').value;p.style.color=$('bannerTextColor').value;p.style.opacity=$('bannerEnabled').checked?'1':'.45';p.title='سرعة الحركة: '+$('bannerSpeed').value+' ثانية'}
@@ -111,6 +116,26 @@ function updateBannerPreview(){const p=$('bannerPreview');p.textContent=$('banne
 async function loadBanner(){try{const d=await call('/api/admin/banner');const b=d.banner;$('bannerMessage').value=b.message;$('bannerEnabled').checked=b.enabled;$('bannerSpeed').value=b.speed_seconds;$('bannerBackground').value=b.background_color;$('bannerTextColor').value=b.text_color;updateBannerPreview()}catch(e){notice('bannerNotice',e.message,true)}}
 $('refreshBannerBtn').onclick=loadBanner;
 $('saveBannerBtn').onclick=async()=>{const b=$('saveBannerBtn');b.disabled=true;try{const d=await call('/api/admin/banner',{method:'POST',body:JSON.stringify({message:$('bannerMessage').value,enabled:$('bannerEnabled').checked,speed_seconds:Number($('bannerSpeed').value),background_color:$('bannerBackground').value,text_color:$('bannerTextColor').value})});$('bannerMessage').value=d.banner.message;notice('bannerNotice','تم حفظ الشريط ونشره على الموقع بنجاح.');updateBannerPreview()}catch(e){notice('bannerNotice',e.message,true)}finally{b.disabled=false}};
+
+
+async function loadReferrals(){
+ const host=$('referralsList');host.textContent='جاري تحميل الإحالات...';
+ try{
+  const d=await call('/api/admin/referrals');
+  $('refTotalUnique').textContent=Number(d.totals?.unique_visits||0).toLocaleString('ar');
+  $('refTotalVisits').textContent=Number(d.totals?.total_visits||0).toLocaleString('ar');
+  host.replaceChildren();
+  if(!d.referrals.length){host.textContent='لا توجد روابط إحالة أو زيارات مسجلة بعد.';return}
+  d.referrals.forEach((r,i)=>{
+   const card=document.createElement('article');card.className='item';
+   const title=document.createElement('h3');title.textContent=(i+1)+'. '+(r.name||'مستخدم دون اسم');
+   const meta=document.createElement('div');meta.className='meta';meta.textContent='الهاتف: '+r.phone+' · الرمز: '+(r.referral_code||'—')+' · مرات نسخ الرابط: '+r.share_count+' · زيارات فريدة: '+r.unique_visits+' · مرات الفتح: '+r.total_visits;
+   const date=document.createElement('p');date.textContent=r.last_visit?'آخر زيارة: '+new Date(r.last_visit).toLocaleString('ar'):'لم يسجل زيارات بعد';
+   card.append(title,meta,date);host.append(card);
+  });
+ }catch(e){host.textContent=e.message}
+}
+$('refreshReferralsBtn').onclick=loadReferrals;
 
 function clearForm(){$('adId').value='';$('tag').value='إعلان';$('title').value='';$('description').value='';$('buttonText').value='اعرف المزيد';$('targetUrl').value='';$('sortOrder').value='0';$('active').checked=true;$('formTitle').textContent='إضافة إعلان جديد';$('saveBtn').textContent='حفظ الإعلان'}
 $('clearBtn').onclick=clearForm;
