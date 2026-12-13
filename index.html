@@ -598,11 +598,13 @@ async function loadReferralInfo(){
 async function copyReferralLink(){
  const user=getCurrentUser();if(!user||!user.token){openAuthModal('login');return}
  const input=document.getElementById('referralLink');if(!input.value){await loadReferralInfo();if(!input.value)return}
- try{
-  await navigator.clipboard.writeText(input.value);
-  await api('/api/referrals/share',{method:'POST',body:JSON.stringify({})});
-  toast('تم نسخ رابط الدعوة بنجاح');
- }catch(e){input.select();document.execCommand('copy');toast('تم نسخ الرابط');}
+ let copied=false;
+ try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(input.value);copied=true}}
+ catch(e){}
+ if(!copied){input.focus();input.select();copied=!!document.execCommand('copy')}
+ if(!copied){toast('تعذر نسخ الرابط تلقائياً. اضغط مطولاً على الرابط لنسخه.');return}
+ try{await api('/api/referrals/share',{method:'POST',body:JSON.stringify({})});toast('تم نسخ الرابط وتسجيل المشاركة')}
+ catch(e){toast('تم نسخ الرابط، لكن تعذر تسجيل المشاركة')}
 }
 function trackReferralVisit(){
  const params=new URLSearchParams(location.search),code=(params.get('ref')||'').toUpperCase();
