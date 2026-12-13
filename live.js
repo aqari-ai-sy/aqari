@@ -32,7 +32,7 @@ function markModelSuccess(model) {
 function markModelFailure(model, reason) {
   modelFailures.set(model, (modelFailures.get(model) || 0) + 1);
   console.warn('[Live] model failed:', model, reason);
-  if (modelFailures.get(model) >= 2 && LIVE_MODELS.length > 1) {
+  if (LIVE_MODELS.length > 1) {
     const index = LIVE_MODELS.indexOf(model);
     if (index === preferredModelIndex) preferredModelIndex = (preferredModelIndex + 1) % LIVE_MODELS.length;
   }
@@ -149,7 +149,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                         if (!textAi) throw new Error('text model unavailable');
                         const response = await textAi.models.generateContent({
                           model: process.env.GEMINI_LIVE_FALLBACK_MODEL || 'gemini-3.5-flash-lite',
-                          contents: [{ role: 'user', parts: [{ text: input }] }],
+                          contents: [\n                            ...history.slice(-12).map(item => ({ role: item.role === 'assistant' || item.role === 'model' ? 'model' : 'user', parts: [{ text: String(item.text || '').slice(0, 3000) }] })).filter(item => item.parts[0].text),\n                            { role: 'user', parts: [{ text: input }] }\n                          ],
                           config: { systemInstruction: LIVE_SYSTEM_INSTRUCTION, temperature: 0.6, maxOutputTokens: 900 }
                         });
                         const answer = String(response.text || '').trim();
