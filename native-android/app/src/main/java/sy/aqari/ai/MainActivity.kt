@@ -426,15 +426,18 @@ private fun saveTextAsPdf(context:android.content.Context,fileBase:String,conten
   Toast.makeText(context,"تم حفظ العقد في مجلد التنزيلات",Toast.LENGTH_LONG).show()
  }.onFailure{Toast.makeText(context,"فشل حفظ PDF: ${it.message}",Toast.LENGTH_LONG).show()}
 }
-private fun savePropertyCardImage(context:android.content.Context,title:String,area:String,price:String,size:String,rooms:String,phone:String,description:String){
+private fun savePropertyCardImage(context:android.content.Context,title:String,area:String,price:String,size:String,rooms:String,phone:String,description:String,officeLogo:Bitmap?=null){
  runCatching{
   val width=1200;val height=900;val bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);val canvas=Canvas(bitmap)
   canvas.drawColor(android.graphics.Color.rgb(11,12,14))
+  val border=Paint(3).apply{color=android.graphics.Color.rgb(215,173,98);style=Paint.Style.STROKE;strokeWidth=8f};canvas.drawRoundRect(24f,24f,1176f,876f,34f,34f,border)
   val gold=Paint(3).apply{color=android.graphics.Color.rgb(215,173,98);textSize=44f;typeface=Typeface.create("sans-serif",Typeface.BOLD);textAlign=Paint.Align.RIGHT}
   val white=Paint(3).apply{color=android.graphics.Color.WHITE;textSize=38f;textAlign=Paint.Align.RIGHT}
   val muted=Paint(3).apply{color=android.graphics.Color.LTGRAY;textSize=30f;textAlign=Paint.Align.RIGHT}
-  val right=width-70f;canvas.drawText("عقاري AI  |  فرصة عقارية",right,100f,gold);canvas.drawText(title.ifBlank{"عنوان العقار"},right,230f,white);canvas.drawText(area,right,300f,muted);canvas.drawText(price,right,410f,gold);canvas.drawText("$size م²   •   $rooms غرف",right,500f,white)
-  var y=590f;description.chunked(42).take(3).forEach{canvas.drawText(it,right,y,muted);y+=48f};canvas.drawText("للتواصل: $phone",right,790f,gold)
+  val right=width-78f
+  officeLogo?.let{logo->val max=170f;val scale=minOf(max/logo.width,max/logo.height);val w=(logo.width*scale).toInt();val h=(logo.height*scale).toInt();canvas.drawBitmap(logo,null,android.graphics.Rect(70,65,70+w,65+h),Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))}
+  canvas.drawText("عقاري AI  |  فرصة عقارية",right,105f,gold);canvas.drawLine(70f,155f,1130f,155f,border);canvas.drawText(title.ifBlank{"عنوان العقار"},right,260f,white);canvas.drawText(area,right,330f,muted);canvas.drawText(price.ifBlank{"السعر عند التواصل"},right,450f,gold);canvas.drawText("$size م²   •   $rooms غرف",right,540f,white)
+  var y=635f;description.chunked(42).take(2).forEach{canvas.drawText(it,right,y,muted);y+=48f};canvas.drawText("للتواصل: $phone",right,805f,gold)
   val values=ContentValues().apply{put(MediaStore.Images.Media.DISPLAY_NAME,"aqari-property-${System.currentTimeMillis()}.png");put(MediaStore.Images.Media.MIME_TYPE,"image/png");if(Build.VERSION.SDK_INT>=29)put(MediaStore.Images.Media.RELATIVE_PATH,Environment.DIRECTORY_PICTURES+"/Aqari AI")}
   val uri=context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values)?:error("تعذر إنشاء ملف الصورة")
   context.contentResolver.openOutputStream(uri)?.use{bitmap.compress(Bitmap.CompressFormat.PNG,100,it)}?:error("تعذر حفظ الصورة")
