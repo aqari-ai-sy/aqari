@@ -82,6 +82,7 @@ function registerLiveVoice(app, httpServer) {
 
   const allowedOrigins = new Set([
     'https://aqari-ai-sy.github.io',
+    'https://aqari-voice-preview.onrender.com',
     'https://aqari.sy',
     'https://www.aqari.sy',
     'https://localhost',
