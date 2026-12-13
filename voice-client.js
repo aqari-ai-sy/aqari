@@ -189,6 +189,7 @@
         if (pendingUserTurn.audioSeen) { pendingUserTurn = null; lastOutputAudioAt = 0; clearTimeout(turnWatchdog); }
         else setTimeout(recoverSilentTurn, 1400);
       }
+      lastOutputAudioAt = 0;
     }
   }
   function directConfig(resume) {
