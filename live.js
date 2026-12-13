@@ -2,7 +2,7 @@ const { WebSocketServer, WebSocket } = require('ws');
 
 // Use the GA native-audio Live model as the default. The 3.8 Live model
 // has shown intermittent audio-output omissions in real-world sessions.
-const LIVE_MODEL = process.env.GEMINI_LIVE_MODEL || 'gemini-3.8-live';
+const LIVE_MODEL = process.env.GEMINI_LIVE_MODEL || 'gemini-3.1-flash-live-preview';
 const LIVE_SYSTEM_INSTRUCTION = [
   'أنت عقاري AI، مستشار عقاري وقانوني ذكي متخصص بالعقارات السورية.',
   'تحدث باللهجة السورية البيضاء الواضحة وبأسلوب طبيعي ومختصر وودود.',
@@ -69,6 +69,9 @@ function attachLiveWebSocket(server, ai) {
               systemInstruction: LIVE_SYSTEM_INSTRUCTION,
               inputAudioTranscription: {},
               outputAudioTranscription: {},
+              realtimeInputConfig: {
+                automaticActivityDetection: { disabled: true }
+              },
               speechConfig: {
                 voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } }
               }
@@ -129,21 +132,25 @@ function attachLiveWebSocket(server, ai) {
               role: item.role === 'assistant' || item.role === 'model' ? 'model' : 'user',
               parts: [{ text: String(item.text || '').slice(0, 4000) }]
             })).filter(item => item.parts[0].text);
-            if (turns.length) session.sendClientContent({ turns, turnComplete: true });
+            if (turns.length) session.sendClientContent({ turns, turnComplete: false });
           }
           send({ type: 'ready', model: LIVE_MODEL });
           return;
         }
 
         if (!session) return send({ type: 'error', message: 'ابدأ الاتصال أولاً' });
-        if (message.type === 'audio' && typeof message.data === 'string' && message.data.length <= 90000) {
+        if (message.type === 'activity-start') {
+          session.sendRealtimeInput({ activityStart: {} });
+        } else if (message.type === 'activity-end') {
+          session.sendRealtimeInput({ activityEnd: {} });
+        } else if (message.type === 'audio' && typeof message.data === 'string' && message.data.length <= 90000) {
           if (!client.__aqariFirstAudioLogged) {
             client.__aqariFirstAudioLogged = true;
             console.log('[Live] first microphone audio chunk received');
           }
           session.sendRealtimeInput({ audio: { data: message.data, mimeType: 'audio/pcm;rate=16000' } });
         } else if (message.type === 'audio-end') {
-          session.sendRealtimeInput({ audioStreamEnd: true });
+          session.sendRealtimeInput({ activityEnd: {} });
         } else if (message.type === 'text' && typeof message.text === 'string') {
           session.sendClientContent({ turns: [{ role: 'user', parts: [{ text: message.text.slice(0, 4000) }] }], turnComplete: true });
         }
