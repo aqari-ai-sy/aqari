@@ -262,8 +262,6 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
     }
    }
   }
- }
-}
   if(liveVoiceOpen){
    val liveSession=remember{GeminiLiveVoiceSession(ctx,{message->liveVoiceStatus=message},{line->liveVoiceTranscript=(liveVoiceTranscript+"\n"+line).takeLast(1800)})}
    LaunchedEffect(liveSession){liveSession.start()}
@@ -280,7 +278,9 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
     dismissButton={TextButton(onClick={liveVoiceOpen=false}){Text("إنهاء المكالمة",color=Color(0xFFFF7770))}}
    )
   }
+ }
 }
+
 @Composable private fun CladdingScreen(){
  var area by remember{mutableStateOf("")};var level by remember{mutableStateOf("اقتصادي")};var result by remember{mutableStateOf("")};val rates=listOf("اقتصادي" to 120.0,"متوسط" to 180.0,"جيد" to 250.0,"ممتاز" to 350.0)
  Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){Title("حاسبة الإكساء التفصيلية");Text("المساحة (م²)",color=Muted);Field("أدخل المساحة",area){area=it};Text("مستوى الإكساء",color=Muted);rates.forEach{(n,_)->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(level==n,{level=n},colors=RadioButtonDefaults.colors(selectedColor=Gold));Text(n,color=Color.White)}};Text("أسعار تقديرية للمتر المربع بالدولار، وقد تختلف حسب المدينة والمواد وأجور التنفيذ.",color=Muted,fontSize=12.sp);Text("سعر المتر للمستوى المحدد: $"+fmt(rates.first{it.first==level}.second),color=Gold,fontWeight=FontWeight.Bold);GoldButton("احسب التكلفة"){val a=area.toDoubleOrNull()?:0.0;val rate=rates.first{it.first==level}.second;result=if(a<=0)"أدخل مساحة صحيحة" else "المستوى: $level\nسعر المتر التقديري: $"+fmt(rate)+"\nالمساحة: "+fmt(a)+" م²\nالإجمالي التقديري: $"+fmt(a*rate)};Result(result)}
