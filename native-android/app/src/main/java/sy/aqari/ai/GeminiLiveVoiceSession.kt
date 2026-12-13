@@ -91,7 +91,7 @@ class GeminiLiveVoiceSession(
         }
     }
 
-    private fun connectDirect(model: String, resumeHandle: String? = null) {
+    private fun connectDirect(model: String, resumeHandle: String? = null, initialGreeting: Boolean = true) {
         currentModel = model
         transport = "direct"
         onStatus("عم نتصل بـ $model…")
@@ -120,7 +120,7 @@ class GeminiLiveVoiceSession(
                 val json = runCatching { JSONObject(text) }.getOrNull()
                 if (json?.has("setupComplete") == true) {
                     ready.set(true); latch.countDown(); startAudio()
-                    if (resumeHandle.isNullOrBlank()) sendText("ابدأ بتحية قصيرة باللهجة السورية، وقل للمستخدم إنك جاهز للاستماع.")
+                    if (resumeHandle.isNullOrBlank() && initialGreeting) sendText("ابدأ بتحية قصيرة باللهجة السورية، وقل للمستخدم إنك جاهز للاستماع.")
                 }
                 if (json?.has("error") == true && !ready.get()) {
                     failure.set(IllegalStateException(json.optJSONObject("error")?.optString("message") ?: "رفض Gemini الاتصال"))
@@ -141,7 +141,7 @@ class GeminiLiveVoiceSession(
         if (!ready.get()) error("لم تكتمل جلسة Gemini")
     }
 
-    private fun connectProxy(resumeHandle: String? = null) {
+    private fun connectProxy(resumeHandle: String? = null, initialGreeting: Boolean = true) {
         currentModel = currentModel.ifBlank { "gemini-3.8-live" }
         transport = "proxy"
         onStatus("عم نجرب الاتصال الاحتياطي عبر خادم عقاري AI…")
@@ -160,7 +160,7 @@ class GeminiLiveVoiceSession(
                         ready.set(true); latch.countDown(); currentModel = outer.optString("model", currentModel)
                         onStatus("متصل — احكي براحتك، فيك تقاطعني بأي لحظة")
                         startAudio()
-                        if (resumeHandle.isNullOrBlank()) sendText("ابدأ بتحية قصيرة باللهجة السورية، وقل للمستخدم إنك جاهز للاستماع.")
+                        if (resumeHandle.isNullOrBlank() && initialGreeting) sendText("ابدأ بتحية قصيرة باللهجة السورية، وقل للمستخدم إنك جاهز للاستماع.")
                     }
                     "gemini" -> handleMessage(outer.optJSONObject("message")?.toString().orEmpty())
                     "error" -> {
@@ -236,10 +236,10 @@ class GeminiLiveVoiceSession(
             ready.set(false)
             try {
                 if (previousTransport == "direct") {
-                    try { connectDirect(currentModel, handle) }
-                    catch (_: Throwable) { closeSocket(); connectProxy(handle) }
+                    try { connectDirect(currentModel, handle, false) }
+                    catch (_: Throwable) { closeSocket(); connectProxy(handle, false) }
                 } else {
-                    connectProxy(handle)
+                    connectProxy(handle, false)
                 }
                 if (oldSocket != null && oldSocket !== socket) runCatching { oldSocket.close(1000, "Session resumed") }
                 onStatus("رجع الاتصال — كمل حديثك")
@@ -296,11 +296,11 @@ class GeminiLiveVoiceSession(
         Thread({
             try {
                 if (oldTransport == "direct") {
-                    try { connectDirect(nextModel) }
-                    catch (_: Throwable) { closeSocket(); currentModel = nextModel; connectProxy() }
+                    try { connectDirect(nextModel, null, false) }
+                    catch (_: Throwable) { closeSocket(); currentModel = nextModel; connectProxy(null, false) }
                 } else {
                     currentModel = nextModel
-                    connectProxy()
+                    connectProxy(null, false)
                 }
                 if (!running.get()) { closeSocket(); return@Thread }
                 if (oldSocket != null && oldSocket !== socket) runCatching { oldSocket.close(1000, "Fallback model selected") }
