@@ -121,8 +121,9 @@
         else if (data.type === 'fallback-start') { setStatus('عم حضّرلك الرد…'); }
         else if (data.type === 'fallback-response') {
           addTranscript('assistant', data.text);
-          setStatus('وصل رد نصي احتياطي، لكن صوت Gemini لم يصل.');
+          setStatus('عم جهّز الرد الصوتي من Gemini…');
         }
+        else if (data.type === 'fallback-audio') playGeneratedAudio(data.data, data.mimeType);
         else if (data.type === 'audio') playPcm(data.data, data.mimeType);
         else if (data.type === 'interrupted') { stopPlayback(); setStatus('عم اسمعك…'); }
         else if (data.type === 'reconnect-soon') setStatus('الاتصال قرب ينتهي، أنهِ المكالمة وابدأ من جديد للحفاظ على الاستقرار.');
@@ -173,6 +174,55 @@
     } catch (error) {
       console.error('[Aqari Live] browser speech failed:', error);
       setStatus('وصل الرد كتابةً، لكن تعذّر تشغيل الصوت على هذا الجهاز.');
+    }
+  }
+
+  function playGeneratedAudio(base64, mimeType) {
+    try {
+      const raw = atob(base64 || '');
+      const bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+      const mime = String(mimeType || '').toLowerCase();
+      if (mime.includes('wav') || (bytes.length > 44 && String.fromCharCode(...bytes.subarray(0, 4)) === 'RIFF')) {
+        const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        if (String.fromCharCode(...bytes.subarray(0, 4)) !== 'RIFF' ||
+            String.fromCharCode(...bytes.subarray(8, 12)) !== 'WAVE') throw new Error('Invalid WAV response');
+        let offset = 12, dataOffset = -1, dataLength = 0, sampleRate = 24000, channels = 1, bits = 16, format = 1;
+        while (offset + 8 <= bytes.length) {
+          const id = String.fromCharCode(...bytes.subarray(offset, offset + 4));
+          const size = view.getUint32(offset + 4, true);
+          const body = offset + 8;
+          if (id === 'fmt ' && size >= 16 && body + 16 <= bytes.length) {
+            format = view.getUint16(body, true);
+            channels = view.getUint16(body + 2, true);
+            sampleRate = view.getUint32(body + 4, true);
+            bits = view.getUint16(body + 14, true);
+          } else if (id === 'data') {
+            dataOffset = body;
+            dataLength = Math.min(size, bytes.length - body);
+            break;
+          }
+          offset = body + size + (size % 2);
+        }
+        if (format !== 1 || bits !== 16 || dataOffset < 0) throw new Error('Unsupported Gemini WAV encoding');
+        const frames = Math.floor(dataLength / (2 * channels));
+        const mono = new Int16Array(frames);
+        const pcmView = new DataView(bytes.buffer, bytes.byteOffset + dataOffset, frames * channels * 2);
+        for (let frame = 0; frame < frames; frame++) {
+          let sum = 0;
+          for (let channel = 0; channel < channels; channel++) sum += pcmView.getInt16((frame * channels + channel) * 2, true);
+          mono[frame] = Math.round(sum / channels);
+        }
+        let binary = '';
+        const monoBytes = new Uint8Array(mono.buffer);
+        for (let i = 0; i < monoBytes.length; i++) binary += String.fromCharCode(monoBytes[i]);
+        playPcm(btoa(binary), 'audio/pcm;rate=' + sampleRate);
+        return;
+      }
+      playPcm(base64, mimeType || 'audio/pcm;rate=24000');
+    } catch (error) {
+      console.error('[Aqari Live] generated Gemini audio decode failed:', error);
+      setStatus('وصل الرد، لكن تعذّر فك ملف الصوت.');
     }
   }
 
