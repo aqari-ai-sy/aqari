@@ -401,7 +401,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                         // TTS is also v1beta-only for the current SDK generation.
                         // liveAi is explicitly configured for v1beta in index.js.
                         const tts = await liveAi.models.generateContent({
-                          model: process.env.GEMINI_LIVE_TTS_MODEL || 'gemini-3.8-flash-tts',
+                          model: process.env.GEMINI_LIVE_TTS_MODEL || 'gemini-3.8-flash-lite-tts',
                           contents: [{
                             role: 'user',
                             parts: [{
