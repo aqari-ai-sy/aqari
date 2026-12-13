@@ -1,7 +1,7 @@
 const { GoogleGenAI } = require('@google/genai');
 const { WebSocketServer, WebSocket } = require('ws');
 
-const MODELS = ['gemini-3.8-live', 'gemini-2.5-flash-native-audio-preview-12-2025', 'gemini-3.1-flash-live-preview'];
+const MODELS = ['gemini-4-live', 'gemini-3.1-flash-live-preview', 'gemini-2.5-flash-native-audio-preview-12-2025', 'gemini-3.8-live'];
 const VOICE_NAME = 'Aoede';
 const SYSTEM_INSTRUCTION = [
   'أنت المساعد الصوتي الرسمي لمنصة عقاري AI، مستشار عقاري وقانوني سوري.',
