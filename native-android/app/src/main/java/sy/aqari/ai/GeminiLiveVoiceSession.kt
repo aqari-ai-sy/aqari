@@ -33,12 +33,13 @@ class GeminiLiveVoiceSession(
     context: Context,
     private val onStatus: (String) -> Unit,
     private val onTranscript: (String) -> Unit
-) : Closeable {
+ ) : Closeable {
+    private val appContext = context.applicationContext
     private val api = "https://aqari-backend-b6sk.onrender.com"
     private val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val previousAudioMode = audioManager.mode
     private val previousSpeakerphone = audioManager.isSpeakerphoneOn
-    private val client = OkHttpClient.Builder().connectTimeout(12, TimeUnit.SECONDS).readTimeout(0, TimeUnit.MILLISECONDS).build()
+    private val client = OkHttpClient.Builder().connectTimeout(45, TimeUnit.SECONDS).readTimeout(0, TimeUnit.MILLISECONDS).build()
     private val running = AtomicBoolean(false)
     private val ready = AtomicBoolean(false)
     private val muted = AtomicBoolean(false)
