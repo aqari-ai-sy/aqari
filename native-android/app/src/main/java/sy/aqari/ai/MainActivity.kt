@@ -420,7 +420,7 @@ private fun encodeAvatar(bitmap:Bitmap):String{val max=640;val scale=minOf(1f,ma
 // Keep only the advertisement body; the version title remains a UI label.
 private fun stripAdHeading(value:String):String = value.replace(Regex("^\\s*\\*{0,2}\\s*النسخة\\s+(?:الأولى|الثانية|الثالثة|\\d+)\\s*(?:\\([^\\n)]*\\))?\\s*:?\\s*\\*{0,2}\\s*(?:\\r?\\n)?", RegexOption.IGNORE_CASE), "").trim()
 
-private fun normalizePhone(s:String):String{val x=s.trim().replace(" ","");return if(x.startsWith("09"))"+963"+x.drop(1) else x}
+private fun normalizePhone(s:String):String{val x=s.trim().replace(" ","");return when{ x.startsWith("+9630")->"+963"+x.drop(5);x.startsWith("09")->"+963"+x.drop(1);x.startsWith("9")->"+963"+x;!x.startsWith("+")->"+963"+x;else->x }}
 
 private fun saveTextAsPdf(context:android.content.Context,fileBase:String,content:String){
  runCatching{
