@@ -97,6 +97,7 @@ class GeminiLiveVoiceSession(
         transport = "direct"
         onStatus("عم نتصل بـ $model…")
         val token = requestToken(model)
+        if (!running.get()) error("انتهت المكالمة")
         val latch = CountDownLatch(1)
         val failure = AtomicReference<Throwable?>(null)
         val request = Request.Builder()
@@ -143,6 +144,7 @@ class GeminiLiveVoiceSession(
     }
 
     private fun connectProxy(resumeHandle: String? = null, initialGreeting: Boolean = true) {
+        if (!running.get()) error("انتهت المكالمة")
         currentModel = currentModel.ifBlank { "gemini-3.8-live" }
         transport = "proxy"
         onStatus("عم نجرب الاتصال الاحتياطي عبر خادم عقاري AI…")
@@ -245,6 +247,7 @@ class GeminiLiveVoiceSession(
                 } else {
                     connectProxy(handle, false)
                 }
+                if (!running.get()) { closeSocket(); return@Thread }
                 if (oldSocket != null && oldSocket !== socket) runCatching { oldSocket.close(1000, "Session resumed") }
                 onStatus("رجع الاتصال — كمل حديثك")
             } catch (error: Throwable) {
