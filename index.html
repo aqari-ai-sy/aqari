@@ -224,7 +224,6 @@
     <div id="referralControls" hidden style="margin-top:14px">
      <div class="field"><label>رابطك الخاص</label><input id="referralLink" readonly dir="ltr" style="font-size:12px"></div>
      <div style="display:flex;gap:9px;flex-wrap:wrap"><button class="btn gold" onclick="copyReferralLink()">نسخ الرابط ومشاركة</button><button class="btn" onclick="loadReferralInfo()">تحديث</button></div>
-     <div class="stats" style="margin-top:18px"><div class="stat"><small>الزيارات الفريدة المسجلة</small><strong id="referralVisits">—</strong></div></div>
     </div>
    </div>
   </section>
@@ -591,7 +590,6 @@ async function loadReferralInfo(){
   const d=await api('/api/referrals/me');
   const link=location.origin+location.pathname+'?ref='+encodeURIComponent(d.code);
   document.getElementById('referralLink').value=link;
-  document.getElementById('referralVisits').textContent=Number(d.unique_visits||0).toLocaleString('ar');
   controls.hidden=false;hint.textContent='رابطك جاهز للمشاركة.';
  }catch(e){hint.textContent=e.message;controls.hidden=true}
 }
