@@ -1,20 +1,19 @@
 (() => {
   const API_WS = 'wss://aqari-backend-b6sk.onrender.com/live';
   let socket = null, stream = null, audioContext = null, processor = null, source = null;
-  let playingAt = 0, playingSources = [], connected = false, transcriptLines = [];
+  let playingAt = 0, playingSources = [], connected = false;
   // PCM frames can arrive split on a byte boundary; retain one trailing byte.
   let pendingOddByte = null;
   let speechActive = false, silenceFrames = 0;
-  let overlay, statusEl, callBtn, transcriptEl, micBtn, endBtn;
+  let overlay, statusEl, callBtn, micBtn, endBtn;
 
   function ensureUi() {
     if (overlay) return;
     overlay = document.createElement('div');
     overlay.id = 'aqariLiveOverlay';
-    overlay.innerHTML = '<div class="aqari-live-panel" dir="rtl"><button class="aqari-live-close" aria-label="إغلاق">×</button><div class="aqari-live-orb">✧</div><h2>محادثة صوتية مباشرة</h2><p class="aqari-live-status">جارٍ التجهيز…</p><div class="aqari-live-transcript" aria-live="polite"></div><div class="aqari-live-actions"><button class="aqari-live-mic">كتم الميكروفون</button><button class="aqari-live-end">إنهاء المكالمة</button></div><small>تقدر تحكي وتقاطع رد عقاري AI بأي لحظة.</small></div>';
+    overlay.innerHTML = '<div class="aqari-live-panel" dir="rtl"><button class="aqari-live-close" aria-label="إغلاق">×</button><div class="aqari-live-orb">✧</div><h2>محادثة صوتية</h2><p class="aqari-live-status" aria-live="polite">جارٍ التجهيز…</p><div class="aqari-live-actions"><button class="aqari-live-mic">كتم الميكروفون</button><button class="aqari-live-end">إنهاء المكالمة</button></div><small>تقدر تحكي وتقاطع رد عقاري AI بأي لحظة.</small></div>';
     document.body.appendChild(overlay);
     statusEl = overlay.querySelector('.aqari-live-status');
-    transcriptEl = overlay.querySelector('.aqari-live-transcript');
     micBtn = overlay.querySelector('.aqari-live-mic');
     endBtn = overlay.querySelector('.aqari-live-end');
     overlay.querySelector('.aqari-live-close').onclick = stopCall;
@@ -26,13 +25,9 @@
   function setSpeaking(active) { if (overlay) overlay.classList.toggle('user-speaking', !!active); }
   function addTranscript(speaker, text) {
     if (!text) return;
-    transcriptLines.push((speaker === 'user' ? 'أنت: ' : 'عقاري AI: ') + text);
-    transcriptLines = transcriptLines.slice(-12);
-    transcriptEl.textContent = transcriptLines.join('\n');
-    transcriptEl.scrollTop = transcriptEl.scrollHeight;
+    // Keep context for the next turn, but never render spoken words in the call UI or chat.
     const role = speaker === 'user' ? 'user' : 'assistant';
     if (typeof chatHistory !== 'undefined' && Array.isArray(chatHistory)) chatHistory.push({ role, text });
-    if (typeof addMsg === 'function') addMsg(text, role === 'user' ? 'user' : 'ai');
   }
   function send(data) { if (socket && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(data)); }
 
@@ -54,7 +49,6 @@
   async function startCall() {
     ensureUi();
     overlay.classList.add('open');
-    transcriptLines = []; transcriptEl.textContent = '';
     setStatus('عم نطلب إذن الميكروفون…');
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
@@ -80,7 +74,7 @@
         let binary = '';
         const bytes = new Uint8Array(pcm.buffer);
         for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-        // Stream continuous PCM, including silence. Gemini's server-side VAD
+        // Stream continuous PCM, including silence. the voice service's turn detection
         // determines when the user's turn starts and ends.
         send({ type: 'audio', data: btoa(binary) });
       };
@@ -95,20 +89,20 @@
       socket.onmessage = event => {
         let data; try { data = JSON.parse(event.data); } catch { return; }
         if (data.type === 'ready') { connected = true; setStatus('متصل — احكي، أنا عم اسمعك'); }
-        else if (data.type === 'model-switching') setStatus('النموذج الصوتي ما رد — عم نبدّل تلقائياً لنموذج Gemini آخر…');
-        else if (data.type === 'model-switched') setStatus('تم التبديل إلى ' + data.model + ' — كمل حكي، أنا معك');
+        else if (data.type === 'model-switching') setStatus('لحظة، عم نعيد تهيئة الاتصال الصوتي…');
+        else if (data.type === 'model-switched') setStatus('رجع الاتصال — كمل حكي، أنا معك');
         else if (data.type === 'transcript') addTranscript(data.speaker, data.text);
-        else if (data.type === 'diagnostic') { addTranscript('assistant', '⚠️ ' + data.message); setStatus('تعذر توليد الرد'); }
-        else if (data.type === 'model-warning') { setStatus(data.message || 'عم نجرب نموذجاً احتياطياً…'); }
-        else if (data.type === 'fallback-start') { setStatus('النموذج الصوتي تأخر — عم نجهّز الرد الاحتياطي…'); }
-        else if (data.type === 'fallback-response') { addTranscript('assistant', data.text); setStatus('وصل الرد — عم حضّر الصوت الاحتياطي…'); }
+        else if (data.type === 'diagnostic') setStatus('صار خلل مؤقت. جرّب تحكي مرة ثانية.')
+        else if (data.type === 'model-warning') { setStatus('لحظة، عم نجهّز الاتصال الصوتي…'); }
+        else if (data.type === 'fallback-start') { setStatus('عم حضّرلك الرد…'); }
+        else if (data.type === 'fallback-response') { addTranscript('assistant', data.text); setStatus('وصل الرد — عم حضّر الصوت…'); }
         else if (data.type === 'fallback-audio-complete') setStatus('عقاري AI رد عليك صوتياً.');
-        else if (data.type === 'fallback-audio-error') setStatus('وصل الرد كتابةً، لكن تعذر توليد الصوت الاحتياطي.');
+        else if (data.type === 'fallback-audio-error') setStatus('وصل الرد، لكن تعذر تشغيل الصوت حالياً.');
         
         else if (data.type === 'audio') playPcm(data.data, data.mimeType);
         else if (data.type === 'interrupted') { stopPlayback(); setStatus('عم اسمعك…'); }
         else if (data.type === 'reconnect-soon') setStatus('الاتصال قرب ينتهي، أنهِ المكالمة وابدأ من جديد للحفاظ على الاستقرار.');
-        else if (data.type === 'error') { const detail = data.message || 'حدث خطأ غير معروف'; setStatus(detail); addTranscript('assistant', '⚠️ خطأ من خدمة الصوت: ' + detail); }
+        else if (data.type === 'error') { setStatus('تعذر الاتصال حالياً. جرّب مرة ثانية.') }
         else if (data.type === 'closed') setStatus('انقطع الاتصال');
       };
       socket.onerror = () => setStatus('تعذر الاتصال بالخادم. جرّب مرة ثانية.');
@@ -186,7 +180,7 @@
       };
     } catch (error) {
       console.error('[Aqari Live] audio playback failed:', error);
-      setStatus('وصل صوت من Gemini لكن تعذر تشغيله على هذا الجهاز.');
+      setStatus('وصل الصوت لكن تعذر تشغيله على هذا الجهاز.');
     }
   }
 
