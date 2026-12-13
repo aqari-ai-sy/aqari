@@ -128,6 +128,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
     let activeModel = null;
     let switchingModels = false;
     let turnFallbackInProgress = false;
+    let silentTurnRetries = 0;
     let pendingAudioChunks = [];
     let realtimeActivityOpen = false;
     const MAX_PENDING_AUDIO_CHUNKS = 600;
@@ -245,6 +246,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                     if (inline && inline.data) {
                       turnAudioSeen = true;
                       markModelSuccess(model);
+                      silentTurnRetries = 0;
                       turnInlineAudioCount++;
                       turnAudioMimeTypes.add(inline.mimeType || inline.mime_type || 'audio/pcm;rate=24000');
                       const mimeType = inline.mimeType || inline.mime_type || 'audio/pcm;rate=24000';
@@ -338,6 +340,46 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                       // Rotate the preferred model for the next session and provide a
                       // genuine Gemini-generated voice response for this utterance.
                       markModelFailure(model, 'completed turn without native audio');
+
+                      // Retry the same recognized utterance on the next Live model before
+                      // falling back to one-shot Gemini speech generation.
+                      if (silentTurnRetries < LIVE_MODELS.length - 1) {
+                        silentTurnRetries++;
+                        try {
+                          const previousSession = session;
+                          if (previousSession) {
+                            try { previousSession.__aqariRetire && previousSession.__aqariRetire(); } catch {}
+                            try { previousSession.close(); } catch {}
+                          }
+                          session = await buildSession(history);
+                          const historyTurns = history.slice(-12).map(item => ({
+                            role: item.role === 'assistant' || item.role === 'model' ? 'model' : 'user',
+                            parts: [{ text: String(item.text || '').slice(0, 3000) }]
+                          })).filter(item => item.parts[0].text);
+                          historyTurns.push({ role: 'user', parts: [{ text: input.slice(0, 4000) }] });
+                          turnInputSeen = true;
+                          turnInputText = input;
+                          turnFallbackInProgress = false;
+                          session.sendClientContent({ turns: historyTurns, turnComplete: true });
+                          switchingModels = false;
+                          const queued = pendingAudioChunks.splice(0);
+                          for (const chunk of queued) {
+                            try { sendRealtimeAudioEvent(chunk); } catch (flushError) {
+                              console.warn('[Live] queued audio after model retry failed:', flushError && flushError.message ? flushError.message : flushError);
+                            }
+                          }
+                          send({ type: 'model-switched', model: activeModel, retry: silentTurnRetries });
+                          console.warn('[Live] replayed recognized utterance on fallback model:', activeModel, 'retry:', silentTurnRetries);
+                          return;
+                        } catch (retryError) {
+                          console.error('[Live] silent-turn model retry failed:', JSON.stringify({
+                            model, retry: silentTurnRetries, ...safeErrorDetails(retryError), at: new Date().toISOString()
+                          }));
+                          switchingModels = false;
+                          turnFallbackInProgress = false;
+                        }
+                      }
+
                       try {
                         if (!textAi) throw new Error('text model unavailable');
                         const response = await textAi.models.generateContent({
