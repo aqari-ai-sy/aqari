@@ -2,6 +2,8 @@
   const API_WS = 'wss://aqari-backend-b6sk.onrender.com/live';
   let socket = null, stream = null, audioContext = null, processor = null, source = null;
   let playingAt = 0, playingSources = [], connected = false, transcriptLines = [];
+  // PCM frames can arrive split on a byte boundary; retain one trailing byte.
+  let pendingOddByte = null;
   let speechActive = false, silenceFrames = 0;
   let overlay, statusEl, callBtn, transcriptEl, micBtn, endBtn;
 
@@ -108,7 +110,12 @@
         else if (data.type === 'closed') setStatus('انقطع الاتصال');
       };
       socket.onerror = () => setStatus('تعذر الاتصال بالخادم. جرّب مرة ثانية.');
-      socket.onclose = () => { connected = false; };
+      socket.onclose = () => {
+        connected = false;
+        stopPlayback();
+        pendingOddByte = null;
+        setSpeaking(false);
+      };
     } catch (error) {
       setStatus(error && error.name === 'NotAllowedError' ? 'لازم تسمح باستخدام الميكروفون.' : 'تعذر تشغيل الصوت على هذا الجهاز.');
     }
@@ -117,32 +124,84 @@
   function playPcm(base64, mimeType) {
     if (!audioContext) return;
     try {
-      const raw = atob(base64), bytes = new Uint8Array(raw.length);
-      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-      if (bytes.byteLength % 2 !== 0) throw new Error('PCM chunk has an odd byte count');
-      const pcm = new Int16Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 2);
+      const raw = atob(base64);
+      const incoming = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) incoming[i] = raw.charCodeAt(i);
+
+      // Join a leftover byte from the previous network chunk before decoding PCM16.
+      let combined;
+      if (pendingOddByte !== null) {
+        combined = new Uint8Array(incoming.length + 1);
+        combined[0] = pendingOddByte;
+        combined.set(incoming, 1);
+        pendingOddByte = null;
+      } else {
+        combined = incoming;
+      }
+
+      if (combined.byteLength % 2 !== 0) {
+        pendingOddByte = combined[combined.byteLength - 1];
+        combined = combined.subarray(0, combined.byteLength - 1);
+      }
+      if (combined.byteLength < 2) return;
+
+      const pcm = new Int16Array(
+        combined.buffer,
+        combined.byteOffset,
+        combined.byteLength / 2
+      );
       const samples = new Float32Array(pcm.length);
       for (let i = 0; i < pcm.length; i++) samples[i] = pcm[i] / 32768;
-      const rateMatch = String(mimeType || '').match(/rate=(\d+)/i);
+
+      const rateMatch = String(mimeType || '').match(/rate=(\\d+)/i);
       const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
-      if (!Number.isFinite(sampleRate) || sampleRate < 8000 || sampleRate > 96000) throw new Error('Unsupported PCM sample rate');
+      if (!Number.isFinite(sampleRate) || sampleRate < 8000 || sampleRate > 96000) {
+        throw new Error('Unsupported PCM sample rate');
+      }
+
       const buffer = audioContext.createBuffer(1, samples.length, sampleRate);
       buffer.copyToChannel(samples, 0);
-      const node = audioContext.createBufferSource(); node.buffer = buffer; node.connect(audioContext.destination);
+      const node = audioContext.createBufferSource();
+      node.buffer = buffer;
+      node.connect(audioContext.destination);
+
       const now = audioContext.currentTime;
-      playingAt = Math.max(playingAt, now + 0.03);
-      node.start(playingAt); playingAt += buffer.duration;
+      playingAt = Math.max(playingAt, now + 0.025);
+      node.start(playingAt);
+      playingAt += buffer.duration;
       playingSources.push(node);
-      
+
       if (overlay) overlay.classList.add('assistant-speaking');
       setStatus('عقاري AI عم يرد عليك…');
-      node.onended = () => { playingSources = playingSources.filter(x => x !== node); if (!playingSources.length && overlay) overlay.classList.remove('assistant-speaking'); };
+
+      node.onended = () => {
+        playingSources = playingSources.filter(sourceNode => sourceNode !== node);
+        try { node.disconnect(); } catch {}
+        if (!playingSources.length) {
+          playingAt = audioContext ? audioContext.currentTime : 0;
+          if (overlay) overlay.classList.remove('assistant-speaking');
+        }
+      };
     } catch (error) {
       console.error('[Aqari Live] audio playback failed:', error);
       setStatus('وصل صوت من Gemini لكن تعذر تشغيله على هذا الجهاز.');
     }
   }
-  function stopPlayback() { if (overlay) overlay.classList.remove('assistant-speaking'); playingSources.forEach(node => { try { node.stop(); } catch {} }); playingSources = []; playingAt = 0; }
+
+  function stopPlayback() {
+    if (overlay) overlay.classList.remove('assistant-speaking');
+    const sourcesToStop = playingSources;
+    playingSources = [];
+    sourcesToStop.forEach(node => {
+      node.onended = null;
+      try { node.stop(); } catch {}
+      try { node.disconnect(); } catch {}
+    });
+    playingAt = audioContext ? audioContext.currentTime : 0;
+    // An interrupted PCM stream must not join its unfinished byte to a later turn.
+    pendingOddByte = null;
+  }
+
   function toggleMic() {
     if (!stream) return;
     const track = stream.getAudioTracks()[0]; track.enabled = !track.enabled;
@@ -153,6 +212,7 @@
   function stopCall() {
     connected = false;
     speechActive = false; silenceFrames = 0;
+    pendingOddByte = null;
     setSpeaking(false);
     if (processor) { processor.disconnect(); processor.onaudioprocess = null; processor = null; }
     if (source) { source.disconnect(); source = null; }
