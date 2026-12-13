@@ -55,7 +55,7 @@ function registerLiveVoice(app, httpServer) {
     try {
       if (!liveAi) return res.status(503).json({ error: 'خدمة الصوت غير مهيأة على الخادم.' });
       const ip = clientIp(req);
-      if (!allowedByRateLimit(ip)) return res.status(429).json({ error: 'محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.' });
+      if (!allowedByRateLimit(ip, 40, 10 * 60 * 1000)) return res.status(429).json({ error: 'محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.' });
       const requested = String(req.body?.model || MODELS[0]);
       if (!MODELS.includes(requested)) return res.status(400).json({ error: 'نموذج الصوت المطلوب غير معتمد.' });
 
@@ -109,7 +109,7 @@ function registerLiveVoice(app, httpServer) {
   });
 
   wss.on('connection', (client, request) => {
-    if (!allowedByRateLimit(clientIp(request), 20, 10 * 60 * 1000)) {
+    if (!allowedByRateLimit(clientIp(request), 40, 10 * 60 * 1000)) {
       client.close(1008, 'Rate limit exceeded');
       return;
     }
