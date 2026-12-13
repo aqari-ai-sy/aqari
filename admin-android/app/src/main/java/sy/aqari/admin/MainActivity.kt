@@ -193,7 +193,7 @@ private val officeKeys = listOf(
     val state = remember(selected?.optInt("id") ?: 0) { officeKeys.associate { it.first to mutableStateOf(selected?.optString(it.first)?.takeUnless { v -> v=="null" } ?: "") } }
     var verified by remember(selected?.optInt("id") ?: 0) { mutableStateOf(selected?.optBoolean("is_verified",true) ?: true) }
     var featured by remember(selected?.optInt("id") ?: 0) { mutableStateOf(selected?.optBoolean("is_featured",false) ?: false) }
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal=16.dp, vertical=8.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=16.dp, vertical=8.dp)) {
         CardBox {
             Text(if(selected==null)"إضافة مكتب إلى الدليل" else "تعديل المكتب #${selected.optInt("id")}",color=Gold,fontWeight=FontWeight.Bold)
             officeKeys.forEach { (key,label) -> Field(label,state.getValue(key).value,{state.getValue(key).value=it},multiline=key=="description") }
@@ -235,7 +235,7 @@ private val officeKeys = listOf(
 @Composable private fun ItemCard(title:String, subtitle:String, active:Boolean, editLabel:String, onEdit:()->Unit, actions:@Composable ()->Unit) {
     CardBox {
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)){Text(title,color=Color.White,fontWeight=FontWeight.Bold);Text(subtitle,color=Muted,fontSize=11.sp)}
+            Column(Modifier.fillMaxWidth()){Text(title,color=Color.White,fontWeight=FontWeight.Bold);Text(subtitle,color=Muted,fontSize=11.sp)}
             Text(if(active)"نشط" else "متوقف",color=if(active)Color(0xFF8DD3A8) else Color(0xFFE59B9B),fontSize=11.sp)
         }
         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick=onEdit){Text(editLabel)};actions()}
