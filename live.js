@@ -1,7 +1,9 @@
 const { WebSocketServer, WebSocket } = require('ws');
 
 const DEFAULT_LIVE_MODELS = [
+  'gemini-4-live',
   'gemini-3.8-live',
+  'gemini-3.8-live-extended-thinking',
   'gemini-live-2.5-flash-native-audio',
   'gemini-3.1-flash-live-preview'
 ];
