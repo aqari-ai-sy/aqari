@@ -1,0 +1,291 @@
+(() => {
+  'use strict';
+  const API = 'https://aqari-backend-b6sk.onrender.com';
+  const MODELS = ['gemini-3.8-live', 'gemini-3.1-flash-live-preview'];
+  const VOICE = 'Aoede';
+  const PROMPT = [
+    'أنت المساعد الصوتي الرسمي لمنصة عقاري AI، مستشار عقاري وقانوني سوري.',
+    'تحدث بالعربية السورية الطبيعية والواضحة، بصوت هادئ وودود ومهني.',
+    'ابدأ بإجابة مباشرة ومختصرة، ثم وضّح عند الحاجة. لا تستخدم لغة فصحى متكلّفة ولا تطِل بلا داعٍ.',
+    'لا تخترع مواد قانونية أو أسعاراً أو معلومات عن عقار. وضّح عندما تحتاج المعلومة إلى تحقق رسمي.',
+    'هذه محادثة صوتية مباشرة: استمع حتى ينتهي المستخدم، وأجب بصوت Gemini فقط. اسمح للمستخدم بمقاطعتك وتوقف فوراً عند مقاطعته.',
+    'لا تقل إنك أرسلت أو نفذت إجراءً خارج المحادثة ما لم يحدث ذلك فعلاً.'
+  ].join('\n');
+
+  const el = id => document.getElementById(id);
+  let socket = null, transport = '', model = '', token = '';
+  let stream = null, audioContext = null, source = null, worklet = null, silentGain = null;
+  let connected = false, closing = false, muted = false, sessionHandle = null;
+  let nextPlayTime = 0, activeSources = new Set();
+  let inputBubble = null, outputBubble = null, inputText = '', outputText = '';
+  let setupTimer = null;
+
+  function status(message) {
+    const node = el('liveVoiceStatus');
+    if (node) node.textContent = message;
+  }
+  function transcript(message) {
+    const node = el('liveVoiceTranscript');
+    if (node) node.textContent = message || 'ابدأ الحديث، عقاري AI عم يسمعك…';
+  }
+  function setCallVisible(show) {
+    const panel = el('liveVoiceOverlay');
+    if (panel) panel.hidden = !show;
+  }
+  function b64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + 0x8000, bytes.length)));
+    }
+    return btoa(binary);
+  }
+  function sendAudio(buffer) {
+    if (!connected || !socket || socket.readyState !== WebSocket.OPEN || muted) return;
+    const data = b64(buffer);
+    if (transport === 'direct') {
+      socket.send(JSON.stringify({ realtimeInput: { audio: { mimeType: 'audio/pcm;rate=16000', data } } }));
+    } else {
+      socket.send(JSON.stringify({ type: 'audio', data }));
+    }
+  }
+  function sendText(text) {
+    if (!connected || !socket || socket.readyState !== WebSocket.OPEN) return;
+    if (transport === 'direct') socket.send(JSON.stringify({ realtimeInput: { text } }));
+    else socket.send(JSON.stringify({ type: 'text', text }));
+  }
+  function stopPlayback() {
+    for (const item of activeSources) {
+      try { item.stop(); } catch (_) {}
+    }
+    activeSources.clear();
+    nextPlayTime = audioContext ? audioContext.currentTime : 0;
+  }
+  function playPcm(base64) {
+    if (!audioContext || !base64) return;
+    const raw = atob(base64);
+    const samples = new Int16Array(raw.length / 2);
+    for (let i = 0; i < samples.length; i++) {
+      const lo = raw.charCodeAt(i * 2), hi = raw.charCodeAt(i * 2 + 1);
+      let value = (hi << 8) | lo;
+      if (value & 0x8000) value -= 0x10000;
+      samples[i] = value;
+    }
+    const buffer = audioContext.createBuffer(1, samples.length, 24000);
+    const channel = buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) channel[i] = samples[i] / 32768;
+    const node = audioContext.createBufferSource();
+    node.buffer = buffer;
+    node.connect(audioContext.destination);
+    const when = Math.max(audioContext.currentTime + 0.015, nextPlayTime);
+    node.start(when);
+    nextPlayTime = when + buffer.duration;
+    activeSources.add(node);
+    node.onended = () => activeSources.delete(node);
+  }
+  function addTranscript(role, text) {
+    if (!text) return;
+    const area = el('liveVoiceTranscript');
+    if (!area) return;
+    if (role === 'user') {
+      inputText += text;
+    } else {
+      outputText += text;
+    }
+    transcript((inputText ? 'أنت: ' + inputText : '') + (outputText ? '\nعقاري AI: ' + outputText : ''));
+  }
+  function handleGemini(message) {
+    if (message?.setupComplete) {
+      connected = true;
+      clearTimeout(setupTimer);
+      status('متصل — احكي براحتك، فيك تقاطعني بأي لحظة');
+      return;
+    }
+    if (message?.sessionResumptionUpdate?.newHandle) sessionHandle = message.sessionResumptionUpdate.newHandle;
+    if (message?.goAway) status('جلسة الصوت تقترب من نهايتها، أنهِ المكالمة وأعد الاتصال إذا لزم.');
+    const content = message?.serverContent;
+    if (!content) return;
+    if (content.inputTranscription?.text) addTranscript('user', content.inputTranscription.text);
+    if (content.outputTranscription?.text) addTranscript('assistant', content.outputTranscription.text);
+    if (content.modelTurn?.parts) {
+      for (const part of content.modelTurn.parts) {
+        if (part.inlineData?.data && String(part.inlineData.mimeType || '').includes('audio')) playPcm(part.inlineData.data);
+      }
+    }
+    if (content.interrupted) {
+      stopPlayback();
+      status('سمعتك — تفضل كمل حديثك');
+    } else if (content.turnComplete) {
+      status('تمام، أنا معك…');
+    }
+  }
+  function directConfig(resume) {
+    return {
+      responseModalities: ['AUDIO'],
+      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } } },
+      inputAudioTranscription: {},
+      outputAudioTranscription: {},
+      sessionResumption: resume ? { handle: resume } : {},
+      systemInstruction: { parts: [{ text: PROMPT }] }
+    };
+  }
+  async function getToken(requestedModel) {
+    const response = await fetch(API + '/api/voice/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      body: JSON.stringify({ model: requestedModel })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.token) throw new Error(data.error || 'تعذر الحصول على تصريح اتصال آمن');
+    return data;
+  }
+  function waitForDirect(ws, requestedModel) {
+    return new Promise((resolve, reject) => {
+      let ready = false;
+      setupTimer = setTimeout(() => {
+        if (!ready) { try { ws.close(); } catch (_) {} reject(new Error('انتهت مهلة إعداد Gemini')); }
+      }, 12000);
+      ws.onopen = () => {
+        ws.send(JSON.stringify({ setup: { model: 'models/' + requestedModel, ...directConfig(null) } }));
+      };
+      ws.onmessage = event => {
+        let message;
+        try { message = JSON.parse(event.data); } catch (_) { return; }
+        handleGemini(message);
+        if (message.setupComplete && !ready) { ready = true; clearTimeout(setupTimer); resolve(); }
+        if (message.error && !ready) { clearTimeout(setupTimer); reject(new Error(message.error.message || 'Gemini رفض الاتصال')); }
+      };
+      ws.onerror = () => {
+        if (!ready) { clearTimeout(setupTimer); reject(new Error('تعذر فتح اتصال Gemini المباشر')); }
+        else status('حدث خلل في اتصال الصوت');
+      };
+      ws.onclose = event => {
+        if (!ready) { clearTimeout(setupTimer); reject(new Error('أغلق Gemini الاتصال قبل بدء الجلسة (' + event.code + ')')); }
+        else if (!closing) { connected = false; status('انقطع الاتصال. أنهِ المكالمة ثم أعد المحاولة.'); }
+      };
+    });
+  }
+  async function connectDirect(requestedModel) {
+    const issued = await getToken(requestedModel);
+    token = issued.token;
+    model = issued.model;
+    transport = 'direct';
+    const url = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?access_token=' + encodeURIComponent(token);
+    const ws = new WebSocket(url);
+    socket = ws;
+    await waitForDirect(ws, model);
+  }
+  function connectProxy() {
+    return new Promise((resolve, reject) => {
+      transport = 'proxy';
+      model = MODELS[0];
+      const url = API.replace(/^https:/, 'wss:').replace(/^http:/, 'ws:') + '/api/voice/live';
+      const ws = new WebSocket(url);
+      socket = ws;
+      let ready = false;
+      setupTimer = setTimeout(() => {
+        if (!ready) { try { ws.close(); } catch (_) {} reject(new Error('انتهت مهلة الاتصال بخادم الصوت')); }
+      }, 15000);
+      ws.onopen = () => ws.send(JSON.stringify({ type: 'start', model }));
+      ws.onmessage = event => {
+        let message;
+        try { message = JSON.parse(event.data); } catch (_) { return; }
+        if (message.type === 'ready') {
+          ready = true; connected = true; clearTimeout(setupTimer); model = message.model;
+          status('متصل عبر خادم عقاري AI — احكي براحتك');
+          resolve();
+        } else if (message.type === 'gemini') {
+          handleGemini(message.message);
+        } else if (message.type === 'error') {
+          if (!ready) { clearTimeout(setupTimer); reject(new Error(message.message || 'فشل الاتصال')); }
+          else status(message.message || 'حدث خطأ في الصوت');
+        } else if (message.type === 'upstream-error') {
+          status(message.message || 'انقطع اتصال Gemini');
+        }
+      };
+      ws.onerror = () => { if (!ready) { clearTimeout(setupTimer); reject(new Error('تعذر الاتصال بخادم عقاري AI')); } };
+      ws.onclose = event => {
+        if (!ready) { clearTimeout(setupTimer); reject(new Error('أغلق خادم الصوت الاتصال (' + event.code + ')')); }
+        else if (!closing) { connected = false; status('انقطع الاتصال بخادم الصوت.'); }
+      };
+    });
+  }
+  async function connectVoice() {
+    let lastError;
+    for (const candidate of MODELS) {
+      try { await connectDirect(candidate); return; }
+      catch (error) { lastError = error; }
+    }
+    try { await connectProxy(); }
+    catch (error) { throw new Error((lastError?.message || 'Gemini المباشر غير متاح') + ' — ' + (error?.message || 'الخادم غير متاح')); }
+  }
+  async function startAudio() {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+    });
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    await audioContext.resume();
+    await audioContext.audioWorklet.addModule(new URL('./voice-worklet.js', document.baseURI));
+    source = audioContext.createMediaStreamSource(stream);
+    worklet = new AudioWorkletNode(audioContext, 'aqari-pcm16-processor', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
+    silentGain = audioContext.createGain();
+    silentGain.gain.value = 0;
+    worklet.port.onmessage = event => sendAudio(event.data);
+    source.connect(worklet);
+    worklet.connect(silentGain);
+    silentGain.connect(audioContext.destination);
+  }
+  async function startCall() {
+    if (connected || stream) return;
+    closing = false; muted = false; sessionHandle = null;
+    inputBubble = outputBubble = null; inputText = outputText = '';
+    setCallVisible(true); status('عم نجهّز الميكروفون ونتصل بـ Gemini…'); transcript('');
+    try {
+      if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode) throw new Error('المتصفح لا يدعم المحادثة الصوتية المباشرة. حدّث Chrome أو استخدم التطبيق.');
+      await startAudio();
+      await connectVoice();
+      if (!connected) throw new Error('اتصلنا لكن لم تكتمل جلسة الصوت.');
+      sendText('ابدأ بتحية قصيرة باللهجة السورية، وقل للمستخدم إنك جاهز للاستماع.');
+    } catch (error) {
+      status(error.message || 'تعذر تشغيل المحادثة الصوتية');
+      stopCall(false);
+    }
+  }
+  function stopCall(hide = true) {
+    closing = true; connected = false; clearTimeout(setupTimer);
+    try {
+      if (socket && socket.readyState === WebSocket.OPEN) {
+        if (transport === 'proxy') socket.send(JSON.stringify({ type: 'close' }));
+        else socket.close(1000, 'Call ended');
+      } else if (socket) socket.close();
+    } catch (_) {}
+    socket = null;
+    try { worklet?.disconnect(); source?.disconnect(); silentGain?.disconnect(); } catch (_) {}
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    stream = source = worklet = silentGain = null;
+    if (audioContext) { stopPlayback(); audioContext.close().catch(() => {}); }
+    audioContext = null; activeSources.clear(); nextPlayTime = 0;
+    if (hide) setCallVisible(false);
+    status('انتهت المكالمة');
+  }
+  function toggleMute() {
+    muted = !muted;
+    if (stream) stream.getAudioTracks().forEach(track => track.enabled = !muted);
+    const button = el('liveVoiceMuteBtn');
+    if (button) button.textContent = muted ? 'إلغاء الكتم' : 'كتم الميكروفون';
+    if (muted && socket?.readyState === WebSocket.OPEN) {
+      if (transport === 'direct') socket.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));
+      else socket.send(JSON.stringify({ type: 'audio-end' }));
+    }
+  }
+  function init() {
+    el('liveVoiceBtn')?.addEventListener('click', startCall);
+    el('liveVoiceEndBtn')?.addEventListener('click', () => stopCall(true));
+    el('liveVoiceMuteBtn')?.addEventListener('click', toggleMute);
+    el('liveVoiceCloseBtn')?.addEventListener('click', () => stopCall(true));
+    window.addEventListener('pagehide', () => stopCall(false));
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+  else init();
+})();
