@@ -4,7 +4,13 @@ const { WebSocketServer, WebSocket } = require('ws');
 // Gemini Developer API models documented for native Live audio.
 // Keep the list configurable because model availability can vary by API project.
 // Temporary one-model diagnostic: pin this test to Gemini 3.8 Live.
-const LIVE_MODELS = ['gemini-3.8-live'];
+const LIVE_MODELS = [
+  'gemini-4-live',
+  'gemini-3.8-live',
+  'gemini-3.8-live-extended-thinking',
+  'gemini-3.1-flash-live-preview',
+  'gemini-2.5-flash-native-audio-preview-12-2025'
+];
 const LIVE_SYSTEM_INSTRUCTION = [
   'أنت عقاري AI، مستشار عقاري وقانوني ذكي متخصص بالعقارات السورية.',
   'تحدث باللهجة السورية البيضاء الواضحة وبأسلوب طبيعي ومختصر وودود.',
