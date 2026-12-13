@@ -77,7 +77,8 @@ function attachLiveWebSocket(server, liveAi, textAi) {
     let activeModel = null;
     let turnInputText = '';
     let turnInputSeen = false;
-    let turnOutputSeen = false;
+    let turnAudioSeen = false;
+    let turnTextSeen = false;
     const send = payload => {
       if (!closed && client.readyState === WebSocket.OPEN) client.send(JSON.stringify(payload));
     };
@@ -118,7 +119,7 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                 if (content && content.outputTranscription) {
                   const text = String(content.outputTranscription.text || '').trim();
                   if (text) {
-                    turnOutputSeen = true;
+                    turnTextSeen = true;
                     send({ type: 'transcript', speaker: 'assistant', text });
                   }
                 }
@@ -127,22 +128,25 @@ function attachLiveWebSocket(server, liveAi, textAi) {
                   for (const part of parts) {
                     const inline = part.inlineData || part.inline_data;
                     if (inline && inline.data) {
-                      turnOutputSeen = true;
-                      send({ type: 'audio', data: inline.data, mimeType: inline.mimeType || inline.mime_type || 'audio/pcm;rate=24000' });
+                      turnAudioSeen = true;
+                      const mimeType = inline.mimeType || inline.mime_type || 'audio/pcm;rate=24000';
+                      console.log('[Live] audio chunk:', model, 'base64Chars:', inline.data.length, 'mimeType:', mimeType);
+                      send({ type: 'audio', data: inline.data, mimeType });
                     }
                     if (part.text) {
-                      turnOutputSeen = true;
+                      turnTextSeen = true;
                       send({ type: 'transcript', speaker: 'assistant', text: part.text });
                     }
                   }
                 }
                 if (content && content.turnComplete) {
                   const input = turnInputText.trim();
-                  const needsFallback = turnInputSeen && !turnOutputSeen && input;
-                  console.log('[Live] turn complete:', model, 'input:', !!input, 'output:', turnOutputSeen);
+                  const needsFallback = turnInputSeen && !turnAudioSeen && input;
+                  console.log('[Live] turn complete:', model, 'input:', !!input, 'audio:', turnAudioSeen, 'text:', turnTextSeen);
                   turnInputText = '';
                   turnInputSeen = false;
-                  turnOutputSeen = false;
+                  turnAudioSeen = false;
+                  turnTextSeen = false;
                   if (needsFallback) {
                     markModelFailure(model, 'empty response');
                     send({ type: 'fallback-start', model });
