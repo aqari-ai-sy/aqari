@@ -4,7 +4,7 @@
   let playingAt = 0, playingSources = [], connected = false;
   // PCM frames can arrive split on a byte boundary; retain one trailing byte.
   let pendingOddByte = null;
-  let speechActive = false, silenceFrames = 0;
+  let speechActive = false, silenceMs = 0;
   let overlay, statusEl, callBtn, micBtn, endBtn;
 
   function ensureUi() {
@@ -63,7 +63,6 @@
         for (let i = 0; i < input.length; i++) energy += input[i] * input[i];
         const rms = Math.sqrt(energy / Math.max(1, input.length));
         const speakingNow = rms > 0.012;
-        setSpeaking(speakingNow);
         // Do not label audio as 16 kHz unless the samples really are 16 kHz.
         const audio16k = resampleTo16k(input, audioContext.sampleRate);
         const pcm = new Int16Array(audio16k.length);
@@ -74,9 +73,34 @@
         let binary = '';
         const bytes = new Uint8Array(pcm.buffer);
         for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-        // Stream continuous PCM, including silence. the voice service's turn detection
-        // determines when the user's turn starts and ends.
-        send({ type: 'audio', data: btoa(binary) });
+        const audioData = btoa(binary);
+        const frameMs = input.length / audioContext.sampleRate * 1000;
+
+        // Manual VAD: mark the start before audio, include 600 ms trailing silence,
+        // then close the activity. Ignore leading room noise while no speech is active.
+        if (!speechActive) {
+          if (!speakingNow) { setSpeaking(false); return; }
+          speechActive = true;
+          silenceMs = 0;
+          send({ type: 'activity-start' });
+          setSpeaking(true);
+          send({ type: 'audio', data: audioData });
+          return;
+        }
+
+        send({ type: 'audio', data: audioData });
+        if (speakingNow) {
+          silenceMs = 0;
+          setSpeaking(true);
+        } else {
+          silenceMs += frameMs;
+          if (silenceMs >= 600) {
+            send({ type: 'audio-end' });
+            speechActive = false;
+            silenceMs = 0;
+            setSpeaking(false);
+          }
+        }
       };
       source.connect(processor);
       processor.connect(audioContext.destination);
@@ -238,12 +262,18 @@
     if (!stream) return;
     const track = stream.getAudioTracks()[0]; track.enabled = !track.enabled;
     micBtn.textContent = track.enabled ? 'كتم الميكروفون' : 'تشغيل الميكروفون';
-    if (!track.enabled) { speechActive = false; silenceFrames = 0; send({ type: 'audio-end' }); }
+    if (!track.enabled) {
+      if (speechActive) send({ type: 'audio-end' });
+      speechActive = false;
+      silenceMs = 0;
+      setSpeaking(false);
+    }
     else setStatus('الميكروفون شغال — تفضل احكي');
   }
   function stopCall() {
     connected = false;
-    speechActive = false; silenceFrames = 0;
+    if (speechActive) send({ type: 'audio-end' });
+    speechActive = false; silenceMs = 0;
     pendingOddByte = null;
     setSpeaking(false);
     if (processor) { processor.disconnect(); processor.onaudioprocess = null; processor = null; }
