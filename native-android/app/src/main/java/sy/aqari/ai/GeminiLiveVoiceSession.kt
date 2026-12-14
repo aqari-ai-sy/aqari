@@ -140,15 +140,16 @@ class GeminiLiveVoiceSession(
         if (json.has("goAway")) scheduleResume()
         val content = json.optJSONObject("serverContent") ?: return
         content.optJSONObject("inputTranscription")?.optString("text")?.takeIf { it.isNotBlank() }?.let {
+            if (pendingUserText.isBlank()) lastAssistantText = ""
             pendingUserText = mergeText(pendingUserText, it)
             pendingAudioSeen = System.currentTimeMillis() - lastOutputAudioAt < 1500L
             silentRetryCount = 0
-            onTranscript("أنت: $it")
+            onTranscript("أنت: $pendingUserText")
             scheduleSilentCheck(12000)
         }
         content.optJSONObject("outputTranscription")?.optString("text")?.takeIf { it.isNotBlank() }?.let {
             lastAssistantText = mergeText(lastAssistantText, it)
-            onTranscript("عقاري AI: $it")
+            onTranscript("عقاري AI: $lastAssistantText")
         }
         if (content.optBoolean("interrupted")) {
             cancelSilentCheck()
