@@ -108,6 +108,15 @@ app.post('/api/chat', async (req, res) => {
       .replace(/[أإآ]/g, 'ا')
       .replace(/[ىي]/g, 'ي')
       .replace(/\s+/g, ' ');
+    // Deterministic jurisdiction gate: do not rely on the model to obey the prompt.
+    const legalRealEstateTopic = /(?:قانون|قوانين|تشريع|نظام|حقوق|ملكي|تسجيل|طابو|عقار|عقارات|عقاري|ايجار|إيجار|استئجار|بيع|شراء|رهن|فراغ|بناء|ترخيص|ارث|ميراث|عقد|مستأجر|مالك|ملكية)/i.test(normalizedQuestion);
+    const nonSyrianJurisdiction = /(?:السعودي|السعودية|المملكة العربية السعودية|بنغلاديش|الاردن|الأردن|مصر|المصري|تركيا|التركي|الامارات|الإمارات|لبنان|العراق|الكويت|قطر|البحرين|عمان|سلطنة عمان|اليمن|ليبيا|تونس|الجزائر|المغرب|السودان|فلسطين|امريكا|أمريكا|الولايات المتحدة|بريطانيا|المملكة المتحدة|فرنسا|المانيا|ألمانيا|كندا|استراليا|أستراليا|الهند|باكستان|بنغلادش|المريخ|المريخي|كوكب المريخ|القمر|زحل)/i.test(normalizedQuestion);
+    if (legalRealEstateTopic && nonSyrianJurisdiction) {
+      return res.json({
+        reply: 'أنا مستشارك القانوني العقاري المتخصص بالقوانين السورية فقط، وما بقدّم استشارات أو معلومات عن قوانين العقارات في دول أخرى.'
+      });
+    }
+
     const mentionsApp = /(?:عقاري\s*ai|aqari\s*ai|التطبيق|تطبيق|ابلكيشن|اندرويد|android|apk)/i.test(normalizedQuestion);
     const asksForDownload = /(?:تحميل|تنزيل|حمل|نزل|رابط|لينك|download|apk|من وين|وين)/i.test(normalizedQuestion);
     if (mentionsApp && asksForDownload) {
