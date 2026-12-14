@@ -273,7 +273,13 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
     onDismissRequest={liveVoiceOpen=false},
     title={Text("محادثة صوتية مباشرة",color=Gold,fontWeight=FontWeight.Bold)},
     text={Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
-     Text(liveVoiceStatus,color=Gold,fontSize=13.sp)
+     Box {
+      OutlinedButton(onClick={voicePickerExpanded=true},modifier=Modifier.fillMaxWidth()) { Text("صوت المساعد: $selectedVoice",color=Gold) }
+      DropdownMenu(expanded=voicePickerExpanded,onDismissRequest={voicePickerExpanded=false}) {
+       listOf("Zephyr","Puck","Charon","Kore","Fenrir","Leda","Orus","Aoede","Callirrhoe","Autonoe","Enceladus","Iapetus","Umbriel","Algieba","Despina","Erinome","Algenib","Rasalgethi","Laomedeia","Achernar","Alnilam","Schedar","Gacrux","Pulcherrima","Achird","Zubenelgenubi","Vindemiatrix","Sadachbia","Sadaltager","Sulafat").forEach { voice -> DropdownMenuItem(text={Text(voice,color=if(voice==selectedVoice)Gold else Color.White)},onClick={selectedVoice=voice;prefs.edit().putString("assistant_voice",voice).apply();liveVoiceTranscript="";liveVoiceStatus="عم نبدّل صوت المساعد…";voicePickerExpanded=false}) }
+      }
+     }
+     Text(liveVoiceStatus.replace("Gemini","عقاري AI"),color=Gold,fontSize=13.sp)
      if(liveVoiceTranscript.isNotBlank())Text(liveVoiceTranscript,color=Color.White,fontSize=12.sp,modifier=Modifier.heightIn(max=190.dp).verticalScroll(rememberScrollState()))
      else Text("احكي بشكل طبيعي… فيك تقاطع المساعد بأي لحظة.",color=Muted,fontSize=12.sp)
     }},
