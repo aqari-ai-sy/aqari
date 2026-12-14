@@ -6,8 +6,7 @@ This branch adds a new speech-to-speech implementation. It does not deploy to pr
 
 - Browser and native Android clients capture mono PCM16 audio at 16 kHz.
 - Gemini Live returns mono PCM16 audio at 24 kHz.
-- The preferred transport is a short-lived, single-use Gemini ephemeral token issued by the Render backend. The API key never reaches the browser or Android app.
-- If the client cannot open a direct Gemini WebSocket, it falls back to the Render WebSocket relay. The relay uses the server-side GEMINI_LIVE_API_KEY.
+- Browser and Android clients use only the Render WebSocket relay. Each connection requires a short-lived, single-use ticket bound to its approved Origin and client IP. The Gemini API key and authoritative legal instructions stay on the server.
 - The model order is gemini-3.8-live first, then gemini-live-2.5-flash-native-audio. These are the currently documented conversational Live model IDs used by this branch.
 - Silent turns are detected from input transcription and missing real PCM output. The client asks Gemini once to repeat, then moves to the next model.
 - Session resumption is attempted when Gemini sends a goAway notice and a resumption handle is available.
@@ -32,16 +31,16 @@ The GitHub Actions workflow:
 
 Do not merge or announce this as production-ready until all of these pass on a deployed staging or production build:
 
-1. Confirm POST /api/voice/token returns a temporary token for gemini-3.8-live; if the account cannot use it, verify the documented 2.5 Live fallback.
-2. Test the browser from a Syrian mobile network without VPN.
-3. Test direct Gemini WebSocket connection and the Render relay fallback separately.
-4. Confirm Arabic input and audible Arabic Gemini output over speaker and headset.
-5. Speak while Gemini is responding and confirm barge-in stops playback promptly.
-6. Test mute/unmute, end-call cleanup, and a second call in the same app session.
-7. Leave a call active for at least 12 minutes and verify session resumption.
-8. Simulate a silent model turn and verify the retry/fallback path.
-9. Repeat the above in the native Android app on a physical device.
-10. Review Render logs and Gemini API quota/usage after testing.
+1. Confirm POST /api/voice/ticket returns a one-time ticket only for an approved Origin.
+2. Confirm the WebSocket rejects missing Origin, unknown Origin, expired tickets, reused tickets, and tickets from a different IP.
+3. Test the browser from a Syrian mobile network without VPN.
+4. Test the authenticated relay from Android with the approved Origin header.
+5. Confirm Arabic input and audible Arabic output over speaker and headset.
+6. Speak while the assistant is responding and confirm barge-in stops playback promptly.
+7. Test mute/unmute, end-call cleanup, voice switching, and a second call in the same app session.
+8. Leave a call active for at least 12 minutes and verify session resumption.
+9. Simulate a silent model turn and verify the retry/fallback path.
+10. Repeat on a physical Android device and review Render logs and Gemini API quota/usage.
 
 ## Known operational constraint
 
