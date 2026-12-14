@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const API = 'https://aqari-voice-staging.onrender.com';
+  const API = 'https://aqari-backend-b6sk.onrender.com';
   const MODELS = ['gemini-3.8-live', 'gemini-3.1-flash-live-preview', 'gemini-2.5-flash-native-audio-preview-12-2025'];
   const DEFAULT_VOICE = 'Aoede';
   const VOICES = [{"name":"Zephyr","label":"مشرق"},{"name":"Puck","label":"مرح"},{"name":"Charon","label":"واضح"},{"name":"Kore","label":"حازم"},{"name":"Fenrir","label":"حماسي"},{"name":"Leda","label":"شاب"},{"name":"Orus","label":"حازم وعميق"},{"name":"Aoede","label":"ناعم"},{"name":"Callirrhoe","label":"هادئ"},{"name":"Autonoe","label":"مشرق"},{"name":"Enceladus","label":"هادئ ونَفَسي"},{"name":"Iapetus","label":"واضح"},{"name":"Umbriel","label":"عفوي"},{"name":"Algieba","label":"سلس"},{"name":"Despina","label":"سلس وهادئ"},{"name":"Erinome","label":"صافي"},{"name":"Algenib","label":"أجش"},{"name":"Rasalgethi","label":"إخباري"},{"name":"Laomedeia","label":"متحمس"},{"name":"Achernar","label":"ناعم جداً"},{"name":"Alnilam","label":"حازم"},{"name":"Schedar","label":"متوازن"},{"name":"Gacrux","label":"ناضج"},{"name":"Pulcherrima","label":"مباشر"},{"name":"Achird","label":"ودود"},{"name":"Zubenelgenubi","label":"عفوي"},{"name":"Vindemiatrix","label":"لطيف"},{"name":"Sadachbia","label":"حيوي"},{"name":"Sadaltager","label":"خبير"},{"name":"Sulafat","label":"دافئ"}];
