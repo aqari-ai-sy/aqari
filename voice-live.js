@@ -75,7 +75,7 @@ function registerLiveVoice(app, httpServer) {
     const ticketData = tickets.get(ticket);
     if (!origin || !allowedOrigins.has(origin) || !ticketData || ticketData.expiresAt < Date.now() || ticketData.origin !== origin || ticketData.ip !== clientIp(request)) {
       if (ticket) tickets.delete(ticket);
-      socket.write('HTTP/1.1 403 Forbidden\\r\\nConnection: close\\r\\n\\r\\n');
+      socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n');
       socket.destroy();
       return;
     }
