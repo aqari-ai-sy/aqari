@@ -178,7 +178,7 @@ private fun AdminApp(initialToken: String, initialRememberMe: Boolean, saveToken
                     }, { ad, active -> runTask { api("/api/admin/ads", "POST", token, JSONObject(ad.toString()).put("action","save").put("id",ad.optInt("id")).put("duration_days",ad.optInt("duration_days",30)).put("reset_expiration",false).put("active",active)); ads=api("/api/admin/ads",token=token).optJSONArray("ads").asObjects() } },
                     { id -> runTask { api("/api/admin/ads","POST",token,JSONObject().put("action","delete").put("id",id)); ads=api("/api/admin/ads",token=token).optJSONArray("ads").asObjects(); message="تم حذف الإعلان" } })
                     "offices" -> OfficesScreen(offices, editOffice, { editOffice = it }, { editOffice = null }, loading, token, { officeId, payload ->
-                        runTask { api("/api/admin/agencies/$officeId/logo","POST",token,payload); offices=api("/api/admin/agencies",token=token).optJSONArray("agencies").asObjects(); message="تم رفع شعار المكتب وحفظه بنجاح" }
+                        runTask { api("/api/admin/agencies/$officeId/logo","POST",token,payload); offices=api("/api/admin/agencies",token=token).optJSONArray("agencies").asObjects(); editOffice=offices.firstOrNull { it.optInt("id")==officeId }; message="تم رفع شعار المكتب وحفظه بنجاح" }
                     }, { payload ->
                         runTask { api("/api/admin/agencies","POST",token,payload); offices=api("/api/admin/agencies",token=token).optJSONArray("agencies").asObjects(); editOffice=null; message="تم حفظ بيانات المكتب" }
                     }, { office, patch -> runTask { val merged=JSONObject(office.toString()); val keys=patch.keys(); while(keys.hasNext()){val k=keys.next();merged.put(k,patch.get(k))}; merged.put("action","save"); api("/api/admin/agencies","POST",token,merged); offices=api("/api/admin/agencies",token=token).optJSONArray("agencies").asObjects() } },
@@ -281,7 +281,7 @@ private val officeKeys = listOf(
             } catch (e: Exception) { logoError = e.message ?: "تعذر فتح الصورة" }
         }
     }
-    val state = remember(selected?.optInt("id") ?: 0) { officeKeys.associate { it.first to mutableStateOf(selected?.optString(it.first)?.takeUnless { v -> v=="null" } ?: "") } }
+    val state = remember(selected?.optInt("id") ?: 0, selected?.optString("logo_url") ?: "") { officeKeys.associate { it.first to mutableStateOf(selected?.optString(it.first)?.takeUnless { v -> v=="null" } ?: "") } }
     var verified by remember(selected?.optInt("id") ?: 0) { mutableStateOf(selected?.optBoolean("is_verified",true) ?: true) }
     var featured by remember(selected?.optInt("id") ?: 0) { mutableStateOf(selected?.optBoolean("is_featured",false) ?: false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=16.dp, vertical=8.dp)) {
