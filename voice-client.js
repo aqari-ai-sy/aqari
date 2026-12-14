@@ -3,7 +3,7 @@
   const API = 'https://aqari-backend-b6sk.onrender.com';
   const MODELS = ['gemini-3.8-live', 'gemini-3.1-flash-live-preview', 'gemini-2.5-flash-native-audio-preview-12-2025'];
   const DEFAULT_VOICE = 'Aoede';
-  const VOICES = [{"name":"Zephyr","label":"مشرق"},{"name":"Puck","label":"مرح"},{"name":"Charon","label":"واضح"},{"name":"Kore","label":"حازم"},{"name":"Fenrir","label":"حماسي"},{"name":"Leda","label":"شاب"},{"name":"Orus","label":"حازم وعميق"},{"name":"Aoede","label":"ناعم"},{"name":"Callirrhoe","label":"هادئ"},{"name":"Autonoe","label":"مشرق"},{"name":"Enceladus","label":"هادئ ونَفَسي"},{"name":"Iapetus","label":"واضح"},{"name":"Umbriel","label":"عفوي"},{"name":"Algieba","label":"سلس"},{"name":"Despina","label":"سلس وهادئ"},{"name":"Erinome","label":"صافي"},{"name":"Algenib","label":"أجش"},{"name":"Rasalgethi","label":"إخباري"},{"name":"Laomedeia","label":"متحمس"},{"name":"Achernar","label":"ناعم جداً"},{"name":"Alnilam","label":"حازم"},{"name":"Schedar","label":"متوازن"},{"name":"Gacrux","label":"ناضج"},{"name":"Pulcherrima","label":"مباشر"},{"name":"Achird","label":"ودود"},{"name":"Zubenelgenubi","label":"عفوي"},{"name":"Vindemiatrix","label":"لطيف"},{"name":"Sadachbia","label":"حيوي"},{"name":"Sadaltager","label":"خبير"},{"name":"Sulafat","label":"دافئ"}];
+  const VOICES = [{"name":"Zephyr","display":"زيفير","label":"مشرق"},{"name":"Puck","display":"باك","label":"مرح"},{"name":"Charon","display":"شارون","label":"واضح"},{"name":"Kore","display":"كوري","label":"حازم"},{"name":"Fenrir","display":"فينرير","label":"حماسي"},{"name":"Leda","display":"ليدا","label":"شاب"},{"name":"Orus","display":"أوروس","label":"حازم وعميق"},{"name":"Aoede","display":"أويدي","label":"ناعم"},{"name":"Callirrhoe","display":"كاليروهي","label":"هادئ"},{"name":"Autonoe","display":"أوتونوئي","label":"مشرق"},{"name":"Enceladus","display":"إنسيلادوس","label":"هادئ ونَفَسي"},{"name":"Iapetus","display":"يابيتوس","label":"واضح"},{"name":"Umbriel","display":"أمبرييل","label":"عفوي"},{"name":"Algieba","display":"ألجيبا","label":"سلس"},{"name":"Despina","display":"ديسبينا","label":"سلس وهادئ"},{"name":"Erinome","display":"إيرينومي","label":"صافي"},{"name":"Algenib","display":"ألجنيب","label":"أجش"},{"name":"Rasalgethi","display":"راسالغيتي","label":"إخباري"},{"name":"Laomedeia","display":"لاوميديا","label":"متحمس"},{"name":"Achernar","display":"أخرنار","label":"ناعم جداً"},{"name":"Alnilam","display":"ألنيلام","label":"حازم"},{"name":"Schedar","display":"شيدار","label":"متوازن"},{"name":"Gacrux","display":"غاكروكس","label":"ناضج"},{"name":"Pulcherrima","display":"بولشيريما","label":"مباشر"},{"name":"Achird","display":"أخيرد","label":"ودود"},{"name":"Zubenelgenubi","display":"زوبن الجنوبي","label":"عفوي"},{"name":"Vindemiatrix","display":"فينديمياتريكس","label":"لطيف"},{"name":"Sadachbia","display":"ساداخبيا","label":"حيوي"},{"name":"Sadaltager","display":"سادالتاجر","label":"خبير"},{"name":"Sulafat","display":"سولافات","label":"دافئ"}];
   let selectedVoice = DEFAULT_VOICE;
   const el = id => document.getElementById(id);
   let socket = null, transport = '', model = '', token = '';
@@ -78,9 +78,13 @@
     node.onended = () => activeSources.delete(node);
   }
   function mergeTranscript(previous, next) {
-    if (!next || next === previous || previous.endsWith(next)) return previous;
-    if (next.startsWith(previous)) return next;
-    return previous + next;
+    const clean = String(next || '').replace(/\s+/g, ' ').trim();
+    const prior = String(previous || '').replace(/\s+/g, ' ').trim();
+    if (!clean || clean === prior || prior.endsWith(clean)) return prior;
+    if (!prior || clean.startsWith(prior)) return clean;
+    const max = Math.min(prior.length, clean.length);
+    for (let overlap = max; overlap > 0; overlap--) if (prior.slice(-overlap) === clean.slice(0, overlap)) return (prior + clean.slice(overlap)).trim();
+    return (prior + ' ' + clean).replace(/\s+/g, ' ').trim();
   }
   function addTranscript(role, text) {
     if (!text || !el('liveVoiceTranscript')) return;
