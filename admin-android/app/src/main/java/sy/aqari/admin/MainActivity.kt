@@ -287,7 +287,7 @@ private val officeKeys = listOf(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=16.dp, vertical=8.dp)) {
         CardBox {
             Text(if(selected==null)"إضافة مكتب إلى الدليل" else "تعديل المكتب #${selected.optInt("id")}",color=Gold,fontWeight=FontWeight.Bold)
-            officeKeys.filterNot { it.first == "logo_url" }.forEach { (key,label) -> Field(label,state.getValue(key).value,{state.getValue(key).value=it},multiline=key=="description") }
+            officeKeys.forEach { (key,label) -> Field(label,state.getValue(key).value,{state.getValue(key).value=it},multiline=key=="description") }
             Text("شعار المكتب",color=Gold,fontWeight=FontWeight.SemiBold)
             Text("اختر صورة من هاتفك. الصيغ المدعومة JPG وPNG وWebP، والحد الأقصى 5 ميغابايت.",color=Muted,fontSize=11.sp)
             if (logoBitmap != null) {
@@ -304,7 +304,7 @@ private val officeKeys = listOf(
             }
             Row(verticalAlignment=Alignment.CenterVertically){Checkbox(verified,{verified=it});Text("مكتب موثّق ويظهر بالدليل",color=Color.White)}
             Row(verticalAlignment=Alignment.CenterVertically){Checkbox(featured,{featured=it});Text("مكتب مميز",color=Color.White)}
-            GoldButton("حفظ المكتب",busy){ val p=JSONObject().put("action","save").put("id",selected?.optInt("id")); officeKeys.filterNot{it.first=="logo_url"}.forEach{(k,_)->p.put(k,state.getValue(k).value)};p.put("is_verified",verified).put("is_featured",featured);onSave(p) }
+            GoldButton("حفظ المكتب",busy){ val p=JSONObject().put("action","save").put("id",selected?.optInt("id")); officeKeys.forEach{(k,_)->p.put(k,state.getValue(k).value)};p.put("is_verified",verified).put("is_featured",featured);onSave(p) }
             TextButton(onClick=onNew){Text("إضافة مكتب جديد / مسح الحقول",color=Gold)}
         }
         Spacer(Modifier.height(12.dp));Text("المكاتب المسجلة · ${items.size}",color=Color.White,fontWeight=FontWeight.Bold)
