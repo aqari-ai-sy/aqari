@@ -314,24 +314,24 @@ private data class BannerColorOption(val label: String, val value: String)
 
 @Composable private fun BannerColorPicker(label: String, value: String, allowTransparent: Boolean, onChange: (String) -> Unit) {
     val options = remember(allowTransparent) {
-        buildList {
-            if (allowTransparent) add(BannerColorOption("شفاف", "transparent"))
-            addAll(listOf(
-                BannerColorOption("أسود فحمي", "#0B0C0E"),
-                BannerColorOption("بني داكن", "#251B11"),
-                BannerColorOption("ذهبي داكن", "#4A351B"),
-                BannerColorOption("رمادي داكن", "#252A30"),
-                BannerColorOption("أخضر داكن", "#17352A"),
-                BannerColorOption("أزرق داكن", "#17283D"),
-                BannerColorOption("أحمر داكن", "#3B1D1D"),
-                BannerColorOption("أبيض", "#FFFFFF"),
-                BannerColorOption("ذهبي فاتح", "#F4D99E"),
-                BannerColorOption("عاجي", "#F3E9D2"),
-                BannerColorOption("رمادي فاتح", "#D7DCE2"),
-                BannerColorOption("أزرق سماوي", "#BFE8FF"),
-                BannerColorOption("أخضر فاتح", "#BCE8CC")
-            ))
-        }
+        if (allowTransparent) listOf(
+            BannerColorOption("شفاف", "transparent"),
+            BannerColorOption("أسود فحمي", "#0B0C0E"),
+            BannerColorOption("بني داكن", "#251B11"),
+            BannerColorOption("ذهبي داكن", "#4A351B"),
+            BannerColorOption("رمادي داكن", "#252A30"),
+            BannerColorOption("أخضر داكن", "#17352A"),
+            BannerColorOption("أزرق داكن", "#17283D"),
+            BannerColorOption("أحمر داكن", "#3B1D1D")
+        ) else listOf(
+            BannerColorOption("أبيض", "#FFFFFF"),
+            BannerColorOption("ذهبي فاتح", "#F4D99E"),
+            BannerColorOption("عاجي", "#F3E9D2"),
+            BannerColorOption("رمادي فاتح", "#D7DCE2"),
+            BannerColorOption("أزرق سماوي", "#BFE8FF"),
+            BannerColorOption("أخضر فاتح", "#BCE8CC"),
+            BannerColorOption("أسود", "#111111")
+        )
     }
     var expanded by remember { mutableStateOf(false) }
     val isCustom = options.none { it.value.equals(value, ignoreCase = true) }
