@@ -78,7 +78,11 @@
     node.onended = () => activeSources.delete(node);
   }
   function mergeTranscript(previous, next) {
-    const clean = String(next || '').replace(/\s+/g, ' ').trim();
+    let clean = String(next || '').replace(/\s+/g, ' ').trim();
+    if (/[\u0600-\u06FF]/.test(clean)) {
+      clean = clean.replace(/(?:\b(?:Al|In)\b\s*)?(عقاري)(?:\s+\b(?:Al|In)\b)?/gi, '$1')
+        .replace(/\bn\s*\\+/gi, ' ').replace(/\s+/g, ' ').trim();
+    }
     const prior = String(previous || '').replace(/\s+/g, ' ').trim();
     if (!clean || clean === prior || prior.endsWith(clean)) return prior;
     if (!prior || clean.startsWith(prior)) return clean;
@@ -88,7 +92,7 @@
   }
   function addTranscript(role, text) {
     if (!text || !el('liveVoiceTranscript')) return;
-    if (role === 'user') inputText = mergeTranscript(inputText, text);
+    if (role === 'user') { if (!pendingUserTurn) { inputText = ''; outputText = ''; } inputText = mergeTranscript(inputText, text); }
     else outputText = mergeTranscript(outputText, text);
     transcript((inputText ? 'أنت: ' + inputText : '') + (outputText ? '\nعقاري AI: ' + outputText : ''));
   }
