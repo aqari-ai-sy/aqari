@@ -95,7 +95,7 @@ function allowedByRateLimit(key, max, windowMs) {
   return true;
 }
 function requestIp(req) {
-  return String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
+  return String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',').pop().trim();
 }
 const otpChallenges = new Map();
 
@@ -390,6 +390,8 @@ app.post('/api/login', async (req, res) => {
 
 app.post('/api/update-name', async (req, res) => {
   const { phone, password, newName, newPhone, verificationId, code } = req.body;
+  const ip = requestIp(req);
+  if (!allowedByRateLimit('account-update-ip:' + ip, 8, 15 * 60 * 1000) || !allowedByRateLimit('account-update-phone:' + String(phone || ''), 8, 15 * 60 * 1000)) return res.status(429).json({ error: 'محاولات تحديث كثيرة. انتظر قليلاً ثم حاول مجدداً.' });
   if (!phone || !password || (!newName && !newPhone)) return res.status(400).json({ error: 'البيانات ناقصة' });
 
   try {
