@@ -296,7 +296,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
    }
   }
   if(liveVoiceOpen){
-   val liveSession=remember(selectedVoice){GeminiLiveVoiceSession(ctx,selectedVoice,{message->liveVoiceStatus=message},{line->liveVoiceTranscript=(liveVoiceTranscript+"\\n"+line).takeLast(1800)})}
+   val liveSession=remember(selectedVoice){GeminiLiveVoiceSession(ctx,selectedVoice,{message->liveVoiceStatus=message},{line->val speaker=line.substringBefore(":");val previous=liveVoiceTranscript.lines().filterNot{it.substringBefore(":")==speaker};liveVoiceTranscript=(previous+line).takeLast(4).joinToString("\n")})}
    LaunchedEffect(liveSession){liveSession.start()}
    DisposableEffect(liveSession){onDispose{liveSession.stop()}}
    val pulse by rememberInfiniteTransition(label="voice-orbit").animateFloat(initialValue=0.72f,targetValue=1f,animationSpec=infiniteRepeatable(animation=tween(1150,easing=FastOutSlowInEasing),repeatMode=RepeatMode.Reverse),label="voice-pulse")
