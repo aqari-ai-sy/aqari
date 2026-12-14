@@ -669,6 +669,25 @@ app.get('/api/get-rate', async (req, res) => {
   }
 });
 
+app.get('/api/agencies/:id/logo', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).end();
+  try {
+    const result = await pool.query('SELECT image_data, content_type, updated_at FROM agency_logos WHERE agency_id=$1', [id]);
+    if (!result.rowCount) return res.status(404).end();
+    res.set({
+      'Content-Type': result.rows[0].content_type,
+      'Cache-Control': 'public, max-age=3600',
+      'ETag': '"' + crypto.createHash('sha256').update(result.rows[0].image_data).digest('hex') + '"',
+      'X-Content-Type-Options': 'nosniff'
+    });
+    return res.status(200).send(result.rows[0].image_data);
+  } catch (error) {
+    console.error('Agency Logo Read Error:', error.message);
+    return res.status(500).end();
+  }
+});
+
 app.get('/api/agencies', async (req, res) => {
   const { region } = req.query;
   try {
@@ -864,6 +883,40 @@ app.get('/api/admin/referrals', requireAdmin, async (_req, res) => {
 });
 
 /* Private agency directory management. Uses the same site-admin session as ads. */
+app.post('/api/admin/agencies/:id/logo', requireAdmin, async (req, res) => {
+  const agencyId = Number(req.params.id);
+  const mimeType = String(req.body?.mimeType || '').toLowerCase();
+  const encoded = String(req.body?.imageData || '');
+  if (!Number.isInteger(agencyId) || agencyId <= 0) return res.status(400).json({ error: 'معرّف المكتب غير صحيح' });
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) return res.status(415).json({ error: 'الصيغ المدعومة: JPG وPNG وWebP فقط' });
+  if (!encoded || encoded.length > 7 * 1024 * 1024 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) return res.status(400).json({ error: 'الصورة غير صالحة أو حجمها كبير' });
+  let imageData;
+  try { imageData = Buffer.from(encoded, 'base64'); } catch { return res.status(400).json({ error: 'تعذر قراءة الصورة' }); }
+  if (!imageData.length || imageData.length > 5 * 1024 * 1024) return res.status(413).json({ error: 'الحد الأقصى لحجم الشعار 5 ميغابايت' });
+  const isJpeg = imageData.length > 3 && imageData[0] === 0xff && imageData[1] === 0xd8 && imageData[2] === 0xff;
+  const isPng = imageData.length > 8 && imageData.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
+  const isWebp = imageData.length > 12 && imageData.toString('ascii',0,4) === 'RIFF' && imageData.toString('ascii',8,12) === 'WEBP';
+  if (!((mimeType === 'image/jpeg' && isJpeg) || (mimeType === 'image/png' && isPng) || (mimeType === 'image/webp' && isWebp))) {
+    return res.status(400).json({ error: 'امتداد الصورة لا يطابق محتواها' });
+  }
+  try {
+    const exists = await pool.query('SELECT 1 FROM agencies WHERE id=$1', [agencyId]);
+    if (!exists.rowCount) return res.status(404).json({ error: 'المكتب غير موجود' });
+    await pool.query(
+      `INSERT INTO agency_logos (agency_id,image_data,content_type,updated_at)
+       VALUES ($1,$2,$3,now())
+       ON CONFLICT (agency_id) DO UPDATE SET image_data=EXCLUDED.image_data,content_type=EXCLUDED.content_type,updated_at=now()`,
+      [agencyId, imageData, mimeType]
+    );
+    const logoUrl = 'https://aqari-backend-b6sk.onrender.com/api/agencies/' + agencyId + '/logo?v=' + Date.now();
+    await pool.query('UPDATE agencies SET logo_url=$1 WHERE id=$2', [logoUrl, agencyId]);
+    return res.json({ success: true, logo_url: logoUrl });
+  } catch (error) {
+    console.error('Admin Agency Logo Upload Error:', error.message);
+    return res.status(500).json({ error: 'تعذر حفظ شعار المكتب' });
+  }
+});
+
 app.get('/api/admin/agencies', requireAdmin, async (_req, res) => {
   try {
     const result = await pool.query(
