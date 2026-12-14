@@ -105,6 +105,9 @@ private fun AdminApp(initialToken: String, saveToken: (String)->Unit, clearToken
                 val o = api("/api/admin/agencies", token = token)
                 offices = o.optJSONArray("agencies").asObjects()
                 banner = api("/api/admin/banner", token = token).optJSONObject("banner") ?: JSONObject()
+                val r = api("/api/admin/referrals", token = token)
+                referrals = r.optJSONArray("referrals").asObjects()
+                referralTotals = r.optJSONObject("totals") ?: JSONObject()
             } catch (_: Exception) { logout() }
         }
     }
@@ -152,7 +155,7 @@ private fun AdminApp(initialToken: String, saveToken: (String)->Unit, clearToken
                 when(tab) {
                     "ads" -> AdsScreen(ads, editAd, { editAd = it }, { editAd = null }, loading, { payload ->
                         runTask { api("/api/admin/ads", "POST", token, payload); ads = api("/api/admin/ads", token=token).optJSONArray("ads").asObjects(); editAd = null; message = "تم حفظ الإعلان بنجاح" }
-                    }, { id, active -> runTask { api("/api/admin/ads", "POST", token, JSONObject(ad.toString()).put("action","save").put("id",id).put("duration_days",ad.optInt("duration_days",30)).put("reset_expiration",false).put("active",active)); ads=api("/api/admin/ads",token=token).optJSONArray("ads").asObjects() } },
+                    }, { ad, active -> runTask { api("/api/admin/ads", "POST", token, JSONObject(ad.toString()).put("action","save").put("id",ad.optInt("id")).put("duration_days",ad.optInt("duration_days",30)).put("reset_expiration",false).put("active",active)); ads=api("/api/admin/ads",token=token).optJSONArray("ads").asObjects() } },
                     { id -> runTask { api("/api/admin/ads","POST",token,JSONObject().put("action","delete").put("id",id)); ads=api("/api/admin/ads",token=token).optJSONArray("ads").asObjects(); message="تم حذف الإعلان" } })
                     "offices" -> OfficesScreen(offices, editOffice, { editOffice = it }, { editOffice = null }, loading, { payload ->
                         runTask { api("/api/admin/agencies","POST",token,payload); offices=api("/api/admin/agencies",token=token).optJSONArray("agencies").asObjects(); editOffice=null; message="تم حفظ بيانات المكتب" }
@@ -166,7 +169,7 @@ private fun AdminApp(initialToken: String, saveToken: (String)->Unit, clearToken
     }
 }
 
-@Composable private fun AdsScreen(items: List<JSONObject>, selected: JSONObject?, onEdit:(JSONObject)->Unit, onNew:()->Unit, busy:Boolean, onSave:(JSONObject)->Unit, onToggle:(Int,Boolean)->Unit, onDelete:(Int)->Unit) {
+@Composable private fun AdsScreen(items: List<JSONObject>, selected: JSONObject?, onEdit:(JSONObject)->Unit, onNew:()->Unit, busy:Boolean, onSave:(JSONObject)->Unit, onToggle:(JSONObject,Boolean)->Unit, onDelete:(Int)->Unit) {
     var tag by remember(selected?.optInt("id") ?: 0) { mutableStateOf(selected?.optString("tag") ?: "إعلان") }
     var title by remember(selected?.optInt("id") ?: 0) { mutableStateOf(selected?.optString("title") ?: "") }
     var description by remember(selected?.optInt("id") ?: 0) { mutableStateOf(selected?.optString("description") ?: "") }
@@ -191,7 +194,7 @@ private fun AdminApp(initialToken: String, saveToken: (String)->Unit, clearToken
         items.forEach { ad ->
             ItemCard(ad.optString("title"), "${ad.optString("tag")} · ${ad.optString("target_url")}", ad.optBoolean("active"), "تعديل", { onEdit(ad) }) {
                 Text("المدة: ${ad.optInt("duration_days",30)} يوم · ينتهي: ${ad.optString("expires_at","غير محدد")}",color=Muted,fontSize=11.sp)
-                Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){ OutlinedButton(onClick={onToggle(ad.optInt("id"),!ad.optBoolean("active"))}){Text(if(ad.optBoolean("active"))"إيقاف" else "نشر")}; OutlinedButton(onClick={onDelete(ad.optInt("id"))}){Text("حذف")} }
+                Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){ OutlinedButton(onClick={onToggle(ad,!ad.optBoolean("active"))}){Text(if(ad.optBoolean("active"))"إيقاف" else "نشر")}; OutlinedButton(onClick={onDelete(ad.optInt("id"))}){Text("حذف")} }
             }
         }
     }
