@@ -6,8 +6,7 @@ This branch adds a new speech-to-speech implementation. It does not deploy to pr
 
 - Browser and native Android clients capture mono PCM16 audio at 16 kHz.
 - Gemini Live returns mono PCM16 audio at 24 kHz.
-- The preferred transport is a short-lived, single-use Gemini one-time, origin-bound relay ticket issued by the Render backend. The API key never reaches the browser or Android app.
-- If the client cannot open a direct Gemini WebSocket, it falls back to the Render WebSocket relay. The relay uses the server-side GEMINI_LIVE_API_KEY.
+- Browser and Android clients use only the Render WebSocket relay. Each connection requires a short-lived, single-use ticket bound to its approved Origin and client IP. The Gemini API key and authoritative legal instructions stay on the server.
 - The model order is gemini-3.8-live first, then gemini-live-2.5-flash-native-audio. These are the currently documented conversational Live model IDs used by this branch.
 - Silent turns are detected from input transcription and missing real PCM output. The client asks Gemini once to repeat, then moves to the next model.
 - Session resumption is attempted when Gemini sends a goAway notice and a resumption handle is available.
