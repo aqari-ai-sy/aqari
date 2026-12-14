@@ -29,7 +29,7 @@ function allowedByRateLimit(ip, max = 10, windowMs = 10 * 60 * 1000) {
   return true;
 }
 function clientIp(req) {
-  return String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',').pop().trim();
+  return String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
 }
 function sendJson(socket, value) {
   if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(value));
