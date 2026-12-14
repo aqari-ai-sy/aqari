@@ -389,7 +389,7 @@ app.post('/api/login', async (req, res) => {
 });
 
 app.post('/api/update-name', async (req, res) => {
-  const { phone, password, newName, newPhone } = req.body;
+  const { phone, password, newName, newPhone, verificationId, code } = req.body;
   if (!phone || !password || (!newName && !newPhone)) return res.status(400).json({ error: 'البيانات ناقصة' });
 
   try {
@@ -402,7 +402,7 @@ app.post('/api/update-name', async (req, res) => {
 
     const updatedName = String(newName || user.name || '').trim();
     const updatedPhone = String(newPhone || phone).trim();
-    if (updatedPhone !== phone) return res.status(400).json({ error: 'تغيير رقم الهاتف يتطلب التحقق من الرقم الجديد أولاً.' });
+    if (updatedPhone !== phone && !await verifyOtpChallenge(verificationId, updatedPhone, 'phone_change', code)) return res.status(400).json({ error: 'تحقق من رقم الهاتف الجديد باستخدام رمز التحقق أولاً.' });
     if (updatedName.length < 2 || !updatedPhone) return res.status(400).json({ error: 'تحقق من الاسم ورقم الهاتف' });
     const updated = await pool.query('UPDATE users SET name = $1, phone = $2 WHERE phone = $3 RETURNING phone, name', [updatedName, updatedPhone, phone]);
     res.json({ success: true, message: 'تم تحديث بيانات الحساب بنجاح', name: updated.rows[0].name, phone: updated.rows[0].phone, token: issueToken(updated.rows[0].phone) });
@@ -415,7 +415,7 @@ app.post('/api/update-name', async (req, res) => {
 
 app.post('/api/reset-password', async (req, res) => {
   const ip = requestIp(req);
-  if (!allowedByRateLimit('reset-ip:' + ip, 5, 15 * 60 * 1000)) return res.status(429).json({ error: 'محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.' });
+  if (!allowedByRateLimit('reset-ip:' + ip, 5, 15 * 60 * 1000) || !allowedByRateLimit('reset-phone:' + String(req.body?.phone || ''), 5, 15 * 60 * 1000)) return res.status(429).json({ error: 'محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.' });
   const { phone, verificationId, code, newPassword } = req.body;
   try {
     if (!phone) return res.status(400).json({ error: 'رقم الهاتف مطلوب' });
