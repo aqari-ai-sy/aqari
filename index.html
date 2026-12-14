@@ -168,7 +168,7 @@
 .aqari-download-prompt.show{display:flex;animation:aqari-prompt-in .25s ease-out}
 .aqari-download-prompt-copy{min-width:0;flex:1}.aqari-download-prompt-copy strong{display:block;color:var(--gold2);font-size:12px;margin-bottom:4px}.aqari-download-prompt-copy span{display:block;color:var(--muted);font-size:10px;line-height:1.6}
 .aqari-download-prompt .aqari-prompt-download{flex:0 0 auto;padding:9px 11px;font-size:11px;text-decoration:none;white-space:nowrap}
-.aqari-download-prompt .aqari-prompt-close{position:absolute;top:5px;left:7px;width:24px;height:24px;border:0;border-radius:50%;background:#ffffff0b;color:#b8b8b8;font-size:17px;line-height:1;cursor:pointer}
+.aqari-download-prompt .aqari-prompt-close{position:absolute;top:-10px;left:-9px;z-index:3;width:30px;height:30px;display:grid;place-items:center;border:1px solid #8b7048;border-radius:50%;background:#242018;color:#fff;font-size:21px;line-height:1;cursor:pointer;box-shadow:0 3px 12px #0009}
 .aqari-download-prompt .aqari-prompt-close:hover{background:#ffffff18;color:#fff}
 @keyframes aqari-prompt-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(max-width:650px){.aqari-download-prompt{left:12px;right:12px;bottom:78px;width:auto;padding:13px 14px}.aqari-download-prompt .aqari-prompt-download{padding:9px 10px}}
@@ -219,7 +219,7 @@
   <section class="page active" id="home">
    <div class="hero"><div class="eyebrow">SMART REAL ESTATE LEGAL ADVISOR</div><h2>قبل ما توقّع… خلّي عقاري AI يراجع معك الصورة كاملة.</h2><p>مستشارك القانوني العقاري الذكي لفهم العقود، مراجعة البنود، تبسيط الإجراءات، والتنبيه إلى المخاطر والأسئلة التي تستحق التحقق قبل أي خطوة عقارية.</p><div class="hero-buttons"><button class="btn gold" onclick="go('chat')">استشر المساعد الذكي ✧</button><button class="btn" onclick="go('legaltools')">استكشف الأدوات القانونية</button></div></div>
    <div class="stats"><div class="stat"><small>استشارات عقارية</small><strong>قانونية وذكية</strong></div><div class="stat"><small>فهم العقود</small><strong>وتبسيط البنود</strong></div><div class="stat"><small>أدوات عقارية</small><strong>للحساب والمقارنة</strong></div><div class="stat"><small>معلومات مالية</small><strong>أسعار صرف محدثة</strong></div></div>
-   <section aria-label="إعلانات مميزة على المنصة">
+   <section id="homepageAdsSection" aria-label="إعلانات مميزة على المنصة">
     <div class="section-head"><h3>إعلانات مميزة</h3><span class="muted">مساحات إعلانية تظهر لزوار عقاري AI</span></div>
     <div class="ad-campaigns" id="adCampaigns" aria-live="polite"><div class="muted">جاري تحميل الإعلانات...</div></div>
     <div class="ad-showcase">
@@ -866,6 +866,18 @@ trackReferralVisit();
  window.setTimeout(()=>{
   if(document.visibilityState==='visible')prompt.classList.add('show');
  },9000);
+})();
+</script>
+<script id="aqari-homepage-ads-autoscroll">
+(()=>{
+ const scrollToAds=()=>{
+  const ads=document.getElementById('homepageAdsSection');
+  const home=document.getElementById('home');
+  if(!ads||!home||!home.classList.contains('active'))return;
+  ads.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>window.setTimeout(scrollToAds,1100),{once:true});
+ else window.setTimeout(scrollToAds,1100);
 })();
 </script>
 </body></html>
