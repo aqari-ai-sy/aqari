@@ -104,6 +104,61 @@ const otpChallenges = new Map();
 const MODEL_TEXT = 'gemini-3.5-flash-lite'; // سريع جداً للنصوص
 const MODEL_IMAGE = 'gemini-3.5-flash';     // أقوى للصور
 
+function geminiHttpStatus(error) {
+  const direct = Number(error?.status || error?.statusCode || error?.code);
+  if ([429, 500, 502, 503, 504].includes(direct)) return direct;
+  const message = String(error?.message || error || '');
+  if (/429|RESOURCE_EXHAUSTED|quota/i.test(message)) return 429;
+  if (/503|UNAVAILABLE|high demand|overload|temporar/i.test(message)) return 503;
+  if (/504|DEADLINE_EXCEEDED|timed? ?out|timeout/i.test(message)) return 504;
+  if (/500|INTERNAL/i.test(message)) return 502;
+  return 502;
+}
+
+function isRetryableGeminiError(error) {
+  return [429, 500, 502, 503, 504].includes(geminiHttpStatus(error));
+}
+
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+async function generateContentWithRetries(model, contents, config, attempts = 3) {
+  let lastError;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    try {
+      return await ai.models.generateContent({ model, contents, config });
+    } catch (error) {
+      lastError = error;
+      if (!isRetryableGeminiError(error) || attempt === attempts - 1) throw error;
+      const delay = Math.min(4000, 700 * (2 ** attempt)) + Math.floor(Math.random() * 350);
+      console.warn(`[Gemini] ${model} failed (HTTP ${geminiHttpStatus(error)}); retry ${attempt + 1}/${attempts - 1} in ${delay}ms.`);
+      await wait(delay);
+    }
+  }
+  throw lastError;
+}
+
+async function generateContentResilient(model, fallbackModel, contents, config) {
+  try {
+    return await generateContentWithRetries(model, contents, config, 3);
+  } catch (primaryError) {
+    if (!fallbackModel || fallbackModel === model || !isRetryableGeminiError(primaryError)) throw primaryError;
+    console.warn(`[Gemini] Primary model ${model} unavailable (HTTP ${geminiHttpStatus(primaryError)}); switching to ${fallbackModel}.`);
+    return await generateContentWithRetries(fallbackModel, contents, config, 2);
+  }
+}
+
+function sendGeminiError(res, error, fallbackMessage) {
+  const status = geminiHttpStatus(error);
+  const message = status === 429
+    ? 'خدمة الذكاء الاصطناعي مزدحمة أو وصلت إلى حد الاستخدام المؤقت. انتظر قليلاً ثم حاول مجدداً.'
+    : status === 503
+      ? 'خدمة الذكاء الاصطناعي تحت ضغط مؤقت. حاول مجدداً بعد قليل.'
+      : status === 504
+        ? 'تأخر رد خدمة الذكاء الاصطناعي. حاول مجدداً.'
+        : fallbackMessage;
+  return res.status(status).json({ error: message });
+}
+
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false },
@@ -211,32 +266,15 @@ app.post('/api/chat', optionalSession, async (req, res) => {
       maxOutputTokens: 1000,
     };
 
-    let response;
-    try {
-      response = await ai.models.generateContent({
-        model: selectedModel,
-        contents,
-        config: generationConfig,
-      });
-    } catch (primaryError) {
-      const errorText = String(primaryError && (primaryError.message || primaryError));
-      const retryable = /503|UNAVAILABLE|high demand|overload|429|RESOURCE_EXHAUSTED|temporar/i.test(errorText);
-      // Audio can use the lightweight multimodal model as a fallback during capacity spikes.
-      if (!audio || selectedModel === MODEL_TEXT || !retryable) throw primaryError;
-      console.warn('[Chat] النموذج الأساسي مزدحم؛ إعادة محاولة الصوت بالنموذج الاحتياطي.');
-      response = await ai.models.generateContent({
-        model: MODEL_TEXT,
-        contents,
-        config: generationConfig,
-      });
-    }
+    const fallbackModel = selectedModel === MODEL_TEXT ? MODEL_IMAGE : MODEL_TEXT;
+    const response = await generateContentResilient(selectedModel, fallbackModel, contents, generationConfig);
 
     const reply = response.text || 'ما وصلني جواب';
     res.json({ reply });
 
   } catch (error) {
-    console.error('Chat Error:', error);
-    res.status(500).json({ error: 'حدث خطأ بالسيرفر' });
+    console.error('Chat Error:', error?.message || error);
+    sendGeminiError(res, error, 'حدث خطأ أثناء الاتصال بخدمة الذكاء الاصطناعي.');
   }
 });
 
@@ -260,17 +298,14 @@ app.post('/api/generate-ad', async (req, res) => {
 - اكتب باللهجة السورية البيضاء الواضحة.
 - لا تذكر أرقام دعم أو روابط في النسخ.`;
 
-    const response = await ai.models.generateContent({
-      model: MODEL_TEXT,
-      contents: prompt,
-    });
+    const response = await generateContentResilient(MODEL_TEXT, MODEL_IMAGE, prompt);
 
     const text = response.text || '';
     const ads = text.split('====').map(a => a.trim()).filter(Boolean);
     res.json({ success: true, ads });
   } catch (e) {
-    console.error('Generate Ad Error:', e);
-    res.status(500).json({ error: 'فشل التوليد، جرب مرة تانية' });
+    console.error('Generate Ad Error:', e?.message || e);
+    sendGeminiError(res, e, 'فشل التوليد، جرب مرة تانية');
   }
 });
 
@@ -297,17 +332,14 @@ ${userDetails}
 - اختم بتنويه واضح: "هذه مسودة استرشادية ولا تغني عن مراجعة محامٍ سوري مختص والتحقق من الملكية والوثائق قبل التوقيع".
 - لا تذكر أرقام قوانين أو سنوات إصدارها، ولا تذكر أرقام دعم أو روابط داخل العقد.`;
 
-    const response = await ai.models.generateContent({
-      model: MODEL_TEXT,
-      contents: prompt,
-    });
+    const response = await generateContentResilient(MODEL_TEXT, MODEL_IMAGE, prompt);
 
     const contract = response.text || '';
     if (!contract.trim()) return res.status(502).json({ error: 'لم يتمكن المساعد من إعداد المسودة، حاول مرة أخرى' });
     res.json({ success: true, contract });
   } catch (e) {
     console.error('Generate Contract Error:', e?.message || e);
-    res.status(500).json({ error: 'تعذر توليد المسودة حالياً. تحقق من اتصال الخدمة وحاول مجدداً.' });
+    sendGeminiError(res, e, 'تعذر توليد المسودة حالياً. تحقق من اتصال الخدمة وحاول مجدداً.');
   }
 });
 
