@@ -135,7 +135,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
     "splash"->SplashScreen(); "home"->Home{page=it};"tools"->ToolsHub{page=it};"legaltools"->LegalToolsHub{page=it};"agencies"->AgencyScreen(openChat={page="chat"}); "chat"->ChatScreen()
     "card"->PropertyCardScreen(); "compare"->CompareScreen(); "cladding"->CladdingScreen()
     "shares"->SharesScreen(); "checklist"->ChecklistScreen(); "adgen"->AdGeneratorScreen(); "contract"->ContractScreen()
-    "myads"->MyAdsScreen(); "contact"->ContactScreen(); "exchange"->ExchangeScreen(); "about"->AboutScreen(); "privacy"->PolicyScreen(true); "terms"->PolicyScreen(false); "profile"->ProfileScreen(openAuth={authStart="login";page="auth"},openForgot={authStart="forgot";page="auth"},onLogout={loggedIn=false},fontSize=appFontSize,onFontSize={appFontSize=it;appContext.getSharedPreferences("aqari_session",0).edit().putFloat("font_size",it).apply()}); "auth"->AuthScreen(authStart,onMode={authStart=it},onSuccess={prefs.edit().putBoolean("entry_chosen",true).putBoolean("guest_mode",false).apply();loggedIn=true;page="home"},onGuest={prefs.edit().putBoolean("entry_chosen",true).putBoolean("guest_mode",true).apply();loggedIn=false;page="home"})
+    "myads"->MyAdsScreen(); "contact"->ContactScreen(); "exchange"->ExchangeScreen(); "about"->AboutScreen(open={page=it}); "privacy"->PolicyScreen(true); "terms"->PolicyScreen(false); "profile"->ProfileScreen(openAuth={authStart="login";page="auth"},openForgot={authStart="forgot";page="auth"},onLogout={loggedIn=false},fontSize=appFontSize,onFontSize={appFontSize=it;appContext.getSharedPreferences("aqari_session",0).edit().putFloat("font_size",it).apply()}); "auth"->AuthScreen(authStart,onMode={authStart=it},onSuccess={prefs.edit().putBoolean("entry_chosen",true).putBoolean("guest_mode",false).apply();loggedIn=true;page="home"},onGuest={prefs.edit().putBoolean("entry_chosen",true).putBoolean("guest_mode",true).apply();loggedIn=false;page="home"})
     else->Home{page=it}
    }
   }
@@ -426,10 +426,31 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
   sections.forEach{(heading,body)->Card(colors=CardDefaults.cardColors(containerColor=Panel),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){if(heading.isNotBlank())Text(heading,color=Gold,fontWeight=FontWeight.Bold,fontSize=15.sp);Text(body,color=Color.White,fontSize=13.sp,lineHeight=23.sp)}}}
  }
 }
-@Composable private fun AboutScreen(){
+@Composable private fun AboutScreen(open:(String)->Unit){
  val ctx=LocalContext.current
  val version=runCatching{ctx.packageManager.getPackageInfo(ctx.packageName,0).versionName}.getOrNull()?: "1.0.2"
- Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical=18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){Title("معلومات التطبيق");Card(colors=CardDefaults.cardColors(containerColor=Panel),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){Text("عقاري AI",color=Gold,fontSize=25.sp,fontWeight=FontWeight.Bold);Text("منصتك العقارية الذكية",color=Color.White);Text("مستشار عقاري وقانوني ذكي وأدوات عقارية في تطبيق واحد.",color=Muted);Divider(color=Muted);Text("الإصدار: $version",color=Color.White);Text("نوع التطبيق: Android Native",color=Color.White);Text("الخدمة الخلفية: Aqari AI API",color=Color.White);Text("© عقاري AI",color=Muted,fontSize=12.sp)}}}
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical=18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
+  Title("معلومات التطبيق")
+  Card(colors=CardDefaults.cardColors(containerColor=Panel),modifier=Modifier.fillMaxWidth()){
+   Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
+    Text("عقاري AI",color=Gold,fontSize=25.sp,fontWeight=FontWeight.Bold)
+    Text("منصتك العقارية الذكية",color=Color.White)
+    Text("مستشار عقاري وقانوني ذكي وأدوات عقارية في تطبيق واحد.",color=Muted)
+    Divider(color=Muted)
+    Text("الإصدار: $version",color=Color.White)
+    Text("نوع التطبيق: Android Native",color=Color.White)
+    Text("الخدمة الخلفية: Aqari AI API",color=Color.White)
+    Text("© عقاري AI",color=Muted,fontSize=12.sp)
+   }
+  }
+  Text("السياسات والحقوق",color=Gold,fontSize=17.sp,fontWeight=FontWeight.Bold)
+  OutlinedButton(onClick={open("privacy")},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp)){
+   Icon(Icons.Default.Security,null,tint=Gold);Spacer(Modifier.width(8.dp));Text("سياسة الخصوصية",color=Gold)
+  }
+  OutlinedButton(onClick={open("terms")},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp)){
+   Icon(Icons.Default.Description,null,tint=Gold);Spacer(Modifier.width(8.dp));Text("سياسة الاستخدام والشروط",color=Gold)
+  }
+ }
 }
 @Composable private fun ProfileScreen(openAuth:()->Unit,openForgot:()->Unit,onLogout:()->Unit,fontSize:Float,onFontSize:(Float)->Unit){
  val ctx=LocalContext.current;val prefs=ctx.getSharedPreferences("aqari_session",0);val scope=rememberCoroutineScope()
