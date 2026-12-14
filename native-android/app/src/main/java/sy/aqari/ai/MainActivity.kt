@@ -1,6 +1,9 @@
 package sy.aqari.ai
 import android.os.Bundle
 import android.content.Intent
+import android.content.Context
+import android.content.ClipboardManager
+import android.content.ClipData
 import android.net.Uri
 import android.Manifest
 import android.media.MediaRecorder
@@ -27,6 +30,9 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -105,7 +111,7 @@ private fun LinkifiedMessage(message: String) {
 
 class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);window.statusBarColor=android.graphics.Color.rgb(11,12,14);window.navigationBarColor=android.graphics.Color.rgb(11,12,14);setContent{AqariApp()}}}
 private data class Dest(val title:String,val id:String)
-private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد الذكي","chat"),Dest("دليل المكاتب العقارية","agencies"),Dest("سعر الصرف","exchange"),Dest("كل الأدوات","tools"),Dest("الأدوات القانونية","legaltools"),Dest("بطاقة العقار","card"),Dest("مقارنة العقارات","compare"),Dest("حاسبة الإكساء التفصيلية","cladding"),Dest("حاسبة الأسهم العقارية","shares"),Dest("قائمة فحص العقار","checklist"),Dest("كاتب الإعلانات","adgen"),Dest("مسودات العقود","contract"),Dest("إعلاناتكم","myads"),Dest("تواصل معنا","contact"),Dest("معلومات التطبيق","about"),Dest("الملف الشخصي","profile"))
+private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد الذكي","chat"),Dest("دليل المكاتب العقارية","agencies"),Dest("سعر الصرف","exchange"),Dest("كل الأدوات","tools"),Dest("الأدوات القانونية","legaltools"),Dest("بطاقة العقار","card"),Dest("مقارنة العقارات","compare"),Dest("حاسبة الإكساء التفصيلية","cladding"),Dest("حاسبة الأسهم العقارية","shares"),Dest("قائمة فحص العقار","checklist"),Dest("كاتب الإعلانات","adgen"),Dest("مسودات العقود","contract"),Dest("إعلاناتكم","myads"),Dest("تواصل معنا","contact"),Dest("معلومات التطبيق","about"),Dest("سياسة الخصوصية","privacy"),Dest("سياسة الاستخدام","terms"),Dest("الملف الشخصي","profile"))
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun AqariApp(){
  val appContext=LocalContext.current;val prefs=remember{appContext.getSharedPreferences("aqari_session",0)};var page by remember{mutableStateOf("splash")};var drawer by remember{mutableStateOf(false)};var authStart by remember{mutableStateOf("login")};var loggedIn by remember{mutableStateOf(prefs.getString("phone","").orEmpty().isNotBlank())};var appFontSize by remember{mutableFloatStateOf(prefs.getFloat("font_size",14f))}
@@ -129,7 +135,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
     "splash"->SplashScreen(); "home"->Home{page=it};"tools"->ToolsHub{page=it};"legaltools"->LegalToolsHub{page=it};"agencies"->AgencyScreen(openChat={page="chat"}); "chat"->ChatScreen()
     "card"->PropertyCardScreen(); "compare"->CompareScreen(); "cladding"->CladdingScreen()
     "shares"->SharesScreen(); "checklist"->ChecklistScreen(); "adgen"->AdGeneratorScreen(); "contract"->ContractScreen()
-    "myads"->MyAdsScreen(); "contact"->ContactScreen(); "exchange"->ExchangeScreen(); "about"->AboutScreen(); "profile"->ProfileScreen(openAuth={authStart="login";page="auth"},openForgot={authStart="forgot";page="auth"},onLogout={loggedIn=false},fontSize=appFontSize,onFontSize={appFontSize=it;appContext.getSharedPreferences("aqari_session",0).edit().putFloat("font_size",it).apply()}); "auth"->AuthScreen(authStart,onMode={authStart=it},onSuccess={prefs.edit().putBoolean("entry_chosen",true).putBoolean("guest_mode",false).apply();loggedIn=true;page="home"},onGuest={prefs.edit().putBoolean("entry_chosen",true).putBoolean("guest_mode",true).apply();loggedIn=false;page="home"})
+    "myads"->MyAdsScreen(); "contact"->ContactScreen(); "exchange"->ExchangeScreen(); "about"->AboutScreen(open={page=it}); "privacy"->PolicyScreen(true); "terms"->PolicyScreen(false); "profile"->ProfileScreen(openAuth={authStart="login";page="auth"},openForgot={authStart="forgot";page="auth"},onLogout={loggedIn=false},fontSize=appFontSize,onFontSize={appFontSize=it;appContext.getSharedPreferences("aqari_session",0).edit().putFloat("font_size",it).apply()}); "auth"->AuthScreen(authStart,onMode={authStart=it},onSuccess={prefs.edit().putBoolean("entry_chosen",true).putBoolean("guest_mode",false).apply();loggedIn=true;page="home"},onGuest={prefs.edit().putBoolean("entry_chosen",true).putBoolean("guest_mode",true).apply();loggedIn=false;page="home"})
     else->Home{page=it}
    }
   }
@@ -181,7 +187,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  val phone=prefs.getString("phone","").orEmpty()
  val token=prefs.getString("token","").orEmpty()
  var draft by remember{mutableStateOf("")};var attachedImage by remember{mutableStateOf<String?>(null)};var attachedAudio by remember{mutableStateOf<String?>(null)}
- var audioPath by remember{mutableStateOf<File?>(null)};var recorder by remember{mutableStateOf<MediaRecorder?>(null)};var recording by remember{mutableStateOf(false)};var recordingLocked by remember{mutableStateOf(false)};var voiceGestureActive by remember{mutableStateOf(false)};var showImagePreview by remember{mutableStateOf(false)};var liveVoiceOpen by remember{mutableStateOf(false)};var liveVoiceStatus by remember{mutableStateOf("عم نجهّز الاتصال…")};var liveVoiceTranscript by remember{mutableStateOf("")};var liveVoiceMuted by remember{mutableStateOf(false)}
+ var audioPath by remember{mutableStateOf<File?>(null)};var recorder by remember{mutableStateOf<MediaRecorder?>(null)};var recording by remember{mutableStateOf(false)};var recordingLocked by remember{mutableStateOf(false)};var voiceGestureActive by remember{mutableStateOf(false)};var showImagePreview by remember{mutableStateOf(false)};var liveVoiceOpen by remember{mutableStateOf(false)};var liveVoiceStatus by remember{mutableStateOf("عم نجهّز الاتصال…")};var liveVoiceTranscript by remember{mutableStateOf("")};var liveVoiceMuted by remember{mutableStateOf(false)};var selectedVoice by remember{mutableStateOf(prefs.getString("assistant_voice","Aoede")?: "Aoede")};var voicePickerExpanded by remember{mutableStateOf(false)}
  var lines by remember{mutableStateOf(listOf<Pair<Boolean,String>>(false to "أهلاً بك! أنا مستشارك القانوني العقاري الذكي. شو حابب تسألني؟"))}
  var history by remember{mutableStateOf(listOf<JSONObject>())};var sessions by remember{mutableStateOf(listOf<JSONObject>())};var currentSession by remember{mutableStateOf("")};var showSessions by remember{mutableStateOf(false)};var busy by remember{mutableStateOf(false)};var status by remember{mutableStateOf("")}
  val scope=rememberCoroutineScope()
@@ -202,9 +208,36 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  }
  val previewBitmap=remember(attachedImage){attachedImage?.substringAfter("base64,")?.let{raw->runCatching{val bytes=Base64.decode(raw,Base64.DEFAULT);BitmapFactory.decodeByteArray(bytes,0,bytes.size)}.getOrNull()}}
  Column(Modifier.fillMaxSize().padding(vertical=8.dp)){
-  Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Title("المساعد الذكي");Spacer(Modifier.weight(1f));IconButton(onClick={livePermission.launch(Manifest.permission.RECORD_AUDIO)}){Icon(Icons.Default.Call,"محادثة صوتية مباشرة",tint=Gold)};Box{IconButton(onClick={showSessions=true}){Icon(Icons.Default.History,null,tint=Gold)};DropdownMenu(expanded=showSessions,onDismissRequest={showSessions=false}){DropdownMenuItem(text={Text("محادثة جديدة")},onClick={showSessions=false;currentSession="";history=emptyList();lines=listOf(false to "أهلاً بك! أنا مستشارك القانوني العقاري الذكي. شو حابب تسألني؟")});if(phone.isBlank())DropdownMenuItem(text={Text("سجّل الدخول لمزامنة محادثاتك")},onClick={showSessions=false}) else if(sessions.isEmpty())DropdownMenuItem(text={Text("لا توجد محادثات محفوظة")},onClick={showSessions=false}) else sessions.forEach{session->DropdownMenuItem(text={Text(session.optString("title","محادثة سابقة"),maxLines=1)},onClick={openSession(session.optString("id"))})}}}}
+  Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(19.dp),modifier=Modifier.fillMaxWidth().border(1.dp,Gold.copy(alpha=.25f),RoundedCornerShape(19.dp))){
+   Row(Modifier.fillMaxWidth().padding(horizontal=12.dp,vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
+    Box(Modifier.size(42.dp).background(Color(0xFF33291B),RoundedCornerShape(14.dp)),contentAlignment=Alignment.Center){Icon(Icons.Default.AutoAwesome,null,tint=Gold,modifier=Modifier.size(22.dp))}
+    Spacer(Modifier.width(10.dp))
+    Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(2.dp)){Text("المساعد الذكي",color=Gold,fontSize=16.sp,fontWeight=FontWeight.Bold);Text("مستشارك العقاري السوري",color=Muted,fontSize=10.sp)}
+    IconButton(onClick={livePermission.launch(Manifest.permission.RECORD_AUDIO)}){Icon(Icons.Default.Call,"محادثة صوتية مباشرة",tint=Gold)}
+    Box{IconButton(onClick={showSessions=true}){Icon(Icons.Default.History,null,tint=Gold)};DropdownMenu(expanded=showSessions,onDismissRequest={showSessions=false}){DropdownMenuItem(text={Text("محادثة جديدة")},onClick={showSessions=false;currentSession="";history=emptyList();lines=listOf(false to "أهلاً بك! أنا مستشارك القانوني العقاري الذكي. شو حابب تسألني؟")});if(phone.isBlank())DropdownMenuItem(text={Text("سجّل الدخول لمزامنة محادثاتك")},onClick={showSessions=false}) else if(sessions.isEmpty())DropdownMenuItem(text={Text("لا توجد محادثات محفوظة")},onClick={showSessions=false}) else sessions.forEach{session->DropdownMenuItem(text={Text(session.optString("title","محادثة سابقة"),maxLines=1)},onClick={openSession(session.optString("id"))})}}}
+   }
+  }
   if(status.isNotBlank())Text(status,color=Gold,fontSize=11.sp)
-  LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(9.dp),contentPadding=PaddingValues(vertical=8.dp)){items(lines){(user,msg)->Row(Modifier.fillMaxWidth(),horizontalArrangement=if(user)Arrangement.Start else Arrangement.End){Card(colors=CardDefaults.cardColors(containerColor=if(user)Color(0xFF44351E)else Panel),shape=RoundedCornerShape(16.dp),modifier=Modifier.widthIn(max=310.dp)){LinkifiedMessage(msg)}}};if(busy)item{Text("عقاري AI عم يجهّز الرد…",color=Gold)}}
+  LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(14.dp),contentPadding=PaddingValues(vertical=14.dp)){
+   itemsIndexed(lines){index,line->
+    val (user,msg)=line
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=if(user)Arrangement.Start else Arrangement.End){
+     Card(colors=CardDefaults.cardColors(containerColor=if(user)Color(0xFF30271C) else Color(0xFF171B21)),shape=RoundedCornerShape(topStart=if(user)22.dp else 8.dp,topEnd=if(user)8.dp else 22.dp,bottomStart=22.dp,bottomEnd=22.dp),modifier=Modifier.widthIn(max=330.dp).border(1.dp,if(user)Color(0xFF806338)else Color(0xFF51452F),RoundedCornerShape(22.dp)),elevation=CardDefaults.cardElevation(defaultElevation=2.dp)){
+      Column(Modifier.padding(horizontal=15.dp,vertical=13.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
+       Row(verticalAlignment=Alignment.CenterVertically){
+        Box(Modifier.size(27.dp).background(if(user)Color(0xFF5A4324)else Color(0xFF3A3020),RoundedCornerShape(50)),contentAlignment=Alignment.Center){Icon(if(user)Icons.Default.Person else Icons.Default.AutoAwesome,null,tint=Gold,modifier=Modifier.size(16.dp))}
+        Spacer(Modifier.width(8.dp))
+        Text(if(user)"أنت" else "عقاري AI · المستشار العقاري",color=if(user)Color(0xFFE6C98E)else Gold,fontSize=11.sp,fontWeight=FontWeight.Bold)
+        Spacer(Modifier.weight(1f))
+        if(!user)IconButton(onClick={val cm=ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager;cm.setPrimaryClip(ClipData.newPlainText("رد عقاري AI",msg));Toast.makeText(ctx,"تم نسخ الرد",Toast.LENGTH_SHORT).show()},modifier=Modifier.size(30.dp)){Icon(Icons.Default.ContentCopy,"نسخ الرسالة",tint=Muted,modifier=Modifier.size(16.dp))}
+       }
+       LinkifiedMessage(msg)
+      }
+     }
+    }
+   }
+   if(busy)item{Text("عقاري AI عم يجهّز الرد…",color=Gold)}
+   }
   if(previewBitmap!=null){Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.padding(bottom=7.dp)){Image(bitmap=previewBitmap.asImageBitmap(),contentDescription="معاينة الصورة",modifier=Modifier.size(76.dp).clickable{showImagePreview=true},contentScale=ContentScale.Crop);IconButton(onClick={attachedImage=null;showImagePreview=false}){Icon(Icons.Default.Close,"حذف الصورة",tint=Color.Red)};Text("اضغط على الصورة لمعاينتها",color=Muted,fontSize=11.sp)}}
   if(attachedAudio!=null)Row(verticalAlignment=Alignment.CenterVertically){Text("🎙️ تسجيل صوتي جاهز للإرسال",color=Gold,fontSize=12.sp,modifier=Modifier.weight(1f));IconButton(onClick={attachedAudio=null;audioPath?.delete()}){Icon(Icons.Default.Close,"حذف التسجيل",tint=Color.Red)}}
   Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)){
@@ -263,20 +296,39 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
    }
   }
   if(liveVoiceOpen){
-   val liveSession=remember{GeminiLiveVoiceSession(ctx,{message->liveVoiceStatus=message},{line->liveVoiceTranscript=(liveVoiceTranscript+"\n"+line).takeLast(1800)})}
+   val liveSession=remember(selectedVoice){GeminiLiveVoiceSession(ctx,selectedVoice,{message->liveVoiceStatus=message},{line->liveVoiceTranscript=(liveVoiceTranscript+"\\n"+line).takeLast(1800)})}
    LaunchedEffect(liveSession){liveSession.start()}
    DisposableEffect(liveSession){onDispose{liveSession.stop()}}
-   AlertDialog(
-    onDismissRequest={liveVoiceOpen=false},
-    title={Text("محادثة صوتية مباشرة مع Gemini",color=Gold,fontWeight=FontWeight.Bold)},
-    text={Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
-     Text(liveVoiceStatus,color=Gold,fontSize=13.sp)
-     if(liveVoiceTranscript.isNotBlank())Text(liveVoiceTranscript,color=Color.White,fontSize=12.sp,modifier=Modifier.heightIn(max=190.dp).verticalScroll(rememberScrollState()))
-     else Text("احكي بشكل طبيعي… فيك تقاطع المساعد بأي لحظة.",color=Muted,fontSize=12.sp)
-    }},
-    confirmButton={TextButton(onClick={liveVoiceMuted=!liveVoiceMuted;liveSession.setMuted(liveVoiceMuted)}){Text(if(liveVoiceMuted)"إلغاء الكتم" else "كتم الميكروفون",color=Gold)}},
-    dismissButton={TextButton(onClick={liveVoiceOpen=false}){Text("إنهاء المكالمة",color=Color(0xFFFF7770))}}
-   )
+   val pulse by rememberInfiniteTransition(label="voice-orbit").animateFloat(initialValue=0.72f,targetValue=1f,animationSpec=infiniteRepeatable(animation=tween(1150,easing=FastOutSlowInEasing),repeatMode=RepeatMode.Reverse),label="voice-pulse")
+   Dialog(onDismissRequest={liveVoiceOpen=false}){
+    Card(modifier=Modifier.fillMaxWidth().widthIn(max=520.dp).border(1.dp,Gold.copy(alpha=.38f),RoundedCornerShape(28.dp)),colors=CardDefaults.cardColors(containerColor=Color(0xFF111317)),shape=RoundedCornerShape(28.dp),elevation=CardDefaults.cardElevation(defaultElevation=12.dp)){
+     Column(Modifier.fillMaxWidth().padding(22.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(13.dp)){
+      Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+       Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)){Text("المحادثة الصوتية",color=Gold,fontSize=20.sp,fontWeight=FontWeight.Bold);Text("عقاري AI · تواصل مباشر بالصوت",color=Muted,fontSize=11.sp)}
+       IconButton(onClick={liveVoiceOpen=false}){Icon(Icons.Default.Close,"إغلاق",tint=Muted)}
+      }
+      Box(Modifier.padding(vertical=5.dp).size(150.dp),contentAlignment=Alignment.Center){
+       Box(Modifier.size((138f*pulse).dp).border(1.dp,Gold.copy(alpha=.22f),RoundedCornerShape(50)))
+       Box(Modifier.size(116.dp).background(Color(0xFF282116),RoundedCornerShape(50)).border(1.dp,Gold.copy(alpha=.58f),RoundedCornerShape(50)),contentAlignment=Alignment.Center){Icon(Icons.Default.Mic,null,tint=Gold,modifier=Modifier.size(43.dp))}
+      }
+      Text("احكي براحتك… أنا عم اسمعك",color=Color.White,fontSize=16.sp,fontWeight=FontWeight.SemiBold)
+      Text(liveVoiceStatus.replace("Gemini","عقاري AI"),color=Gold,fontSize=12.sp)
+      Box(Modifier.fillMaxWidth()){
+       OutlinedButton(onClick={voicePickerExpanded=true},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp),colors=ButtonDefaults.outlinedButtonColors(contentColor=Gold)){
+        Icon(Icons.Default.RecordVoiceOver,null,tint=Gold);Spacer(Modifier.width(8.dp));Text("صوت المساعد: $selectedVoice",color=Gold);Spacer(Modifier.weight(1f));Icon(Icons.Default.ExpandMore,null,tint=Gold)
+       }
+       DropdownMenu(expanded=voicePickerExpanded,onDismissRequest={voicePickerExpanded=false},modifier=Modifier.heightIn(max=330.dp).background(Panel)){
+        listOf("Zephyr","Puck","Charon","Kore","Fenrir","Leda","Orus","Aoede","Callirrhoe","Autonoe","Enceladus","Iapetus","Umbriel","Algieba","Despina","Erinome","Algenib","Rasalgethi","Laomedeia","Achernar","Alnilam","Schedar","Gacrux","Pulcherrima","Achird","Zubenelgenubi","Vindemiatrix","Sadachbia","Sadaltager","Sulafat").forEach{voice->DropdownMenuItem(text={Text(voice,color=if(voice==selectedVoice)Gold else Color.White)},onClick={selectedVoice=voice;liveVoiceMuted=false;prefs.edit().putString("assistant_voice",voice).apply();liveVoiceTranscript="";liveVoiceStatus="عم نبدّل صوت المساعد…";voicePickerExpanded=false})}
+       }
+      }
+      if(liveVoiceTranscript.isNotBlank()){Card(Modifier.fillMaxWidth().heightIn(max=150.dp),colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(15.dp)){Text(liveVoiceTranscript,color=Color.White,fontSize=12.sp,lineHeight=20.sp,modifier=Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(13.dp))}}else{Text("تقدر تقاطع المساعد بأي لحظة، واختيار الصوت محفوظ تلقائياً.",color=Muted,fontSize=11.sp)}
+      Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)){
+       OutlinedButton(onClick={liveVoiceMuted=!liveVoiceMuted;liveSession.setMuted(liveVoiceMuted)},modifier=Modifier.weight(1f),shape=RoundedCornerShape(14.dp)){Icon(if(liveVoiceMuted)Icons.Default.MicOff else Icons.Default.Mic,null,tint=Gold);Spacer(Modifier.width(6.dp));Text(if(liveVoiceMuted)"إلغاء الكتم" else "كتم الميكروفون",color=Gold)}
+       Button(onClick={liveVoiceOpen=false},modifier=Modifier.weight(1f),shape=RoundedCornerShape(14.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF8D3C38))){Icon(Icons.Default.CallEnd,null,tint=Color.White);Spacer(Modifier.width(6.dp));Text("إنهاء المكالمة",color=Color.White)}
+      }
+     }
+    }
+   }
   }
  }
 }
@@ -354,10 +406,59 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
   Text("سيتم حفظ البطاقة ضمن صور الجهاز.",color=Muted,fontSize=12.sp)
  }
 }
-@Composable private fun AboutScreen(){
+@Composable private fun PolicyScreen(privacy:Boolean){
+ val sections=if(privacy) listOf(
+  "" to "آخر تحديث: 13 ديسمبر 2026",
+  "1. ما المعلومات التي نجمعها؟" to "قد نعالج المعلومات التي تقدمها عند إنشاء الحساب أو استخدام المنصة، ومنها الاسم ورقم الهاتف، وبيانات التحقق اللازمة لتأكيد الرقم. تُخزَّن كلمات المرور بصيغة مشفّرة تجزئياً (Hash)، ولا تُحفظ كنص ظاهر.\nعند استخدام المساعد الذكي، تتم معالجة نصوص الرسائل وما تختار إرساله من صور أو تسجيلات صوتية لتقديم الرد. وإذا كنت مسجلاً، تُحفظ المحادثات المرتبطة بحسابك لتتمكن من الرجوع إليها وإدارتها من المنصة.",
+  "2. بيانات الاستخدام والإحالات" to "قد تستخدم المنصة التخزين المحلي في جهازك لحفظ حالة تسجيل الدخول وبعض التفضيلات ومعرّف متصفح عشوائياً لاحتساب الزيارات الفريدة في روابط «شارك واربح». يُحوَّل معرّف الإحالة إلى قيمة تجزئة قبل تخزينه في قاعدة البيانات. لا نطلب رقم IMEI ولا نستخدم عنوان IP لاحتساب زيارات الإحالة. وقد تعالج خدمات الاستضافة سجلات تقنية أساسية لأغراض التشغيل والأمان.\nتستخدم المنصة أداة GoatCounter لقياس زيارات الموقع بصورة إحصائية. وقد تُعالَج بيانات تقنية بواسطة مزودي الاستضافة وقاعدة البيانات وخدمات التحقق ومزود خدمة الذكاء الاصطناعي بحسب الحاجة لتشغيل المزايا.",
+  "3. لماذا نستخدم المعلومات؟" to "إنشاء الحساب والتحقق من رقم الهاتف وتأمين الوصول إليه.\nتشغيل المساعد والأدوات وحفظ المحادثات للحسابات المسجلة.\nتشغيل روابط الإحالة واحتساب الزيارات والمشاركات لأغراض المسابقة.\nتحسين الأداء، منع إساءة الاستخدام، ومعالجة الأعطال وطلبات الدعم.",
+  "4. مشاركة المعلومات وحمايتها" to "لا نبيع بياناتك الشخصية. قد تتم مشاركة الحد الأدنى اللازم مع مزودي الخدمات التقنية الذين يشغّلون المنصة، أو عندما يفرض القانون ذلك، أو لحماية حقوق المستخدمين والمنصة. نستخدم تدابير تقنية معقولة للحماية، لكن لا توجد وسيلة نقل أو تخزين إلكتروني مضمونة الأمان بشكل مطلق.",
+  "5. الاحتفاظ والحذف وحقوقك" to "نحتفظ بالمعلومات ما دامت لازمة لتقديم الخدمة والوفاء بالالتزامات التشغيلية والقانونية. يمكنك طلب تصحيح بيانات حسابك أو الاستفسار عن حذفها عبر قسم «تواصل معنا». قد نحتاج إلى التحقق من هويتك قبل تنفيذ الطلب، وقد تبقى بعض السجلات التي يلزم الاحتفاظ بها لأسباب أمنية أو قانونية.",
+  "6. الأطفال والروابط الخارجية" to "المنصة ليست موجهة للأطفال. وقد تتضمن روابط لخدمات خارجية؛ وتخضع زيارتك لها لسياسات تلك الخدمات، لا لهذه السياسة.",
+  "7. التعديلات والتواصل" to "قد نحدّث هذه السياسة عند تطوير المنصة، وسننشر النسخة المعدلة هنا مع تحديث تاريخها. للاستفسارات أو طلبات الخصوصية، استخدم قسم «تواصل معنا» داخل عقاري AI."
+ ) else listOf(
+  "" to "آخر تحديث: 13 ديسمبر 2026",
+  "1. الموافقة على الشروط" to "باستخدامك منصة عقاري AI أو إنشاء حساب فيها، فإنك توافق على هذه الشروط وسياسة الخصوصية. إذا لم توافق عليها، يرجى التوقف عن استخدام المزايا التي تتطلب ذلك.",
+  "2. طبيعة الخدمة وحدودها" to "تقدم المنصة أدوات ومعلومات ومخرجات آلية للمساعدة في فهم المسائل العقارية والعقود والإجراءات. هذه المخرجات معلومات عامة وليست استشارة قانونية ملزمة أو تمثيلاً قانونياً، ولا تنشئ علاقة محامٍ وموكل. قد تخطئ أنظمة الذكاء الاصطناعي أو تقدم معلومات ناقصة أو غير محدثة؛ لذلك تحقّق من المستندات والوقائع والأنظمة السارية، واستعن بمحامٍ أو مختص مرخّص قبل التوقيع أو اتخاذ قرار مالي أو قانوني.\nأسعار الصرف والحسابات والتقديرات والأدوات الإرشادية قد تتأخر أو تختلف عن السعر أو التكلفة الفعلية، ولا نضمن دقتها أو استمرار توفر مصادرها.",
+  "3. الحساب ومسؤولية المستخدم" to "أنت مسؤول عن صحة البيانات التي تقدمها، والمحافظة على سرية كلمة المرور ورمز التحقق، وعن جميع الأنشطة التي تتم من خلال حسابك. أبلغنا فوراً إذا اشتبهت بوصول غير مصرح به إلى حسابك.",
+  "4. الاستخدام المقبول" to "استخدم المنصة لأغراض مشروعة وبطريقة لا تضر بالآخرين أو تعطل الخدمة.\nلا تحاول اختراق المنصة أو تجاوز ضوابطها أو استخراج بيانات مستخدمين آخرين.\nلا تنشر محتوى احتيالياً أو مضللاً أو ينتهك حقوق الملكية أو الخصوصية.\nلا تستخدم المنصة لإرسال برمجيات ضارة أو رسائل مزعجة أو لإساءة استخدام روابط الإحالة.",
+  "5. المحتوى والإعلانات والعقارات" to "أنت مسؤول عن امتلاك الحق في أي نص أو صورة أو مستند ترفعه أو تنشره، وعن صحة بيانات العقار والإعلان. لا يعني عرض إعلان أو بيانات مكتب أو عقار أن المنصة تحققت من الملكية أو الترخيص أو صحة جميع التفاصيل، ما لم يُذكر خلاف ذلك صراحة.",
+  "6. برنامج «شارك واربح»" to "تُحتسب زيارات الإحالة وفق آلية المنصة التقنية، وقد لا تُحتسب الزيارات المكررة أو غير الصالحة. قد تتغير النتائج عند اكتشاف التلاعب أو إساءة الاستخدام. تخضع الجوائز وشروط الأهلية ومواعيد إعلان الفائزين لما يرد في إعلان المسابقة أو تحديثاتها الرسمية، ويُعد قرار التحقق من المشاركات المخالفة ضرورياً لحماية نزاهة المسابقة.",
+  "7. توفر الخدمة والملكية الفكرية" to "نسعى إلى استمرار الخدمة، لكن قد تتوقف بعض المزايا مؤقتاً للصيانة أو لأسباب تقنية أو خارجة عن إرادتنا. تصميم المنصة وعلامتها ومكوناتها مملوكة لأصحاب الحقوق، ولا يجوز نسخها أو إعادة استخدامها تجارياً دون إذن.",
+  "8. حدود المسؤولية والتعديلات" to "إلى الحد الذي يسمح به القانون، لا تتحمل المنصة مسؤولية القرارات التي تتخذها اعتماداً على مخرجاتها دون تحقق مستقل، أو عن انقطاع الخدمات الخارجية. يجوز تحديث هذه الشروط أو إيقاف ميزة عند الحاجة، وتُنشر النسخة الأحدث في هذه الصفحة.",
+  "9. التواصل" to "للاستفسارات أو الشكاوى، استخدم قسم «تواصل معنا» داخل المنصة."
+ )
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+  Title(if(privacy)"سياسة الخصوصية" else "سياسة الاستخدام والشروط")
+  Text("آخر تحديث: 13 ديسمبر 2026",color=Muted,fontSize=12.sp)
+  sections.forEach{(heading,body)->Card(colors=CardDefaults.cardColors(containerColor=Panel),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){if(heading.isNotBlank())Text(heading,color=Gold,fontWeight=FontWeight.Bold,fontSize=15.sp);Text(body,color=Color.White,fontSize=13.sp,lineHeight=23.sp)}}}
+ }
+}
+@Composable private fun AboutScreen(open:(String)->Unit){
  val ctx=LocalContext.current
- val version=runCatching{ctx.packageManager.getPackageInfo(ctx.packageName,0).versionName}.getOrNull()?: "1.0.0"
- Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical=18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){Title("معلومات التطبيق");Card(colors=CardDefaults.cardColors(containerColor=Panel),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){Text("عقاري AI",color=Gold,fontSize=25.sp,fontWeight=FontWeight.Bold);Text("منصتك العقارية الذكية",color=Color.White);Text("مستشار عقاري وقانوني ذكي وأدوات عقارية في تطبيق واحد.",color=Muted);Divider(color=Muted);Text("الإصدار: $version",color=Color.White);Text("نوع التطبيق: Android Native",color=Color.White);Text("الخدمة الخلفية: Aqari AI API",color=Color.White);Text("© عقاري AI",color=Muted,fontSize=12.sp)}}}
+ val version=runCatching{ctx.packageManager.getPackageInfo(ctx.packageName,0).versionName}.getOrNull()?: "1.0.2"
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical=18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
+  Title("معلومات التطبيق")
+  Card(colors=CardDefaults.cardColors(containerColor=Panel),modifier=Modifier.fillMaxWidth()){
+   Column(Modifier.padding(20.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
+    Text("عقاري AI",color=Gold,fontSize=25.sp,fontWeight=FontWeight.Bold)
+    Text("منصتك العقارية الذكية",color=Color.White)
+    Text("مستشار عقاري وقانوني ذكي وأدوات عقارية في تطبيق واحد.",color=Muted)
+    Divider(color=Muted)
+    Text("الإصدار: $version",color=Color.White)
+    Text("نوع التطبيق: Android Native",color=Color.White)
+    Text("الخدمة الخلفية: Aqari AI API",color=Color.White)
+    Text("© عقاري AI",color=Muted,fontSize=12.sp)
+   }
+  }
+  Text("السياسات والحقوق",color=Gold,fontSize=17.sp,fontWeight=FontWeight.Bold)
+  OutlinedButton(onClick={open("privacy")},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp)){
+   Icon(Icons.Default.Security,null,tint=Gold);Spacer(Modifier.width(8.dp));Text("سياسة الخصوصية",color=Gold)
+  }
+  OutlinedButton(onClick={open("terms")},modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(14.dp)){
+   Icon(Icons.Default.Description,null,tint=Gold);Spacer(Modifier.width(8.dp));Text("سياسة الاستخدام والشروط",color=Gold)
+  }
+ }
 }
 @Composable private fun ProfileScreen(openAuth:()->Unit,openForgot:()->Unit,onLogout:()->Unit,fontSize:Float,onFontSize:(Float)->Unit){
  val ctx=LocalContext.current;val prefs=ctx.getSharedPreferences("aqari_session",0);val scope=rememberCoroutineScope()
