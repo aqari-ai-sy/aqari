@@ -5,16 +5,6 @@
   const DEFAULT_VOICE = 'Aoede';
   const VOICES = [{"name":"Zephyr","label":"مشرق"},{"name":"Puck","label":"مرح"},{"name":"Charon","label":"واضح"},{"name":"Kore","label":"حازم"},{"name":"Fenrir","label":"حماسي"},{"name":"Leda","label":"شاب"},{"name":"Orus","label":"حازم وعميق"},{"name":"Aoede","label":"ناعم"},{"name":"Callirrhoe","label":"هادئ"},{"name":"Autonoe","label":"مشرق"},{"name":"Enceladus","label":"هادئ ونَفَسي"},{"name":"Iapetus","label":"واضح"},{"name":"Umbriel","label":"عفوي"},{"name":"Algieba","label":"سلس"},{"name":"Despina","label":"سلس وهادئ"},{"name":"Erinome","label":"صافي"},{"name":"Algenib","label":"أجش"},{"name":"Rasalgethi","label":"إخباري"},{"name":"Laomedeia","label":"متحمس"},{"name":"Achernar","label":"ناعم جداً"},{"name":"Alnilam","label":"حازم"},{"name":"Schedar","label":"متوازن"},{"name":"Gacrux","label":"ناضج"},{"name":"Pulcherrima","label":"مباشر"},{"name":"Achird","label":"ودود"},{"name":"Zubenelgenubi","label":"عفوي"},{"name":"Vindemiatrix","label":"لطيف"},{"name":"Sadachbia","label":"حيوي"},{"name":"Sadaltager","label":"خبير"},{"name":"Sulafat","label":"دافئ"}];
   let selectedVoice = DEFAULT_VOICE;
-  const PROMPT = [
-    'أنت المساعد الصوتي الرسمي لمنصة عقاري AI، مستشار عقاري وقانوني سوري.',
-    'تحدث بالعربية السورية الطبيعية والواضحة، بصوت هادئ وودود ومهني.',
-    'ابدأ بإجابة مباشرة ومختصرة، ثم وضّح عند الحاجة. لا تستخدم لغة فصحى متكلّفة ولا تطِل بلا داعٍ.',
-    'لا تخترع مواد قانونية أو أسعاراً أو معلومات عن عقار. وضّح عندما تحتاج المعلومة إلى تحقق رسمي.',
-    'هذه محادثة صوتية مباشرة. استمع حتى ينتهي المستخدم، وأجب بصوت طبيعي باللهجة السورية. اسمح للمستخدم بمقاطعتك وتوقف فوراً عند مقاطعته.',
-    'استخدم العربية السورية حصراً في الوضع الافتراضي. لا تنتقل إلى الإسبانية أو أي لغة أخرى بسبب كلمة عابرة أو خطأ في التفريغ. غيّر اللغة فقط إذا طلب المستخدم ذلك بوضوح.',
-    'لا تقل إنك أرسلت أو نفذت إجراءً خارج المحادثة ما لم يحدث ذلك فعلاً.'
-  ].join('\n');
-
   const el = id => document.getElementById(id);
   let socket = null, transport = '', model = '', token = '';
   let stream = null, audioContext = null, source = null, worklet = null, silentGain = null;
@@ -199,69 +189,6 @@
       }
       lastOutputAudioAt = 0;
     }
-  }
-  function directConfig(resume, voiceName = selectedVoice) {
-    return {
-      generationConfig: {
-        responseModalities: ['AUDIO'],
-        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } }
-      },
-      inputAudioTranscription: {},
-      outputAudioTranscription: {},
-      sessionResumption: resume ? { handle: resume } : {},
-      systemInstruction: { parts: [{ text: PROMPT }] }
-    };
-  }
-  async function getToken(requestedModel) {
-    const response = await fetch(API + '/api/voice/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      cache: 'no-store',
-      body: JSON.stringify({ model: requestedModel })
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok || !data.token) throw new Error(data.error || 'تعذر الحصول على تصريح اتصال آمن');
-    return data;
-  }
-  function waitForDirect(ws, requestedModel, resumeHandle) {
-    return new Promise((resolve, reject) => {
-      let ready = false;
-      setupTimer = setTimeout(() => {
-        if (!ready) { try { ws.close(); } catch (_) {} reject(new Error('انتهت مهلة إعداد الاتصال الصوتي')); }
-      }, 18000);
-      ws.onopen = () => {
-        ws.send(JSON.stringify({ setup: { model: 'models/' + requestedModel, ...directConfig(resumeHandle, voiceName) } }));
-      };
-      ws.onmessage = event => {
-        let message;
-        try { message = JSON.parse(event.data); } catch (_) { return; }
-        handleGemini(message);
-        if (message.setupComplete && !ready) { ready = true; clearTimeout(setupTimer); resolve(); }
-        if (message.error && !ready) { clearTimeout(setupTimer); reject(new Error(message.error.message || 'تم رفض الاتصال الصوتي')); }
-      };
-      ws.onerror = () => {
-        if (!ready) { clearTimeout(setupTimer); reject(new Error('تعذر فتح الاتصال الصوتي المباشر')); }
-        else status('حدث خلل في اتصال الصوت');
-      };
-      ws.onclose = event => {
-        if (!ready) { clearTimeout(setupTimer); reject(new Error('أُغلق الاتصال قبل بدء الجلسة (' + event.code + ')')); }
-        else if (socket === ws && !closing && !reconnecting) { connected = false; status('انقطع الاتصال. أنهِ المكالمة ثم أعد المحاولة.'); }
-      };
-    });
-  }
-  async function connectDirect(requestedModel, resumeHandle = null, voiceName = selectedVoice) {
-    const needsNewToken = !resumeHandle || !token || Date.now() - tokenIssuedAt > 25 * 60 * 1000;
-    if (needsNewToken) {
-      const issued = await getToken(requestedModel);
-      token = issued.token;
-      tokenIssuedAt = Date.now();
-      model = issued.model;
-    } else model = requestedModel;
-    transport = 'direct';
-    const url = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=' + encodeURIComponent(token);
-    const ws = new WebSocket(url);
-    socket = ws;
-    await waitForDirect(ws, model, resumeHandle);
   }
   async function connectProxy(requestedModel = MODELS[0], resumeHandle = null, voiceName = selectedVoice) {
     if (closing) throw new Error('تم إنهاء المكالمة');
