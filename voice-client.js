@@ -263,40 +263,26 @@
     socket = ws;
     await waitForDirect(ws, model, resumeHandle);
   }
-  function connectProxy(requestedModel = MODELS[0], resumeHandle = null, voiceName = selectedVoice) {
-    return new Promise((resolve, reject) => {
-      if (closing) { reject(new Error('تم إنهاء المكالمة')); return; }
-      transport = 'proxy';
-      model = requestedModel;
-      const url = API.replace(/^https:/, 'wss:').replace(/^http:/, 'ws:') + '/api/voice/live';
-      const ws = new WebSocket(url);
-      socket = ws;
-      let ready = false;
-      setupTimer = setTimeout(() => {
-        if (!ready) { try { ws.close(); } catch (_) {} reject(new Error('انتهت مهلة الاتصال بخادم الصوت')); }
-      }, 45000);
+  async function connectProxy(requestedModel = MODELS[0], resumeHandle = null, voiceName = selectedVoice) {
+    if (closing) throw new Error('تم إنهاء المكالمة');
+    transport = 'proxy'; model = requestedModel;
+    const ticketResponse = await fetch(API + '/api/voice/ticket', { method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store' });
+    const ticketData = await ticketResponse.json().catch(() => ({}));
+    if (!ticketResponse.ok || !ticketData.ticket) throw new Error(ticketData.error || 'تعذر إصدار تذكرة اتصال صوتي آمنة');
+    return await new Promise((resolve, reject) => {
+      const url = API.replace(/^https:/, 'wss:').replace(/^http:/, 'ws:') + '/api/voice/live?ticket=' + encodeURIComponent(ticketData.ticket);
+      const ws = new WebSocket(url); socket = ws; let ready = false;
+      setupTimer = setTimeout(() => { if (!ready) { try { ws.close(); } catch (_) {} reject(new Error('انتهت مهلة الاتصال بخادم الصوت')); } }, 45000);
       ws.onopen = () => ws.send(JSON.stringify({ type: 'start', model, resumeHandle, voice: voiceName }));
       ws.onmessage = event => {
-        let message;
-        try { message = JSON.parse(event.data); } catch (_) { return; }
-        if (message.type === 'ready') {
-          ready = true; connected = true; clearTimeout(setupTimer); model = message.model;
-          status('متصل عبر خادم عقاري AI — احكي براحتك');
-          resolve();
-        } else if (message.type === 'gemini') {
-          handleGemini(message.message);
-        } else if (message.type === 'error') {
-          if (!ready) { clearTimeout(setupTimer); reject(new Error(message.message || 'فشل الاتصال')); }
-          else status(message.message || 'حدث خطأ في الصوت');
-        } else if (message.type === 'upstream-error') {
-          status(message.message || 'انقطع الاتصال بالخدمة الصوتية');
-        }
+        let message; try { message = JSON.parse(event.data); } catch (_) { return; }
+        if (message.type === 'ready') { ready = true; connected = true; clearTimeout(setupTimer); model = message.model; status('متصل عبر خادم عقاري AI — احكي براحتك'); resolve(); }
+        else if (message.type === 'gemini') handleGemini(message.message);
+        else if (message.type === 'error') { if (!ready) { clearTimeout(setupTimer); reject(new Error(message.message || 'فشل الاتصال')); } else status(message.message || 'حدث خطأ في الصوت'); }
+        else if (message.type === 'upstream-error') status(message.message || 'انقطع الاتصال بالخدمة الصوتية');
       };
       ws.onerror = () => { if (!ready) { clearTimeout(setupTimer); reject(new Error('تعذر الاتصال بخادم عقاري AI')); } };
-      ws.onclose = event => {
-        if (!ready) { clearTimeout(setupTimer); reject(new Error('أغلق خادم الصوت الاتصال (' + event.code + ')')); }
-        else if (socket === ws && !closing && !reconnecting) { connected = false; status('انقطع الاتصال بخادم الصوت.'); }
-      };
+      ws.onclose = event => { if (!ready) { clearTimeout(setupTimer); reject(new Error('أغلق خادم الصوت الاتصال (' + event.code + ')')); } else if (socket === ws && !closing && !reconnecting) { connected = false; status('انقطع الاتصال بخادم الصوت.'); } };
     });
   }
   async function resumeSession() {
@@ -324,13 +310,7 @@
       reconnecting = false;
     }
   }
-  async function connectVoice() {
-    let lastError;
-    try { await connectDirect(MODELS[0], null, selectedVoice); return; }
-    catch (error) { lastError = error; try { socket?.close(); } catch (_) {} socket = null; connected = false; }
-    try { await connectProxy(MODELS[0], null, selectedVoice); }
-    catch (error) { throw new Error((lastError?.message || 'الاتصال المباشر غير متاح') + ' — ' + (error?.message || 'الخادم غير متاح')); }
-  }
+  async function connectVoice() { await connectProxy(MODELS[0], null, selectedVoice); }
   async function changeVoice(nextVoice) {
     if (!VOICES.some(item => item.name === nextVoice) || nextVoice === selectedVoice) return;
     const previousVoice = selectedVoice;
