@@ -29,7 +29,7 @@ function allowedByRateLimit(ip, max = 10, windowMs = 10 * 60 * 1000) {
   return true;
 }
 function clientIp(req) {
-  return String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',')[0].trim();
+  return String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',').pop().trim();
 }
 function sendJson(socket, value) {
   if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(value));
@@ -57,6 +57,7 @@ function registerLiveVoice(app, httpServer) {
     if (!origin || !allowedOrigins.has(origin)) return res.status(403).json({ error: 'مصدر الاتصال غير معتمد.' });
     const ip = clientIp(req);
     if (!allowedByRateLimit('voice-ticket:' + ip, 10, 10 * 60 * 1000)) return res.status(429).json({ error: 'طلبات اتصال كثيرة. انتظر قليلاً.' });
+    if (tickets.size > 2000) for (const [key, value] of tickets) if (value.expiresAt < Date.now()) tickets.delete(key);
     const ticket = crypto.randomBytes(32).toString('base64url');
     tickets.set(ticket, { origin, ip, expiresAt: Date.now() + 60 * 1000 });
     res.set('Cache-Control', 'no-store');
