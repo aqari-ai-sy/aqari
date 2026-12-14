@@ -118,12 +118,7 @@
     connected = false;
     status('عم ننتقل تلقائياً إلى مسار صوت احتياطي…');
     try {
-      if (oldTransport === 'direct') {
-        try { await connectDirect(nextModel, null, selectedVoice); }
-        catch (_) { try { socket?.close(); } catch (_) {} await connectProxy(nextModel, null, selectedVoice); }
-      } else {
-        await connectProxy(nextModel, null, selectedVoice);
-      }
+      await connectProxy(nextModel, null, selectedVoice);
       if (closing) { try { socket?.close(); } catch (_) {} socket = null; connected = false; return; }
       if (oldSocket && oldSocket !== socket) { try { oldSocket.close(1000, 'Fallback model selected'); } catch (_) {} }
       pendingUserTurn = { text: requestText, audioSeen: false, retry: 0 };
@@ -222,12 +217,7 @@
     const handle = sessionHandle;
     connected = false;
     try {
-      if (oldTransport === 'direct') {
-        try { await connectDirect(oldModel, handle, selectedVoice); }
-        catch (_) { try { socket?.close(); } catch (_) {} await connectProxy(oldModel, handle, selectedVoice); }
-      } else {
-        await connectProxy(oldModel, handle, selectedVoice);
-      }
+      await connectProxy(oldModel, handle, selectedVoice);
       if (closing) { try { socket?.close(1000, 'Call ended'); } catch (_) {} socket = null; connected = false; return; }
       if (oldSocket && oldSocket !== socket) { try { oldSocket.close(1000, 'Session resumed'); } catch (_) {} }
       status('رجع الاتصال — كمل حديثك');
@@ -254,12 +244,7 @@
     status('عم نبدّل الصوت إلى ' + nextVoice + '…');
     try {
       try { oldSocket?.close(1000, 'Voice changed'); } catch (_) {}
-      if (oldTransport === 'direct') {
-        try { await connectDirect(oldModel || MODELS[0], null, nextVoice); }
-        catch (_) { try { socket?.close(); } catch (_) {} await connectProxy(oldModel || MODELS[0], null, nextVoice); }
-      } else {
-        await connectProxy(oldModel || MODELS[0], null, nextVoice);
-      }
+      await connectProxy(oldModel || MODELS[0], null, nextVoice);
       if (closing) { try { socket?.close(); } catch (_) {} return; }
       if (selector) selector.value = nextVoice;
       status('تم تبديل الصوت إلى ' + nextVoice + ' — جرّبه واحكي معي');
@@ -270,10 +255,7 @@
       status('تعذر تبديل الصوت. بقي الاختيار السابق: ' + previousVoice);
       try {
         token = ''; tokenIssuedAt = 0;
-        if (oldTransport === 'direct') {
-          try { await connectDirect(oldModel || MODELS[0], null, previousVoice); }
-          catch (_) { await connectProxy(oldModel || MODELS[0], null, previousVoice); }
-        } else await connectProxy(oldModel || MODELS[0], null, previousVoice);
+        await connectProxy(oldModel || MODELS[0], null, previousVoice);
       } catch (_) {
         status('تعذر استعادة الاتصال بعد محاولة تغيير الصوت. أنهِ المكالمة وأعد الاتصال.');
       }
