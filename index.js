@@ -973,7 +973,7 @@ app.post('/api/admin/banner', requireAdmin, async (req, res) => {
   const background = String(body.background_color || ''), textColor = String(body.text_color || '');
   if (!message || message.length > 240) return res.status(400).json({ error: 'اكتب نصاً من 1 إلى 240 حرفاً' });
   if (!Number.isInteger(speed) || speed < 5 || speed > 120) return res.status(400).json({ error: 'سرعة الحركة يجب أن تكون بين 5 و120 ثانية' });
-  if (!/^#[0-9a-fA-F]{6}$/.test(background) || !/^#[0-9a-fA-F]{6}$/.test(textColor)) return res.status(400).json({ error: 'اختر ألواناً صحيحة' });
+  if (!(background === 'transparent' || /^#[0-9a-fA-F]{6}$/.test(background)) || !/^#[0-9a-fA-F]{6}$/.test(textColor)) return res.status(400).json({ error: 'اختر لون خلفية صحيحاً (أو شفافاً) ولون نص بصيغة HEX' });
   try {
     const result = await pool.query(
       `INSERT INTO private.site_banner_settings (id,message,enabled,speed_seconds,background_color,text_color,updated_at)
