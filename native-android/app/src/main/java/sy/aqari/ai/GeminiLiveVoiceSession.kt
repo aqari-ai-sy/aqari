@@ -183,15 +183,9 @@ class GeminiLiveVoiceSession(
         if (!running.get() || !reconnecting.compareAndSet(false, true)) return
         Thread({
             val oldSocket = socket
-            val previousTransport = transport
             ready.set(false)
             try {
-                if (previousTransport == "direct") {
-                    try { connectDirect(currentModel, handle, false) }
-                    catch (_: Throwable) { closeSocket(); connectProxy(handle, false) }
-                } else {
-                    connectProxy(handle, false)
-                }
+                connectProxy(handle, false)
                 if (!running.get()) { closeSocket(); return@Thread }
                 if (oldSocket != null && oldSocket !== socket) runCatching { oldSocket.close(1000, "Session resumed") }
                 onStatus("رجع الاتصال — كمل حديثك")
@@ -242,18 +236,12 @@ class GeminiLiveVoiceSession(
         val nextModel = models[index + 1]
         val requestText = pendingUserText
         val oldSocket = socket
-        val oldTransport = transport
         ready.set(false)
         onStatus("عم ننتقل تلقائياً إلى نموذج Gemini احتياطي…")
         Thread({
             try {
-                if (oldTransport == "direct") {
-                    try { connectDirect(nextModel, null, false) }
-                    catch (_: Throwable) { closeSocket(); currentModel = nextModel; connectProxy(null, false) }
-                } else {
-                    currentModel = nextModel
-                    connectProxy(null, false)
-                }
+                currentModel = nextModel
+                connectProxy(null, false)
                 if (!running.get()) { closeSocket(); return@Thread }
                 if (oldSocket != null && oldSocket !== socket) runCatching { oldSocket.close(1000, "Fallback model selected") }
                 pendingAudioSeen = false
@@ -352,6 +340,5 @@ class GeminiLiveVoiceSession(
     override fun close() = stop()
 
     companion object {
-        private const val systemPrompt = "أنت المساعد الصوتي الرسمي لمنصة عقاري AI، مستشار عقاري وقانوني سوري. تحدث بالعربية السورية الطبيعية والواضحة، بصوت هادئ وودود ومهني. ابدأ بإجابة مباشرة ومختصرة. لا تخترع مواد قانونية أو أسعاراً أو معلومات عن عقار. اسمح للمستخدم بمقاطعتك وتوقف فوراً عند مقاطعته. أجب بصوت Gemini فقط."
     }
 }
