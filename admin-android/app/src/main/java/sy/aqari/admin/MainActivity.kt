@@ -38,12 +38,13 @@ private val client = OkHttpClient()
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val prefs = getSharedPreferences("admin_session", MODE_PRIVATE)
+        // Require fresh admin credentials on every app launch.
+        // Keep the authenticated token in memory only; do not silently reuse an old session.
         setContent { MaterialTheme(colorScheme = darkColorScheme(primary = Gold, background = Background, surface = Panel)) {
             AdminApp(
-                initialToken = prefs.getString("token", "") ?: "",
-                saveToken = { prefs.edit().putString("token", it).apply() },
-                clearToken = { prefs.edit().remove("token").apply() }
+                initialToken = "",
+                saveToken = { },
+                clearToken = { }
             )
         } }
     }
