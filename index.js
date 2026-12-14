@@ -371,6 +371,8 @@ app.post('/api/register', async (req, res) => {
 
 app.post('/api/login', async (req, res) => {
   const { phone, password } = req.body;
+  const ip = requestIp(req);
+  if (!allowedByRateLimit('login-ip:' + ip, 10, 15 * 60 * 1000) || !allowedByRateLimit('login-phone:' + String(phone || ''), 8, 15 * 60 * 1000)) return res.status(429).json({ error: 'محاولات تسجيل دخول كثيرة. انتظر قليلاً ثم حاول مجدداً.' });
   try {
     const result = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
     const user = result.rows[0];
