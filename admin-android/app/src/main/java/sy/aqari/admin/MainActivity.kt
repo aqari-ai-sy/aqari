@@ -265,7 +265,11 @@ private val officeKeys = listOf(
         Spacer(Modifier.height(12.dp));Text("المكاتب المسجلة · ${items.size}",color=Color.White,fontWeight=FontWeight.Bold)
         items.forEach { office ->
             ItemCard(office.optString("name"), "${office.optString("region")} · ${office.optString("phone")}\n${office.optString("address")}",office.optBoolean("is_verified"),"تعديل البيانات",{onEdit(office)}) {
-                Row(horizontalArrangement=Arrangement.spacedBy(5.dp)){OutlinedButton(onClick={onPatch(office,JSONObject().put("is_verified",!office.optBoolean("is_verified")))}){Text(if(office.optBoolean("is_verified"))"إخفاء" else "إظهار")};OutlinedButton(onClick={onPatch(office,JSONObject().put("is_featured",!office.optBoolean("is_featured")))}){Text(if(office.optBoolean("is_featured"))"إلغاء التمييز" else "تمييز")};OutlinedButton(onClick={onDelete(office.optInt("id"))}){Text("حذف")}}
+                Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+                    OutlinedButton(onClick={onPatch(office,JSONObject().put("is_verified",!office.optBoolean("is_verified")))}, modifier=Modifier.weight(1f)){Text(if(office.optBoolean("is_verified"))"إخفاء" else "إظهار", fontSize=10.sp)}
+                    OutlinedButton(onClick={onPatch(office,JSONObject().put("is_featured",!office.optBoolean("is_featured")))}, modifier=Modifier.weight(1f)){Text(if(office.optBoolean("is_featured"))"إلغاء التمييز" else "تمييز", fontSize=10.sp)}
+                    OutlinedButton(onClick={onDelete(office.optInt("id"))}, modifier=Modifier.weight(1f)){Text("حذف", fontSize=10.sp)}
+                }
             }
         }
     }
@@ -394,15 +398,13 @@ private data class BannerColorOption(val label: String, val value: String)
         Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(10.dp), verticalAlignment=Alignment.Top) {
             Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(5.dp)) {
                 Text(title, color=Color.White, fontWeight=FontWeight.Bold, fontSize=16.sp)
-                Text(subtitle, color=Muted, fontSize=12.sp, lineHeight=18.sp)
+                Text(if(subtitle.isBlank()) "لا توجد تفاصيل إضافية." else subtitle, color=Muted, fontSize=12.sp, lineHeight=19.sp)
             }
-            Text(if(active) "نشط" else "متوقف", color=if(active) Color(0xFF8DD3A8) else Color(0xFFE59B9B), fontSize=11.sp, fontWeight=FontWeight.Bold)
+            Text(if(active) "موثّق" else "غير موثّق", color=if(active) Color(0xFF8DD3A8) else Color(0xFFE59B9B), fontSize=10.sp, fontWeight=FontWeight.Bold)
         }
         Divider(color=Color(0xFF34383D))
-        Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick=onEdit, modifier=Modifier.weight(1f)) { Text(editLabel, fontSize=11.sp) }
-            actions()
-        }
+        OutlinedButton(onClick=onEdit, modifier=Modifier.fillMaxWidth()) { Text(editLabel, fontSize=12.sp) }
+        actions()
     }
 }
 @Composable private fun CardBox(content:@Composable ColumnScope.()->Unit) {
