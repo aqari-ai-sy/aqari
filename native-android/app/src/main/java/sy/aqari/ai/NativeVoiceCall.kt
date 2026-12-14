@@ -38,6 +38,8 @@ private const val AQARI_LIVE_WS = "wss://aqari-backend-b6sk.onrender.com/live"
 @Composable
 fun NativeVoiceCall(
     history: List<JSONObject>,
+    selectedVoice: String,
+    onVoiceChange: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -48,6 +50,8 @@ fun NativeVoiceCall(
     var transcript by remember { mutableStateOf("") }
     var permissionGranted by remember { mutableStateOf(false) }
     var startRequested by remember { mutableStateOf(false) }
+    var voiceMenuExpanded by remember { mutableStateOf(false) }
+    val voiceNames = listOf("Zephyr","Puck","Charon","Kore","Fenrir","Leda","Orus","Aoede","Callirrhoe","Autonoe","Enceladus","Iapetus","Umbriel","Algieba","Despina","Erinome","Algenib","Rasalgethi","Laomedeia","Achernar","Alnilam","Schedar","Gacrux","Pulcherrima","Achird","Zubenelgenubi","Vindemiatrix","Sadachbia","Sadaltager","Sulafat")
     val playbackQueue = remember { Channel<ByteArray>(Channel.UNLIMITED) }
     val audioTrack = remember { mutableStateOf<AudioTrack?>(null) }
     val audioRecord = remember { mutableStateOf<AudioRecord?>(null) }
@@ -171,7 +175,7 @@ fun NativeVoiceCall(
                         .put("role", item.optString("role"))
                         .put("text", item.optString("text")))
                 }
-                webSocket.send(JSONObject().put("type", "start").put("history", prior).toString())
+                webSocket.send(JSONObject().put("type", "start").put("voice", selectedVoice).put("history", prior).toString())
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
@@ -216,10 +220,8 @@ fun NativeVoiceCall(
     }
 
     LaunchedEffect(Unit) {
-        val granted = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+        permissionGranted = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED
-        permissionGranted = granted
-        if (granted) connect() else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
     }
 
     DisposableEffect(Unit) {
@@ -250,6 +252,16 @@ fun NativeVoiceCall(
                 Text("✧", color = Color(0xFFD7AD62), fontSize = 58.sp)
                 Text("مكالمة صوتية مباشرة", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(status, color = Color(0xFFD7AD62), fontSize = 14.sp)
+                Box {
+                    OutlinedButton(onClick = { if (!startRequested) voiceMenuExpanded = true }, enabled = !startRequested, modifier = Modifier.fillMaxWidth()) {
+                        Text("صوت المساعد: $selectedVoice", color = Color(0xFFD7AD62))
+                    }
+                    DropdownMenu(expanded = voiceMenuExpanded, onDismissRequest = { voiceMenuExpanded = false }) {
+                        voiceNames.forEach { name ->
+                            DropdownMenuItem(text = { Text(name, color = if (name == selectedVoice) Color(0xFFD7AD62) else Color.White) }, onClick = { onVoiceChange(name); voiceMenuExpanded = false })
+                        }
+                    }
+                }
                 Surface(color = Color(0xFF0B0C0E), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
                     Text(
                         transcript.ifBlank { "احكي بشكل طبيعي… رح يرد عليك عقاري AI بصوت." },
@@ -257,6 +269,14 @@ fun NativeVoiceCall(
                         modifier = Modifier.heightIn(min = 90.dp, max = 180.dp).verticalScroll(rememberScrollState()).padding(14.dp),
                         fontSize = 13.sp
                     )
+                }
+                if (!startRequested) {
+                    Button(onClick = {
+                        if (permissionGranted) connect()
+                        else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD7AD62)), modifier = Modifier.fillMaxWidth()) {
+                        Text("ابدأ المحادثة الصوتية", color = Color(0xFF0B0C0E), fontWeight = FontWeight.Bold)
+                    }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(
