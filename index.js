@@ -103,7 +103,7 @@ function normalizeOtpCode(value) {
       const code = digit.charCodeAt(0);
       return String(code >= 0x06F0 ? code - 0x06F0 : code - 0x0660);
     })
-    .replace(/\\s+/g, '');
+    .replace(/\s+/g, '');
 }
 
 
