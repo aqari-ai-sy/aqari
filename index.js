@@ -100,23 +100,29 @@ function requestIp(req) {
 const otpChallenges = new Map();
 
 
-// الموديلات المعتمدة والمستقرة (ديسمبر 2026)
-const MODEL_TEXT = 'gemini-3.5-flash-lite'; // سريع جداً للنصوص
-const MODEL_IMAGE = 'gemini-3.5-flash';     // أقوى للصور
+// Stable Gemini models. Live Voice models are configured separately in voice-live.js.
+const MODEL_TEXT = 'gemini-3.5-flash-lite';
+const MODEL_IMAGE = 'gemini-3.5-flash';
+const MODEL_TEXT_FALLBACKS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash'];
+const MODEL_MEDIA_FALLBACKS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
+const CHAT_MODEL_TIMEOUT_MS = 45000;
+const CHAT_MODEL_COOLDOWN_MS = 30000;
+const chatModelCooldowns = new Map();
 
 function geminiHttpStatus(error) {
   const direct = Number(error?.status || error?.statusCode || error?.code);
-  if ([429, 500, 502, 503, 504].includes(direct)) return direct;
+  if (direct >= 400 && direct <= 599) return direct;
   const message = String(error?.message || error || '');
   if (/429|RESOURCE_EXHAUSTED|quota/i.test(message)) return 429;
   if (/503|UNAVAILABLE|high demand|overload|temporar/i.test(message)) return 503;
   if (/504|DEADLINE_EXCEEDED|timed? ?out|timeout/i.test(message)) return 504;
-  if (/500|INTERNAL/i.test(message)) return 502;
+  if (/500|INTERNAL/i.test(message)) return 500;
+  if (/529|overloaded/i.test(message)) return 529;
   return 502;
 }
 
 function isRetryableGeminiError(error) {
-  return [429, 500, 502, 503, 504].includes(geminiHttpStatus(error));
+  return [408, 429, 500, 502, 503, 504, 529].includes(geminiHttpStatus(error));
 }
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -145,6 +151,46 @@ async function generateContentResilient(model, fallbackModel, contents, config) 
     console.warn(`[Gemini] Primary model ${model} unavailable (HTTP ${geminiHttpStatus(primaryError)}); switching to ${fallbackModel}.`);
     return await generateContentWithRetries(fallbackModel, contents, config, 2);
   }
+}
+
+// Chat-only router: one bounded attempt per model, short per-model deadline,
+// and temporary cooldowns for models that are returning overload/quota errors.
+async function generateChatContentRouted(primaryModel, fallbackModels, contents, config, requestKind) {
+  const candidates = [...new Set([primaryModel, ...fallbackModels].filter(Boolean))];
+  const now = Date.now();
+  const available = candidates.filter(model => (chatModelCooldowns.get(model) || 0) <= now);
+  const queue = available.length ? available : candidates.slice(0, 1);
+  let lastError;
+
+  for (const model of queue) {
+    const startedAt = Date.now();
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents,
+        config: {
+          ...config,
+          httpOptions: {
+            timeout: CHAT_MODEL_TIMEOUT_MS,
+            retryOptions: { attempts: 1 }
+          }
+        }
+      });
+      chatModelCooldowns.delete(model);
+      console.info(`[Chat] Gemini model=${model} kind=${requestKind} outcome=success duration_ms=${Date.now() - startedAt}`);
+      return response;
+    } catch (error) {
+      lastError = error;
+      const status = geminiHttpStatus(error);
+      const duration = Date.now() - startedAt;
+      console.warn(`[Chat] Gemini model=${model} kind=${requestKind} outcome=error status=${status} duration_ms=${duration}`);
+
+      if (!isRetryableGeminiError(error)) throw error;
+      chatModelCooldowns.set(model, Date.now() + CHAT_MODEL_COOLDOWN_MS);
+    }
+  }
+
+  throw lastError || new Error('No Gemini chat model is currently available');
 }
 
 function sendGeminiError(res, error, fallbackMessage) {
@@ -255,19 +301,20 @@ app.post('/api/chat', optionalSession, async (req, res) => {
 
     contents.push({ role: 'user', parts: currentParts });
 
-    // اختيار الموديل المناسب (التبديل التلقائي)
-    const selectedModel = (image || audio) ? MODEL_IMAGE : MODEL_TEXT;
-    console.log(`[Chat] استخدام الموديل: ${selectedModel} (نوع الرسالة: ${audio ? 'صوت' : image ? 'صورة' : 'نص'})`);
+    // Route text and media requests independently; fallback models support the same input modalities.
+    const isMediaRequest = Boolean(image || audio);
+    const selectedModel = isMediaRequest ? MODEL_IMAGE : MODEL_TEXT;
+    const fallbackModels = isMediaRequest ? MODEL_MEDIA_FALLBACKS : MODEL_TEXT_FALLBACKS;
+    const requestKind = audio ? 'audio' : image ? 'image' : 'text';
+    console.info(`[Chat] Gemini routing started kind=${requestKind} primary=${selectedModel} fallbacks=${fallbackModels.length}`);
 
-    // إرسال الطلب لجوجل
     const generationConfig = {
       systemInstruction: systemInstruction,
       temperature: 0.7,
       maxOutputTokens: 1000,
     };
 
-    const fallbackModel = selectedModel === MODEL_TEXT ? MODEL_IMAGE : MODEL_TEXT;
-    const response = await generateContentResilient(selectedModel, fallbackModel, contents, generationConfig);
+    const response = await generateChatContentRouted(selectedModel, fallbackModels, contents, generationConfig, requestKind);
 
     const reply = response.text || 'ما وصلني جواب';
     res.json({ reply });
