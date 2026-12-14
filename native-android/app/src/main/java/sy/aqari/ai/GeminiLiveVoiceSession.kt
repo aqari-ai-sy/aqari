@@ -66,29 +66,25 @@ class GeminiLiveVoiceSession(
         if (!running.compareAndSet(false, true)) return
         onStatus("عم نطلب تصريح اتصال آمن من Gemini…")
         Thread({
-            var lastError: Throwable? = null
-            try { connectDirect("gemini-4-live"); return@Thread }
-            catch (error: Throwable) { lastError = error; closeSocket() }
-            if (!running.get()) return@Thread
-            currentModel = "gemini-3.8-live"
-            onStatus("الاتصال المباشر غير متاح؛ عم نجرب خادم عقاري AI الاحتياطي…")
-            try { connectProxy() }
-            catch (error: Throwable) {
-                lastError = error
-                onStatus("تعذر الاتصال بـ Gemini: ${lastError?.message ?: "حاول مرة أخرى"}")
+            try {
+                currentModel = "gemini-3.8-live"
+                connectProxy()
+            } catch (error: Throwable) {
+                onStatus("تعذر الاتصال بخادم الصوت: ${error.message ?: "حاول مرة أخرى"}")
                 stop()
             }
         }, "aqari-gemini-live-connect").start()
     }
 
-    private fun requestToken(model: String): String {
-        val body = JSONObject().put("model", model).toString().toRequestBody("application/json".toMediaType())
-        val request = Request.Builder().url("$api/api/voice/token").post(body).build()
+    private fun requestVoiceTicket(): String {
+        val request = Request.Builder().url("$api/api/voice/ticket")
+            .header("Origin", "https://aqari-ai-sy.github.io")
+            .post(ByteArray(0).toRequestBody(null)).build()
         client.newCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
             val json = runCatching { JSONObject(raw) }.getOrElse { JSONObject() }
-            if (!response.isSuccessful) error(json.optString("error").ifBlank { "تعذر الحصول على تصريح صوت" })
-            return json.optString("token").takeIf { it.isNotBlank() } ?: error("لم يصل تصريح Gemini")
+            if (!response.isSuccessful) error(json.optString("error").ifBlank { "تعذر إصدار تذكرة اتصال صوتي" })
+            return json.optString("ticket").takeIf { it.isNotBlank() } ?: error("لم تصل تذكرة الاتصال")
         }
     }
 
@@ -148,9 +144,10 @@ class GeminiLiveVoiceSession(
         currentModel = currentModel.ifBlank { "gemini-3.8-live" }
         transport = "proxy"
         onStatus("عم نجرب الاتصال الاحتياطي عبر خادم عقاري AI…")
+        val ticket = requestVoiceTicket()
         val latch = CountDownLatch(1)
         val failure = AtomicReference<Throwable?>(null)
-        val request = Request.Builder().url("wss://aqari-backend-b6sk.onrender.com/api/voice/live")
+        val request = Request.Builder().url("wss://aqari-backend-b6sk.onrender.com/api/voice/live?ticket=$ticket")
             .header("Origin", "https://aqari-ai-sy.github.io").build()
         socket = client.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
