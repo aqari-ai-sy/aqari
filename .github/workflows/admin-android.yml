@@ -65,8 +65,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: admin-v1.1.3
-          name: Aqari AI Admin 1.1.2
-          files: 'dist/Aqari AI Admin 1.1.2.apk'
+          name: Aqari AI Admin 1.1.3
+          files: 'dist/Aqari AI Admin 1.1.3.apk'
           draft: false
           prerelease: false
         env:
