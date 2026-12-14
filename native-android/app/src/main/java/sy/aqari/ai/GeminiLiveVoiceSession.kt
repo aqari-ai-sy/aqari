@@ -21,7 +21,6 @@ import org.json.JSONObject
 import java.io.Closeable
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.net.URLEncoder
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
@@ -86,57 +85,6 @@ class GeminiLiveVoiceSession(
             if (!response.isSuccessful) error(json.optString("error").ifBlank { "تعذر إصدار تذكرة اتصال صوتي" })
             return json.optString("ticket").takeIf { it.isNotBlank() } ?: error("لم تصل تذكرة الاتصال")
         }
-    }
-
-    private fun connectDirect(model: String, resumeHandle: String? = null, initialGreeting: Boolean = true) {
-        currentModel = model
-        transport = "direct"
-        onStatus("عم نتصل بـ $model…")
-        val token = requestToken(model)
-        if (!running.get()) error("انتهت المكالمة")
-        val latch = CountDownLatch(1)
-        val failure = AtomicReference<Throwable?>(null)
-        val request = Request.Builder()
-            .url("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=${URLEncoder.encode(token, "UTF-8")}")
-            .build()
-        socket = client.newWebSocket(request, object : WebSocketListener() {
-            override fun onOpen(webSocket: WebSocket, response: Response) {
-                val generation = JSONObject()
-                    .put("responseModalities", org.json.JSONArray().put("AUDIO"))
-                    .put("speechConfig", JSONObject().put("voiceConfig", JSONObject().put("prebuiltVoiceConfig", JSONObject().put("voiceName", "Aoede"))))
-                val setup = JSONObject().put("setup", JSONObject()
-                    .put("model", "models/$model")
-                    .put("generationConfig", generation)
-                    .put("inputAudioTranscription", JSONObject())
-                    .put("outputAudioTranscription", JSONObject())
-                    .put("sessionResumption", if (resumeHandle.isNullOrBlank()) JSONObject() else JSONObject().put("handle", resumeHandle))
-                    .put("systemInstruction", JSONObject().put("parts", org.json.JSONArray().put(JSONObject().put("text", systemPrompt)))))
-                webSocket.send(setup.toString())
-            }
-            override fun onMessage(webSocket: WebSocket, text: String) {
-                handleMessage(text)
-                val json = runCatching { JSONObject(text) }.getOrNull()
-                if (json?.has("setupComplete") == true) {
-                    ready.set(true); latch.countDown(); startAudio()
-                    if (resumeHandle.isNullOrBlank() && initialGreeting) sendText("ابدأ بتحية قصيرة باللهجة السورية، وقل للمستخدم إنك جاهز للاستماع.")
-                }
-                if (json?.has("error") == true && !ready.get()) {
-                    failure.set(IllegalStateException(json.optJSONObject("error")?.optString("message") ?: "رفض Gemini الاتصال"))
-                    latch.countDown()
-                }
-            }
-            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                failure.set(t); latch.countDown()
-                if (socket === webSocket && ready.get() && !reconnecting.get()) onStatus("انقطع اتصال Gemini الصوتي")
-            }
-            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                if (!ready.get()) { failure.set(IllegalStateException("أغلق Gemini الاتصال ($code)")); latch.countDown() }
-                else if (socket === webSocket && running.get() && !reconnecting.get()) onStatus("انتهت جلسة الاتصال")
-            }
-        })
-        if (!latch.await(18, TimeUnit.SECONDS)) { socket?.cancel(); error("انتهت مهلة إعداد Gemini") }
-        failure.get()?.let { throw it }
-        if (!ready.get()) error("لم تكتمل جلسة Gemini")
     }
 
     private fun connectProxy(resumeHandle: String? = null, initialGreeting: Boolean = true) {
