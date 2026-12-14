@@ -1,9 +1,18 @@
 package sy.aqari.admin
 
 import android.os.Bundle
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -168,7 +177,9 @@ private fun AdminApp(initialToken: String, initialRememberMe: Boolean, saveToken
                         runTask { api("/api/admin/ads", "POST", token, payload); ads = api("/api/admin/ads", token=token).optJSONArray("ads").asObjects(); editAd = null; message = "تم حفظ الإعلان بنجاح" }
                     }, { ad, active -> runTask { api("/api/admin/ads", "POST", token, JSONObject(ad.toString()).put("action","save").put("id",ad.optInt("id")).put("duration_days",ad.optInt("duration_days",30)).put("reset_expiration",false).put("active",active)); ads=api("/api/admin/ads",token=token).optJSONArray("ads").asObjects() } },
                     { id -> runTask { api("/api/admin/ads","POST",token,JSONObject().put("action","delete").put("id",id)); ads=api("/api/admin/ads",token=token).optJSONArray("ads").asObjects(); message="تم حذف الإعلان" } })
-                    "offices" -> OfficesScreen(offices, editOffice, { editOffice = it }, { editOffice = null }, loading, { payload ->
+                    "offices" -> OfficesScreen(offices, editOffice, { editOffice = it }, { editOffice = null }, loading, token, { officeId, payload ->
+                        runTask { api("/api/admin/agencies/$officeId/logo","POST",token,payload); offices=api("/api/admin/agencies",token=token).optJSONArray("agencies").asObjects(); message="تم رفع شعار المكتب وحفظه بنجاح" }
+                    }, { payload ->
                         runTask { api("/api/admin/agencies","POST",token,payload); offices=api("/api/admin/agencies",token=token).optJSONArray("agencies").asObjects(); editOffice=null; message="تم حفظ بيانات المكتب" }
                     }, { office, patch -> runTask { val merged=JSONObject(office.toString()); val keys=patch.keys(); while(keys.hasNext()){val k=keys.next();merged.put(k,patch.get(k))}; merged.put("action","save"); api("/api/admin/agencies","POST",token,merged); offices=api("/api/admin/agencies",token=token).optJSONArray("agencies").asObjects() } },
                     { id -> runTask { api("/api/admin/agencies","POST",token,JSONObject().put("action","delete").put("id",id)); offices=api("/api/admin/agencies",token=token).optJSONArray("agencies").asObjects(); message="تم حذف المكتب" } })
@@ -247,19 +258,53 @@ private fun AdminApp(initialToken: String, initialRememberMe: Boolean, saveToken
     }
 }
 private val officeKeys = listOf(
-    "name" to "اسم المكتب *","region" to "المحافظة / المنطقة *","phone" to "رقم التواصل الأساسي *","alternate_phone" to "رقم إضافي","whatsapp" to "واتساب","contact_person" to "اسم المسؤول","address" to "العنوان التفصيلي","email" to "البريد الإلكتروني","website" to "الموقع الإلكتروني","facebook_url" to "فيسبوك","instagram_url" to "إنستغرام","map_url" to "رابط الخريطة","logo_url" to "رابط الشعار","working_hours" to "أوقات الدوام","description" to "نبذة وخدمات المكتب"
+    "name" to "اسم المكتب *","region" to "المحافظة / المنطقة *","phone" to "رقم التواصل الأساسي *","alternate_phone" to "رقم إضافي","whatsapp" to "واتساب","contact_person" to "اسم المسؤول","address" to "العنوان التفصيلي","email" to "البريد الإلكتروني","website" to "الموقع الإلكتروني","facebook_url" to "فيسبوك","instagram_url" to "إنستغرام","map_url" to "رابط الخريطة","logo_url" to "رابط الشعار (اختياري)","working_hours" to "أوقات الدوام","description" to "نبذة وخدمات المكتب"
 )
-@Composable private fun OfficesScreen(items:List<JSONObject>, selected:JSONObject?, onEdit:(JSONObject)->Unit, onNew:()->Unit, busy:Boolean, onSave:(JSONObject)->Unit, onPatch:(JSONObject,JSONObject)->Unit, onDelete:(Int)->Unit) {
+@Composable private fun OfficesScreen(items:List<JSONObject>, selected:JSONObject?, onEdit:(JSONObject)->Unit, onNew:()->Unit, busy:Boolean, token:String, onUploadLogo:(Int,JSONObject)->Unit, onSave:(JSONObject)->Unit, onPatch:(JSONObject,JSONObject)->Unit, onDelete:(Int)->Unit) {
+    val context = LocalContext.current
+    var logoBase64 by remember(selected?.optInt("id") ?: 0) { mutableStateOf("") }
+    var logoMime by remember(selected?.optInt("id") ?: 0) { mutableStateOf("image/jpeg") }
+    var logoBitmap by remember(selected?.optInt("id") ?: 0) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var logoError by remember { mutableStateOf("") }
+    val logoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) {
+            try {
+                val mime = context.contentResolver.getType(uri)?.lowercase() ?: "image/jpeg"
+                if (mime !in listOf("image/jpeg","image/png","image/webp")) throw IOException("اختر صورة JPG أو PNG أو WebP")
+                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw IOException("تعذر قراءة الصورة")
+                if (bytes.isEmpty() || bytes.size > 5 * 1024 * 1024) throw IOException("الحد الأقصى لحجم الشعار 5 ميغابايت")
+                val bitmap = BitmapFactory.decodeByteArray(bytes,0,bytes.size) ?: throw IOException("ملف الصورة غير صالح")
+                logoMime = mime
+                logoBase64 = Base64.encodeToString(bytes,Base64.NO_WRAP)
+                logoBitmap = bitmap
+                logoError = ""
+            } catch (e: Exception) { logoError = e.message ?: "تعذر فتح الصورة" }
+        }
+    }
     val state = remember(selected?.optInt("id") ?: 0) { officeKeys.associate { it.first to mutableStateOf(selected?.optString(it.first)?.takeUnless { v -> v=="null" } ?: "") } }
     var verified by remember(selected?.optInt("id") ?: 0) { mutableStateOf(selected?.optBoolean("is_verified",true) ?: true) }
     var featured by remember(selected?.optInt("id") ?: 0) { mutableStateOf(selected?.optBoolean("is_featured",false) ?: false) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=16.dp, vertical=8.dp)) {
         CardBox {
             Text(if(selected==null)"إضافة مكتب إلى الدليل" else "تعديل المكتب #${selected.optInt("id")}",color=Gold,fontWeight=FontWeight.Bold)
-            officeKeys.forEach { (key,label) -> Field(label,state.getValue(key).value,{state.getValue(key).value=it},multiline=key=="description") }
+            officeKeys.filterNot { it.first == "logo_url" }.forEach { (key,label) -> Field(label,state.getValue(key).value,{state.getValue(key).value=it},multiline=key=="description") }
+            Text("شعار المكتب",color=Gold,fontWeight=FontWeight.SemiBold)
+            Text("اختر صورة من هاتفك. الصيغ المدعومة JPG وPNG وWebP، والحد الأقصى 5 ميغابايت.",color=Muted,fontSize=11.sp)
+            if (logoBitmap != null) {
+                Image(bitmap=logoBitmap!!.asImageBitmap(),contentDescription="معاينة شعار المكتب",modifier=Modifier.fillMaxWidth().heightIn(max=180.dp),contentScale=ContentScale.Fit)
+            } else if (selected?.optString("logo_url").orEmpty().startsWith("http")) {
+                Text("يوجد شعار محفوظ حالياً. اختيار صورة جديدة سيستبدله بعد رفعها.",color=Muted,fontSize=11.sp)
+            }
+            OutlinedButton(onClick={logoPicker.launch("image/*")},modifier=Modifier.fillMaxWidth(),enabled=!busy){Text(if(logoBase64.isBlank()) "اختيار شعار من المعرض" else "اختيار صورة أخرى")}
+            if (logoError.isNotBlank()) Text(logoError,color=Color(0xFFE59B9B),fontSize=12.sp)
+            if (logoBase64.isNotBlank() && selected != null) {
+                GoldButton("رفع الشعار وحفظه",busy) { onUploadLogo(selected.optInt("id"),JSONObject().put("mimeType",logoMime).put("imageData",logoBase64)) }
+            } else if (logoBase64.isNotBlank() && selected == null) {
+                Text("احفظ المكتب أولاً، ثم افتح تعديله لرفع الشعار.",color=Gold,fontSize=11.sp)
+            }
             Row(verticalAlignment=Alignment.CenterVertically){Checkbox(verified,{verified=it});Text("مكتب موثّق ويظهر بالدليل",color=Color.White)}
             Row(verticalAlignment=Alignment.CenterVertically){Checkbox(featured,{featured=it});Text("مكتب مميز",color=Color.White)}
-            GoldButton("حفظ المكتب",busy){ val p=JSONObject().put("action","save").put("id",selected?.optInt("id")); officeKeys.forEach{(k,_)->p.put(k,state.getValue(k).value)};p.put("is_verified",verified).put("is_featured",featured);onSave(p) }
+            GoldButton("حفظ المكتب",busy){ val p=JSONObject().put("action","save").put("id",selected?.optInt("id")); officeKeys.filterNot{it.first=="logo_url"}.forEach{(k,_)->p.put(k,state.getValue(k).value)};p.put("is_verified",verified).put("is_featured",featured);onSave(p) }
             TextButton(onClick=onNew){Text("إضافة مكتب جديد / مسح الحقول",color=Gold)}
         }
         Spacer(Modifier.height(12.dp));Text("المكاتب المسجلة · ${items.size}",color=Color.White,fontWeight=FontWeight.Bold)
