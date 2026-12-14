@@ -49,8 +49,9 @@ jobs:
       - name: Verify voice UI and secure endpoint wiring
         run: |
           grep -q 'id="liveVoiceBtn"' index.html
-          grep -q '/api/voice/token' voice-client.js
-          grep -q 'BidiGenerateContentConstrained' voice-client.js
+          grep -q '/api/voice/ticket' voice-client.js
+          grep -q '/api/voice/live?ticket=' voice-client.js
+          grep -q 'SYRIAN_REAL_ESTATE_LEGAL_INSTRUCTION' voice-live.js
           grep -q 'GEMINI_LIVE_API_KEY' voice-live.js
           grep -q 'audio/pcm;rate=16000' voice-client.js
   android-debug:
