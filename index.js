@@ -97,7 +97,14 @@ function allowedByRateLimit(key, max, windowMs) {
 function requestIp(req) {
   return String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',').pop().trim();
 }
-const otpChallenges = new Map();
+function normalizeOtpCode(value) {
+  return String(value ?? '').trim()
+    .replace(/[٠-٩۰-۹]/g, digit => {
+      const code = digit.charCodeAt(0);
+      return String(code >= 0x06F0 ? code - 0x06F0 : code - 0x0660);
+    })
+    .replace(/\\s+/g, '');
+}
 
 
 // Stable Gemini models. Live Voice models are configured separately in voice-live.js.
@@ -218,6 +225,21 @@ pool.query('SELECT NOW()')
   .catch(err => console.error('❌ فشل الاتصال بقاعدة البيانات:', err.message));
 
 pool.on('error', (err) => console.error('❌ خطأ في اتصال قاعدة البيانات:', err));
+
+// OTP challenges must survive Render restarts and instance recycling.
+const otpTableReady = pool.query(`
+  CREATE TABLE IF NOT EXISTS otp_challenges (
+    verification_id TEXT PRIMARY KEY,
+    phone TEXT NOT NULL,
+    purpose TEXT NOT NULL CHECK (purpose IN ('register','password_reset','phone_change')),
+    expires_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )
+`).then(() => console.log('✅ OTP challenge storage ready'))
+  .catch(error => {
+    console.error('❌ OTP challenge storage initialization failed:', error.message);
+    throw error;
+  });
 
 // دالة مساعدة لتحويل الصور من Base64 لـ Part
 function base64ToGenerativePart(base64String, mimeType) {
@@ -410,7 +432,12 @@ app.post('/api/send-otp', async (req, res) => {
     });
     const verificationId = String(response.data?.id || '');
     if (!verificationId) throw new Error('OTP provider did not return a verification ID');
-    otpChallenges.set(verificationId, { phone, purpose, expiresAt: Date.now() + 5 * 60 * 1000 });
+    await otpTableReady;
+    await pool.query('DELETE FROM otp_challenges WHERE expires_at < NOW()');
+    await pool.query(
+      'INSERT INTO otp_challenges (verification_id, phone, purpose, expires_at) VALUES ($1, $2, $3, $4)',
+      [verificationId, phone, purpose, new Date(Date.now() + 5 * 60 * 1000)]
+    );
     res.set('Cache-Control', 'no-store');
     res.json({ success: true, verificationId });
   } catch (error) {
@@ -420,16 +447,28 @@ app.post('/api/send-otp', async (req, res) => {
 });
 
 async function verifyOtpChallenge(verificationId, phone, purpose, code) {
-  const id = String(verificationId || ''), challenge = otpChallenges.get(id);
-  if (!challenge || challenge.expiresAt < Date.now() || challenge.phone !== phone || challenge.purpose !== purpose) {
-    if (challenge?.expiresAt < Date.now()) otpChallenges.delete(id);
+  const id = String(verificationId || '');
+  const normalizedCode = normalizeOtpCode(code);
+  if (!id || !normalizedCode) return false;
+
+  await otpTableReady;
+  const result = await pool.query(
+    'SELECT phone, purpose, expires_at FROM otp_challenges WHERE verification_id = $1 LIMIT 1',
+    [id]
+  );
+  const challenge = result.rows[0];
+  if (!challenge) return false;
+  if (new Date(challenge.expires_at).getTime() < Date.now()) {
+    await pool.query('DELETE FROM otp_challenges WHERE verification_id = $1', [id]);
     return false;
   }
-  const response = await axios.post(`https://otprun.com/v1/verifications/${encodeURIComponent(id)}/check`, { code: String(code || '') }, {
+  if (challenge.phone !== phone || challenge.purpose !== purpose) return false;
+
+  const response = await axios.post(`https://otprun.com/v1/verifications/${encodeURIComponent(id)}/check`, { code: normalizedCode }, {
     headers: { 'Authorization': `Bearer ${process.env.OTP_RUN_API_KEY}`, 'Content-Type': 'application/json' }, timeout: 12000
   });
   if (response.data?.status !== 'verified') return false;
-  otpChallenges.delete(id);
+  await pool.query('DELETE FROM otp_challenges WHERE verification_id = $1', [id]);
   return true;
 }
 
