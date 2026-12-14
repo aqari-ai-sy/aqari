@@ -304,7 +304,7 @@ ${userDetails}
 
 app.post('/api/send-otp', async (req, res) => {
   const phone = String(req.body?.phone || '').trim(), purpose = String(req.body?.purpose || '');
-  if (!/^\\+?[0-9]{8,16}$/.test(phone)) return res.status(400).json({ error: 'رقم الهاتف غير صالح' });
+  if (!/^\+?[0-9]{8,16}$/.test(phone)) return res.status(400).json({ error: 'رقم الهاتف غير صالح' });
   if (!['register','password_reset','phone_change'].includes(purpose)) return res.status(400).json({ error: 'نوع التحقق غير صالح' });
   const ip = requestIp(req);
   if (!allowedByRateLimit('otp-ip:' + ip, 5, 15 * 60 * 1000) || !allowedByRateLimit('otp-phone:' + phone, 3, 15 * 60 * 1000)) return res.status(429).json({ error: 'طلبات تحقق كثيرة. انتظر قليلاً ثم حاول مجدداً.' });
