@@ -908,7 +908,7 @@ app.post('/api/admin/agencies/:id/logo', requireAdmin, async (req, res) => {
        ON CONFLICT (agency_id) DO UPDATE SET image_data=EXCLUDED.image_data,content_type=EXCLUDED.content_type,updated_at=now()`,
       [agencyId, imageData, mimeType]
     );
-    const logoUrl = 'https://aqari-backend-b6sk.onrender.com/api/agencies/' + agencyId + '/logo';
+    const logoUrl = 'https://aqari-backend-b6sk.onrender.com/api/agencies/' + agencyId + '/logo?v=' + Date.now();
     await pool.query('UPDATE agencies SET logo_url=$1 WHERE id=$2', [logoUrl, agencyId]);
     return res.json({ success: true, logo_url: logoUrl });
   } catch (error) {
