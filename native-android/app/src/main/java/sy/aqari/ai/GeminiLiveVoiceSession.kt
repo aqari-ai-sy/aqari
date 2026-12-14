@@ -200,7 +200,7 @@ class GeminiLiveVoiceSession(
     }
 
     private fun mergeText(previous: String, next: String): String {
-        val clean = Regex("""(?i)(?:\\b(?:Al|In)\\b\\s*)?(عقاري)(?:\\s+\\b(?:Al|In)\\b)?""").replace(next, "$1")
+        val clean = Regex("""(?i)(?:\b(?:Al|In)\b\s*)?(عقاري)(?:\s+\b(?:Al|In)\b)?""").replace(next, "$1")
             .let { Regex("""(?i)\\bn\\s*\\\\+""").replace(it, " ") }
             .replace(Regex("\\s+"), " ").trim()
         val prior = previous.replace(Regex("\\s+"), " ").trim()
