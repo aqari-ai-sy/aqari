@@ -201,19 +201,16 @@ class GeminiLiveVoiceSession(
 
     private fun mergeText(previous: String, next: String): String {
         val clean = Regex("""(?i)(?:\b(?:Al|In)\b\s*)?(عقاري)(?:\s+\b(?:Al|In)\b)?""").replace(next, "$1")
-            .let { Regex("""(?i)\\bn\\s*\\\\+""").replace(it, " ") }
+            .replace(Regex("""(?i)n\\+"""), " ")
             .replace(Regex("\\s+"), " ").trim()
         val prior = previous.replace(Regex("\\s+"), " ").trim()
         if (clean.isBlank() || clean == prior || prior.endsWith(clean)) return prior
         if (prior.isBlank() || clean.startsWith(prior)) return clean
         for (overlap in minOf(prior.length, clean.length) downTo 1) {
-            if (prior.regionMatches(prior.length - overlap, clean, 0, overlap)) {
-                return (prior + clean.drop(overlap)).trim()
-            }
+            if (prior.regionMatches(prior.length - overlap, clean, 0, overlap)) return (prior + clean.drop(overlap)).trim()
         }
         return (prior + " " + clean).replace(Regex("\\s+"), " ").trim()
     }
-
     private fun scheduleSilentCheck(delayMs: Long) {
         if (!running.get()) return
         watchdogFuture?.cancel(false)
