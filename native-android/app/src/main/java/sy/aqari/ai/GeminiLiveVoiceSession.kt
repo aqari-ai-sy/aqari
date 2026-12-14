@@ -200,8 +200,16 @@ class GeminiLiveVoiceSession(
     }
 
     private fun mergeText(previous: String, next: String): String {
-        if (next.isBlank() || next == previous || previous.endsWith(next)) return previous
-        return if (next.startsWith(previous)) next else previous + next
+        val clean = next.replace(Regex("\\s+"), " ").trim()
+        val prior = previous.replace(Regex("\\s+"), " ").trim()
+        if (clean.isBlank() || clean == prior || prior.endsWith(clean)) return prior
+        if (prior.isBlank() || clean.startsWith(prior)) return clean
+        for (overlap in minOf(prior.length, clean.length) downTo 1) {
+            if (prior.regionMatches(prior.length - overlap, clean, 0, overlap)) {
+                return (prior + clean.drop(overlap)).trim()
+            }
+        }
+        return (prior + " " + clean).replace(Regex("\\s+"), " ").trim()
     }
 
     private fun scheduleSilentCheck(delayMs: Long) {
