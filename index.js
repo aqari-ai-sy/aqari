@@ -241,6 +241,29 @@ const otpTableReady = pool.query(`
     throw error;
   });
 
+// Popup campaigns are managed from the private admin panel and stored in PostgreSQL.
+const popupTableReady = pool.query(`
+  CREATE TABLE IF NOT EXISTS site_popups (
+    id BIGSERIAL PRIMARY KEY,
+    title VARCHAR(140) NOT NULL,
+    message TEXT NOT NULL DEFAULT '',
+    image_url TEXT NOT NULL DEFAULT '',
+    button_text VARCHAR(60) NOT NULL DEFAULT '',
+    target_url TEXT NOT NULL DEFAULT '',
+    page_scope VARCHAR(30) NOT NULL DEFAULT 'all',
+    delay_seconds INTEGER NOT NULL DEFAULT 2 CHECK (delay_seconds BETWEEN 0 AND 120),
+    frequency VARCHAR(24) NOT NULL DEFAULT 'once_per_session'
+      CHECK (frequency IN ('every_visit','once_per_session','once_per_day')),
+    active BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )
+`).then(() => console.log('✅ Popup campaign storage ready'))
+  .catch(error => {
+    console.error('❌ Popup campaign storage initialization failed:', error.message);
+    throw error;
+  });
+
 // دالة مساعدة لتحويل الصور من Base64 لـ Part
 function base64ToGenerativePart(base64String, mimeType) {
   const raw = String(base64String || '');
@@ -1114,6 +1137,92 @@ app.post('/api/admin/ads', requireAdmin, async (req, res) => {
   } catch (error) {
     console.error('Admin Ads Save Error:', error.message);
     res.status(500).json({ error: 'تعذر حفظ الإعلان' });
+  }
+});
+
+
+/* Public active popups + private popup campaign management. */
+const POPUP_PAGE_SCOPES = new Set(['all','home','chat','agencies','tools','myads','exchange']);
+const POPUP_FREQUENCIES = new Set(['every_visit','once_per_session','once_per_day']);
+app.get('/api/popups', async (_req, res) => {
+  try {
+    await popupTableReady;
+    const result = await pool.query(
+      `SELECT id,title,message,image_url,button_text,target_url,page_scope,delay_seconds,frequency
+       FROM site_popups WHERE active=true ORDER BY id DESC`
+    );
+    res.set('Cache-Control', 'no-store, max-age=0');
+    res.json({ success: true, popups: result.rows });
+  } catch (error) {
+    console.error('Public Popups Error:', error.message);
+    res.status(503).json({ error: 'تعذر تحميل النوافذ المنبثقة حالياً' });
+  }
+});
+app.get('/api/admin/popups', requireAdmin, async (_req, res) => {
+  try {
+    await popupTableReady;
+    const result = await pool.query(
+      'SELECT id,title,message,image_url,button_text,target_url,page_scope,delay_seconds,frequency,active,created_at,updated_at FROM site_popups ORDER BY id DESC'
+    );
+    res.json({ success: true, popups: result.rows });
+  } catch (error) {
+    console.error('Admin Popups List Error:', error.message);
+    res.status(500).json({ error: 'تعذر جلب النوافذ المنبثقة' });
+  }
+});
+app.post('/api/admin/popups', requireAdmin, async (req, res) => {
+  const body = req.body || {};
+  try {
+    await popupTableReady;
+    if (body.action === 'delete') {
+      const id = Number(body.id);
+      if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'معرّف النافذة غير صحيح' });
+      await pool.query('DELETE FROM site_popups WHERE id=$1', [id]);
+      return res.json({ success: true });
+    }
+    if (body.action !== 'save') return res.status(400).json({ error: 'عملية غير معروفة' });
+    const clean = {
+      title: String(body.title || '').trim().slice(0,140),
+      message: String(body.message || '').trim().slice(0,1600),
+      image_url: String(body.image_url || '').trim().slice(0,1000),
+      button_text: String(body.button_text || '').trim().slice(0,60),
+      target_url: String(body.target_url || '').trim().slice(0,1000),
+      page_scope: String(body.page_scope || 'all'),
+      delay_seconds: Number(body.delay_seconds ?? 2),
+      frequency: String(body.frequency || 'once_per_session'),
+      active: body.active === true
+    };
+    if (!clean.title) return res.status(400).json({ error: 'عنوان النافذة مطلوب' });
+    if (!POPUP_PAGE_SCOPES.has(clean.page_scope)) return res.status(400).json({ error: 'اختر صفحة ظهور صحيحة' });
+    if (!POPUP_FREQUENCIES.has(clean.frequency)) return res.status(400).json({ error: 'اختر تكرار ظهور صحيحاً' });
+    if (!Number.isInteger(clean.delay_seconds) || clean.delay_seconds < 0 || clean.delay_seconds > 120) return res.status(400).json({ error: 'التأخير يجب أن يكون بين 0 و120 ثانية' });
+    if (clean.image_url && !/^https:\/\//i.test(clean.image_url)) return res.status(400).json({ error: 'رابط الصورة يجب أن يبدأ بـ https://' });
+    if (clean.button_text && !/^https?:\/\//i.test(clean.target_url)) return res.status(400).json({ error: 'رابط الزر يجب أن يبدأ بـ https:// أو http://' });
+    if (!clean.button_text) clean.target_url = '';
+    let result;
+    if (body.id) {
+      const id = Number(body.id);
+      if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'معرّف النافذة غير صحيح' });
+      result = await pool.query(
+        `UPDATE site_popups SET title=$1,message=$2,image_url=$3,button_text=$4,target_url=$5,
+         page_scope=$6,delay_seconds=$7,frequency=$8,active=$9,updated_at=now()
+         WHERE id=$10 RETURNING *`,
+        [clean.title,clean.message,clean.image_url,clean.button_text,clean.target_url,clean.page_scope,clean.delay_seconds,clean.frequency,clean.active,id]
+      );
+      if (!result.rowCount) return res.status(404).json({ error: 'النافذة غير موجودة' });
+    } else {
+      result = await pool.query(
+        `INSERT INTO site_popups
+         (title,message,image_url,button_text,target_url,page_scope,delay_seconds,frequency,active)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+        [clean.title,clean.message,clean.image_url,clean.button_text,clean.target_url,clean.page_scope,clean.delay_seconds,clean.frequency,clean.active]
+      );
+    }
+    res.set('Cache-Control','no-store');
+    res.json({ success: true, popup: result.rows[0] });
+  } catch (error) {
+    console.error('Admin Popup Save Error:', error.message);
+    res.status(500).json({ error: 'تعذر حفظ النافذة المنبثقة' });
   }
 });
 
