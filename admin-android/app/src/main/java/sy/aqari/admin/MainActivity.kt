@@ -39,6 +39,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences("admin_session", MODE_PRIVATE)
+        val installedVersion = packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown"
+        val previousVersion = prefs.getString("admin_app_version", "")
+        if (previousVersion != installedVersion) {
+            prefs.edit().remove("token").putString("admin_app_version", installedVersion).apply()
+        }
         setContent { MaterialTheme(colorScheme = darkColorScheme(primary = Gold, background = Background, surface = Panel)) {
             AdminApp(
                 initialToken = prefs.getString("token", "") ?: "",
