@@ -707,11 +707,53 @@ async function loadSessionsList(){const user=getCurrentUser(),box=document.getEl
 async function openSession(id){const user=getCurrentUser();if(!user)return;try{const d=await api('/api/get-chat',{method:'POST',body:JSON.stringify({phone:user.phone,sessionId:id})});currentSessionId=id;chatHistory=d.history||[];const m=document.getElementById('messages');m.innerHTML='';chatHistory.forEach(x=>addMsg(x.text||'',x.role==='assistant'?'ai':'user'));const dropdown=document.getElementById('chatSessionsWrap');if(dropdown)dropdown.open=false}catch(e){toast('تعذر فتح المحادثة: '+e.message)}}
 async function deleteSession(id){const user=getCurrentUser();if(!user||!confirm('حذف هذه المحادثة؟'))return;try{await api('/api/clear-chat',{method:'POST',body:JSON.stringify({phone:user.phone,sessionId:id})});if(currentSessionId===id){currentSessionId=null;chatHistory=[];startNewChat()}loadSessionsList()}catch(e){toast(e.message)}}
 function startNewChat(){chatHistory=[];currentSessionId=null;document.getElementById('messages').innerHTML='';addMsg('أهلاً وسهلاً بك! 👋 أنا مستشارك القانوني العقاري الذكي. كيف فيني ساعدك اليوم؟','ai')}
-function setChatImageData(dataUrl,fileName='صورة مرفقة'){if(!dataUrl)return;chatImageData=dataUrl;const p=document.getElementById('chatImagePreview'),wrap=document.getElementById('chatImagePreviewWrap');if(p)p.src=dataUrl;if(wrap)wrap.hidden=false;}
-function removeChatImage(){chatImageData=null;const p=document.getElementById('chatImagePreview'),wrap=document.getElementById('chatImagePreviewWrap'),file=document.getElementById('chatImageInput'),full=document.getElementById('chatImageFull');if(p)p.removeAttribute('src');if(full)full.removeAttribute('src');if(wrap)wrap.hidden=true;if(file)file.value='';}
+let chatImageProcessId=0;
+async function compressChatImageData(dataUrl){
+ if(typeof dataUrl!=='string'||!dataUrl.startsWith('data:image/'))throw new Error('صيغة الصورة غير مدعومة');
+ if(dataUrl.length>30*1024*1024)throw new Error('الصورة الأصلية كبيرة جداً؛ اختر صورة أصغر');
+ const image=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('تعذر قراءة الصورة'));img.src=dataUrl});
+ let maxDimension=1600,result='';
+ for(let pass=0;pass<4;pass++){
+  const scale=Math.min(1,maxDimension/Math.max(image.naturalWidth||image.width,image.naturalHeight||image.height));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round((image.naturalWidth||image.width)*scale));
+  canvas.height=Math.max(1,Math.round((image.naturalHeight||image.height)*scale));
+  const context=canvas.getContext('2d');
+  if(!context)throw new Error('تعذر تجهيز الصورة');
+  context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);
+  context.drawImage(image,0,0,canvas.width,canvas.height);
+  for(const quality of [.84,.76,.68,.60,.52]){
+   result=canvas.toDataURL('image/jpeg',quality);
+   if(result.length<=2*1024*1024)return result;
+  }
+  maxDimension=Math.round(maxDimension*.78);
+ }
+ if(result.length>2*1024*1024)throw new Error('تعذر ضغط الصورة إلى الحجم المناسب؛ اختر صورة أصغر');
+ return result;
+}
+async function setChatImageData(dataUrl,fileName='صورة مرفقة'){
+ if(!dataUrl)return;
+ const processId=++chatImageProcessId;
+ const wrap=document.getElementById('chatImagePreviewWrap');
+ if(wrap)wrap.hidden=false;
+ const p=document.getElementById('chatImagePreview');
+ if(p)p.alt='جارٍ تجهيز الصورة للإرسال';
+ try{
+  const compact=await compressChatImageData(dataUrl);
+  if(processId!==chatImageProcessId)return;
+  chatImageData=compact;
+  if(p){p.src=compact;p.alt='الصورة المرفقة'}
+ }catch(error){
+  if(processId!==chatImageProcessId)return;
+  chatImageData=null;
+  if(wrap)wrap.hidden=true;
+  toast(error?.message||'تعذر تجهيز الصورة للإرسال');
+ }
+}
+function removeChatImage(){chatImageProcessId++;chatImageData=null;const p=document.getElementById('chatImagePreview'),wrap=document.getElementById('chatImagePreviewWrap'),file=document.getElementById('chatImageInput'),full=document.getElementById('chatImageFull');if(p)p.removeAttribute('src');if(full)full.removeAttribute('src');if(wrap)wrap.hidden=true;if(file)file.value='';}
 function openChatImagePreview(){if(!chatImageData)return;const overlay=document.getElementById('chatImageLightbox'),full=document.getElementById('chatImageFull');if(full)full.src=chatImageData;if(overlay)overlay.hidden=false;}
 function closeChatImagePreview(event){event?.stopPropagation?.();const overlay=document.getElementById('chatImageLightbox');if(overlay)overlay.hidden=true;}
-function handleChatImage(event){const file=event.target.files&&event.target.files[0];if(!file)return;if(!file.type.startsWith('image/')){toast('اختر صورة صالحة');event.target.value='';return}if(file.size>7*1024*1024){toast('حجم الصورة يجب أن يكون أقل من 7 ميغابايت');event.target.value='';return}const reader=new FileReader();reader.onload=()=>setChatImageData(reader.result,file.name);reader.readAsDataURL(file)}
+function handleChatImage(event){const file=event.target.files&&event.target.files[0];if(!file)return;if(!file.type.startsWith('image/')){toast('اختر صورة صالحة');event.target.value='';return}if(file.size>7*1024*1024){toast('حجم الصورة يجب أن يكون أقل من 7 ميغابايت');event.target.value='';return}const reader=new FileReader();reader.onload=()=>setChatImageData(reader.result,file.name);reader.onerror=()=>toast('تعذر تحميل الصورة المختارة');reader.readAsDataURL(file)}
 function resizeChatInput(field){field.style.height='42px';field.style.height=Math.min(field.scrollHeight,150)+'px'}
 window.addEventListener('aqari:native-image',event=>setChatImageData(event.detail?.dataUrl,event.detail?.fileName));
 function voiceUi(status){const mic=document.getElementById('micBtn'),controls=document.getElementById('voiceLockedControls');if(mic){mic.classList.toggle('is-listening',status==='recording'||status==='locked');mic.style.display=status==='locked'?'none':''}if(controls)controls.hidden=status!=='locked';}
