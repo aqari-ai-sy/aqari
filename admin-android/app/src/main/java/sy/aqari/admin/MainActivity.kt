@@ -39,15 +39,16 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences("admin_session", MODE_PRIVATE)
-        val installedVersion = packageManager.getPackageInfo(packageName, 0).versionName ?: "unknown"
-        val previousVersion = prefs.getString("admin_app_version", "")
-        if (previousVersion != installedVersion) {
-            prefs.edit().remove("token").putString("admin_app_version", installedVersion).apply()
-        }
+        val rememberMe = prefs.getBoolean("remember_me", true)
         setContent { MaterialTheme(colorScheme = darkColorScheme(primary = Gold, background = Background, surface = Panel)) {
             AdminApp(
-                initialToken = prefs.getString("token", "") ?: "",
-                saveToken = { prefs.edit().putString("token", it).apply() },
+                initialToken = if (rememberMe) prefs.getString("token", "") ?: "" else "",
+                initialRememberMe = rememberMe,
+                saveToken = { value, shouldRemember ->
+                    prefs.edit().putBoolean("remember_me", shouldRemember).apply()
+                    if (shouldRemember) prefs.edit().putString("token", value).apply()
+                    else prefs.edit().remove("token").apply()
+                },
                 clearToken = { prefs.edit().remove("token").apply() }
             )
         } }
@@ -66,12 +67,13 @@ private suspend fun api(path: String, method: String = "GET", token: String = ""
 }
 
 @Composable
-private fun AdminApp(initialToken: String, saveToken: (String)->Unit, clearToken: ()->Unit) {
+private fun AdminApp(initialToken: String, initialRememberMe: Boolean, saveToken: (String, Boolean)->Unit, clearToken: ()->Unit) {
     var token by remember { mutableStateOf(initialToken) }
     var loading by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var rememberMe by remember { mutableStateOf(initialRememberMe) }
     var tab by remember { mutableStateOf("ads") }
     var ads by remember { mutableStateOf(listOf<JSONObject>()) }
     var offices by remember { mutableStateOf(listOf<JSONObject>()) }
@@ -128,12 +130,16 @@ private fun AdminApp(initialToken: String, saveToken: (String)->Unit, clearToken
                 CardBox {
                     Field("اسم المستخدم", username, { username = it })
                     Field("كلمة المرور", password, { password = it }, secret = true)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = rememberMe, onCheckedChange = { rememberMe = it })
+                        Text("تذكرني على هذا الجهاز", color = Color.White, fontSize = 13.sp)
+                    }
                     GoldButton("دخول آمن", loading) {
                         runTask {
                             val result = api("/api/admin/login", "POST", body = JSONObject().put("username", username.trim()).put("password", password))
                             token = result.optString("token")
                             if (token.isBlank()) throw IOException("لم تصل جلسة الدخول")
-                            saveToken(token); password = ""
+                            saveToken(token, rememberMe); password = ""
                         }
                     }
                 }
@@ -183,7 +189,9 @@ private fun AdminApp(initialToken: String, saveToken: (String)->Unit, clearToken
     var order by remember(selected?.optInt("id") ?: 0) { mutableStateOf((selected?.optInt("sort_order") ?: 0).toString()) }
     var durationDays by remember(selected?.optInt("id") ?: 0) { mutableStateOf((selected?.optInt("duration_days")?.takeIf { it > 0 } ?: 30).toString()) }
     var active by remember(selected?.optInt("id") ?: 0) { mutableStateOf(selected?.optBoolean("active",true) ?: true) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=16.dp, vertical=8.dp)) {
+    var pendingDeleteId by remember { mutableStateOf<Int?>(null) }
+
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=16.dp, vertical=8.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
         CardBox {
             Text(if(selected==null) "إضافة إعلان جديد" else "تعديل الإعلان #${selected.optInt("id")}", color=Gold, fontWeight=FontWeight.Bold)
             Field("تصنيف الإعلان",tag,{tag=it}); Field("عنوان الإعلان *",title,{title=it})
@@ -195,16 +203,49 @@ private fun AdminApp(initialToken: String, saveToken: (String)->Unit, clearToken
             GoldButton(if(selected==null)"حفظ الإعلان" else "حفظ التعديلات",busy){ onSave(JSONObject().put("action","save").put("id",selected?.optInt("id")).put("tag",tag).put("title",title).put("description",description).put("button_text",button).put("target_url",url).put("sort_order",order.toIntOrNull()?:0).put("duration_days",durationDays.toIntOrNull()?:30).put("reset_expiration",true).put("active",active)) }
             TextButton(onClick=onNew){Text("إعلان جديد / مسح الحقول",color=Gold)}
         }
-        Spacer(Modifier.height(12.dp)); Text("الإعلانات الحالية · ${items.size}",color=Color.White,fontWeight=FontWeight.Bold)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceBetween, verticalAlignment=Alignment.CenterVertically) {
+            Text("الإعلانات الحالية",color=Color.White,fontWeight=FontWeight.Bold,fontSize=17.sp)
+            Text("${items.size} إعلان",color=Gold,fontSize=12.sp)
+        }
+        if (items.isEmpty()) Text("لا توجد إعلانات مسجلة حالياً.", color=Muted)
         items.forEach { ad ->
-            ItemCard(ad.optString("title"), "${ad.optString("tag")} · ${ad.optString("target_url")}", ad.optBoolean("active"), "تعديل", { onEdit(ad) }) {
-                Text("المدة: ${ad.optInt("duration_days",30)} يوم · ينتهي: ${ad.optString("expires_at","غير محدد")}",color=Muted,fontSize=11.sp)
-                Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){ OutlinedButton(onClick={onToggle(ad,!ad.optBoolean("active"))}){Text(if(ad.optBoolean("active"))"إيقاف" else "نشر")}; OutlinedButton(onClick={onDelete(ad.optInt("id"))}){Text("حذف")} }
+            val isActive = ad.optBoolean("active")
+            CardBox {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceBetween, verticalAlignment=Alignment.CenterVertically) {
+                    Text(ad.optString("tag","إعلان").takeIf { it.isNotBlank() && it != "null" } ?: "إعلان", color=Gold, fontSize=12.sp, fontWeight=FontWeight.SemiBold)
+                    Text(if(isActive) "● نشط" else "● متوقف", color=if(isActive) Color(0xFF8DD3A8) else Color(0xFFE59B9B), fontSize=12.sp, fontWeight=FontWeight.Bold)
+                }
+                Text(ad.optString("title","إعلان بدون عنوان"), color=Color.White, fontWeight=FontWeight.Bold, fontSize=17.sp)
+                Text(ad.optString("description").takeIf { it.isNotBlank() && it != "null" } ?: "لا يوجد وصف مضاف لهذا الإعلان.", color=Muted, fontSize=12.sp)
+                Text("الرابط: ${ad.optString("target_url","—")}", color=Muted, fontSize=11.sp)
+                Divider(color=Color(0xFF34383D))
+                Text("المدة: ${ad.optInt("duration_days",30)} يوم", color=Color.White, fontSize=12.sp)
+                Text("تاريخ الانتهاء: ${ad.optString("expires_at").takeIf { it.isNotBlank() && it != "null" } ?: "غير محدد"}", color=Muted, fontSize=11.sp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick={onEdit(ad)}, modifier=Modifier.weight(1f), enabled=!busy) { Text("تعديل") }
+                    Button(onClick={onToggle(ad,!isActive)}, modifier=Modifier.weight(1f), enabled=!busy, colors=ButtonDefaults.buttonColors(containerColor=if(isActive) Color(0xFF8B6B35) else Color(0xFF28734D), contentColor=Color.White)) {
+                        Text(if(isActive) "إيقاف الإعلان" else "إعادة نشر الإعلان", fontSize=11.sp)
+                    }
+                }
+                Button(onClick={pendingDeleteId=ad.optInt("id")}, modifier=Modifier.fillMaxWidth(), enabled=!busy, colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF702D32), contentColor=Color.White)) {
+                    Text("حذف الإعلان")
+                }
             }
         }
     }
+    if (pendingDeleteId != null) {
+        AlertDialog(
+            onDismissRequest = { pendingDeleteId = null },
+            title = { Text("تأكيد حذف الإعلان") },
+            text = { Text("سيُحذف الإعلان نهائياً من المنصة. لا يمكن التراجع عن هذه العملية.") },
+            confirmButton = { TextButton(onClick={ pendingDeleteId?.let(onDelete); pendingDeleteId=null }) { Text("حذف نهائياً", color=Color(0xFFE59B9B)) } },
+            dismissButton = { TextButton(onClick={pendingDeleteId=null}) { Text("إلغاء") } },
+            containerColor = Panel,
+            titleContentColor = Color.White,
+            textContentColor = Muted
+        )
+    }
 }
-
 private val officeKeys = listOf(
     "name" to "اسم المكتب *","region" to "المحافظة / المنطقة *","phone" to "رقم التواصل الأساسي *","alternate_phone" to "رقم إضافي","whatsapp" to "واتساب","contact_person" to "اسم المسؤول","address" to "العنوان التفصيلي","email" to "البريد الإلكتروني","website" to "الموقع الإلكتروني","facebook_url" to "فيسبوك","instagram_url" to "إنستغرام","map_url" to "رابط الخريطة","logo_url" to "رابط الشعار","working_hours" to "أوقات الدوام","description" to "نبذة وخدمات المكتب"
 )
@@ -265,34 +306,103 @@ private val officeKeys = listOf(
     }
 }
 
+private data class BannerColorOption(val label: String, val value: String)
+
+@Composable private fun BannerColorPicker(label: String, value: String, allowTransparent: Boolean, onChange: (String) -> Unit) {
+    val options = remember(allowTransparent) {
+        buildList {
+            if (allowTransparent) add(BannerColorOption("شفاف", "transparent"))
+            addAll(listOf(
+                BannerColorOption("أسود فحمي", "#0B0C0E"),
+                BannerColorOption("بني داكن", "#251B11"),
+                BannerColorOption("ذهبي داكن", "#4A351B"),
+                BannerColorOption("رمادي داكن", "#252A30"),
+                BannerColorOption("أخضر داكن", "#17352A"),
+                BannerColorOption("أزرق داكن", "#17283D"),
+                BannerColorOption("أحمر داكن", "#3B1D1D"),
+                BannerColorOption("أبيض", "#FFFFFF"),
+                BannerColorOption("ذهبي فاتح", "#F4D99E"),
+                BannerColorOption("عاجي", "#F3E9D2"),
+                BannerColorOption("رمادي فاتح", "#D7DCE2"),
+                BannerColorOption("أزرق سماوي", "#BFE8FF"),
+                BannerColorOption("أخضر فاتح", "#BCE8CC")
+            ))
+        }
+    }
+    var expanded by remember { mutableStateOf(false) }
+    val isCustom = options.none { it.value.equals(value, ignoreCase = true) }
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text(label, color=Muted, fontSize=12.sp)
+        Box {
+            OutlinedButton(onClick={expanded=true}, modifier=Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceBetween, verticalAlignment=Alignment.CenterVertically) {
+                    Text(if(isCustom) "لون مخصص · $value" else options.firstOrNull { it.value.equals(value, true) }?.label ?: "اختر لوناً")
+                    Box(Modifier.size(22.dp).background(if(value=="transparent") Color.Transparent else runCatching { Color(android.graphics.Color.parseColor(value)) }.getOrDefault(Panel), RoundedCornerShape(6.dp)))
+                }
+            }
+            DropdownMenu(expanded=expanded, onDismissRequest={expanded=false}) {
+                options.forEach { option ->
+                    DropdownMenuItem(
+                        text={ Text(option.label) },
+                        onClick={ onChange(option.value); expanded=false }
+                    )
+                }
+                DropdownMenuItem(text={Text("لون مخصص…")}, onClick={onChange(if(isCustom) value else "#D7AD62"); expanded=false})
+            }
+        }
+        if (isCustom) Field("كود اللون المخصص (#RRGGBB)", value, onChange)
+    }
+}
+
 @Composable private fun BannerScreen(data:JSONObject, busy:Boolean, onSave:(JSONObject)->Unit, onRefresh:()->Unit) {
     var message by remember(data.optString("message")) { mutableStateOf(data.optString("message")) }
     var speed by remember(data.optInt("speed_seconds",20).toString()) { mutableStateOf(data.optInt("speed_seconds",20).toString()) }
     var background by remember(data.optString("background_color")) { mutableStateOf(data.optString("background_color","#251b11")) }
     var textColor by remember(data.optString("text_color")) { mutableStateOf(data.optString("text_color","#f4d99e")) }
     var enabled by remember(data.optBoolean("enabled",true)) { mutableStateOf(data.optBoolean("enabled",true)) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+    var validation by remember { mutableStateOf("") }
+    val backgroundPreview = if(background=="transparent") Color.Transparent else runCatching { Color(android.graphics.Color.parseColor(background)) }.getOrDefault(Panel)
+    val textPreview = runCatching { Color(android.graphics.Color.parseColor(textColor)) }.getOrDefault(Gold)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement=Arrangement.spacedBy(12.dp)) {
         CardBox {
             Text("التحكم بالشريط المتحرك",color=Gold,fontWeight=FontWeight.Bold)
             Field("النص الظاهر للزوار",message,{message=it},multiline=true)
             Field("مدة الحركة بالثواني (5 - 120)",speed,{speed=it})
-            Field("لون الخلفية بصيغة #RRGGBB",background,{background=it})
-            Field("لون النص بصيغة #RRGGBB",textColor,{textColor=it})
+            BannerColorPicker("لون خلفية الشريط", background, true) { background=it; validation="" }
+            BannerColorPicker("لون النص", textColor, false) { textColor=it; validation="" }
             Row(verticalAlignment=Alignment.CenterVertically){Checkbox(enabled,{enabled=it});Text("الشريط مفعّل",color=Color.White)}
-            Text("معاينة",color=Muted); Text(message,color=runCatching{Color(android.graphics.Color.parseColor(textColor))}.getOrDefault(Gold),modifier=Modifier.fillMaxWidth().background(runCatching{Color(android.graphics.Color.parseColor(background))}.getOrDefault(Panel),RoundedCornerShape(12.dp)).padding(16.dp))
-            GoldButton("حفظ ونشر الشريط",busy){onSave(JSONObject().put("message",message).put("speed_seconds",speed.toIntOrNull()?:20).put("background_color",background).put("text_color",textColor).put("enabled",enabled))}
+            Text("معاينة مباشرة",color=Muted,fontWeight=FontWeight.SemiBold)
+            Box(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(12.dp)).padding(5.dp)) {
+                Text(message.ifBlank { "سيظهر نص الشريط هنا" },color=textPreview,modifier=Modifier.fillMaxWidth().background(backgroundPreview,RoundedCornerShape(9.dp)).padding(16.dp),fontWeight=FontWeight.Bold)
+            }
+            if(validation.isNotBlank()) Text(validation,color=Color(0xFFE59B9B),fontSize=12.sp)
+            GoldButton("حفظ ونشر الشريط",busy){
+                val validBackground = background=="transparent" || Regex("^#[0-9a-fA-F]{6}$").matches(background)
+                val validText = Regex("^#[0-9a-fA-F]{6}$").matches(textColor)
+                val validSpeed = (speed.toIntOrNull() ?: 0) in 5..120
+                if(message.isBlank() || message.length>240) validation="نص الشريط يجب أن يكون بين 1 و240 حرفاً"
+                else if(!validBackground || !validText) validation="تأكد من اختيار لون صحيح أو إدخال كود HEX صالح"
+                else if(!validSpeed) validation="مدة الحركة يجب أن تكون بين 5 و120 ثانية"
+                else onSave(JSONObject().put("message",message).put("speed_seconds",speed.toIntOrNull()?:20).put("background_color",background).put("text_color",textColor).put("enabled",enabled))
+            }
             TextButton(onClick=onRefresh){Text("استعادة الإعدادات المحفوظة",color=Gold)}
         }
     }
 }
-
 @Composable private fun ItemCard(title:String, subtitle:String, active:Boolean, editLabel:String, onEdit:()->Unit, actions:@Composable ()->Unit) {
     CardBox {
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-            Column(Modifier.fillMaxWidth()){Text(title,color=Color.White,fontWeight=FontWeight.Bold);Text(subtitle,color=Muted,fontSize=11.sp)}
-            Text(if(active)"نشط" else "متوقف",color=if(active)Color(0xFF8DD3A8) else Color(0xFFE59B9B),fontSize=11.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.spacedBy(10.dp), verticalAlignment=Alignment.Top) {
+            Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                Text(title, color=Color.White, fontWeight=FontWeight.Bold, fontSize=16.sp)
+                Text(subtitle, color=Muted, fontSize=12.sp, lineHeight=18.sp)
+            }
+            Text(if(active) "نشط" else "متوقف", color=if(active) Color(0xFF8DD3A8) else Color(0xFFE59B9B), fontSize=11.sp, fontWeight=FontWeight.Bold)
         }
-        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){OutlinedButton(onClick=onEdit){Text(editLabel)};actions()}
+        Divider(color=Color(0xFF34383D))
+        Row(Modifier.fillMaxWidth(), verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick=onEdit, modifier=Modifier.weight(1f)) { Text(editLabel, fontSize=11.sp) }
+            actions()
+        }
     }
 }
 @Composable private fun CardBox(content:@Composable ColumnScope.()->Unit) {
