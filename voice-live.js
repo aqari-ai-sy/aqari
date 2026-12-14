@@ -6,7 +6,7 @@ const { SYRIAN_REAL_ESTATE_LEGAL_INSTRUCTION } = require('./assistant-instructio
 const MODELS = ['gemini-3.8-live', 'gemini-3.1-flash-live-preview', 'gemini-2.5-flash-native-audio-preview-12-2025'];
 const DEFAULT_VOICE = 'Aoede';
 const VOICE_NAMES = new Set(["Zephyr","Puck","Charon","Kore","Fenrir","Leda","Orus","Aoede","Callirrhoe","Autonoe","Enceladus","Iapetus","Umbriel","Algieba","Despina","Erinome","Algenib","Rasalgethi","Laomedeia","Achernar","Alnilam","Schedar","Gacrux","Pulcherrima","Achird","Zubenelgenubi","Vindemiatrix","Sadachbia","Sadaltager","Sulafat"]);
-const SYSTEM_INSTRUCTION = SYRIAN_REAL_ESTATE_LEGAL_INSTRUCTION + '\n\nتعليمات المحادثة الصوتية: تحدث بالعربية السورية الطبيعية، واستمع للمستخدم، واسمح له بالمقاطعة وتوقف فوراً عند مقاطعته. لا تدّع تنفيذ أي إجراء خارج المحادثة.'
+const SYSTEM_INSTRUCTION = SYRIAN_REAL_ESTATE_LEGAL_INSTRUCTION + '\n\nتعليمات صارمة للمحادثة الصوتية: تحدث بالعربية السورية الطبيعية فقط. استخدم الحروف العربية حصراً في الكلام المنطوق والنص المفرغ؛ لا تخلط كلمات أو مقاطع إنجليزية، ولا تكتب اسم العلامة بالحروف اللاتينية. قل «عقاري» أو «عقاري آي آي» عند الحاجة. اجعل الجمل طبيعية ومتصلة وواضحة، ولا تكرر الكلمات أو المقاطع، ولا تبدأ بتهجئة اسم التطبيق. ابدأ بتحية قصيرة: «أهلاً فيك، أنا مستشارك العقاري السوري من عقاري. تفضل اسألني». استمع للمستخدم واسمح له بالمقاطعة وتوقف فوراً عند مقاطعته. لا تدّع تنفيذ أي إجراء خارج المحادثة.';
 
 const liveApiKey = process.env.GEMINI_LIVE_API_KEY || process.env.GEMINI_API_KEY;
 const liveAi = liveApiKey
