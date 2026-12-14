@@ -391,7 +391,7 @@ ${userDetails}
 });
 
 app.post('/api/send-otp', async (req, res) => {
-  const phone = String(req.body?.phone || '').trim(), purpose = String(req.body?.purpose || '');
+  const phone = String(req.body?.phone || '').trim(), purpose = String(req.body?.purpose || 'register');
   if (!/^\+?[0-9]{8,16}$/.test(phone)) return res.status(400).json({ error: 'رقم الهاتف غير صالح' });
   if (!['register','password_reset','phone_change'].includes(purpose)) return res.status(400).json({ error: 'نوع التحقق غير صالح' });
   const ip = requestIp(req);
