@@ -54,19 +54,19 @@ jobs:
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose admin-android/app/build/outputs/apk/release/app-release.apk
           mkdir -p dist
-          cp admin-android/app/build/outputs/apk/release/app-release.apk "dist/Aqari AI Admin 1.1.0.apk"
+          cp admin-android/app/build/outputs/apk/release/app-release.apk "dist/Aqari AI Admin 1.1.1.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: aqari-ai-admin-1.1.0-release
-          path: 'dist/Aqari AI Admin 1.1.0.apk'
+          name: aqari-ai-admin-1.1.1-release
+          path: 'dist/Aqari AI Admin 1.1.1.apk'
           if-no-files-found: error
           retention-days: 30
       - name: Publish Admin GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: admin-v1.1.0
-          name: Aqari AI Admin 1.1.0
-          files: 'dist/Aqari AI Admin 1.1.0.apk'
+          tag_name: admin-v1.1.1
+          name: Aqari AI Admin 1.1.1
+          files: 'dist/Aqari AI Admin 1.1.1.apk'
           draft: false
           prerelease: false
         env:
