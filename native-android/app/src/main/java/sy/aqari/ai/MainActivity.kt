@@ -181,7 +181,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  val phone=prefs.getString("phone","").orEmpty()
  val token=prefs.getString("token","").orEmpty()
  var draft by remember{mutableStateOf("")};var attachedImage by remember{mutableStateOf<String?>(null)};var attachedAudio by remember{mutableStateOf<String?>(null)}
- var audioPath by remember{mutableStateOf<File?>(null)};var recorder by remember{mutableStateOf<MediaRecorder?>(null)};var recording by remember{mutableStateOf(false)};var recordingLocked by remember{mutableStateOf(false)};var voiceGestureActive by remember{mutableStateOf(false)};var showImagePreview by remember{mutableStateOf(false)}
+ var audioPath by remember{mutableStateOf<File?>(null)};var recorder by remember{mutableStateOf<MediaRecorder?>(null)};var recording by remember{mutableStateOf(false)};var recordingLocked by remember{mutableStateOf(false)};var voiceGestureActive by remember{mutableStateOf(false)};var showImagePreview by remember{mutableStateOf(false)};var liveVoiceOpen by remember{mutableStateOf(false)};var liveVoiceStatus by remember{mutableStateOf("عم نجهّز الاتصال…")};var liveVoiceTranscript by remember{mutableStateOf("")};var liveVoiceMuted by remember{mutableStateOf(false)}
  var lines by remember{mutableStateOf(listOf<Pair<Boolean,String>>(false to "أهلاً بك! أنا مستشارك القانوني العقاري الذكي. شو حابب تسألني؟"))}
  var history by remember{mutableStateOf(listOf<JSONObject>())};var sessions by remember{mutableStateOf(listOf<JSONObject>())};var currentSession by remember{mutableStateOf("")};var showSessions by remember{mutableStateOf(false)};var busy by remember{mutableStateOf(false)};var status by remember{mutableStateOf("")}
  val scope=rememberCoroutineScope()
@@ -191,6 +191,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  fun beginRecording(){runCatching{val file=File(ctx.cacheDir,"aqari_voice_${System.currentTimeMillis()}.m4a");val mr=if(Build.VERSION.SDK_INT>=31)MediaRecorder(ctx) else MediaRecorder();mr.setAudioSource(MediaRecorder.AudioSource.MIC);mr.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);mr.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);mr.setAudioEncodingBitRate(128000);mr.setAudioSamplingRate(44100);mr.setOutputFile(file.absolutePath);mr.prepare();mr.start();recorder=mr;audioPath=file;recording=true;recordingLocked=false}.onFailure{Toast.makeText(ctx,"تعذر بدء التسجيل: ${it.message}",Toast.LENGTH_LONG).show()}}
  fun stopRecording(keep:Boolean){val active=recorder;if(active!=null){runCatching{active.stop()};runCatching{active.release()}};recorder=null;recording=false;recordingLocked=false;if(keep)attachedAudio=runCatching{audioPath?.readBytes()?.let{Base64.encodeToString(it,Base64.NO_WRAP)}}.getOrNull() else{attachedAudio=null;audioPath?.delete()}}
  val permission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->if(granted&&voiceGestureActive)beginRecording()else if(!granted)Toast.makeText(ctx,"يلزم السماح باستخدام الميكروفون",Toast.LENGTH_SHORT).show()}
+ val livePermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()){granted->if(granted){liveVoiceTranscript="";liveVoiceMuted=false;liveVoiceOpen=true}else Toast.makeText(ctx,"يلزم السماح باستخدام الميكروفون للمحادثة المباشرة",Toast.LENGTH_LONG).show()}
  val imagePicker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){uri->if(uri!=null)runCatching{val bytes=ctx.contentResolver.openInputStream(uri)?.use{it.readBytes()}?:error("تعذر قراءة الصورة");val mime=ctx.contentResolver.getType(uri)?:"image/jpeg";attachedImage="data:$mime;base64,"+Base64.encodeToString(bytes,Base64.NO_WRAP)}.onFailure{Toast.makeText(ctx,it.message?:"تعذر إرفاق الصورة",Toast.LENGTH_SHORT).show()}}
  LaunchedEffect(phone,token){loadSessions()}
  fun openSession(id:String){scope.launch{runCatching{apiPostAuth("/api/get-chat",JSONObject().put("phone",phone).put("sessionId",id),token)}.onSuccess{currentSession=id;val a=it.optJSONArray("history");renderHistory((0 until (a?.length()?:0)).mapNotNull{a?.optJSONObject(it)});showSessions=false;status=""}.onFailure{status="تعذر فتح المحادثة: "+it.message}}}
@@ -201,7 +202,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  }
  val previewBitmap=remember(attachedImage){attachedImage?.substringAfter("base64,")?.let{raw->runCatching{val bytes=Base64.decode(raw,Base64.DEFAULT);BitmapFactory.decodeByteArray(bytes,0,bytes.size)}.getOrNull()}}
  Column(Modifier.fillMaxSize().padding(vertical=8.dp)){
-  Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Title("المساعد الذكي");Spacer(Modifier.weight(1f));Box{IconButton(onClick={showSessions=true}){Icon(Icons.Default.History,null,tint=Gold)};DropdownMenu(expanded=showSessions,onDismissRequest={showSessions=false}){DropdownMenuItem(text={Text("محادثة جديدة")},onClick={showSessions=false;currentSession="";history=emptyList();lines=listOf(false to "أهلاً بك! أنا مستشارك القانوني العقاري الذكي. شو حابب تسألني؟")});if(phone.isBlank())DropdownMenuItem(text={Text("سجّل الدخول لمزامنة محادثاتك")},onClick={showSessions=false}) else if(sessions.isEmpty())DropdownMenuItem(text={Text("لا توجد محادثات محفوظة")},onClick={showSessions=false}) else sessions.forEach{session->DropdownMenuItem(text={Text(session.optString("title","محادثة سابقة"),maxLines=1)},onClick={openSession(session.optString("id"))})}}}}
+  Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Title("المساعد الذكي");Spacer(Modifier.weight(1f));IconButton(onClick={livePermission.launch(Manifest.permission.RECORD_AUDIO)}){Icon(Icons.Default.Call,"محادثة صوتية مباشرة",tint=Gold)};Box{IconButton(onClick={showSessions=true}){Icon(Icons.Default.History,null,tint=Gold)};DropdownMenu(expanded=showSessions,onDismissRequest={showSessions=false}){DropdownMenuItem(text={Text("محادثة جديدة")},onClick={showSessions=false;currentSession="";history=emptyList();lines=listOf(false to "أهلاً بك! أنا مستشارك القانوني العقاري الذكي. شو حابب تسألني؟")});if(phone.isBlank())DropdownMenuItem(text={Text("سجّل الدخول لمزامنة محادثاتك")},onClick={showSessions=false}) else if(sessions.isEmpty())DropdownMenuItem(text={Text("لا توجد محادثات محفوظة")},onClick={showSessions=false}) else sessions.forEach{session->DropdownMenuItem(text={Text(session.optString("title","محادثة سابقة"),maxLines=1)},onClick={openSession(session.optString("id"))})}}}}
   if(status.isNotBlank())Text(status,color=Gold,fontSize=11.sp)
   LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(9.dp),contentPadding=PaddingValues(vertical=8.dp)){items(lines){(user,msg)->Row(Modifier.fillMaxWidth(),horizontalArrangement=if(user)Arrangement.Start else Arrangement.End){Card(colors=CardDefaults.cardColors(containerColor=if(user)Color(0xFF44351E)else Panel),shape=RoundedCornerShape(16.dp),modifier=Modifier.widthIn(max=310.dp)){LinkifiedMessage(msg)}}};if(busy)item{Text("عقاري AI عم يجهّز الرد…",color=Gold)}}
   if(previewBitmap!=null){Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.padding(bottom=7.dp)){Image(bitmap=previewBitmap.asImageBitmap(),contentDescription="معاينة الصورة",modifier=Modifier.size(76.dp).clickable{showImagePreview=true},contentScale=ContentScale.Crop);IconButton(onClick={attachedImage=null;showImagePreview=false}){Icon(Icons.Default.Close,"حذف الصورة",tint=Color.Red)};Text("اضغط على الصورة لمعاينتها",color=Muted,fontSize=11.sp)}}
@@ -261,8 +262,25 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
     }
    }
   }
+  if(liveVoiceOpen){
+   val liveSession=remember{GeminiLiveVoiceSession(ctx,{message->liveVoiceStatus=message},{line->liveVoiceTranscript=(liveVoiceTranscript+"\n"+line).takeLast(1800)})}
+   LaunchedEffect(liveSession){liveSession.start()}
+   DisposableEffect(liveSession){onDispose{liveSession.stop()}}
+   AlertDialog(
+    onDismissRequest={liveVoiceOpen=false},
+    title={Text("محادثة صوتية مباشرة مع Gemini",color=Gold,fontWeight=FontWeight.Bold)},
+    text={Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
+     Text(liveVoiceStatus,color=Gold,fontSize=13.sp)
+     if(liveVoiceTranscript.isNotBlank())Text(liveVoiceTranscript,color=Color.White,fontSize=12.sp,modifier=Modifier.heightIn(max=190.dp).verticalScroll(rememberScrollState()))
+     else Text("احكي بشكل طبيعي… فيك تقاطع المساعد بأي لحظة.",color=Muted,fontSize=12.sp)
+    }},
+    confirmButton={TextButton(onClick={liveVoiceMuted=!liveVoiceMuted;liveSession.setMuted(liveVoiceMuted)}){Text(if(liveVoiceMuted)"إلغاء الكتم" else "كتم الميكروفون",color=Gold)}},
+    dismissButton={TextButton(onClick={liveVoiceOpen=false}){Text("إنهاء المكالمة",color=Color(0xFFFF7770))}}
+   )
+  }
  }
 }
+
 @Composable private fun CladdingScreen(){
  var area by remember{mutableStateOf("")};var level by remember{mutableStateOf("اقتصادي")};var result by remember{mutableStateOf("")};val rates=listOf("اقتصادي" to 120.0,"متوسط" to 180.0,"جيد" to 250.0,"ممتاز" to 350.0)
  Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){Title("حاسبة الإكساء التفصيلية");Text("المساحة (م²)",color=Muted);Field("أدخل المساحة",area){area=it};Text("مستوى الإكساء",color=Muted);rates.forEach{(n,_)->Row(verticalAlignment=Alignment.CenterVertically){RadioButton(level==n,{level=n},colors=RadioButtonDefaults.colors(selectedColor=Gold));Text(n,color=Color.White)}};Text("أسعار تقديرية للمتر المربع بالدولار، وقد تختلف حسب المدينة والمواد وأجور التنفيذ.",color=Muted,fontSize=12.sp);Text("سعر المتر للمستوى المحدد: $"+fmt(rates.first{it.first==level}.second),color=Gold,fontWeight=FontWeight.Bold);GoldButton("احسب التكلفة"){val a=area.toDoubleOrNull()?:0.0;val rate=rates.first{it.first==level}.second;result=if(a<=0)"أدخل مساحة صحيحة" else "المستوى: $level\nسعر المتر التقديري: $"+fmt(rate)+"\nالمساحة: "+fmt(a)+" م²\nالإجمالي التقديري: $"+fmt(a*rate)};Result(result)}

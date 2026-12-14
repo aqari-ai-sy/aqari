@@ -1,4 +1,6 @@
 const express = require('express');
+const http = require('http');
+const { registerLiveVoice } = require('./voice-live');
 const cors = require('cors');
 const { GoogleGenAI } = require('@google/genai');
 const bcrypt = require('bcryptjs');
@@ -934,6 +936,8 @@ app.post('/api/admin/banner', requireAdmin, async (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, '0.0.0.0', () => {
+const httpServer = http.createServer(app);
+registerLiveVoice(app, httpServer);
+httpServer.listen(PORT, '0.0.0.0', () => {
   console.log(`✅ السيرفر شغال على المنفذ ${PORT}`);
 });
