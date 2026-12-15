@@ -13,7 +13,7 @@ require('dotenv').config();
 const app = express();
 // Browser access is restricted to approved first-party origins.
 const ALLOWED_ORIGINS = new Set([
-  'https://aqari-ai-sy.github.io','https://aqari-voice-preview.onrender.com',
+  'https://aqari-ai-sy.github.io','https://aqari-voice-preview.onrender.com','https://aqari-marketplace-demo.onrender.com',
   'https://aqari.sy','https://www.aqari.sy','https://localhost','capacitor://localhost',
   'http://localhost','http://localhost:8080','http://127.0.0.1:8080'
 ]);
