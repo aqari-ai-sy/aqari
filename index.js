@@ -1546,8 +1546,12 @@ app.post('/api/admin/features', requireAdmin, async (req,res) => {
 
 app.get('/api/admin/complaints', requireAdmin, async (req,res) => {
   const status=String(req.query.status||'all');
-      "SELECT * FROM market_properties WHERE ($1='all' OR status=$1) ORDER BY created_at DESC LIMIT 300",[status]
-  catch(error){res.status(500).json({error:'تعذر تحميل الشكاوى'});}
+  try {
+    const r=await pool.query("SELECT * FROM site_complaints WHERE ($1='all' OR status=$1) ORDER BY created_at DESC LIMIT 300",[status]);
+    res.json({success:true,complaints:r.rows});
+  } catch(error) {
+    res.status(500).json({error:'تعذر تحميل الشكاوى'});
+  }
 });
 app.post('/api/admin/complaints/:id', requireAdmin, async (req,res) => {
   const id=Number(req.params.id), status=String(req.body?.status||'new'), reply=String(req.body?.admin_reply||'').slice(0,5000);
