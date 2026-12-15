@@ -518,7 +518,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
     Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
      Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween,modifier=Modifier.fillMaxWidth()){
       Text("نوع الحساب",color=Gold,fontWeight=FontWeight.Bold)
-      Text(if(isBusinessAccount)"تجاري مفعّل" else if(accountType=="business")"تجاري غير مفعّل" else "شخصي",color=if(isBusinessAccount)Color(0xFF76C69A) else Gold,fontWeight=FontWeight.Bold)
+      Text(if(accountType=="personal"&&isBusinessAccount)"شخصي — التفعيل التجاري محفوظ" else if(accountType=="business"&&isBusinessAccount)"تجاري مفعّل" else if(accountType=="business")"تجاري غير مفعّل" else "شخصي",color=if(isBusinessAccount)Color(0xFF76C69A) else Gold,fontWeight=FontWeight.Bold)
      }
      Row(horizontalArrangement=Arrangement.spacedBy(9.dp),modifier=Modifier.fillMaxWidth()){
       OutlinedButton(onClick={if(accountType!="personal"){busy=true;scope.launch{status=runCatching{val r=apiPostAuth("/api/profile/account-type",JSONObject().put("accountType","personal"),token);if(!r.optBoolean("success"))error(r.optString("error","تعذر تغيير النوع"));accountType="personal";isBusinessAccount=r.optBoolean("isBusinessAccount",isBusinessAccount);prefs.edit().putString("account_type",accountType).putBoolean("is_business_account",isBusinessAccount).apply();"تم تحويل الحساب إلى شخصي"}.getOrElse{it.message?: "تعذر تغيير نوع الحساب"};busy=false}}},modifier=Modifier.weight(1f),colors=ButtonDefaults.outlinedButtonColors(containerColor=if(accountType=="personal")Color(0xFF3A3021) else Panel)){Text("شخصي",color=Gold)}
