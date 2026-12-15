@@ -66,7 +66,7 @@ async function requireBusinessAccount(req, res, next) {
   try {
     const result = await pool.query("SELECT account_type,is_business_account,business_subscription_expires_at FROM users WHERE phone=$1",[req.authPhone]);
     const account=result.rows[0];
-    const active=account&&account.is_business_account===true&&(!account.business_subscription_expires_at||new Date(account.business_subscription_expires_at).getTime()>Date.now());
+    const active=account&&account.account_type==='business'&&account.is_business_account===true&&(!account.business_subscription_expires_at||new Date(account.business_subscription_expires_at).getTime()>Date.now());
     if(!active)return res.status(403).json({success:false,code:'BUSINESS_ACTIVATION_REQUIRED',error:'هذه الميزة تتطلب تفعيل الحساب التجاري. أدخل كود التفعيل من قسم حسابي.'});
     return next();
   }catch(error){console.error('Business Account Gate Error:',error.message);return res.status(500).json({error:'تعذر التحقق من صلاحيات الحساب التجاري حالياً'});}
@@ -660,6 +660,52 @@ app.post('/api/profile/get', requireSession, async (req, res) => {
     console.error('Get Profile Error:', error);
     res.status(500).json({ error: 'تعذر تحميل الملف الشخصي' });
   }
+});
+
+app.post('/api/profile/account-type', requireSession, async (req, res) => {
+  const accountType=String(req.body?.accountType||'');
+  if(!['personal','business'].includes(accountType))return res.status(400).json({error:'نوع الحساب غير صالح'});
+  try{
+    const current=await pool.query('SELECT account_type,is_business_account,business_conversion_used,business_subscription_expires_at FROM users WHERE phone=$1',[req.authPhone]);
+    if(!current.rowCount)return res.status(404).json({error:'الحساب غير موجود'});
+    const user=current.rows[0];
+    if(accountType==='business'&&user.account_type!=='business'&&!user.is_business_account)
+      return res.status(409).json({success:false,code:'BUSINESS_ACTIVATION_REQUIRED',error:'هذا الحساب لم يسبق تفعيله تجارياً. أدخل كود التفعيل أولاً.'});
+    const updated=await pool.query('UPDATE users SET account_type=$1 WHERE phone=$2 RETURNING account_type,is_business_account,business_conversion_used,business_subscription_expires_at',[accountType,req.authPhone]);
+    const row=updated.rows[0];
+    res.json({success:true,accountType:row.account_type,isBusinessAccount:row.is_business_account===true,businessConversionUsed:row.business_conversion_used===true,businessSubscriptionExpiresAt:row.business_subscription_expires_at||null});
+  }catch(error){console.error('Account Type Update Error:',error.message);res.status(500).json({error:'تعذر تغيير نوع الحساب حالياً'});}
+});
+
+app.post('/api/profile/delete', requireSession, async (req, res) => {
+  const password=String(req.body?.password||'');
+  const confirmOne=req.body?.confirmOne===true;
+  const confirmTwo=req.body?.confirmTwo===true;
+  const phrase=String(req.body?.phrase||'');
+  const ip=requestIp(req);
+  if(!allowedByRateLimit('account-delete-ip:'+ip,3,60*60*1000)||!allowedByRateLimit('account-delete-phone:'+req.authPhone,3,60*60*1000))
+    return res.status(429).json({error:'محاولات حذف كثيرة. حاول لاحقاً.'});
+  if(!password||!confirmOne||!confirmTwo||phrase!=='حذف حسابي')
+    return res.status(400).json({error:'أكمل كلمة المرور والتأكيدين واكتب «حذف حسابي» حرفياً.'});
+  let client;
+  try{
+    client=await pool.connect();
+    await client.query('BEGIN');
+    const found=await client.query('SELECT id,password_hash,referral_code FROM users WHERE phone=$1 FOR UPDATE',[req.authPhone]);
+    if(!found.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الحساب غير موجود'});}
+    if(!await bcrypt.compare(password,found.rows[0].password_hash)){await client.query('ROLLBACK');return res.status(400).json({error:'كلمة المرور غير صحيحة'});}
+    await client.query('DELETE FROM chat_sessions WHERE user_phone=$1',[req.authPhone]);
+    await client.query('DELETE FROM otp_challenges WHERE phone=$1',[req.authPhone]);
+    await client.query('DELETE FROM otp_codes WHERE phone=$1',[req.authPhone]);
+    await client.query('DELETE FROM site_complaints WHERE phone=$1',[req.authPhone]);
+    await client.query('DELETE FROM users WHERE id=$1',[found.rows[0].id]);
+    await client.query('COMMIT');
+    return res.json({success:true,message:'تم حذف الحساب وبياناته الشخصية.'});
+  }catch(error){
+    if(client)await client.query('ROLLBACK').catch(()=>{});
+    console.error('Account Deletion Error:',error.message);
+    return res.status(500).json({error:'تعذر حذف الحساب حالياً. لم يتم تأكيد الحذف.'});
+  }finally{if(client)client.release();}
 });
 
 app.post('/api/profile/avatar', requireSession, async (req, res) => {
