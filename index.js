@@ -1438,10 +1438,13 @@ app.post('/api/complaints', async (req,res) => {
   const b=req.body||{};
   const name=String(b.name||'').trim().slice(0,120), phone=String(b.phone||'').trim().slice(0,40), email=String(b.email||'').trim().slice(0,180);
   const category=String(b.category||'مقترح').slice(0,40), subject=String(b.subject||'').trim().slice(0,180), message=String(b.message||'').trim().slice(0,5000);
+  const attachment=String(b.attachment_data_url||'');
+  if(attachment && (!/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(attachment)||attachment.length>1800000))
+    return res.status(400).json({error:'مرفق الصورة غير صالح أو حجمه أكبر من الحد المسموح'});
   if(!subject||message.length<8)return res.status(400).json({error:'اكتب عنواناً ورسالة لا تقل عن 8 أحرف'});
   if(!allowedByRateLimit('complaint:'+requestIp(req),5,60*60*1000))return res.status(429).json({error:'وصلت إلى الحد المؤقت لإرسال الرسائل. حاول لاحقاً.'});
   try {
-    const result=await pool.query('INSERT INTO site_complaints(name,phone,email,category,subject,message) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,created_at',[name,phone,email,category,subject,message]);
+    const result=await pool.query('INSERT INTO site_complaints(name,phone,email,category,subject,message,attachment_data_url) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,created_at',[name,phone,email,category,subject,message,attachment||null]);
     res.status(201).json({success:true,complaint:result.rows[0],message:'تم استلام رسالتك بنجاح. شكراً لتواصلك مع عقاري AI.'});
   } catch(error){console.error('Complaint Submit Error:',error.message);res.status(500).json({error:'تعذر إرسال الرسالة حالياً'});}
 });
