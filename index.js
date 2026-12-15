@@ -1597,8 +1597,12 @@ app.get('/api/admin/audit', requireAdmin, async (_req,res) => {
   catch(error){res.status(500).json({error:'تعذر تحميل سجل العمليات'});}
 });
 app.get('/api/admin/releases', requireAdmin, async (_req,res) => {
-  try {const r=await pool.query('SELECT * FROM app_releases ORDER BY released_at DESC,id DESC LIMIT 100');res.json({success:true,releases:r.rows});}
-  catch(error){res.status(500).json({error:'تعذر تحميل الإصدارات'});}
+  try {
+    const r=await pool.query(`SELECT r.*, a.filename AS apk_filename, a.file_size AS apk_size, a.sha256 AS apk_sha256, a.uploaded_at AS apk_uploaded_at
+      FROM app_releases r LEFT JOIN app_release_assets a ON a.release_id=r.id
+      ORDER BY r.released_at DESC,r.id DESC LIMIT 100`);
+    res.json({success:true,releases:r.rows});
+  } catch(error){console.error('Admin Releases Error:',error.message);res.status(500).json({error:'تعذر تحميل الإصدارات'});}
 });
 app.post('/api/admin/releases', requireAdmin, async (req,res) => {
   const b=req.body||{}, id=Number(b.id)||0, version=String(b.version||'').trim().slice(0,40), title=String(b.title||'').trim().slice(0,180), notes=String(b.notes||'').trim().slice(0,5000), type=String(b.release_type||'stable'), published=b.published!==false;
@@ -1611,6 +1615,82 @@ app.post('/api/admin/releases', requireAdmin, async (req,res) => {
     res.json({success:true,release:r.rows[0]});
   } catch(error){res.status(500).json({error:'تعذر حفظ الإصدار'});}
 });
+
+app.put('/api/admin/releases/:id/apk', requireAdmin,
+  express.raw({ type: 'application/vnd.android.package-archive', limit: '100mb' }),
+  async (req,res) => {
+    const releaseId = Number(req.params.id), apk = req.body;
+    if (!Number.isSafeInteger(releaseId) || releaseId <= 0) return res.status(400).json({error:'معرّف الإصدار غير صحيح'});
+    if (!Buffer.isBuffer(apk) || !apk.length) return res.status(400).json({error:'ملف APK فارغ أو غير صالح'});
+    if (apk.length > 100 * 1024 * 1024) return res.status(413).json({error:'الحد الأقصى لحجم ملف APK هو 100 ميغابايت'});
+    if (apk.length < 4 || !apk.subarray(0,4).equals(Buffer.from([0x50,0x4b,0x03,0x04]))) return res.status(415).json({error:'الملف المحدد ليس ملف APK صالحاً أو امتداده لا يطابق محتواه'});
+    const rawName = String(req.query.filename || '').split(/[\\/]/).pop();
+    let filename = rawName.replace(/[^A-Za-z0-9._-]/g,'_').slice(0,180);
+    if (!filename || filename === '.apk') filename = 'aqari-ai-release-' + releaseId + '.apk';
+    if (!/\.apk$/i.test(filename)) filename += '.apk';
+    try {
+      const release = await pool.query('SELECT id FROM app_releases WHERE id=$1',[releaseId]);
+      if (!release.rowCount) return res.status(404).json({error:'الإصدار المطلوب غير موجود'});
+      const sha256 = crypto.createHash('sha256').update(apk).digest('hex');
+      const saved = await pool.query(
+        `INSERT INTO app_release_assets(release_id,apk_data,filename,content_type,file_size,sha256,uploaded_at)
+         VALUES($1,$2,$3,'application/vnd.android.package-archive',$4,$5,NOW())
+         ON CONFLICT(release_id) DO UPDATE SET apk_data=EXCLUDED.apk_data,filename=EXCLUDED.filename,
+           content_type=EXCLUDED.content_type,file_size=EXCLUDED.file_size,sha256=EXCLUDED.sha256,uploaded_at=NOW()
+         RETURNING filename,file_size,sha256,uploaded_at`,
+        [releaseId,apk,filename,apk.length,sha256]
+      );
+      return res.json({success:true,asset:saved.rows[0]});
+    } catch(error) {
+      console.error('Admin APK Upload Error:',error.message);
+      return res.status(500).json({error:'تعذر حفظ ملف APK في التخزين الدائم'});
+    }
+  }
+);
+
+app.get('/api/releases/latest', async (_req,res) => {
+  try {
+    const r = await pool.query(
+      `SELECT r.id,r.version,r.title,r.notes,r.release_type,r.released_at,a.filename,a.file_size,a.sha256,a.uploaded_at
+       FROM app_releases r JOIN app_release_assets a ON a.release_id=r.id
+       WHERE r.published=true ORDER BY r.released_at DESC,r.id DESC LIMIT 1`
+    );
+    if (!r.rowCount) return res.status(404).json({error:'لا يوجد إصدار منشور مرفق بملف APK حالياً'});
+    const release = r.rows[0];
+    release.download_url = '/api/releases/' + release.id + '/apk';
+    return res.set('Cache-Control','no-store').json({success:true,release});
+  } catch(error) {
+    console.error('Latest App Release Error:',error.message);
+    return res.status(500).json({error:'تعذر تحميل أحدث إصدار'});
+  }
+});
+
+app.get('/api/releases/:id/apk', async (req,res) => {
+  const releaseId = Number(req.params.id);
+  if (!Number.isSafeInteger(releaseId) || releaseId <= 0) return res.status(400).json({error:'معرّف الإصدار غير صحيح'});
+  try {
+    const r = await pool.query(
+      `SELECT a.apk_data,a.filename,a.file_size,a.sha256 FROM app_release_assets a
+       JOIN app_releases r ON r.id=a.release_id WHERE r.id=$1 AND r.published=true`,
+      [releaseId]
+    );
+    if (!r.rowCount) return res.status(404).json({error:'ملف هذا الإصدار غير متاح للتنزيل'});
+    const asset = r.rows[0];
+    res.set({
+      'Content-Type':'application/vnd.android.package-archive',
+      'Content-Length':String(asset.file_size),
+      'Content-Disposition':'attachment; filename="' + asset.filename + '"',
+      'Cache-Control':'public, max-age=86400',
+      'ETag':'"' + asset.sha256 + '"',
+      'X-Content-Type-Options':'nosniff'
+    });
+    return res.end(asset.apk_data);
+  } catch(error) {
+    console.error('Public APK Download Error:',error.message);
+    return res.status(500).json({error:'تعذر تنزيل ملف التطبيق حالياً'});
+  }
+});
+
 app.get('/api/releases', async (_req,res) => {
   try {const r=await pool.query('SELECT version,title,notes,release_type,released_at FROM app_releases WHERE published=true ORDER BY released_at DESC LIMIT 30');res.json({success:true,releases:r.rows});}
   catch(error){res.status(500).json({error:'تعذر تحميل التحديثات'});}
