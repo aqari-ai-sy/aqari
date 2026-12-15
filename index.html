@@ -189,16 +189,16 @@
   <button data-page="chat"><span class="ico">✧</span>المساعد الذكي</button>
     <button data-page="agencies"><span class="ico">▦</span>دليل المكاتب</button>
   <button data-page="publish"><span class="ico">⌂</span>السوق العقاري <span class="soon-label">قريباً</span></button>
-  <div class="nav-label">مركز الأدوات</div>
+  <button class="nav-group-toggle" id="toolsNavToggle" type="button" aria-expanded="true" aria-controls="toolsNavGroup"><span class="nav-group-title">مركز الأدوات</span><span class="nav-group-chevron" aria-hidden="true">⌄</span></button>
   <div class="nav-group-items" id="toolsNavGroup">
    <button data-page="whatsappOffers"><span class="ico">▤</span>منسّق عروض الواتساب <span class="soon-label">قريباً</span></button>
    <button data-page="card"><span class="ico">▣</span>بطاقة العقار</button>
    <button data-page="compare"><span class="ico">⇄</span>مقارنة العقود والبنود</button>
    <button data-page="cladding"><span class="ico">▧</span>حاسبة الإكساء</button><button data-page="shares"><span class="ico">٪</span>حاسبة الأسهم</button><button data-page="checklist"><span class="ico">✓</span>قائمة الفحص</button>
    <button data-page="adgen"><span class="ico">✎</span>كاتب الإعلانات</button>
-   <button data-page="exchange"><span class="ico">＄</span>سعر الصرف</button>
-   <button data-page="contract"><span class="ico">▤</span>مسودات العقود</button>
    <button data-page="tools"><span class="ico">⚒</span>كل الأدوات</button>
+   <button data-page="contract"><span class="ico">▤</span>مسودات العقود</button>
+   <button data-page="exchange"><span class="ico">＄</span>سعر الصرف</button>
   </div>
   <div class="nav-label">الدعم والمساعدة</div>
   <button data-page="contact"><span class="ico">☎</span>تواصل معنا</button>
@@ -486,8 +486,15 @@ const api=async(path,options={})=>{
 };
 // Wake the free Render instance when the site opens, before the user records a message.
 fetch(BACKEND_URL+'/health',{cache:'no-store'}).catch(()=>{});
-function go(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.getElementById('crumb').textContent='عقاري AI / '+(titles[id]||id);document.getElementById('sidebar').classList.remove('open');document.body.classList.remove('sidebar-open');window.scrollTo(0,0);if(id==='exchange')fetchLiraScopeRate();if(id==='agencies')loadAgencies();if(id==='referral')loadReferralInfo();if(typeof maybeShowSitePopup==='function')maybeShowSitePopup(id)}
-document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
+function go(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.getElementById('crumb').textContent='عقاري AI / '+(titles[id]||id);document.getElementById('sidebar').classList.remove('open');document.body.classList.remove('sidebar-open');window.scrollTo(0,0);if(id==='exchange')fetchLiraScopeRate();if(id==='agencies')loadAgencies();if(id==='referral')loadReferralInfo();if(typeof maybeShowSitePopup==='function')maybeShowSitePopup(id)}
+document.querySelectorAll('.nav button[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
+const toolsNavToggle=document.getElementById('toolsNavToggle');
+const toolsNavGroup=document.getElementById('toolsNavGroup');
+toolsNavToggle?.addEventListener('click',()=>{
+ const expanded=toolsNavToggle.getAttribute('aria-expanded')==='true';
+ toolsNavToggle.setAttribute('aria-expanded',String(!expanded));
+ if(toolsNavGroup)toolsNavGroup.hidden=expanded;
+});
 
 function setSidebarOpen(open){const side=document.getElementById('sidebar');if(!side)return;side.classList.toggle('open',!!open);document.body.classList.toggle('sidebar-open',!!open)}
 function toggleSidebar(){const side=document.getElementById('sidebar');setSidebarOpen(!side.classList.contains('open'))}
