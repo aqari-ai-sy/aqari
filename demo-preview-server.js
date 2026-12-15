@@ -109,6 +109,15 @@ app.post('/api/demo/properties',auth,(req,res)=>{
   properties.push(p);res.status(201).json({success:true,property:cleanProperty(p)});
 });
 
+app.post('/api/reset-password', async (req,res)=>{
+  const b=req.body||{}, phone=phoneOf(b.phone), id=String(b.verificationId||''), otp=otpChallenges.get(id), next=String(b.newPassword||'');
+  if(!otp||otp.phone!==phone||otp.purpose!=='password_reset'||otp.expires<Date.now()||String(b.code||'')!==otp.code)return res.status(400).json({error:'رمز التحقق غير صحيح أو منتهي الصلاحية. استخدم 123456'});
+  const u=users.get(phone);if(!u)return res.status(404).json({error:'هذا الرقم غير مسجل في النسخة التجريبية'});
+  if(next.length<6)return res.status(400).json({error:'كلمة المرور يجب ألا تقل عن 6 أحرف'});
+  u.passwordHash=await bcrypt.hash(next,10);otpChallenges.delete(id);
+  res.json({success:true});
+});
+
 // Other public endpoints used by the original shell. Return safe demo defaults.
 app.get('/api/agencies',(_req,res)=>res.json({success:true,agencies:[]}));
 app.get('/api/ads',(_req,res)=>res.json({success:true,ads:[]}));
