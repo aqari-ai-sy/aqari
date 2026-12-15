@@ -62,6 +62,16 @@ async function requireSession(req, res, next) {
     return res.status(500).json({ error: 'تعذر التحقق من الجلسة حالياً' });
   }
 }
+async function requireBusinessAccount(req, res, next) {
+  try {
+    const result = await pool.query("SELECT account_type,is_business_account,business_subscription_expires_at FROM users WHERE phone=$1",[req.authPhone]);
+    const account=result.rows[0];
+    const active=account&&account.is_business_account===true&&(!account.business_subscription_expires_at||new Date(account.business_subscription_expires_at).getTime()>Date.now());
+    if(!active)return res.status(403).json({success:false,code:'BUSINESS_ACTIVATION_REQUIRED',error:'هذه الميزة تتطلب تفعيل الحساب التجاري. أدخل كود التفعيل من قسم حسابي.'});
+    return next();
+  }catch(error){console.error('Business Account Gate Error:',error.message);return res.status(500).json({error:'تعذر التحقق من صلاحيات الحساب التجاري حالياً'});}
+}
+
 function requireOwnPhone(req, res) {
   if (!req.body.phone || req.body.phone !== req.authPhone) {
     res.status(403).json({ error: 'غير مصرح بالوصول إلى هذه المحادثات' });
@@ -540,8 +550,10 @@ async function verifyOtpChallenge(verificationId, phone, purpose, code) {
 
 app.post('/api/register', async (req, res) => {
   const { phone, verificationId, code, password, name } = req.body;
+  const accountType=String(req.body?.accountType||'personal').trim();
   if (!phone || !code || !password) return res.status(400).json({ error: 'البيانات ناقصة' });
   if (!name || !name.trim()) return res.status(400).json({ error: 'الاسم مطلوب' });
+  if (!['personal','business'].includes(accountType)) return res.status(400).json({ error: 'نوع الحساب غير صالح' });
 
   try {
     const registrationFlag = await pool.query("SELECT enabled FROM site_feature_flags WHERE feature_key='user_accounts'");
@@ -553,11 +565,11 @@ app.post('/api/register', async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
     await pool.query(
-      'INSERT INTO users (phone, name, password_hash) VALUES ($1, $2, $3)',
-      [phone, name.trim(), hashedPassword]
+      'INSERT INTO users (phone, name, password_hash, account_type, is_business_account) VALUES ($1, $2, $3, $4, false)',
+      [phone, name.trim(), hashedPassword, accountType]
     );
 
-    res.json({ success: true, message: 'تم إنشاء الحساب بنجاح', phone, name: name.trim(), token: issueToken(phone) });
+    res.json({ success: true, message: 'تم إنشاء الحساب بنجاح', phone, name: name.trim(), accountType, isBusinessAccount:false, businessConversionUsed:false, token: issueToken(phone) });
   } catch (error) {
     console.error('Register Error:', error.response?.data || error.message);
     res.status(500).json({ error: 'حدث خطأ أثناء إنشاء الحساب. قد يكون الرمز خاطئاً.' });
@@ -577,7 +589,7 @@ app.post('/api/login', async (req, res) => {
     const match = await bcrypt.compare(password, user.password_hash);
     if (!match) return res.status(400).json({ error: 'رقم الهاتف أو كلمة المرور غير صحيحة' });
 
-    res.json({ success: true, message: 'تم تسجيل الدخول', phone: user.phone, name: user.name || null, token: issueToken(user.phone) });
+    res.json({ success: true, message: 'تم تسجيل الدخول', phone: user.phone, name: user.name || null, accountType:user.account_type||'personal', isBusinessAccount:user.is_business_account===true&&(!user.business_subscription_expires_at||new Date(user.business_subscription_expires_at).getTime()>Date.now()), businessConversionUsed:user.business_conversion_used===true, businessSubscriptionExpiresAt:user.business_subscription_expires_at||null, token: issueToken(user.phone) });
   } catch (error) {
     console.error('Login Error:', error);
     res.status(500).json({ error: 'حدث خطأ بالسيرفر' });
@@ -638,12 +650,12 @@ app.post('/api/profile/get', requireSession, async (req, res) => {
   if (!requireOwnPhone(req, res)) return;
   try {
     const result = await pool.query(
-      "SELECT phone, name, avatar_path, encode(avatar_data, 'base64') AS avatar_base64 FROM users WHERE phone = $1",
+      "SELECT phone, name, avatar_path, encode(avatar_data, 'base64') AS avatar_base64, account_type, is_business_account, business_conversion_used, business_subscription_expires_at FROM users WHERE phone = $1",
       [req.authPhone]
     );
     if (!result.rows.length) return res.status(404).json({ error: 'الحساب غير موجود' });
     const row = result.rows[0];
-    res.json({ success: true, phone: row.phone, name: row.name || '', avatarSymbol: row.avatar_path || '', avatarData: row.avatar_base64 ? 'data:image/jpeg;base64,' + row.avatar_base64 : '' });
+    res.json({ success: true, phone: row.phone, name: row.name || '', avatarSymbol: row.avatar_path || '', avatarData: row.avatar_base64 ? 'data:image/jpeg;base64,' + row.avatar_base64 : '', accountType:row.account_type||'personal', isBusinessAccount:row.is_business_account===true&&(!row.business_subscription_expires_at||new Date(row.business_subscription_expires_at).getTime()>Date.now()), businessConversionUsed:row.business_conversion_used===true, businessSubscriptionExpiresAt:row.business_subscription_expires_at||null });
   } catch (error) {
     console.error('Get Profile Error:', error);
     res.status(500).json({ error: 'تعذر تحميل الملف الشخصي' });
@@ -1386,7 +1398,7 @@ app.get('/api/market/properties', async (req,res) => {
     res.status(500).json({error:'تعذر تحميل العقارات'});
   }
 });
-app.post('/api/market/properties', requireSession, async (req,res) => {
+app.post('/api/market/properties', requireSession, requireBusinessAccount, async (req,res) => {
   const b=req.body||{};
   const clean={
     title:String(b.title||'').trim().slice(0,180),
@@ -1473,7 +1485,7 @@ app.post('/api/admin/users/:id/business', requireAdmin, async (req,res) => {
   if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'معرّف الحساب غير صالح'});
   if(expiry && !Number.isFinite(Date.parse(expiry)))return res.status(400).json({error:'تاريخ انتهاء الاشتراك غير صالح'});
   try {
-    const result=await pool.query('UPDATE users SET is_business_account=$1,business_subscription_expires_at=$2 WHERE id=$3 RETURNING id,is_business_account,business_subscription_expires_at',[enabled,enabled?expiry:null,id]);
+    const result=await pool.query("UPDATE users SET is_business_account=$1,account_type=CASE WHEN $1 THEN 'business' ELSE account_type END,business_conversion_used=CASE WHEN $1 AND account_type='personal' THEN TRUE ELSE business_conversion_used END,business_subscription_expires_at=$2 WHERE id=$3 RETURNING id,is_business_account,account_type,business_conversion_used,business_subscription_expires_at",[enabled,enabled?expiry:null,id]);
     if(!result.rowCount)return res.status(404).json({error:'الحساب غير موجود'});
     res.json({success:true,user:result.rows[0]});
   } catch(error){console.error('Admin Business Account Error:',error.message);res.status(500).json({error:'تعذر تحديث الاشتراك التجاري'});}
@@ -1720,8 +1732,41 @@ app.post('/api/admin/business-codes/:id/status',requireAdmin,async(req,res)=>{
   try{const r=await pool.query('UPDATE business_activation_codes SET active=$1 WHERE id=$2 RETURNING id,active',[active,id]);if(!r.rowCount)return res.status(404).json({error:'الكود غير موجود'});res.json({success:true,code:r.rows[0]});}
   catch(error){res.status(500).json({error:'تعذر تحديث الكود'});}
 });
-app.post('/api/business/activate',requireSession,async(_req,res)=>{
-  return res.status(410).json({success:false,disabled:true,error:'ميزة تفعيل الحساب التجاري متوقفة حالياً.'});
+app.post('/api/business/activate',requireSession,async(req,res)=>{
+  const code=String(req.body?.code||'').trim().toUpperCase();
+  const convertToBusiness=req.body?.convertToBusiness===true;
+  if(!/^[A-Z0-9+_-]{5,40}$/.test(code))return res.status(400).json({error:'أدخل كود تفعيل صحيحاً'});
+  let client;
+  try{
+    client=await pool.connect();
+    await client.query('BEGIN');
+    const userResult=await client.query('SELECT id,account_type,is_business_account,business_conversion_used,business_subscription_expires_at FROM users WHERE phone=$1 FOR UPDATE',[req.authPhone]);
+    const user=userResult.rows[0];
+    if(!user){await client.query('ROLLBACK');return res.status(404).json({error:'الحساب غير موجود'});}
+    if(user.is_business_account&&(!user.business_subscription_expires_at||new Date(user.business_subscription_expires_at).getTime()>Date.now())){
+      await client.query('ROLLBACK');return res.status(409).json({error:'حسابك التجاري مفعّل بالفعل'});
+    }
+    if(user.account_type==='personal'&&user.business_conversion_used){
+      await client.query('ROLLBACK');return res.status(403).json({error:'استخدمت فرصة التحويل إلى حساب تجاري من قبل'});
+    }
+    if(user.account_type==='personal'&&!convertToBusiness){
+      await client.query('ROLLBACK');return res.status(409).json({error:'أكد التحويل إلى حساب تجاري أولاً'});
+    }
+    const codeResult=await client.query('SELECT id,duration_days,max_uses,used_count,active,expires_at FROM business_activation_codes WHERE code=$1 FOR UPDATE',[code]);
+    const activation=codeResult.rows[0];
+    if(!activation||!activation.active||activation.used_count>=activation.max_uses||(activation.expires_at&&new Date(activation.expires_at).getTime()<=Date.now())){
+      await client.query('ROLLBACK');return res.status(400).json({error:'كود التفعيل غير صحيح أو منتهي الصلاحية أو استُنفدت مرات استخدامه'});
+    }
+    await client.query('UPDATE business_activation_codes SET used_count=used_count+1 WHERE id=$1',[activation.id]);
+    const updated=await client.query("UPDATE users SET account_type='business',is_business_account=TRUE,business_conversion_used=CASE WHEN account_type='personal' THEN TRUE ELSE business_conversion_used END,business_subscription_expires_at=NOW()+($1::int*INTERVAL '1 day') WHERE id=$2 RETURNING account_type,is_business_account,business_conversion_used,business_subscription_expires_at",[activation.duration_days,user.id]);
+    await client.query('COMMIT');
+    const account=updated.rows[0];
+    return res.json({success:true,message:'تم تفعيل حسابك التجاري بنجاح',accountType:account.account_type,isBusinessAccount:account.is_business_account,businessConversionUsed:account.business_conversion_used,businessSubscriptionExpiresAt:account.business_subscription_expires_at});
+  }catch(error){
+    if(client)await client.query('ROLLBACK').catch(()=>{});
+    console.error('Business Activation Error:',error.message);
+    return res.status(500).json({error:'تعذر تفعيل الحساب التجاري حالياً'});
+  }finally{if(client)client.release();}
 });
 
 
