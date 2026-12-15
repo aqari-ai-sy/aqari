@@ -1792,7 +1792,7 @@ app.post('/api/business/activate',requireSession,async(req,res)=>{
     if(user.is_business_account&&(!user.business_subscription_expires_at||new Date(user.business_subscription_expires_at).getTime()>Date.now())){
       await client.query('ROLLBACK');return res.status(409).json({error:'حسابك التجاري مفعّل بالفعل'});
     }
-    if(user.account_type==='personal'&&user.business_conversion_used){
+    if(user.account_type==='personal'&&user.business_conversion_used&&!user.is_business_account){
       await client.query('ROLLBACK');return res.status(403).json({error:'استخدمت فرصة التحويل إلى حساب تجاري من قبل'});
     }
     if(user.account_type==='personal'&&!convertToBusiness){
