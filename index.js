@@ -1490,22 +1490,45 @@ app.post('/api/admin/market/properties', requireAdmin, async (req,res) => {
   try {
     if(action==='status') {
       const status=String(b.status||'');
-      if(!['pending','approved','rejected','hidden'].includes(status))return res.status(400).json({error:'حالة العقار غير صحيحة'});
-      "UPDATE market_properties SET status=$1,rejection_reason=$2,featured=$3,published_at=CASE WHEN $1='approved' THEN COALESCE(published_at,now()) ELSE published_at END,updated_at=now() WHERE id=$4 RETURNING id,status,featured",[status,String(b.rejection_reason||'').slice(0,500),b.featured===true,id]);
-      if(!result.rowCount)return res.status(404).json({error:'العقار غير موجود'});
+      if(!['pending','approved','rejected','hidden'].includes(status)) return res.status(400).json({error:'حالة العقار غير صحيحة'});
+      const result=await pool.query(
+        "UPDATE market_properties SET status=$1,rejection_reason=$2,featured=$3,published_at=CASE WHEN $1='approved' THEN COALESCE(published_at,now()) ELSE published_at END,updated_at=now() WHERE id=$4 RETURNING id,status,featured",
+        [status,String(b.rejection_reason||'').slice(0,500),b.featured===true,id]
+      );
+      if(!result.rowCount) return res.status(404).json({error:'العقار غير موجود'});
       return res.json({success:true,property:result.rows[0]});
     }
     if(action==='save') {
-      const title=String(b.title||'').trim().slice(0,180), phone=String(b.contact_phone||'').trim().slice(0,40), region=String(b.governorate||'').trim().slice(0,80), price=Number(b.price);
-      if(!title||!phone||!region||!Number.isFinite(price)||price<=0)return res.status(400).json({error:'العنوان والمحافظة ورقم التواصل والسعر مطلوبة'});
-      const vals=[title,String(b.property_type||'شقة').slice(0,40),String(b.listing_type||'بيع'),region,String(b.city||'').slice(0,100),String(b.address||'').slice(0,500),price,String(b.currency||'USD'),String(b.description||'').slice(0,3000),String(b.contact_name||'').slice(0,120),phone,String(b.whatsapp||'').slice(0,40),JSON.stringify(Array.isArray(b.images)?b.images.filter(x=>typeof x==='string'&&/^https:\\/\\//i.test(x)).slice(0,8):[])];
+      const title=String(b.title||'').trim().slice(0,180), phone=String(b.contact_phone||'').trim().slice(0,40);
+      const region=String(b.governorate||'').trim().slice(0,80), price=Number(b.price);
+      if(!title||!phone||!region||!Number.isFinite(price)||price<=0) return res.status(400).json({error:'العنوان والمحافظة ورقم التواصل والسعر مطلوبة'});
+      const vals=[
+        title,String(b.property_type||'شقة').slice(0,40),String(b.listing_type||'بيع'),region,
+        String(b.city||'').slice(0,100),String(b.address||'').slice(0,500),Number(b.area_m2)||null,
+        price,String(b.currency||'USD'),String(b.description||'').slice(0,3000),
+        String(b.contact_name||'').slice(0,120),phone,String(b.whatsapp||'').slice(0,40),
+        JSON.stringify(Array.isArray(b.images)?b.images.filter(x=>typeof x==='string'&&/^https:\/\//i.test(x)).slice(0,8):[])
+      ];
       let result;
-      if(id) result=await pool.query('UPDATE market_properties SET title=$1,property_type=$2,listing_type=$3,governorate=$4,city=$5,address=$6,area_m2=$7,price=$8,currency=$9,description=$10,contact_name=$11,contact_phone=$12,whatsapp=$13,images=$14::jsonb,updated_at=now() WHERE id=$15 RETURNING *',[...vals,id]);
-        : await pool.query("INSERT INTO market_properties(title,property_type,listing_type,governorate,city,address,area_m2,price,currency,description,contact_name,contact_phone,whatsapp,images,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,'approved') RETURNING *",vals);
+      if(id) {
+        result=await pool.query(
+          'UPDATE market_properties SET title=$1,property_type=$2,listing_type=$3,governorate=$4,city=$5,address=$6,area_m2=$7,price=$8,currency=$9,description=$10,contact_name=$11,contact_phone=$12,whatsapp=$13,images=$14::jsonb,updated_at=now() WHERE id=$15 RETURNING *',
+          [...vals,id]
+        );
+      } else {
+        result=await pool.query(
+          "INSERT INTO market_properties(title,property_type,listing_type,governorate,city,address,area_m2,price,currency,description,contact_name,contact_phone,whatsapp,images,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,'approved') RETURNING *",
+          vals
+        );
+      }
+      if(!result.rowCount) return res.status(404).json({error:'العقار غير موجود'});
       return res.json({success:true,property:result.rows[0]});
     }
     return res.status(400).json({error:'عملية غير معروفة'});
-  } catch(error){console.error('Admin Market Save Error:',error.message);res.status(500).json({error:'تعذر حفظ العقار'});}
+  } catch(error) {
+    console.error('Admin Market Save Error:',error.message);
+    return res.status(500).json({error:'تعذر حفظ العقار'});
+  }
 });
 
 app.get('/api/admin/features', requireAdmin, async (_req,res) => {
