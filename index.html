@@ -529,7 +529,7 @@ async function apiOnce(path,options={}){
  const headers={'Content-Type':'application/json',...(user&&user.token?{Authorization:'Bearer '+user.token}:{}),...(options.headers||{})};
  const r=await fetch(BACKEND_URL+path,{...options,headers,cache:'no-store'});
  const d=await r.json().catch(()=>({error:'استجابة غير مفهومة'}));
- if(!r.ok){if(d.code==='BUSINESS_ACTIVATION_REQUIRED'){const account=getCurrentUser();businessActivationReason=path.includes('/api/market/properties')?'نشر إعلان في السوق العقاري':'استخدام خاصية تجارية';if(account?.accountType==='personal'&&!account.businessConversionUsed)businessConversionPending=true;go('profile');renderBusinessAccountPanel();const n=document.getElementById('businessActivationNotice');if(n)n.textContent=d.error||'فعّل حسابك التجاري لمتابعة هذه العملية.';toast('يلزم تفعيل الحساب التجاري أولاً');}throw new Error(d.error||'تعذر تنفيذ الطلب')}return d;
+ if(!r.ok){if(d.code==='BUSINESS_ACTIVATION_REQUIRED'){const account=getCurrentUser();businessActivationReason=path.includes('/api/market/properties')?'نشر إعلان في السوق العقاري':'استخدام خاصية تجارية';if((account?.accountType||'personal')==='personal'&&!account?.businessConversionUsed)businessConversionPending=true;go('profile');renderBusinessAccountPanel();const n=document.getElementById('businessActivationNotice');if(n)n.textContent=d.error||'فعّل حسابك التجاري لمتابعة هذه العملية.';toast('يلزم تفعيل الحساب التجاري أولاً');}throw new Error(d.error||'تعذر تنفيذ الطلب')}return d;
 }
 function marketCard(p){
  const card=document.createElement('article');card.className='market-property-card';
