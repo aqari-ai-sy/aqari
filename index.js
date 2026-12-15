@@ -252,13 +252,19 @@ const popupTableReady = pool.query(`
     target_url TEXT NOT NULL DEFAULT '',
     page_scope VARCHAR(30) NOT NULL DEFAULT 'all',
     delay_seconds INTEGER NOT NULL DEFAULT 2 CHECK (delay_seconds BETWEEN 0 AND 120),
+    duration_seconds INTEGER NOT NULL DEFAULT 10 CHECK (duration_seconds BETWEEN 1 AND 300),
+    repeat_interval_seconds INTEGER NOT NULL DEFAULT 20 CHECK (repeat_interval_seconds BETWEEN 5 AND 3600),
     frequency VARCHAR(24) NOT NULL DEFAULT 'once_per_session'
       CHECK (frequency IN ('every_visit','once_per_session','once_per_day')),
     active BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )
-`).then(() => console.log('✅ Popup campaign storage ready'))
+`).then(async () => {
+    await pool.query('ALTER TABLE site_popups ADD COLUMN IF NOT EXISTS duration_seconds INTEGER NOT NULL DEFAULT 10 CHECK (duration_seconds BETWEEN 1 AND 300)');
+    await pool.query('ALTER TABLE site_popups ADD COLUMN IF NOT EXISTS repeat_interval_seconds INTEGER NOT NULL DEFAULT 20 CHECK (repeat_interval_seconds BETWEEN 5 AND 3600)');
+    console.log('✅ Popup campaign storage ready');
+  })
   .catch(error => {
     console.error('❌ Popup campaign storage initialization failed:', error.message);
     throw error;
@@ -1148,7 +1154,7 @@ app.get('/api/popups', async (_req, res) => {
   try {
     await popupTableReady;
     const result = await pool.query(
-      `SELECT id,title,message,image_url,button_text,target_url,page_scope,delay_seconds,frequency,active
+      `SELECT id,title,message,image_url,button_text,target_url,page_scope,delay_seconds,duration_seconds,repeat_interval_seconds,frequency,active
        FROM site_popups WHERE active=true ORDER BY id DESC`
     );
     res.set('Cache-Control', 'no-store, max-age=0');
@@ -1162,7 +1168,7 @@ app.get('/api/admin/popups', requireAdmin, async (_req, res) => {
   try {
     await popupTableReady;
     const result = await pool.query(
-      'SELECT id,title,message,image_url,button_text,target_url,page_scope,delay_seconds,frequency,active,created_at,updated_at FROM site_popups ORDER BY id DESC'
+      'SELECT id,title,message,image_url,button_text,target_url,page_scope,delay_seconds,duration_seconds,repeat_interval_seconds,frequency,active,created_at,updated_at FROM site_popups ORDER BY id DESC'
     );
     res.json({ success: true, popups: result.rows });
   } catch (error) {
@@ -1189,6 +1195,8 @@ app.post('/api/admin/popups', requireAdmin, async (req, res) => {
       target_url: String(body.target_url || '').trim().slice(0,1000),
       page_scope: String(body.page_scope || 'all'),
       delay_seconds: Number(body.delay_seconds ?? 2),
+      duration_seconds: Number(body.duration_seconds ?? 10),
+      repeat_interval_seconds: Number(body.repeat_interval_seconds ?? 20),
       frequency: String(body.frequency || 'once_per_session'),
       active: body.active === true
     };
@@ -1196,6 +1204,8 @@ app.post('/api/admin/popups', requireAdmin, async (req, res) => {
     if (!POPUP_PAGE_SCOPES.has(clean.page_scope)) return res.status(400).json({ error: 'اختر صفحة ظهور صحيحة' });
     if (!POPUP_FREQUENCIES.has(clean.frequency)) return res.status(400).json({ error: 'اختر تكرار ظهور صحيحاً' });
     if (!Number.isInteger(clean.delay_seconds) || clean.delay_seconds < 0 || clean.delay_seconds > 120) return res.status(400).json({ error: 'التأخير يجب أن يكون بين 0 و120 ثانية' });
+    if (!Number.isInteger(clean.duration_seconds) || clean.duration_seconds < 1 || clean.duration_seconds > 300) return res.status(400).json({ error: 'مدة الظهور يجب أن تكون بين 1 و300 ثانية' });
+    if (!Number.isInteger(clean.repeat_interval_seconds) || clean.repeat_interval_seconds < 5 || clean.repeat_interval_seconds > 3600) return res.status(400).json({ error: 'الفاصل بين مرات التكرار يجب أن يكون بين 5 و3600 ثانية' });
     if (clean.image_url && !/^https:\/\//i.test(clean.image_url)) return res.status(400).json({ error: 'رابط الصورة يجب أن يبدأ بـ https://' });
     if (clean.button_text && !/^https?:\/\//i.test(clean.target_url)) return res.status(400).json({ error: 'رابط الزر يجب أن يبدأ بـ https:// أو http://' });
     if (!clean.button_text) clean.target_url = '';
@@ -1205,17 +1215,17 @@ app.post('/api/admin/popups', requireAdmin, async (req, res) => {
       if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'معرّف النافذة غير صحيح' });
       result = await pool.query(
         `UPDATE site_popups SET title=$1,message=$2,image_url=$3,button_text=$4,target_url=$5,
-         page_scope=$6,delay_seconds=$7,frequency=$8,active=$9,updated_at=now()
-         WHERE id=$10 RETURNING *`,
-        [clean.title,clean.message,clean.image_url,clean.button_text,clean.target_url,clean.page_scope,clean.delay_seconds,clean.frequency,clean.active,id]
+         page_scope=$6,delay_seconds=$7,duration_seconds=$8,repeat_interval_seconds=$9,frequency=$10,active=$11,updated_at=now()
+         WHERE id=$12 RETURNING *`,
+        [clean.title,clean.message,clean.image_url,clean.button_text,clean.target_url,clean.page_scope,clean.delay_seconds,clean.duration_seconds,clean.repeat_interval_seconds,clean.frequency,clean.active,id]
       );
       if (!result.rowCount) return res.status(404).json({ error: 'النافذة غير موجودة' });
     } else {
       result = await pool.query(
         `INSERT INTO site_popups
-         (title,message,image_url,button_text,target_url,page_scope,delay_seconds,frequency,active)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
-        [clean.title,clean.message,clean.image_url,clean.button_text,clean.target_url,clean.page_scope,clean.delay_seconds,clean.frequency,clean.active]
+         (title,message,image_url,button_text,target_url,page_scope,delay_seconds,duration_seconds,repeat_interval_seconds,frequency,active)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+        [clean.title,clean.message,clean.image_url,clean.button_text,clean.target_url,clean.page_scope,clean.delay_seconds,clean.duration_seconds,clean.repeat_interval_seconds,clean.frequency,clean.active]
       );
     }
     res.set('Cache-Control','no-store');
