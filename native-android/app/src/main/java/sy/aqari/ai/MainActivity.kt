@@ -592,7 +592,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
     Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Gold,RoundedCornerShape(50)))
    }
    Spacer(Modifier.height(10.dp))
-   Text("الإصدار 1.0.2",color=Color.White,fontSize=12.sp,fontWeight=FontWeight.Medium)
+   Text("الإصدار 1.0.3",color=Color.White,fontSize=12.sp,fontWeight=FontWeight.Medium)
   }
  }
 }
