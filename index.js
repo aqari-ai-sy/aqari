@@ -572,6 +572,7 @@ app.post('/api/login', async (req, res) => {
     const user = result.rows[0];
 
     if (!user) return res.status(404).json({ error: 'هذا الرقم غير مسجل في عقاري AI' });
+    if (user.is_suspended) return res.status(403).json({ error: 'تم إيقاف هذا الحساب مؤقتاً. تواصل مع إدارة عقاري AI.' });
     const match = await bcrypt.compare(password, user.password_hash);
     if (!match) return res.status(400).json({ error: 'رقم الهاتف أو كلمة المرور غير صحيحة' });
 
