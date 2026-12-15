@@ -938,6 +938,7 @@ function requireAdmin(req, res, next) {
 app.use('/api/admin', (req, res, next) => {
   if (req.path === '/login' || !req.headers.authorization) return next();
   res.on('finish', () => {
+    if (res.statusCode >= 400) return;
     pool.query(
       'INSERT INTO admin_audit_logs(action,method,route,status_code,ip_address,admin_username) VALUES($1,$2,$3,$4,$5,$6)',
       [req.method + ' ' + req.path, req.method, '/api/admin' + req.path, res.statusCode, requestIp(req), ADMIN_USERNAME || 'site-admin']
