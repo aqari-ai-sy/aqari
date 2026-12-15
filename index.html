@@ -535,7 +535,7 @@ function trackAqariVisit(path){apiOnce('/api/metrics/visit',{method:'POST',body:
 async function applySiteConfiguration(){
  try{
   const cfg=await api('/api/site/config'),features=cfg.features||{};
-  const navMap={property_market:'publish',agency_directory:'agencies',ai_assistant:'chat',user_accounts:'profile'};
+  const navMap={property_market:'publish',agency_directory:'agencies',ai_assistant:'chat',user_accounts:'profile',property_tools:'tools',exchange_rates:'exchange'};
   Object.entries(navMap).forEach(([key,page])=>{const button=document.querySelector('.nav button[data-page="'+page+'"]');if(button)button.style.display=features[key]===false?'none':''});
   const overlay=document.getElementById('siteMaintenanceOverlay');
   if(cfg.maintenance?.enabled){document.getElementById('siteMaintenanceMessage').textContent=cfg.maintenance.message||'نعمل على تحسين تجربتك. سنعود قريباً.';overlay?.classList.add('active');document.body.style.overflow='hidden'}
