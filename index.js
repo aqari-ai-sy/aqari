@@ -673,7 +673,7 @@ app.post('/api/profile/account-type', requireSession, async (req, res) => {
       return res.status(409).json({success:false,code:'BUSINESS_ACTIVATION_REQUIRED',error:'هذا الحساب لم يسبق تفعيله تجارياً. أدخل كود التفعيل أولاً.'});
     const updated=await pool.query('UPDATE users SET account_type=$1 WHERE phone=$2 RETURNING account_type,is_business_account,business_conversion_used,business_subscription_expires_at',[accountType,req.authPhone]);
     const row=updated.rows[0];
-    res.json({success:true,accountType:row.account_type,isBusinessAccount:row.is_business_account===true,businessConversionUsed:row.business_conversion_used===true,businessSubscriptionExpiresAt:row.business_subscription_expires_at||null});
+    res.json({success:true,accountType:row.account_type,isBusinessAccount:row.is_business_account===true&&(!row.business_subscription_expires_at||new Date(row.business_subscription_expires_at).getTime()>Date.now()),businessConversionUsed:row.business_conversion_used===true,businessSubscriptionExpiresAt:row.business_subscription_expires_at||null});
   }catch(error){console.error('Account Type Update Error:',error.message);res.status(500).json({error:'تعذر تغيير نوع الحساب حالياً'});}
 });
 
