@@ -268,6 +268,12 @@ const demoMarketTablesReady = (async () => {
     images JSONB NOT NULL DEFAULT '[]'::jsonb, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
   await demoPool.query('CREATE INDEX IF NOT EXISTS demo_properties_filter_idx ON aqari_demo.demo_properties (deal_type, property_type, city, created_at DESC)');
+  await demoPool.query(`CREATE TABLE IF NOT EXISTS aqari_demo.demo_chat_sessions (
+    id TEXT PRIMARY KEY, user_phone TEXT NOT NULL REFERENCES aqari_demo.demo_users(phone) ON DELETE CASCADE,
+    title TEXT NOT NULL DEFAULT 'محادثة جديدة', history JSONB NOT NULL DEFAULT '[]'::jsonb,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+
   console.log('✅ Demo marketplace schema ready');
 })().catch(error => { console.error('❌ Demo marketplace schema error:', error.message); throw error; });
 
@@ -481,11 +487,11 @@ app.post('/api/send-otp', async (req, res) => {
   if (!allowedByRateLimit('otp-ip:' + ip, 5, 15 * 60 * 1000) || !allowedByRateLimit('otp-phone:' + phone, 3, 15 * 60 * 1000)) return res.status(429).json({ error: 'طلبات تحقق كثيرة. انتظر قليلاً ثم حاول مجدداً.' });
   try {
     if (purpose === 'password_reset') {
-      const account = await pool.query('SELECT 1 FROM users WHERE phone = $1 LIMIT 1', [phone]);
+      const account = await demoPool.query('SELECT 1 FROM users WHERE phone = $1 LIMIT 1', [phone]);
       if (!account.rows.length) return res.status(404).json({ error: 'هذا الرقم غير مسجل في عقاري AI' });
     }
     if (purpose === 'register') {
-      const account = await pool.query('SELECT 1 FROM users WHERE phone = $1 LIMIT 1', [phone]);
+      const account = await demoPool.query('SELECT 1 FROM users WHERE phone = $1 LIMIT 1', [phone]);
       if (account.rows.length) return res.status(409).json({ error: 'هذا الرقم مسجل مسبقاً' });
     }
     const response = await axios.post('https://otprun.com/v1/verifications', { to: phone }, {
@@ -494,8 +500,8 @@ app.post('/api/send-otp', async (req, res) => {
     const verificationId = String(response.data?.id || '');
     if (!verificationId) throw new Error('OTP provider did not return a verification ID');
     await otpTableReady;
-    await pool.query('DELETE FROM otp_challenges WHERE expires_at < NOW()');
-    await pool.query(
+    await demoPool.query('DELETE FROM otp_challenges WHERE expires_at < NOW()');
+    await demoPool.query(
       'INSERT INTO otp_challenges (verification_id, phone, purpose, expires_at) VALUES ($1, $2, $3, $4)',
       [verificationId, phone, purpose, new Date(Date.now() + 5 * 60 * 1000)]
     );
@@ -513,14 +519,14 @@ async function verifyOtpChallenge(verificationId, phone, purpose, code) {
   if (!id || !normalizedCode) return false;
 
   await otpTableReady;
-  const result = await pool.query(
+  const result = await demoPool.query(
     'SELECT phone, purpose, expires_at FROM otp_challenges WHERE verification_id = $1 LIMIT 1',
     [id]
   );
   const challenge = result.rows[0];
   if (!challenge) return false;
   if (new Date(challenge.expires_at).getTime() < Date.now()) {
-    await pool.query('DELETE FROM otp_challenges WHERE verification_id = $1', [id]);
+    await demoPool.query('DELETE FROM otp_challenges WHERE verification_id = $1', [id]);
     return false;
   }
   if (challenge.phone !== phone || challenge.purpose !== purpose) return false;
@@ -529,7 +535,7 @@ async function verifyOtpChallenge(verificationId, phone, purpose, code) {
     headers: { 'Authorization': `Bearer ${process.env.OTP_RUN_API_KEY}`, 'Content-Type': 'application/json' }, timeout: 12000
   });
   if (response.data?.status !== 'verified') return false;
-  await pool.query('DELETE FROM otp_challenges WHERE verification_id = $1', [id]);
+  await demoPool.query('DELETE FROM otp_challenges WHERE verification_id = $1', [id]);
   return true;
 }
 
@@ -541,11 +547,11 @@ app.post('/api/register', async (req, res) => {
   try {
     if (!await verifyOtpChallenge(verificationId, phone, 'register', code)) return res.status(400).json({ error: 'رمز التحقق غير صحيح أو منتهي الصلاحية' });
 
-    const checkUser = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
+    const checkUser = await demoPool.query('SELECT * FROM users WHERE phone = $1', [phone]);
     if (checkUser.rows.length > 0) return res.status(400).json({ error: 'هذا الرقم مسجل مسبقاً' });
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    await pool.query(
+    await demoPool.query(
       'INSERT INTO users (phone, name, password_hash) VALUES ($1, $2, $3)',
       [phone, name.trim(), hashedPassword]
     );
@@ -562,7 +568,7 @@ app.post('/api/login', async (req, res) => {
   const ip = requestIp(req);
   if (!allowedByRateLimit('login-ip:' + ip, 10, 15 * 60 * 1000) || !allowedByRateLimit('login-phone:' + String(phone || ''), 8, 15 * 60 * 1000)) return res.status(429).json({ error: 'محاولات تسجيل دخول كثيرة. انتظر قليلاً ثم حاول مجدداً.' });
   try {
-    const result = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
+    const result = await demoPool.query('SELECT * FROM users WHERE phone = $1', [phone]);
     const user = result.rows[0];
 
     if (!user) return res.status(404).json({ error: 'هذا الرقم غير مسجل في عقاري AI' });
@@ -747,8 +753,8 @@ app.post('/api/get-sessions', requireSession, async (req, res) => {
   const { phone } = req.body;
   if (!phone) return res.status(400).json({ error: 'رقم الهاتف مطلوب' });
   try {
-    const result = await pool.query(
-      'SELECT id, title, updated_at FROM chat_sessions WHERE user_phone = $1 ORDER BY updated_at DESC',
+    const result = await demoPool.query(
+      'SELECT id, title, updated_at FROM aqari_demo.demo_chat_sessions WHERE user_phone = $1 ORDER BY updated_at DESC',
       [phone]
     );
     const sessions = result.rows.map(s => ({
@@ -768,8 +774,8 @@ app.post('/api/get-chat', requireSession, async (req, res) => {
   const { phone, sessionId } = req.body;
   if (!phone || !sessionId) return res.status(400).json({ error: 'بيانات ناقصة' });
   try {
-    const result = await pool.query(
-      'SELECT history FROM chat_sessions WHERE id = $1 AND user_phone = $2',
+    const result = await demoPool.query(
+      'SELECT history FROM aqari_demo.demo_chat_sessions WHERE id = $1 AND user_phone = $2',
       [sessionId, phone]
     );
     if (result.rows.length === 0) return res.status(404).json({ error: 'المحادثة غير موجودة' });
@@ -791,12 +797,12 @@ app.post('/api/save-chat', requireSession, async (req, res) => {
   const { phone, sessionId, history, title } = req.body;
   if (!phone || !sessionId || !Array.isArray(history)) return res.status(400).json({ error: 'بيانات ناقصة' });
   try {
-    await pool.query(
-      `INSERT INTO chat_sessions (id, user_phone, title, history, updated_at)
+    await demoPool.query(
+      `INSERT INTO aqari_demo.demo_chat_sessions (id, user_phone, title, history, updated_at)
        VALUES ($1, $2, $3, $4::jsonb, NOW())
        ON CONFLICT (id) DO UPDATE
        SET title = EXCLUDED.title, history = EXCLUDED.history, updated_at = NOW()
-       WHERE chat_sessions.user_phone = EXCLUDED.user_phone`,
+       WHERE aqari_demo.demo_chat_sessions.user_phone = EXCLUDED.user_phone`,
       [sessionId, phone, title || 'محادثة جديدة', JSON.stringify(history.slice(-200))]
     );
 
@@ -812,7 +818,7 @@ app.post('/api/clear-chat', requireSession, async (req, res) => {
   const { phone, sessionId } = req.body;
   if (!phone || !sessionId) return res.status(400).json({ error: 'بيانات ناقصة' });
   try {
-    await pool.query('DELETE FROM chat_sessions WHERE id = $1 AND user_phone = $2', [sessionId, phone]);
+    await demoPool.query('DELETE FROM aqari_demo.demo_chat_sessions WHERE id = $1 AND user_phone = $2', [sessionId, phone]);
     res.json({ success: true });
   } catch (error) {
     console.error('Clear Chat Error:', error);
@@ -824,10 +830,12 @@ app.post('/api/clear-chat', requireSession, async (req, res) => {
 app.get('/health', async (req, res) => {
   try {
     await pool.query('SELECT 1');
-    res.json({ ok: true, api: 'online', database: 'online' });
+    if (!demoPool) throw new Error('DEMO_DATABASE_URL is missing');
+    await demoPool.query('SELECT 1');
+    res.json({ ok: true, api: 'online', database: 'online', demoDatabase: 'online' });
   } catch (error) {
     console.error('Health check failed:', error.message);
-    res.status(503).json({ ok: false, api: 'online', database: 'unavailable' });
+    res.status(503).json({ ok: false, api: 'online', database: 'unavailable', demoDatabase: 'unavailable' });
   }
 });
 
