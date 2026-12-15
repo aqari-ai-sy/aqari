@@ -499,7 +499,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
 }
 @Composable private fun ProfileScreen(openAuth:()->Unit,openForgot:()->Unit,onLogout:()->Unit,fontSize:Float,onFontSize:(Float)->Unit){
  val ctx=LocalContext.current;val prefs=ctx.getSharedPreferences("aqari_session",0);val scope=rememberCoroutineScope()
- var phone by remember{mutableStateOf(prefs.getString("phone","")?: "")};var name by remember{mutableStateOf(prefs.getString("name","")?: "")};var newName by remember{mutableStateOf(name)};var password by remember{mutableStateOf("")};var size by remember{mutableFloatStateOf(fontSize)};var status by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};var avatar by remember{mutableStateOf("")};var accountType by remember{mutableStateOf(prefs.getString("account_type","personal")?:"personal")};var isBusinessAccount by remember{mutableStateOf(prefs.getBoolean("is_business_account",false))};var businessConversionUsed by remember{mutableStateOf(prefs.getBoolean("business_conversion_used",false))};var conversionPending by remember{mutableStateOf(false)};var activationCode by remember{mutableStateOf("")}
+ var phone by remember{mutableStateOf(prefs.getString("phone","")?: "")};var name by remember{mutableStateOf(prefs.getString("name","")?: "")};var newName by remember{mutableStateOf(name)};var password by remember{mutableStateOf("")};var size by remember{mutableFloatStateOf(fontSize)};var status by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};var avatar by remember{mutableStateOf("")};var accountType by remember{mutableStateOf(prefs.getString("account_type","personal")?:"personal")};var isBusinessAccount by remember{mutableStateOf(prefs.getBoolean("is_business_account",false))};var businessConversionUsed by remember{mutableStateOf(prefs.getBoolean("business_conversion_used",false))};var conversionPending by remember{mutableStateOf(false)};var activationCode by remember{mutableStateOf("")};var deletePassword by remember{mutableStateOf("")};var deletePhrase by remember{mutableStateOf("")};var deleteConfirmOne by remember{mutableStateOf(false)};var deleteConfirmTwo by remember{mutableStateOf(false)}
  val token=prefs.getString("token","").orEmpty()
  fun saveAvatar(value:String){if(phone.isBlank()||token.isBlank()){status="سجّل الدخول أولاً لمزامنة الصورة مع حسابك.";return};avatar=value;busy=true;scope.launch{status=runCatching{val r=apiPostAuth("/api/profile/avatar",JSONObject().put("phone",phone).put("avatar",value),token);if(!r.optBoolean("success"))error(r.optString("error","تعذر حفظ الصورة")); "تم حفظ الصورة ومزامنتها مع حسابك."}.getOrElse{it.message?: "تعذر حفظ الصورة"};busy=false}}
  val gallery=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){uri->if(uri!=null)runCatching{val bytes=ctx.contentResolver.openInputStream(uri)?.use{it.readBytes()}?:error("تعذر قراءة الصورة");val bmp=BitmapFactory.decodeByteArray(bytes,0,bytes.size)?:error("ملف الصورة غير صالح");saveAvatar(encodeAvatar(bmp));bmp.recycle()}.onFailure{status=it.message?: "تعذر اختيار الصورة"}}
@@ -520,10 +520,11 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
       Text("نوع الحساب",color=Gold,fontWeight=FontWeight.Bold)
       Text(if(isBusinessAccount)"تجاري مفعّل" else if(accountType=="business")"تجاري غير مفعّل" else "شخصي",color=if(isBusinessAccount)Color(0xFF76C69A) else Gold,fontWeight=FontWeight.Bold)
      }
-     Text(if(isBusinessAccount)"الخصائص التجارية متاحة لحسابك." else if(accountType=="business")"يمكنك استخدام المنصة بشكل طبيعي. أدخل كود التفعيل لفتح الخصائص التجارية." else "يمكنك التحويل من حساب شخصي إلى تجاري مرة واحدة فقط، باستخدام كود تفعيل.",color=Muted,fontSize=12.sp)
-     if(!isBusinessAccount&&accountType=="personal"&&!businessConversionUsed&&!conversionPending){
-      OutlinedButton(onClick={conversionPending=true},modifier=Modifier.fillMaxWidth()){Text("التحويل إلى حساب تجاري",color=Gold)}
+     Row(horizontalArrangement=Arrangement.spacedBy(9.dp),modifier=Modifier.fillMaxWidth()){
+      OutlinedButton(onClick={if(accountType!="personal"){busy=true;scope.launch{status=runCatching{val r=apiPostAuth("/api/profile/account-type",JSONObject().put("accountType","personal"),token);if(!r.optBoolean("success"))error(r.optString("error","تعذر تغيير النوع"));accountType="personal";isBusinessAccount=r.optBoolean("isBusinessAccount",isBusinessAccount);prefs.edit().putString("account_type",accountType).putBoolean("is_business_account",isBusinessAccount).apply();"تم تحويل الحساب إلى شخصي"}.getOrElse{it.message?: "تعذر تغيير نوع الحساب"};busy=false}}},modifier=Modifier.weight(1f),colors=ButtonDefaults.outlinedButtonColors(containerColor=if(accountType=="personal")Color(0xFF3A3021) else Panel)){Text("شخصي",color=Gold)}
+      OutlinedButton(onClick={if(accountType!="business"){if(isBusinessAccount){busy=true;scope.launch{status=runCatching{val r=apiPostAuth("/api/profile/account-type",JSONObject().put("accountType","business"),token);if(!r.optBoolean("success"))error(r.optString("error","تعذر تغيير النوع"));accountType="business";isBusinessAccount=r.optBoolean("isBusinessAccount",isBusinessAccount);prefs.edit().putString("account_type",accountType).putBoolean("is_business_account",isBusinessAccount).apply();"تمت العودة إلى الحساب التجاري دون كود جديد"}.getOrElse{it.message?: "تعذر تغيير نوع الحساب"};busy=false}}else conversionPending=true}},modifier=Modifier.weight(1f),colors=ButtonDefaults.outlinedButtonColors(containerColor=if(accountType=="business")Color(0xFF3A3021) else Panel)){Text("تجاري",color=Gold)}
      }
+     Text(if(isBusinessAccount)"تفعيلك التجاري محفوظ. يمكنك التنقل بين الشخصي والتجاري دون إدخال الكود مجدداً." else if(accountType=="business")"أدخل كود التفعيل مرة واحدة لفتح الخصائص التجارية." else "اختر نوع الحساب الذي يناسب استخدامك. التحويل التجاري الأول يتطلب كود تفعيل.",color=Muted,fontSize=12.sp)
      if(!isBusinessAccount&&(accountType=="business"||conversionPending)){
       Field("كود تفعيل الحساب التجاري",activationCode){activationCode=it}
       GoldButton(if(busy)"جارٍ التحقق…" else "تفعيل الحساب التجاري"){
@@ -542,6 +543,21 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
        val url="https://wa.me/963950509594?text="+URLEncoder.encode(message,"UTF-8")
        runCatching{ctx.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))}.onFailure{status="تعذر فتح واتساب: "+(it.message?: "")}
       },modifier=Modifier.fillMaxWidth()){Text("تواصل مع الدعم عبر واتساب للحصول على الكود",color=Gold)}
+     }
+    }
+   }
+   Card(colors=CardDefaults.cardColors(containerColor=Panel),modifier=Modifier.fillMaxWidth()){
+    Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
+     Text("حذف حسابي نهائياً",color=Color(0xFFE7A0A0),fontWeight=FontWeight.Bold)
+     Text("هذا الإجراء نهائي. سيتم حذف حسابك ومحادثاتك وبياناتك الشخصية المرتبطة به، ولا يمكن التراجع عنه.",color=Muted,fontSize=12.sp)
+     Field("كلمة المرور الحالية",deletePassword){deletePassword=it}
+     OutlinedButton(onClick={deleteConfirmOne=!deleteConfirmOne},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.outlinedButtonColors(containerColor=if(deleteConfirmOne)Color(0xFF3A3021) else Panel)){Text((if(deleteConfirmOne)"✓ " else "□ ")+"أفهم أن حذف الحساب نهائي",color=Gold)}
+     OutlinedButton(onClick={deleteConfirmTwo=!deleteConfirmTwo},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.outlinedButtonColors(containerColor=if(deleteConfirmTwo)Color(0xFF3A3021) else Panel)){Text((if(deleteConfirmTwo)"✓ " else "□ ")+"أؤكد حذف الحساب وبياناته الشخصية",color=Gold)}
+     Field("اكتب العبارة حرفياً: حذف حسابي",deletePhrase){deletePhrase=it}
+     GoldButton(if(busy)"يرجى الانتظار…" else "حذف الحساب نهائياً"){
+      if(!busy&&deletePassword.isNotBlank()&&deleteConfirmOne&&deleteConfirmTwo&&deletePhrase=="حذف حسابي"){
+       busy=true;scope.launch{status=runCatching{val result=apiPostAuth("/api/profile/delete",JSONObject().put("password",deletePassword).put("confirmOne",true).put("confirmTwo",true).put("phrase",deletePhrase),token);if(!result.optBoolean("success"))error(result.optString("error","تعذر حذف الحساب"));prefs.edit().clear().apply();phone="";name="";newName="";password="";deletePassword="";deletePhrase="";"تم حذف الحساب نهائياً";onLogout()}.getOrElse{it.message?: "تعذر حذف الحساب"};busy=false}
+      }else status="أدخل كلمة المرور، وفعّل التأكيدين، واكتب «حذف حسابي» تماماً."
      }
     }
    }
