@@ -13,7 +13,7 @@ require('dotenv').config();
 const app = express();
 // Browser access is restricted to approved first-party origins.
 const ALLOWED_ORIGINS = new Set([
-  'https://aqari-ai-sy.github.io','https://aqari-voice-preview.onrender.com','https://aqari-marketplace-demo.onrender.com',
+  'https://aqari-ai-sy.github.io','https://aqari-voice-preview.onrender.com',
   'https://aqari.sy','https://www.aqari.sy','https://localhost','capacitor://localhost',
   'http://localhost','http://localhost:8080','http://127.0.0.1:8080'
 ]);
@@ -55,69 +55,6 @@ function requireSession(req, res, next) {
     next();
   } catch { return res.status(401).json({ error: 'جلسة غير صالحة' }); }
 }
-async function loadMarketplaceAccount(phone) {
-  const result = await pool.query(
-    'SELECT phone, name, marketplace_account_type, marketplace_commercial_active FROM users WHERE phone=$1 LIMIT 1',
-    [phone]
-  );
-  return result.rows[0] || null;
-}
-function safeMarketplaceCodeMatch(value) {
-  const expected = Buffer.from(String(process.env.MARKETPLACE_COMMERCIAL_CODE || 'AQARI26'));
-  const supplied = Buffer.from(String(value || '').trim().toUpperCase());
-  return expected.length === supplied.length && crypto.timingSafeEqual(expected, supplied);
-}
-app.get('/api/marketplace/session', requireSession, async (req, res) => {
-  try {
-    const account = await loadMarketplaceAccount(req.authPhone);
-    if (!account) return res.status(404).json({ error: 'الحساب غير موجود' });
-    res.set('Cache-Control', 'no-store').json({
-      account: {
-        phone: account.phone,
-        full_name: account.name || account.phone,
-        account_type: account.marketplace_account_type || 'personal',
-        commercial_active: Boolean(account.marketplace_commercial_active)
-      }
-    });
-  } catch (error) {
-    console.error('Marketplace session lookup error:', error.message);
-    res.status(500).json({ error: 'تعذر التحقق من حساب السوق العقاري' });
-  }
-});
-app.post('/api/marketplace/account', requireSession, async (req, res) => {
-  const type = String(req.body?.account_type || '');
-  if (!['personal', 'commercial'].includes(type)) return res.status(400).json({ error: 'نوع الحساب غير صحيح' });
-  try {
-    let result;
-    if (type === 'personal') {
-      result = await pool.query(
-        "UPDATE users SET marketplace_account_type='personal', marketplace_commercial_active=FALSE WHERE phone=$1 RETURNING phone,name,marketplace_account_type,marketplace_commercial_active",
-        [req.authPhone]
-      );
-    } else {
-      const code = String(req.body?.activation_code || '');
-      if (!safeMarketplaceCodeMatch(code)) {
-        await pool.query("UPDATE users SET marketplace_account_type='commercial', marketplace_commercial_active=FALSE WHERE phone=$1", [req.authPhone]);
-        return res.status(403).json({ error: 'للحساب التجاري، تواصل مع الدعم عبر واتساب للحصول على كود التفعيل الصحيح.' });
-      }
-      result = await pool.query(
-        "UPDATE users SET marketplace_account_type='commercial', marketplace_commercial_active=TRUE WHERE phone=$1 RETURNING phone,name,marketplace_account_type,marketplace_commercial_active",
-        [req.authPhone]
-      );
-    }
-    const account = result.rows[0];
-    if (!account) return res.status(404).json({ error: 'الحساب غير موجود' });
-    res.set('Cache-Control', 'no-store').json({ success: true, account: {
-      phone: account.phone, full_name: account.name || account.phone,
-      account_type: account.marketplace_account_type,
-      commercial_active: Boolean(account.marketplace_commercial_active)
-    }});
-  } catch (error) {
-    console.error('Marketplace account update error:', error.message);
-    res.status(500).json({ error: 'تعذر تحديث نوع الحساب حالياً' });
-  }
-});
-
 function requireOwnPhone(req, res) {
   if (!req.body.phone || req.body.phone !== req.authPhone) {
     res.status(403).json({ error: 'غير مصرح بالوصول إلى هذه المحادثات' });
