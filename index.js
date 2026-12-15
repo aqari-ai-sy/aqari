@@ -39,6 +39,23 @@ function issueToken(phone) {
   const signature = crypto.createHmac('sha256', TOKEN_SECRET).update(payload).digest('base64url');
   return payload + '.' + signature;
 }
+function accountSuspensionPayload(account) {
+  const until = account.suspended_until ? new Date(account.suspended_until) : null;
+  const started = account.suspended_at ? new Date(account.suspended_at) : null;
+  let duration = 'حظر دائم';
+  if (until) {
+    const totalHours = started ? Math.max(1, Math.round((until.getTime()-started.getTime())/3600000)) : null;
+    if (totalHours !== null) duration = totalHours % 168 === 0 ? (totalHours/168)+' أسبوع' : totalHours % 24 === 0 ? (totalHours/24)+' يوم' : totalHours+' ساعة';
+    else duration = 'تعليق مؤقت';
+  }
+  const reason = String(account.suspension_reason || 'مخالفة شروط الاستخدام');
+  const message = until
+    ? 'تم تعليق حسابك لمدة '+duration+' بسبب: '+reason
+    : 'تم حظر حسابك بشكل دائم بسبب: '+reason;
+  return { error:message, message, code:'ACCOUNT_SUSPENDED',
+    suspension:{duration,reason,until:until?until.toISOString():null,permanent:!until},
+    supportUrl:'https://wa.me/963950509594' };
+}
 async function requireSession(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
@@ -53,9 +70,9 @@ async function requireSession(req, res, next) {
     if (!payload.phone || !payload.exp || payload.exp < Date.now()) return res.status(401).json({ error: 'انتهت الجلسة، سجّل الدخول مجدداً' });
     await accountSuspensionSchemaReady;
     await pool.query('UPDATE users SET is_suspended=FALSE,suspension_reason=NULL,suspended_at=NULL,suspended_until=NULL WHERE phone=$1 AND is_suspended=TRUE AND suspended_until IS NOT NULL AND suspended_until<=NOW()', [payload.phone]);
-    const account = await pool.query('SELECT is_suspended,suspended_until FROM users WHERE phone=$1', [payload.phone]);
+    const account = await pool.query('SELECT is_suspended,suspended_at,suspended_until,suspension_reason FROM users WHERE phone=$1', [payload.phone]);
     if (!account.rowCount) return res.status(401).json({ error: 'الحساب غير موجود' });
-    if (account.rows[0].is_suspended) return res.status(403).json({ error: account.rows[0].suspended_until ? 'حسابك معلّق مؤقتاً حتى '+new Date(account.rows[0].suspended_until).toLocaleString('ar') : 'تم حظر هذا الحساب. تواصل مع إدارة عقاري AI.' });
+    if (account.rows[0].is_suspended) return res.status(403).json(accountSuspensionPayload(account.rows[0]));
     req.authPhone = payload.phone;
     return next();
   } catch (error) {
@@ -99,9 +116,9 @@ async function optionalSession(req, res, next) {
     if (!payload.phone || !payload.exp || payload.exp < Date.now()) return res.status(401).json({ error: 'انتهت الجلسة، سجّل الدخول مجدداً' });
     await accountSuspensionSchemaReady;
     await pool.query('UPDATE users SET is_suspended=FALSE,suspension_reason=NULL,suspended_at=NULL,suspended_until=NULL WHERE phone=$1 AND is_suspended=TRUE AND suspended_until IS NOT NULL AND suspended_until<=NOW()', [payload.phone]);
-    const account = await pool.query('SELECT is_suspended,suspended_until FROM users WHERE phone=$1', [payload.phone]);
+    const account = await pool.query('SELECT is_suspended,suspended_at,suspended_until,suspension_reason FROM users WHERE phone=$1', [payload.phone]);
     if (!account.rowCount) return res.status(401).json({ error: 'الحساب غير موجود' });
-    if (account.rows[0].is_suspended) return res.status(403).json({ error: account.rows[0].suspended_until ? 'حسابك معلّق مؤقتاً حتى '+new Date(account.rows[0].suspended_until).toLocaleString('ar') : 'تم حظر هذا الحساب. تواصل مع إدارة عقاري AI.' });
+    if (account.rows[0].is_suspended) return res.status(403).json(accountSuspensionPayload(account.rows[0]));
     req.authPhone = payload.phone;
     if (req.body?.phone && req.body.phone !== req.authPhone) return res.status(403).json({ error: 'رقم الحساب لا يطابق الجلسة المسجلة' });
     return next();
@@ -589,13 +606,15 @@ app.post('/api/login', async (req, res) => {
   const ip = requestIp(req);
   if (!allowedByRateLimit('login-ip:' + ip, 10, 15 * 60 * 1000) || !allowedByRateLimit('login-phone:' + String(phone || ''), 8, 15 * 60 * 1000)) return res.status(429).json({ error: 'محاولات تسجيل دخول كثيرة. انتظر قليلاً ثم حاول مجدداً.' });
   try {
+    await accountSuspensionSchemaReady;
+    await pool.query('UPDATE users SET is_suspended=FALSE,suspension_reason=NULL,suspended_at=NULL,suspended_until=NULL WHERE phone=$1 AND is_suspended=TRUE AND suspended_until IS NOT NULL AND suspended_until<=NOW()', [phone]);
     const result = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
     const user = result.rows[0];
 
     if (!user) return res.status(404).json({ error: 'هذا الرقم غير مسجل في عقاري AI' });
-    if (user.is_suspended) return res.status(403).json({ error: 'تم إيقاف هذا الحساب مؤقتاً. تواصل مع إدارة عقاري AI.' });
     const match = await bcrypt.compare(password, user.password_hash);
     if (!match) return res.status(400).json({ error: 'رقم الهاتف أو كلمة المرور غير صحيحة' });
+    if (user.is_suspended) return res.status(403).json(accountSuspensionPayload(user));
 
     res.json({ success: true, message: 'تم تسجيل الدخول', phone: user.phone, name: user.name || null, accountType:user.account_type||'personal', isBusinessAccount:user.is_business_account===true&&(!user.business_subscription_expires_at||new Date(user.business_subscription_expires_at).getTime()>Date.now()), businessConversionUsed:user.business_conversion_used===true, businessSubscriptionExpiresAt:user.business_subscription_expires_at||null, token: issueToken(user.phone) });
   } catch (error) {
