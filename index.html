@@ -838,6 +838,7 @@ function updateChecklistResult(){const items=[...document.querySelectorAll('.che
 const savedFont=localStorage.getItem('aqari-font-size');if(savedFont)setFontSize(savedFont);loadProfileAvatar();refreshProfileIdentity();const activeUser=getCurrentUser();if(activeUser&&activeUser.token)showUserProfile(activeUser.phone,activeUser.name,activeUser.token);else if(activeUser)localStorage.removeItem('aqari_user');checkBackend();loadAgencies();loadHomepageAds();
 loadSitePopups();fetchLiraScopeRate();
 </script>
+<script src="./demo-marketplace.js?v=demo1"></script>
 
 <script>
 (()=> {
