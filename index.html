@@ -224,6 +224,21 @@
   <section class="page active" id="home">
    <div class="hero"><div class="eyebrow">SMART REAL ESTATE LEGAL ADVISOR</div><h2>قبل ما توقّع… خلّي عقاري AI يراجع معك الصورة كاملة.</h2><p>مستشارك القانوني العقاري الذكي لفهم العقود، مراجعة البنود، تبسيط الإجراءات، والتنبيه إلى المخاطر والأسئلة التي تستحق التحقق قبل أي خطوة عقارية.</p><div class="hero-buttons"><button class="btn gold" onclick="go('chat')">استشر المساعد الذكي ✧</button><button class="btn" onclick="go('legaltools')">استكشف الأدوات القانونية</button></div></div>
    <div class="stats"><div class="stat"><small>استشارات عقارية</small><strong>قانونية وذكية</strong></div><div class="stat"><small>فهم العقود</small><strong>وتبسيط البنود</strong></div><div class="stat"><small>أدوات عقارية</small><strong>للحساب والمقارنة</strong></div><div class="stat"><small>معلومات مالية</small><strong>أسعار صرف محدثة</strong></div></div>
+   <section id="homepageFeedbackSection" class="panel complaint-form-panel" aria-labelledby="homepageFeedbackTitle" style="margin:28px auto;padding:22px">
+    <div class="eyebrow">AQARI AI · YOUR VOICE MATTERS</div>
+    <h2 id="homepageFeedbackTitle" style="margin:8px 0">الشكاوى والمقترحات</h2>
+    <p class="sub">رأيك يساعدنا على تحسين عقاري AI. اكتب شكواك أو مقترحك، ويمكنك إرفاق لقطة شاشة إذا كانت توضح المشكلة.</p>
+    <form id="homepageComplaintForm" class="form-grid">
+     <div class="field"><label for="hpComplaintName">الاسم (اختياري)</label><input id="hpComplaintName" maxlength="120" autocomplete="name"></div>
+     <div class="field"><label for="hpComplaintPhone">رقم الهاتف (اختياري)</label><input id="hpComplaintPhone" type="tel" maxlength="40" autocomplete="tel"></div>
+     <div class="field"><label for="hpComplaintEmail">البريد الإلكتروني (اختياري)</label><input id="hpComplaintEmail" type="email" maxlength="180" autocomplete="email"></div>
+     <div class="field"><label for="hpComplaintCategory">نوع الرسالة</label><select id="hpComplaintCategory"><option>شكوى</option><option>مقترح</option><option>مشكلة تقنية</option><option>استفسار</option><option>بلاغ عن محتوى</option></select></div>
+     <div class="field full"><label for="hpComplaintSubject">عنوان الرسالة *</label><input id="hpComplaintSubject" required maxlength="180" placeholder="مثلاً: مشكلة في تسجيل الدخول"></div>
+     <div class="field full"><label for="hpComplaintMessage">التفاصيل *</label><textarea id="hpComplaintMessage" required minlength="8" maxlength="5000" rows="5" placeholder="اشرح لنا ما حدث أو اكتب اقتراحك..."></textarea></div>
+     <div class="field full"><label for="hpComplaintScreenshot">لقطة شاشة (اختياري)</label><input id="hpComplaintScreenshot" type="file" accept="image/png,image/jpeg,image/webp"><small class="muted">PNG أو JPG أو WEBP، حتى 8 ميغابايت قبل الضغط. تُرفق صورة واحدة فقط.</small><div id="hpComplaintPreview" style="margin-top:10px"></div></div>
+     <div class="field full"><button class="btn gold" type="submit">إرسال الشكوى أو المقترح</button><div id="hpComplaintNotice" class="muted" role="status" aria-live="polite" style="margin-top:10px"></div></div>
+    </form>
+   </section>
    <section id="homepageAdsSection" aria-label="إعلانات مميزة على المنصة">
     <div class="section-head"><h3>إعلانات مميزة</h3><span class="muted">مساحات إعلانية تظهر لزوار عقاري AI</span></div>
     <div class="ad-campaigns" id="adCampaigns" aria-live="polite"><div class="muted">جاري تحميل الإعلانات...</div></div>
@@ -518,6 +533,31 @@ if(marketForm)marketForm.addEventListener('submit',async e=>{
   const d=await apiOnce('/api/market/properties',{method:'POST',body:JSON.stringify({title:document.getElementById('mpTitle').value,property_type:document.getElementById('mpType').value,listing_type:document.getElementById('mpListing').value,governorate:document.getElementById('mpGovernorate').value,city:document.getElementById('mpCity').value,area_m2:Number(document.getElementById('mpArea').value)||null,price:Number(document.getElementById('mpPrice').value),currency:document.getElementById('mpCurrency').value,contact_phone:document.getElementById('mpPhone').value,whatsapp:document.getElementById('mpWhatsapp').value,address:document.getElementById('mpAddress').value,description:document.getElementById('mpDescription').value,contact_name:user?.name||'',images:image?[image]:[]})});
   note.textContent=d.message||'تم إرسال الإعلان للمراجعة.';marketForm.reset();
  }catch(err){note.textContent=err.message;if(/سجّل الدخول/.test(err.message)&&typeof openAuthModal==='function')openAuthModal()}finally{btn.disabled=false}
+});
+const hpComplaintForm=document.getElementById('homepageComplaintForm');
+const hpScreenshotInput=document.getElementById('hpComplaintScreenshot');
+let hpScreenshotDataUrl='';
+if(hpScreenshotInput)hpScreenshotInput.addEventListener('change',async()=>{
+ const preview=document.getElementById('hpComplaintPreview'),file=hpScreenshotInput.files?.[0];hpScreenshotDataUrl='';preview.replaceChildren();
+ if(!file)return;
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type)){hpScreenshotInput.value='';preview.textContent='نوع الصورة غير مدعوم. اختر PNG أو JPG أو WEBP.';return}
+ if(file.size>8*1024*1024){hpScreenshotInput.value='';preview.textContent='حجم الصورة أكبر من 8 ميغابايت.';return}
+ try{
+  const source=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)});
+  const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=source});
+  const scale=Math.min(1,1600/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);hpScreenshotDataUrl=canvas.toDataURL('image/jpeg',0.78);
+  if(hpScreenshotDataUrl.length>1800000)throw new Error('الصورة ما زالت كبيرة بعد الضغط. اختر لقطة أصغر.');
+  const thumb=document.createElement('img');thumb.src=hpScreenshotDataUrl;thumb.alt='معاينة لقطة الشاشة المرفقة';thumb.style.cssText='max-width:100%;max-height:220px;border:1px solid var(--line);border-radius:12px';preview.append(thumb);
+  const remove=document.createElement('button');remove.type='button';remove.className='btn';remove.style.marginInlineStart='8px';remove.textContent='إزالة الصورة';remove.onclick=()=>{hpScreenshotDataUrl='';hpScreenshotInput.value='';preview.replaceChildren()};preview.append(remove);
+ }catch(error){hpScreenshotDataUrl='';hpScreenshotInput.value='';preview.textContent=error.message||'تعذر تجهيز الصورة.'}
+});
+if(hpComplaintForm)hpComplaintForm.addEventListener('submit',async e=>{
+ e.preventDefault();const note=document.getElementById('hpComplaintNotice'),btn=hpComplaintForm.querySelector('button[type=submit]');btn.disabled=true;note.textContent='جارٍ إرسال الرسالة...';
+ try{
+  const d=await apiOnce('/api/complaints',{method:'POST',body:JSON.stringify({name:document.getElementById('hpComplaintName').value,phone:document.getElementById('hpComplaintPhone').value,email:document.getElementById('hpComplaintEmail').value,category:document.getElementById('hpComplaintCategory').value,subject:document.getElementById('hpComplaintSubject').value,message:document.getElementById('hpComplaintMessage').value,attachment_data_url:hpScreenshotDataUrl})});
+  note.textContent=d.message||'تم استلام رسالتك بنجاح.';hpComplaintForm.reset();hpScreenshotDataUrl='';document.getElementById('hpComplaintPreview').replaceChildren();
+ }catch(err){note.textContent=err.message}finally{btn.disabled=false}
 });
 const complaintForm=document.getElementById('complaintForm');
 if(complaintForm)complaintForm.addEventListener('submit',async e=>{
