@@ -1636,7 +1636,7 @@ app.put('/api/admin/releases/:id/apk', requireAdmin,
         `INSERT INTO app_release_assets(release_id,apk_data,filename,content_type,file_size,sha256,uploaded_at)
          VALUES($1,$2,$3,'application/vnd.android.package-archive',$4,$5,NOW())
          ON CONFLICT(release_id) DO UPDATE SET apk_data=EXCLUDED.apk_data,filename=EXCLUDED.filename,
-           content_type=EXCLUDED.content_type,file_size=EXCLUDED.file_size,sha256=EXCLUDED.sha256,uploaded_at=NOW()
+           content_type=EXCLUDED.content_type,file_size=EXCLUDED.file_size,sha256=EXCLUDED.sha256,external_url=NULL,uploaded_at=NOW()
          RETURNING filename,file_size,sha256,uploaded_at`,
         [releaseId,apk,filename,apk.length,sha256]
       );
@@ -1651,7 +1651,7 @@ app.put('/api/admin/releases/:id/apk', requireAdmin,
 app.get('/api/releases/latest', async (_req,res) => {
   try {
     const r = await pool.query(
-      `SELECT r.id,r.version,r.title,r.notes,r.release_type,r.released_at,a.filename,a.file_size,a.sha256,a.uploaded_at
+      `SELECT r.id,r.version,r.title,r.notes,r.release_type,r.released_at,a.filename,a.file_size,a.sha256,a.uploaded_at,a.external_url
        FROM app_releases r JOIN app_release_assets a ON a.release_id=r.id
        WHERE r.published=true ORDER BY r.released_at DESC,r.id DESC LIMIT 1`
     );
@@ -1670,12 +1670,13 @@ app.get('/api/releases/:id/apk', async (req,res) => {
   if (!Number.isSafeInteger(releaseId) || releaseId <= 0) return res.status(400).json({error:'معرّف الإصدار غير صحيح'});
   try {
     const r = await pool.query(
-      `SELECT a.apk_data,a.filename,a.file_size,a.sha256 FROM app_release_assets a
+      `SELECT a.apk_data,a.external_url,a.filename,a.file_size,a.sha256 FROM app_release_assets a
        JOIN app_releases r ON r.id=a.release_id WHERE r.id=$1 AND r.published=true`,
       [releaseId]
     );
     if (!r.rowCount) return res.status(404).json({error:'ملف هذا الإصدار غير متاح للتنزيل'});
     const asset = r.rows[0];
+    if (asset.external_url) return res.redirect(302, asset.external_url);
     res.set({
       'Content-Type':'application/vnd.android.package-archive',
       'Content-Length':String(asset.file_size),
