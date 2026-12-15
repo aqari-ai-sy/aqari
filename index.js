@@ -248,8 +248,12 @@ app.use(async (req,res,next)=>{
     const setting=await pool.query("SELECT setting_value FROM site_settings WHERE setting_key='maintenance'");
     const maintenance=setting.rows[0]?.setting_value||{};
     if(maintenance.enabled===true) return res.status(503).json({error:maintenance.message||'الموقع تحت الصيانة حالياً',maintenance:true});
-    const featureMap=[['/api/chat','ai_assistant'],['/api/market','property_market'],['/api/agencies','agency_directory'],['/api/ads','site_ads'],['/api/get-rate','exchange_rates'],['/api/generate-ad','property_tools'],['/api/generate-contract','property_tools']];
+    const featureMap=[['/api/chat','ai_assistant'],['/api/market','property_market'],['/api/agencies','agency_directory'],['/api/ads','site_ads'],['/api/get-rate','exchange_rates'],['/api/generate-ad','property_tools'],['/api/generate-contract','property_tools'],['/api/profile/avatar','image_uploads']];
     const matched=featureMap.find(([prefix])=>req.path.startsWith(prefix));
+    if(req.path==='/api/chat'&&req.body?.image){
+      const uploadFlag=await pool.query("SELECT enabled FROM site_feature_flags WHERE feature_key='image_uploads'");
+      if(uploadFlag.rowCount&&!uploadFlag.rows[0].enabled)return res.status(503).json({error:'رفع الصور متوقف مؤقتاً من إدارة المنصة'});
+    }
     if(matched){
       const flag=await pool.query('SELECT enabled FROM site_feature_flags WHERE feature_key=$1',[matched[1]]);
       if(flag.rowCount&&!flag.rows[0].enabled)return res.status(503).json({error:'هذه الخدمة متوقفة مؤقتاً من إدارة المنصة'});
@@ -935,8 +939,8 @@ app.use('/api/admin', (req, res, next) => {
   if (req.path === '/login' || !req.headers.authorization) return next();
   res.on('finish', () => {
     pool.query(
-      'INSERT INTO admin_audit_logs(action,method,route,status_code,ip_address) VALUES($1,$2,$3,$4,$5)',
-      [req.method + ' ' + req.path, req.method, '/api/admin' + req.path, res.statusCode, requestIp(req)]
+      'INSERT INTO admin_audit_logs(action,method,route,status_code,ip_address,admin_username) VALUES($1,$2,$3,$4,$5,$6)',
+      [req.method + ' ' + req.path, req.method, '/api/admin' + req.path, res.statusCode, requestIp(req), ADMIN_USERNAME || 'site-admin']
     ).catch(error => console.error('Admin Audit Write Error:', error.message));
   });
   next();
@@ -1583,7 +1587,7 @@ app.post('/api/admin/maintenance', requireAdmin, async (req,res) => {
 });
 
 app.get('/api/admin/audit', requireAdmin, async (_req,res) => {
-  try {const r=await pool.query('SELECT id,action,method,route,status_code,ip_address,created_at FROM admin_audit_logs ORDER BY created_at DESC LIMIT 300');res.json({success:true,logs:r.rows});}
+  try {const r=await pool.query('SELECT id,action,method,route,status_code,ip_address,admin_username,created_at FROM admin_audit_logs ORDER BY created_at DESC LIMIT 300');res.json({success:true,logs:r.rows});}
   catch(error){res.status(500).json({error:'تعذر تحميل سجل العمليات'});}
 });
 app.get('/api/admin/releases', requireAdmin, async (_req,res) => {
@@ -1604,6 +1608,50 @@ app.post('/api/admin/releases', requireAdmin, async (req,res) => {
 app.get('/api/releases', async (_req,res) => {
   try {const r=await pool.query('SELECT version,title,notes,release_type,released_at FROM app_releases WHERE published=true ORDER BY released_at DESC LIMIT 30');res.json({success:true,releases:r.rows});}
   catch(error){res.status(500).json({error:'تعذر تحميل التحديثات'});}
+});
+
+
+
+app.get('/api/admin/business-codes',requireAdmin,async(_req,res)=>{
+  try{const r=await pool.query('SELECT id,code,duration_days,max_uses,used_count,active,expires_at,created_at FROM business_activation_codes ORDER BY created_at DESC LIMIT 200');res.json({success:true,codes:r.rows});}
+  catch(error){res.status(500).json({error:'تعذر تحميل أكواد التفعيل'});}
+});
+app.post('/api/admin/business-codes',requireAdmin,async(req,res)=>{
+  const b=req.body||{},duration=Number(b.duration_days)||30,maxUses=Number(b.max_uses)||1;
+  const custom=String(b.code||'').trim().toUpperCase();
+  const code=custom||('AQARI-'+crypto.randomBytes(5).toString('hex').toUpperCase());
+  const expiry=b.expires_at?new Date(b.expires_at):null;
+  if(!/^[A-Z0-9+_-]{5,40}$/.test(code)||!Number.isInteger(duration)||duration<1||duration>3650||!Number.isInteger(maxUses)||maxUses<1||maxUses>10000||(expiry&&!Number.isFinite(expiry.getTime())))return res.status(400).json({error:'تحقق من الكود والمدة وعدد مرات الاستخدام وتاريخ الانتهاء'});
+  try{
+    const r=await pool.query('INSERT INTO business_activation_codes(code,duration_days,max_uses,expires_at) VALUES($1,$2,$3,$4) RETURNING id,code,duration_days,max_uses,used_count,active,expires_at,created_at',[code,duration,maxUses,expiry]);
+    res.status(201).json({success:true,code:r.rows[0]});
+  }catch(error){if(error.code==='23505')return res.status(409).json({error:'هذا الكود موجود مسبقاً'});res.status(500).json({error:'تعذر إنشاء كود التفعيل'});}
+});
+app.post('/api/admin/business-codes/:id/status',requireAdmin,async(req,res)=>{
+  const id=Number(req.params.id),active=req.body?.active===true;
+  if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'معرّف الكود غير صالح'});
+  try{const r=await pool.query('UPDATE business_activation_codes SET active=$1 WHERE id=$2 RETURNING id,active',[active,id]);if(!r.rowCount)return res.status(404).json({error:'الكود غير موجود'});res.json({success:true,code:r.rows[0]});}
+  catch(error){res.status(500).json({error:'تعذر تحديث الكود'});}
+});
+app.post('/api/business/activate',requireSession,async(req,res)=>{
+  const code=String(req.body?.code||'').trim().toUpperCase();
+  if(!/^[A-Z0-9+_-]{5,40}$/.test(code))return res.status(400).json({error:'أدخل كود تفعيل صالحاً'});
+  const client=await pool.connect();
+  try{
+    await client.query('BEGIN');
+    const found=await client.query('SELECT id,duration_days,max_uses,used_count,active,expires_at FROM business_activation_codes WHERE code=$1 FOR UPDATE',[code]);
+    if(!found.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'كود التفعيل غير صحيح'});}
+    const item=found.rows[0];
+    if(!item.active||item.used_count>=item.max_uses||(item.expires_at&&new Date(item.expires_at).getTime()<=Date.now())){
+      await client.query('ROLLBACK');return res.status(400).json({error:'كود التفعيل منتهي أو متوقف أو استنفد عدد استخداماته'});
+    }
+    const user=await client.query("UPDATE users SET is_business_account=TRUE,business_subscription_expires_at=GREATEST(COALESCE(business_subscription_expires_at,now()),now())+($1*interval '1 day') WHERE phone=$2 RETURNING is_business_account,business_subscription_expires_at",[item.duration_days,req.authPhone]);
+    if(!user.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الحساب غير موجود'});}
+    await client.query('UPDATE business_activation_codes SET used_count=used_count+1 WHERE id=$1',[item.id]);
+    await client.query('COMMIT');
+    res.json({success:true,subscription:user.rows[0],message:'تم تفعيل الحساب التجاري بنجاح.'});
+  }catch(error){await client.query('ROLLBACK').catch(()=>{});console.error('Business Activation Error:',error.message);res.status(500).json({error:'تعذر تفعيل الاشتراك حالياً'});}
+  finally{client.release();}
 });
 
 
