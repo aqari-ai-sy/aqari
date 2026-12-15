@@ -1636,25 +1636,8 @@ app.post('/api/admin/business-codes/:id/status',requireAdmin,async(req,res)=>{
   try{const r=await pool.query('UPDATE business_activation_codes SET active=$1 WHERE id=$2 RETURNING id,active',[active,id]);if(!r.rowCount)return res.status(404).json({error:'الكود غير موجود'});res.json({success:true,code:r.rows[0]});}
   catch(error){res.status(500).json({error:'تعذر تحديث الكود'});}
 });
-app.post('/api/business/activate',requireSession,async(req,res)=>{
-  const code=String(req.body?.code||'').trim().toUpperCase();
-  if(!/^[A-Z0-9+_-]{5,40}$/.test(code))return res.status(400).json({error:'أدخل كود تفعيل صالحاً'});
-  const client=await pool.connect();
-  try{
-    await client.query('BEGIN');
-    const found=await client.query('SELECT id,duration_days,max_uses,used_count,active,expires_at FROM business_activation_codes WHERE code=$1 FOR UPDATE',[code]);
-    if(!found.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'كود التفعيل غير صحيح'});}
-    const item=found.rows[0];
-    if(!item.active||item.used_count>=item.max_uses||(item.expires_at&&new Date(item.expires_at).getTime()<=Date.now())){
-      await client.query('ROLLBACK');return res.status(400).json({error:'كود التفعيل منتهي أو متوقف أو استنفد عدد استخداماته'});
-    }
-    const user=await client.query("UPDATE users SET is_business_account=TRUE,business_subscription_expires_at=GREATEST(COALESCE(business_subscription_expires_at,now()),now())+($1*interval '1 day') WHERE phone=$2 RETURNING is_business_account,business_subscription_expires_at",[item.duration_days,req.authPhone]);
-    if(!user.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الحساب غير موجود'});}
-    await client.query('UPDATE business_activation_codes SET used_count=used_count+1 WHERE id=$1',[item.id]);
-    await client.query('COMMIT');
-    res.json({success:true,subscription:user.rows[0],message:'تم تفعيل الحساب التجاري بنجاح.'});
-  }catch(error){await client.query('ROLLBACK').catch(()=>{});console.error('Business Activation Error:',error.message);res.status(500).json({error:'تعذر تفعيل الاشتراك حالياً'});}
-  finally{client.release();}
+app.post('/api/business/activate',requireSession,async(_req,res)=>{
+  return res.status(410).json({success:false,disabled:true,error:'ميزة تفعيل الحساب التجاري متوقفة حالياً.'});
 });
 
 
