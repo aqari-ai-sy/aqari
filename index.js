@@ -19,7 +19,7 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 app.use(cors({
   origin: (origin, callback) => callback(null, !origin || ALLOWED_ORIGINS.has(origin)),
-  methods: ['GET', 'POST', 'PUT', 'OPTIONS'],
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
   maxAge: 600
 }));
@@ -51,9 +51,11 @@ async function requireSession(req, res, next) {
   try {
     const payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
     if (!payload.phone || !payload.exp || payload.exp < Date.now()) return res.status(401).json({ error: 'انتهت الجلسة، سجّل الدخول مجدداً' });
-    const account = await pool.query('SELECT is_suspended FROM users WHERE phone=$1', [payload.phone]);
+    await accountSuspensionSchemaReady;
+    await pool.query('UPDATE users SET is_suspended=FALSE,suspension_reason=NULL,suspended_at=NULL,suspended_until=NULL WHERE phone=$1 AND is_suspended=TRUE AND suspended_until IS NOT NULL AND suspended_until<=NOW()', [payload.phone]);
+    const account = await pool.query('SELECT is_suspended,suspended_until FROM users WHERE phone=$1', [payload.phone]);
     if (!account.rowCount) return res.status(401).json({ error: 'الحساب غير موجود' });
-    if (account.rows[0].is_suspended) return res.status(403).json({ error: 'تم إيقاف هذا الحساب مؤقتاً. تواصل مع إدارة عقاري AI.' });
+    if (account.rows[0].is_suspended) return res.status(403).json({ error: account.rows[0].suspended_until ? 'حسابك معلّق مؤقتاً حتى '+new Date(account.rows[0].suspended_until).toLocaleString('ar') : 'تم حظر هذا الحساب. تواصل مع إدارة عقاري AI.' });
     req.authPhone = payload.phone;
     return next();
   } catch (error) {
@@ -95,9 +97,11 @@ async function optionalSession(req, res, next) {
   try {
     const payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
     if (!payload.phone || !payload.exp || payload.exp < Date.now()) return res.status(401).json({ error: 'انتهت الجلسة، سجّل الدخول مجدداً' });
-    const account = await pool.query('SELECT is_suspended FROM users WHERE phone=$1', [payload.phone]);
+    await accountSuspensionSchemaReady;
+    await pool.query('UPDATE users SET is_suspended=FALSE,suspension_reason=NULL,suspended_at=NULL,suspended_until=NULL WHERE phone=$1 AND is_suspended=TRUE AND suspended_until IS NOT NULL AND suspended_until<=NOW()', [payload.phone]);
+    const account = await pool.query('SELECT is_suspended,suspended_until FROM users WHERE phone=$1', [payload.phone]);
     if (!account.rowCount) return res.status(401).json({ error: 'الحساب غير موجود' });
-    if (account.rows[0].is_suspended) return res.status(403).json({ error: 'تم إيقاف هذا الحساب مؤقتاً. تواصل مع إدارة عقاري AI.' });
+    if (account.rows[0].is_suspended) return res.status(403).json({ error: account.rows[0].suspended_until ? 'حسابك معلّق مؤقتاً حتى '+new Date(account.rows[0].suspended_until).toLocaleString('ar') : 'تم حظر هذا الحساب. تواصل مع إدارة عقاري AI.' });
     req.authPhone = payload.phone;
     if (req.body?.phone && req.body.phone !== req.authPhone) return res.status(403).json({ error: 'رقم الحساب لا يطابق الجلسة المسجلة' });
     return next();
@@ -242,6 +246,10 @@ const pool = new Pool({
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000,
 });
+
+const accountSuspensionSchemaReady = pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_until TIMESTAMPTZ')
+  .then(() => console.log('✅ Timed account suspension storage ready'))
+  .catch(error => { console.error('❌ Timed account suspension schema failed:', error.message); throw error; });
 
 pool.query('SELECT NOW()')
   .then(() => console.log('✅ تم الاتصال بقاعدة البيانات بنجاح'))
@@ -1759,9 +1767,51 @@ app.get('/api/releases', async (_req,res) => {
 
 app.get('/api/admin/business-accounts',requireAdmin,async(_req,res)=>{
   try{
-    const r=await pool.query("SELECT id,name,phone,is_suspended,business_subscription_expires_at,created_at FROM users WHERE is_business_account=TRUE ORDER BY business_subscription_expires_at DESC NULLS FIRST,created_at DESC LIMIT 500");
+    await accountSuspensionSchemaReady;
+    await pool.query("UPDATE users SET is_suspended=FALSE,suspension_reason=NULL,suspended_at=NULL,suspended_until=NULL WHERE is_business_account=TRUE AND is_suspended=TRUE AND suspended_until IS NOT NULL AND suspended_until<=NOW()");
+    const r=await pool.query("SELECT id,name,phone,is_suspended,suspended_until,suspension_reason,business_subscription_expires_at,created_at FROM users WHERE is_business_account=TRUE ORDER BY business_subscription_expires_at DESC NULLS FIRST,created_at DESC LIMIT 500");
     res.json({success:true,accounts:r.rows});
   }catch(error){console.error('Admin Business Accounts Error:',error.message);res.status(500).json({error:'تعذر تحميل الحسابات التجارية'});}
+});
+app.post('/api/admin/business-accounts/:id/control',requireAdmin,async(req,res)=>{
+  const id=Number(req.params.id),action=String(req.body?.action||''),reason=String(req.body?.reason||'').trim().slice(0,500);
+  if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'معرّف الحساب غير صالح'});
+  try{
+    await accountSuspensionSchemaReady;
+    let result;
+    if(action==='unblock'){
+      result=await pool.query("UPDATE users SET is_suspended=FALSE,suspension_reason=NULL,suspended_at=NULL,suspended_until=NULL,session_version=session_version+1 WHERE id=$1 AND is_business_account=TRUE RETURNING id,is_suspended,suspended_until",[id]);
+    }else if(action==='ban'){
+      result=await pool.query("UPDATE users SET is_suspended=TRUE,suspension_reason=$2,suspended_at=NOW(),suspended_until=NULL,session_version=session_version+1 WHERE id=$1 AND is_business_account=TRUE RETURNING id,is_suspended,suspended_until",[id,reason||'حظر إداري']);
+    }else if(action==='suspend'){
+      const amount=Number(req.body?.amount),unit=String(req.body?.unit||'');
+      if(!Number.isInteger(amount)||amount<1||amount>8760||!['hours','days','weeks'].includes(unit))return res.status(400).json({error:'حدد مدة تعليق صحيحة بالساعات أو الأيام أو الأسابيع'});
+      const hours=amount*(unit==='weeks'?168:unit==='days'?24:1);
+      if(hours>8760)return res.status(400).json({error:'مدة التعليق لا يمكن أن تتجاوز سنة'});
+      result=await pool.query("UPDATE users SET is_suspended=TRUE,suspension_reason=$2,suspended_at=NOW(),suspended_until=NOW()+($3::int*INTERVAL '1 hour'),session_version=session_version+1 WHERE id=$1 AND is_business_account=TRUE RETURNING id,is_suspended,suspended_until",[id,reason||'تعليق إداري مؤقت',hours]);
+    }else return res.status(400).json({error:'إجراء إداري غير معروف'});
+    if(!result.rowCount)return res.status(404).json({error:'الحساب التجاري غير موجود'});
+    res.json({success:true,account:result.rows[0]});
+  }catch(error){console.error('Admin Business Account Control Error:',error.message);res.status(500).json({error:'تعذر تحديث حالة الحساب التجاري'});}
+});
+app.delete('/api/admin/business-accounts/:id',requireAdmin,async(req,res)=>{
+  const id=Number(req.params.id);
+  if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'معرّف الحساب غير صالح'});
+  let client;
+  try{
+    client=await pool.connect();await client.query('BEGIN');
+    const found=await client.query('SELECT id,phone FROM users WHERE id=$1 AND is_business_account=TRUE FOR UPDATE',[id]);
+    if(!found.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الحساب التجاري غير موجود'});}
+    const phone=found.rows[0].phone;
+    await client.query('DELETE FROM chat_sessions WHERE user_phone=$1',[phone]);
+    await client.query('DELETE FROM otp_challenges WHERE phone=$1',[phone]);
+    await client.query('DELETE FROM otp_codes WHERE phone=$1',[phone]);
+    await client.query('DELETE FROM site_complaints WHERE phone=$1',[phone]);
+    await client.query('DELETE FROM users WHERE id=$1',[id]);
+    await client.query('COMMIT');
+    res.json({success:true,message:'تم حذف الحساب التجاري وبياناته المرتبطة.'});
+  }catch(error){if(client)await client.query('ROLLBACK').catch(()=>{});console.error('Admin Business Account Delete Error:',error.message);res.status(500).json({error:'تعذر حذف الحساب. لم يتم تأكيد الحذف.'});}
+  finally{if(client)client.release();}
 });
 app.get('/api/admin/business-codes',requireAdmin,async(_req,res)=>{
   try{const r=await pool.query('SELECT id,code,duration_days,max_uses,used_count,active,expires_at,created_at FROM business_activation_codes ORDER BY created_at DESC LIMIT 200');res.json({success:true,codes:r.rows});}
@@ -1775,6 +1825,12 @@ app.post('/api/admin/business-codes',requireAdmin,async(req,res)=>{
     const r=await pool.query("INSERT INTO business_activation_codes(code,duration_days,max_uses,expires_at) VALUES($1,$2,$3,NOW()+($4::int*INTERVAL '1 day')) RETURNING id,code,duration_days,max_uses,used_count,active,expires_at,created_at",[code,duration,maxUses,validity]);
     res.status(201).json({success:true,code:r.rows[0]});
   }catch(error){console.error('Business Code Create Error:',error.message);if(error.code==='23505')return res.status(409).json({error:'حدث تطابق نادر للكود، أعد المحاولة لتوليد كود آخر'});res.status(500).json({error:'تعذر إنشاء كود التفعيل'});}
+});
+app.delete('/api/admin/business-codes/:id',requireAdmin,async(req,res)=>{
+  const id=Number(req.params.id);
+  if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'معرّف الكود غير صالح'});
+  try{const r=await pool.query('DELETE FROM business_activation_codes WHERE id=$1 RETURNING id',[id]);if(!r.rowCount)return res.status(404).json({error:'الكود غير موجود'});res.json({success:true,deletedId:r.rows[0].id});}
+  catch(error){console.error('Business Code Delete Error:',error.message);res.status(500).json({error:'تعذر حذف الكود'});}
 });
 app.post('/api/admin/business-codes/:id/status',requireAdmin,async(req,res)=>{
   const id=Number(req.params.id),active=req.body?.active===true;
