@@ -241,14 +241,95 @@ async function saveOfficePatch(office,patch){const payload={...office,...patch,a
 async function deleteOffice(id){if(!confirm('متأكد من حذف المكتب نهائياً من الدليل؟'))return;try{await call('/api/admin/agencies',{method:'POST',body:JSON.stringify({action:'delete',id})});await loadOffices()}catch(e){alert(e.message)}}
 
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
-function adminButton(label,cls,fn){const b=el('button',cls||'secondary',label);b.onclick=fn;return b}
+function adminButton(label,cls,fn){const b=el('button',cls||'secondary',label);b.type='button';b.onclick=fn;return b}
 function adminCard(host,title,meta,actions=[]){const card=el('article','item'),top=el('div','itemtop'),copy=el('div'),h=el('h3','',title),m=el('div','meta',meta);copy.append(h,m);top.append(copy);card.append(top);if(actions.length){const row=el('div','actions');actions.forEach(a=>row.append(a));card.append(row)}host.append(card);return card}
 
 async function copyBusinessCode(code){try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(code)}else{const field=el('textarea');field.value=code;field.style.position='fixed';field.style.opacity='0';document.body.append(field);field.select();const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('copy unavailable')}notice('businessCodeNotice','تم نسخ الكود تلقائياً: '+code)}catch(e){notice('businessCodeNotice','تم إنشاء الكود: '+code+' — تعذر النسخ التلقائي، انسخه يدوياً.',true)}}
 async function loadBusinessCodes(){const host=$('businessCodesList');if(!host)return;host.textContent='جاري تحميل الأكواد...';try{const d=await call('/api/admin/business-codes');host.replaceChildren();if(!d.codes.length){host.textContent='لم يتم إنشاء أكواد بعد.';return}d.codes.forEach(c=>{const expired=!!c.expires_at&&new Date(c.expires_at).getTime()<=Date.now(),exhausted=Number(c.used_count)>=Number(c.max_uses),valid=c.active&&!expired&&!exhausted;const toggle=adminButton(c.active?'إيقاف الكود':'تفعيل الكود','secondary',async()=>{try{await call('/api/admin/business-codes/'+c.id+'/status',{method:'POST',body:JSON.stringify({active:!c.active})});await loadBusinessCodes()}catch(e){alert(e.message)}});const remove=adminButton('حذف الكود','danger',async()=>{if(!confirm('حذف الكود '+c.code+' نهائياً؟ لا يمكن التراجع عن هذا الإجراء.'))return;try{await call('/api/admin/business-codes/'+c.id,{method:'DELETE'});notice('businessCodeNotice','تم حذف الكود.');await loadBusinessCodes()}catch(e){alert(e.message)}});adminCard(host,c.code,'مدة التفعيل '+c.duration_days+' يوم · الاستخدام '+c.used_count+'/'+c.max_uses+' · صلاحية الكود حتى '+(c.expires_at?new Date(c.expires_at).toLocaleDateString('ar'):'—')+' · '+(valid?'صالح للاستخدام':expired?'منتهي الصلاحية':exhausted?'اكتملت مرات الاستخدام':'متوقف'),[adminButton('نسخ الكود','secondary',()=>copyBusinessCode(c.code)),toggle,remove])})}catch(e){host.textContent=e.message}}
 $('refreshBusinessCodesBtn').onclick=()=>{loadBusinessCodes();loadBusinessAccounts()};
 $('createBusinessCodeBtn').onclick=async()=>{const b=$('createBusinessCodeBtn');b.disabled=true;try{const d=await call('/api/admin/business-codes',{method:'POST',body:JSON.stringify({duration_days:Number($('businessCodeDays').value),max_uses:Number($('businessCodeUses').value),validity_days:Number($('businessCodeValidity').value)})});await copyBusinessCode(d.code.code);await loadBusinessCodes()}catch(e){notice('businessCodeNotice',e.message,true)}finally{b.disabled=false}};
-async function loadBusinessAccounts(){const host=$('businessAccountsList');if(!host)return;host.textContent='جاري تحميل الحسابات التجارية...';try{const d=await call('/api/admin/business-accounts');host.replaceChildren();if(!d.accounts.length){host.textContent='لا توجد حسابات تجارية مفعّلة حالياً.';return}d.accounts.forEach(u=>{const expiry=u.business_subscription_expires_at?new Date(u.business_subscription_expires_at):null,expired=expiry&&expiry.getTime()<=Date.now(),suspended=!!u.is_suspended,timed=suspended&&!!u.suspended_until;const suspensionText=!suspended?'الحساب نشط':timed?'معلّق حتى '+new Date(u.suspended_until).toLocaleString('ar'):'محظور نهائياً';const meta='الهاتف: '+u.phone+' · '+suspensionText+' · '+(expiry?'ينتهي التفعيل '+expiry.toLocaleString('ar'):'تفعيل دون تاريخ انتهاء')+(u.suspension_reason?' · السبب: '+u.suspension_reason:'');const status=el('span','status'+(expired||suspended?' off':''),expired?'منتهي التفعيل':timed?'تعليق مؤقت':suspended?'محظور':'تجاري مفعّل');const actions=[];if(suspended){actions.push(adminButton('إلغاء الحظر / التعليق','secondary',async()=>{try{await call('/api/admin/business-accounts/'+u.id+'/control',{method:'POST',body:JSON.stringify({action:'unblock'})});await loadBusinessAccounts()}catch(e){alert(e.message)}}))}else{actions.push(adminButton('حظر دائم','danger',async()=>{if(!confirm('تأكيد الحظر الدائم لهذا الحساب؟'))return;const reason=prompt('سبب الحظر (اختياري):')||'حظر إداري';try{await call('/api/admin/business-accounts/'+u.id+'/control',{method:'POST',body:JSON.stringify({action:'ban',reason})});await loadBusinessAccounts()}catch(e){alert(e.message)}}));let accountCard=null;actions.push(adminButton('تعليق مؤقت','secondary',()=>{const existing=accountCard.querySelector('.aq-suspension-editor');if(existing){existing.remove();return}const editor=el('div','aq-suspension-editor');editor.style.cssText='margin-top:12px;padding:14px;border:1px solid rgba(212,175,55,.45);border-radius:12px;background:rgba(212,175,55,.06);display:grid;grid-template-columns:1fr 1fr;gap:10px;direction:rtl';const heading=el('strong','', 'تحديد مدة التعليق');heading.style.cssText='grid-column:1/-1;color:var(--gold)';const amount=document.createElement('input');amount.type='number';amount.min='1';amount.step='1';amount.value='1';amount.placeholder='المدة بالأرقام';amount.setAttribute('aria-label','مدة التعليق بالأرقام');const unit=document.createElement('select');[['hours','ساعات'],['days','أيام'],['weeks','أسابيع']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;unit.append(o)});unit.value='days';const reason=document.createElement('input');reason.type='text';reason.placeholder='سبب التعليق (اختياري)';reason.style.gridColumn='1/-1';const hint=el('small','', 'مثال: 3 + أيام = تعليق لمدة 3 أيام');hint.style.cssText='grid-column:1/-1;color:var(--muted)';const confirmBtn=adminButton('تأكيد التعليق','danger',async()=>{const n=Number(amount.value);if(!Number.isInteger(n)||n<1){alert('أدخل مدة صحيحة أكبر من صفر.');amount.focus();return}confirmBtn.disabled=true;try{await call('/api/admin/business-accounts/'+u.id+'/control',{method:'POST',body:JSON.stringify({action:'suspend',amount:n,unit:unit.value,reason:reason.value.trim()||'تعليق إداري مؤقت'})});await loadBusinessAccounts()}catch(e){alert(e.message);confirmBtn.disabled=false}});const cancelBtn=adminButton('إلغاء','secondary',()=>editor.remove());const footer=el('div','actions');footer.style.cssText='grid-column:1/-1;display:flex;gap:8px';footer.append(confirmBtn,cancelBtn);editor.append(heading,amount,unit,reason,hint,footer);accountCard.append(editor);amount.focus()}))}actions.push(adminButton('حذف الحساب','danger',async()=>{if(!confirm('تحذير: سيتم حذف الحساب التجاري نهائياً مع محادثاته وبياناته المرتبطة. هل تريد المتابعة؟'))return;if(!confirm('تأكيد أخير: لا يمكن استعادة الحساب بعد الحذف.'))return;try{await call('/api/admin/business-accounts/'+u.id,{method:'DELETE'});notice('businessAccountsNotice','تم حذف الحساب التجاري.');await loadBusinessAccounts()}catch(e){alert(e.message)}}));accountCard=adminCard(host,(u.name||'مستخدم دون اسم')+' · #'+u.id,meta,actions);accountCard.querySelector('.itemtop').append(status)})}catch(e){host.textContent=e.message}}
+async function loadBusinessAccounts(){
+ const host=$('businessAccountsList');if(!host)return;
+ host.textContent='جاري تحميل الحسابات التجارية...';
+ try{
+  const d=await call('/api/admin/business-accounts');
+  host.replaceChildren();
+  if(!d.accounts.length){host.textContent='لا توجد حسابات تجارية مفعّلة حالياً.';return}
+  d.accounts.forEach(u=>{
+   const expiry=u.business_subscription_expires_at?new Date(u.business_subscription_expires_at):null;
+   const expired=!!(expiry&&expiry.getTime()<=Date.now());
+   const suspended=!!u.is_suspended;
+   const timed=suspended&&!!u.suspended_until;
+   const suspensionText=!suspended?'الحساب نشط':timed?'معلّق حتى '+new Date(u.suspended_until).toLocaleString('ar'):'محظور نهائياً';
+   const meta='الهاتف: '+u.phone+' · '+suspensionText+' · '+(expiry?'ينتهي التفعيل '+expiry.toLocaleString('ar'):'تفعيل دون تاريخ انتهاء')+(u.suspension_reason?' · السبب: '+u.suspension_reason:'');
+   const status=el('span','status'+(expired||suspended?' off':''),expired?'منتهي التفعيل':timed?'تعليق مؤقت':suspended?'محظور':'تجاري مفعّل');
+   const actions=[];
+   if(suspended){
+    actions.push(adminButton('إلغاء الحظر / التعليق','secondary',async()=>{
+     try{await call('/api/admin/business-accounts/'+u.id+'/control',{method:'POST',body:JSON.stringify({action:'unblock'})});await loadBusinessAccounts()}
+     catch(e){alert(e.message)}
+    }));
+   }else{
+    actions.push(adminButton('حظر دائم','danger',async()=>{
+     if(!confirm('تأكيد الحظر الدائم لهذا الحساب؟'))return;
+     const reason=prompt('سبب الحظر (اختياري):')||'حظر إداري';
+     try{await call('/api/admin/business-accounts/'+u.id+'/control',{method:'POST',body:JSON.stringify({action:'ban',reason})});await loadBusinessAccounts()}
+     catch(e){alert(e.message)}
+    }));
+    const suspendButton=adminButton('تعليق مؤقت','secondary',()=>{
+     const card=suspendButton.closest('.item');
+     if(!card){alert('تعذر تحديد بطاقة الحساب. حدّث الصفحة وحاول مجدداً.');return}
+     const existing=card.querySelector('.aq-suspension-editor');
+     if(existing){existing.remove();return}
+     const editor=el('div','aq-suspension-editor');
+     editor.style.cssText='box-sizing:border-box;width:100%;margin-top:14px;padding:14px;border:1px solid rgba(212,175,55,.55);border-radius:12px;background:rgba(212,175,55,.08);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;direction:rtl;clear:both';
+     const heading=el('strong','','تحديد مدة التعليق');
+     heading.style.cssText='grid-column:1/-1;color:var(--gold);display:block';
+     const amount=document.createElement('input');
+     amount.type='number';amount.min='1';amount.step='1';amount.value='1';
+     amount.placeholder='أدخل عدد المدة';amount.setAttribute('aria-label','مدة التعليق بالأرقام');
+     amount.style.cssText='width:100%;min-width:0;box-sizing:border-box';
+     const unit=document.createElement('select');
+     unit.style.cssText='width:100%;min-width:0;box-sizing:border-box';
+     [['hours','ساعات'],['days','أيام'],['weeks','أسابيع']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;unit.append(o)});
+     unit.value='days';
+     const reason=document.createElement('input');
+     reason.type='text';reason.placeholder='سبب التعليق (اختياري)';
+     reason.style.cssText='grid-column:1/-1;width:100%;min-width:0;box-sizing:border-box';
+     const hint=el('small','','مثال: 3 + أيام = تعليق لمدة 3 أيام');
+     hint.style.cssText='grid-column:1/-1;color:var(--muted)';
+     const footer=el('div','aq-suspension-actions');
+     footer.style.cssText='grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;margin-top:4px';
+     const confirmBtn=adminButton('تأكيد التعليق','danger',async()=>{
+      const n=Number(amount.value);
+      if(!Number.isInteger(n)||n<1){alert('أدخل مدة صحيحة أكبر من صفر.');amount.focus();return}
+      confirmBtn.disabled=true;
+      try{
+       await call('/api/admin/business-accounts/'+u.id+'/control',{method:'POST',body:JSON.stringify({action:'suspend',amount:n,unit:unit.value,reason:reason.value.trim()||'تعليق إداري مؤقت'})});
+       await loadBusinessAccounts();
+      }catch(e){alert(e.message);confirmBtn.disabled=false}
+     });
+     const cancelBtn=adminButton('إلغاء','secondary',()=>editor.remove());
+     footer.append(confirmBtn,cancelBtn);
+     editor.append(heading,amount,unit,reason,hint,footer);
+     const actionsRow=card.querySelector(':scope > .actions');
+     if(actionsRow)actionsRow.insertAdjacentElement('afterend',editor);
+     else card.append(editor);
+     amount.focus();
+    });
+    actions.push(suspendButton);
+   }
+   actions.push(adminButton('حذف الحساب','danger',async()=>{
+    if(!confirm('تحذير: سيتم حذف الحساب التجاري نهائياً مع محادثاته وبياناته المرتبطة. هل تريد المتابعة؟'))return;
+    if(!confirm('تأكيد أخير: لا يمكن استعادة الحساب بعد الحذف.'))return;
+    try{await call('/api/admin/business-accounts/'+u.id,{method:'DELETE'});notice('businessAccountsNotice','تم حذف الحساب التجاري.');await loadBusinessAccounts()}
+    catch(e){alert(e.message)}
+   }));
+   const accountCard=adminCard(host,(u.name||'مستخدم دون اسم')+' · #'+u.id,meta,actions);
+   accountCard.querySelector('.itemtop').append(status);
+  });
+ }catch(e){host.textContent=e.message}
+}
 $('refreshBusinessAccountsBtn').onclick=()=>{loadBusinessCodes();loadBusinessAccounts()};
 
 async function loadUsers(){
