@@ -10,6 +10,7 @@ android {
         applicationId = "sy.aqari.ai"
         minSdk = 26
         targetSdk = 35
+    // Account management release: 1.0.4
         versionCode = 7
         versionName = "1.0.4"
     }
