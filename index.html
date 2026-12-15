@@ -504,7 +504,7 @@ async function loadMarketProperties(){
  const host=document.getElementById('marketPropertiesList');if(!host)return;host.textContent='جارٍ تحميل العروض العقارية...';
  try{
   const params=new URLSearchParams(),region=document.getElementById('marketSearch')?.value.trim(),type=document.getElementById('marketTypeFilter')?.value,listing=document.getElementById('marketListingFilter')?.value;
-  if(region)params.set('region',region);if(type)params.set('type',type);
+  if(region)params.set('q',region);if(type)params.set('type',type);
   const d=await api('/api/market/properties?'+params.toString());host.replaceChildren();
   const rows=(d.properties||[]).filter(p=>!listing||p.listing_type===listing);
   if(!rows.length){host.textContent='لا توجد عروض منشورة مطابقة حالياً.';return}
