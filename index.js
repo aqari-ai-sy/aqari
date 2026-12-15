@@ -248,7 +248,7 @@ app.use(async (req,res,next)=>{
     const setting=await pool.query("SELECT setting_value FROM site_settings WHERE setting_key='maintenance'");
     const maintenance=setting.rows[0]?.setting_value||{};
     if(maintenance.enabled===true) return res.status(503).json({error:maintenance.message||'الموقع تحت الصيانة حالياً',maintenance:true});
-    const featureMap=[['/api/chat','ai_assistant'],['/api/market','property_market'],['/api/agencies','agency_directory'],['/api/ads','site_ads']];
+    const featureMap=[['/api/chat','ai_assistant'],['/api/market','property_market'],['/api/agencies','agency_directory'],['/api/ads','site_ads'],['/api/get-rate','exchange_rates'],['/api/generate-ad','property_tools'],['/api/generate-contract','property_tools']];
     const matched=featureMap.find(([prefix])=>req.path.startsWith(prefix));
     if(matched){
       const flag=await pool.query('SELECT enabled FROM site_feature_flags WHERE feature_key=$1',[matched[1]]);
