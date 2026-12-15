@@ -273,7 +273,55 @@ pool.query('SELECT NOW()')
   .catch(err => console.error('❌ فشل الاتصال بقاعدة البيانات:', err.message));
 
 
+
 pool.on('error', (err) => console.error('❌ خطأ في اتصال قاعدة البيانات:', err));
+
+// Enforce account suspensions across every authenticated API request, not only
+// the endpoints that explicitly require a session. This closes access through
+// public utility routes while a suspended user's existing token is still stored.
+app.use(async (req, res, next) => {
+  if (!req.path.startsWith('/api/') || req.path.startsWith('/api/admin/')) return next();
+  if (['/api/login', '/api/register', '/api/send-otp', '/api/reset-password'].includes(req.path)) return next();
+
+  const header = String(req.headers.authorization || '');
+  if (!header.startsWith('Bearer ')) return next();
+  const token = header.slice(7);
+  const parts = token.split('.');
+  if (parts.length !== 2) return res.status(401).json({ error: 'جلسة غير صالحة' });
+
+  try {
+    const expected = crypto.createHmac('sha256', TOKEN_SECRET).update(parts[0]).digest();
+    const supplied = Buffer.from(parts[1], 'base64url');
+    if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) {
+      return res.status(401).json({ error: 'جلسة غير صالحة' });
+    }
+
+    const payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
+    if (!payload.phone || !payload.exp || payload.exp < Date.now()) {
+      return res.status(401).json({ error: 'انتهت الجلسة، سجّل الدخول مجدداً' });
+    }
+
+    await accountSuspensionSchemaReady;
+    await pool.query(
+      'UPDATE users SET is_suspended=FALSE,suspension_reason=NULL,suspended_at=NULL,suspended_until=NULL WHERE phone=$1 AND is_suspended=TRUE AND suspended_until IS NOT NULL AND suspended_until<=NOW()',
+      [payload.phone]
+    );
+    const result = await pool.query(
+      'SELECT id,name,phone,is_suspended,suspended_at,suspended_until,suspension_reason FROM users WHERE phone=$1 LIMIT 1',
+      [payload.phone]
+    );
+    if (!result.rowCount) return res.status(401).json({ error: 'الحساب غير موجود' });
+    if (result.rows[0].is_suspended) {
+      return res.status(403).json(accountSuspensionPayload(result.rows[0]));
+    }
+
+    req.authPhone = payload.phone;
+    return next();
+  } catch (error) {
+    console.error('Global Account Suspension Gate Error:', error.message);
+    return res.status(503).json({ error: 'تعذر التحقق من حالة الحساب حالياً. حاول مجدداً بعد قليل.' });
+  }
+});
 
 // Enforce maintenance and service switches at the API boundary (admin and status endpoints remain reachable).
 app.use(async (req,res,next)=>{
