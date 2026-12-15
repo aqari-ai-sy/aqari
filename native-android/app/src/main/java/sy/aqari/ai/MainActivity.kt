@@ -499,12 +499,12 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
 }
 @Composable private fun ProfileScreen(openAuth:()->Unit,openForgot:()->Unit,onLogout:()->Unit,fontSize:Float,onFontSize:(Float)->Unit){
  val ctx=LocalContext.current;val prefs=ctx.getSharedPreferences("aqari_session",0);val scope=rememberCoroutineScope()
- var phone by remember{mutableStateOf(prefs.getString("phone","")?: "")};var name by remember{mutableStateOf(prefs.getString("name","")?: "")};var newName by remember{mutableStateOf(name)};var password by remember{mutableStateOf("")};var size by remember{mutableFloatStateOf(fontSize)};var status by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};var avatar by remember{mutableStateOf("")}
+ var phone by remember{mutableStateOf(prefs.getString("phone","")?: "")};var name by remember{mutableStateOf(prefs.getString("name","")?: "")};var newName by remember{mutableStateOf(name)};var password by remember{mutableStateOf("")};var size by remember{mutableFloatStateOf(fontSize)};var status by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};var avatar by remember{mutableStateOf("")};var accountType by remember{mutableStateOf(prefs.getString("account_type","personal")?:"personal")};var isBusinessAccount by remember{mutableStateOf(prefs.getBoolean("is_business_account",false))};var businessConversionUsed by remember{mutableStateOf(prefs.getBoolean("business_conversion_used",false))};var conversionPending by remember{mutableStateOf(false)};var activationCode by remember{mutableStateOf("")}
  val token=prefs.getString("token","").orEmpty()
  fun saveAvatar(value:String){if(phone.isBlank()||token.isBlank()){status="سجّل الدخول أولاً لمزامنة الصورة مع حسابك.";return};avatar=value;busy=true;scope.launch{status=runCatching{val r=apiPostAuth("/api/profile/avatar",JSONObject().put("phone",phone).put("avatar",value),token);if(!r.optBoolean("success"))error(r.optString("error","تعذر حفظ الصورة")); "تم حفظ الصورة ومزامنتها مع حسابك."}.getOrElse{it.message?: "تعذر حفظ الصورة"};busy=false}}
  val gallery=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){uri->if(uri!=null)runCatching{val bytes=ctx.contentResolver.openInputStream(uri)?.use{it.readBytes()}?:error("تعذر قراءة الصورة");val bmp=BitmapFactory.decodeByteArray(bytes,0,bytes.size)?:error("ملف الصورة غير صالح");saveAvatar(encodeAvatar(bmp));bmp.recycle()}.onFailure{status=it.message?: "تعذر اختيار الصورة"}}
  val camera=rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()){bmp->if(bmp!=null)saveAvatar(encodeAvatar(bmp))else status="لم يتم التقاط صورة."}
- LaunchedEffect(phone,token){if(phone.isNotBlank()&&token.isNotBlank()){while(true){runCatching{apiPostAuth("/api/profile/get",JSONObject().put("phone",phone),token)}.onSuccess{val remoteName=it.optString("name").trim();if(remoteName.isNotBlank()&&remoteName!=name){val previousName=name;name=remoteName;if(newName==previousName)newName=remoteName;prefs.edit().putString("name",remoteName).apply()};val data=it.optString("avatarData");avatar=if(data.isNotBlank())data else it.optString("avatarSymbol")}.onFailure{if(status.isBlank())status="تعذر تحديث الملف الشخصي: "+it.message};kotlinx.coroutines.delay(30000)}}}
+ LaunchedEffect(phone,token){if(phone.isNotBlank()&&token.isNotBlank()){while(true){runCatching{apiPostAuth("/api/profile/get",JSONObject().put("phone",phone),token)}.onSuccess{val remoteName=it.optString("name").trim();if(remoteName.isNotBlank()&&remoteName!=name){val previousName=name;name=remoteName;if(newName==previousName)newName=remoteName;prefs.edit().putString("name",remoteName).apply()};val data=it.optString("avatarData");avatar=if(data.isNotBlank())data else it.optString("avatarSymbol");accountType=it.optString("accountType",accountType);isBusinessAccount=it.optBoolean("isBusinessAccount",false);businessConversionUsed=it.optBoolean("businessConversionUsed",businessConversionUsed);prefs.edit().putString("account_type",accountType).putBoolean("is_business_account",isBusinessAccount).putBoolean("business_conversion_used",businessConversionUsed).putString("business_subscription_expires_at",it.optString("businessSubscriptionExpiresAt","")).apply()}.onFailure{if(status.isBlank())status="تعذر تحديث الملف الشخصي: "+it.message};kotlinx.coroutines.delay(30000)}}}
  val avatarBitmap=remember(avatar){if(avatar.startsWith("data:image/"))runCatching{val raw=avatar.substringAfter("base64,");val bytes=Base64.decode(raw,Base64.DEFAULT);BitmapFactory.decodeByteArray(bytes,0,bytes.size)}.getOrNull() else null}
  Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
   Title("الملف الشخصي")
@@ -514,6 +514,37 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
   }}
   if(phone.isBlank()){Text("أنت تتصفح كزائر. سجّل الدخول لحفظ صورتك ومزامنتها بين التطبيق والموقع.",color=Muted);GoldButton("تسجيل الدخول / إنشاء حساب",openAuth)}
   else{
+   Card(colors=CardDefaults.cardColors(containerColor=Panel),modifier=Modifier.fillMaxWidth()){
+    Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
+     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween,modifier=Modifier.fillMaxWidth()){
+      Text("نوع الحساب",color=Gold,fontWeight=FontWeight.Bold)
+      Text(if(isBusinessAccount)"تجاري مفعّل" else if(accountType=="business")"تجاري غير مفعّل" else "شخصي",color=if(isBusinessAccount)Color(0xFF76C69A) else Gold,fontWeight=FontWeight.Bold)
+     }
+     Text(if(isBusinessAccount)"الخصائص التجارية متاحة لحسابك." else if(accountType=="business")"يمكنك استخدام المنصة بشكل طبيعي. أدخل كود التفعيل لفتح الخصائص التجارية." else "يمكنك التحويل من حساب شخصي إلى تجاري مرة واحدة فقط، باستخدام كود تفعيل.",color=Muted,fontSize=12.sp)
+     if(!isBusinessAccount&&accountType=="personal"&&!businessConversionUsed&&!conversionPending){
+      OutlinedButton(onClick={conversionPending=true},modifier=Modifier.fillMaxWidth()){Text("التحويل إلى حساب تجاري",color=Gold)}
+     }
+     if(!isBusinessAccount&&(accountType=="business"||conversionPending)){
+      Field("كود تفعيل الحساب التجاري",activationCode){activationCode=it}
+      GoldButton(if(busy)"جارٍ التحقق…" else "تفعيل الحساب التجاري"){
+       if(!busy){busy=true;scope.launch{
+        status=runCatching{
+         val result=apiPostAuth("/api/business/activate",JSONObject().put("code",activationCode.trim()).put("convertToBusiness",conversionPending&&accountType=="personal"),token)
+         if(!result.optBoolean("success"))error(result.optString("error","تعذر تفعيل الحساب"))
+         accountType=result.optString("accountType","business");isBusinessAccount=result.optBoolean("isBusinessAccount",false);businessConversionUsed=result.optBoolean("businessConversionUsed",businessConversionUsed)
+         prefs.edit().putString("account_type",accountType).putBoolean("is_business_account",isBusinessAccount).putBoolean("business_conversion_used",businessConversionUsed).putString("business_subscription_expires_at",result.optString("businessSubscriptionExpiresAt","")).apply()
+         conversionPending=false;activationCode="";"تم تفعيل الحساب التجاري بنجاح."
+        }.getOrElse{it.message?: "تعذر تفعيل الحساب التجاري"};busy=false
+       }}
+      }
+      OutlinedButton(onClick={
+       val message="مرحباً فريق دعم عقاري AI،\n\nأرغب بالحصول على كود تفعيل الحساب التجاري.\n\nاسم الحساب: $name\nرقم الهاتف: $phone\nنوع الطلب: تفعيل الحساب التجاري\n\nيرجى تزويدي بكود التفعيل. شكراً لكم."
+       val url="https://wa.me/963950509594?text="+URLEncoder.encode(message,"UTF-8")
+       runCatching{ctx.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)))}.onFailure{status="تعذر فتح واتساب: "+(it.message?: "")}
+      },modifier=Modifier.fillMaxWidth()){Text("تواصل مع الدعم عبر واتساب للحصول على الكود",color=Gold)}
+     }
+    }
+   }
    Text("الصورة الشخصية — تتزامن تلقائياً مع حسابك عند فتح الملف الشخصي",color=Gold,fontWeight=FontWeight.Bold)
    Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()){
     OutlinedButton(onClick={gallery.launch("image/*")},modifier=Modifier.weight(1f)){Icon(Icons.Default.PhotoLibrary,null,tint=Gold);Text("المعرض",color=Gold)}
@@ -566,13 +597,21 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  }
 }
 @Composable private fun AuthScreen(initial:String,onMode:(String)->Unit,onSuccess:()->Unit,onGuest:()->Unit){
- val ctx=LocalContext.current;var mode by remember{mutableStateOf(initial)};var phone by remember{mutableStateOf("")};var password by remember{mutableStateOf("")};var confirm by remember{mutableStateOf("")};var name by remember{mutableStateOf("")};var code by remember{mutableStateOf("")};var verificationId by remember{mutableStateOf("")};var status by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};val scope=rememberCoroutineScope()
+ val ctx=LocalContext.current;var mode by remember{mutableStateOf(initial)};var phone by remember{mutableStateOf("")};var password by remember{mutableStateOf("")};var confirm by remember{mutableStateOf("")};var name by remember{mutableStateOf("")};var code by remember{mutableStateOf("")};var accountType by remember{mutableStateOf("personal")};var verificationId by remember{mutableStateOf("")};var status by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};val scope=rememberCoroutineScope()
  LaunchedEffect(initial){mode=initial}
- fun saveSession(r:JSONObject){ctx.getSharedPreferences("aqari_session",0).edit().putString("phone",r.optString("phone")).putString("name",r.optString("name")).putString("token",r.optString("token")).apply()}
+ fun saveSession(r:JSONObject){ctx.getSharedPreferences("aqari_session",0).edit().putString("phone",r.optString("phone")).putString("name",r.optString("name")).putString("token",r.optString("token")).putString("account_type",r.optString("accountType","personal")).putBoolean("is_business_account",r.optBoolean("isBusinessAccount",false)).putBoolean("business_conversion_used",r.optBoolean("businessConversionUsed",false)).putString("business_subscription_expires_at",r.optString("businessSubscriptionExpiresAt","")).apply()}
  Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=16.dp),verticalArrangement=Arrangement.spacedBy(11.dp)){
   Title(when(mode){"register"->"إنشاء حساب جديد";"otp"->"تأكيد رقم الهاتف";"forgot"->"استعادة الحساب";"forgotOtp"->"إعادة تعيين كلمة المرور";else->"تسجيل الدخول"})
   if(mode=="login"||mode=="register"||mode=="forgot")Field("رقم الهاتف",phone){phone=it}
-  if(mode=="register")Field("الاسم الكامل",name){name=it}
+  if(mode=="register"){
+   Field("الاسم الكامل",name){name=it}
+   Text("نوع الحساب",color=Gold,fontWeight=FontWeight.Bold)
+   Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()){
+    OutlinedButton(onClick={accountType="personal"},modifier=Modifier.weight(1f),colors=ButtonDefaults.outlinedButtonColors(containerColor=if(accountType=="personal")Color(0xFF3A3021) else Panel)){Text("حساب شخصي",color=Gold)}
+    OutlinedButton(onClick={accountType="business"},modifier=Modifier.weight(1f),colors=ButtonDefaults.outlinedButtonColors(containerColor=if(accountType=="business")Color(0xFF3A3021) else Panel)){Text("حساب تجاري",color=Gold)}
+   }
+   Text(if(accountType=="business")"يمكنك إكمال التسجيل دون كود، لكن الخصائص التجارية لن تعمل قبل التفعيل من قسم حسابي." else "للاستخدام الشخصي.",color=Muted,fontSize=12.sp)
+  }
   if(mode=="login"||mode=="register")PasswordField(if(mode=="login")"كلمة المرور" else "كلمة المرور الجديدة",password,{password=it})
   if(mode=="register")PasswordField("تأكيد كلمة المرور",confirm,{confirm=it})
   if(mode=="otp"||mode=="forgotOtp")Field("رمز التحقق OTP",code){code=it}
@@ -583,7 +622,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
      when(mode){
       "login"->{if(phone.isBlank()||password.isBlank())error("أدخل رقم الهاتف وكلمة المرور");val r=apiPost("/api/login",JSONObject().put("phone",normalizePhone(phone)).put("password",password));if(!r.optBoolean("success"))error(r.optString("error","فشل تسجيل الدخول"));saveSession(r);status="تم تسجيل الدخول بنجاح";onSuccess()}
       "register"->{if(name.trim().length<2)error("أدخل اسمك الكامل");if(password.length<6)error("كلمة المرور يجب ألا تقل عن 6 أحرف");if(password!=confirm)error("كلمتا المرور غير متطابقتين");val r=apiPost("/api/send-otp",JSONObject().put("phone",normalizePhone(phone)));verificationId=r.optString("verificationId");if(verificationId.isBlank())error(r.optString("error","تعذر إرسال الرمز"));mode="otp";status="سيصلك رمز التحقق على رقمك."}
-      "otp"->{val r=apiPost("/api/register",JSONObject().put("phone",normalizePhone(phone)).put("name",name).put("password",password).put("verificationId",verificationId).put("code",code));if(!r.optBoolean("success"))error(r.optString("error","فشل إنشاء الحساب"));saveSession(r);status="تم إنشاء الحساب بنجاح";onSuccess()}
+      "otp"->{val r=apiPost("/api/register",JSONObject().put("phone",normalizePhone(phone)).put("name",name).put("password",password).put("verificationId",verificationId).put("code",code).put("accountType",accountType));if(!r.optBoolean("success"))error(r.optString("error","فشل إنشاء الحساب"));saveSession(r);status=if(accountType=="business")"تم إنشاء الحساب التجاري. أدخل كود التفعيل من الملف الشخصي لفتح الخصائص التجارية." else "تم إنشاء الحساب بنجاح";onSuccess()}
       "forgot"->{val r=apiPost("/api/send-otp",JSONObject().put("phone",normalizePhone(phone)).put("purpose","password_reset"));verificationId=r.optString("verificationId");if(verificationId.isBlank())error(r.optString("error","تعذر إرسال الرمز"));mode="forgotOtp";status="أدخل رمز التحقق ثم كلمة المرور الجديدة."}
       "forgotOtp"->{if(password.length<6)error("كلمة المرور يجب ألا تقل عن 6 أحرف");val r=apiPost("/api/reset-password",JSONObject().put("phone",normalizePhone(phone)).put("verificationId",verificationId).put("code",code).put("newPassword",password));if(!r.optBoolean("success"))error(r.optString("error","فشل تغيير كلمة المرور"));mode="login";status="تم تغيير كلمة المرور. سجّل الدخول الآن."}
      }
