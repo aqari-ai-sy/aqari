@@ -539,6 +539,8 @@ app.post('/api/register', async (req, res) => {
   if (!name || !name.trim()) return res.status(400).json({ error: 'الاسم مطلوب' });
 
   try {
+    const registrationFlag = await pool.query("SELECT enabled FROM site_feature_flags WHERE feature_key='user_accounts'");
+    if (registrationFlag.rowCount && !registrationFlag.rows[0].enabled) return res.status(503).json({ error: 'إنشاء الحسابات متوقف مؤقتاً من إدارة المنصة.' });
     if (!await verifyOtpChallenge(verificationId, phone, 'register', code)) return res.status(400).json({ error: 'رمز التحقق غير صحيح أو منتهي الصلاحية' });
 
     const checkUser = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
@@ -929,6 +931,17 @@ function requireAdmin(req, res, next) {
   } catch { return res.status(401).json({ error: 'جلسة غير صالحة' }); }
 }
 
+app.use('/api/admin', (req, res, next) => {
+  if (req.path === '/login' || !req.headers.authorization) return next();
+  res.on('finish', () => {
+    pool.query(
+      'INSERT INTO admin_audit_logs(action,method,route,status_code,ip_address) VALUES($1,$2,$3,$4,$5)',
+      [req.method + ' ' + req.path, req.method, '/api/admin' + req.path, res.statusCode, requestIp(req)]
+    ).catch(error => console.error('Admin Audit Write Error:', error.message));
+  });
+  next();
+});
+
 app.get('/ops-room-7f2a9c', (_req, res) => {
   res.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
   res.set('Cache-Control', 'no-store');
@@ -1316,16 +1329,7 @@ app.post('/api/admin/banner', requireAdmin, async (req, res) => {
 
 
 /* Operational modules: marketplace, users, features, complaints, metrics and releases. */
-app.use('/api/admin', (req, res, next) => {
-  if (req.path === '/login' || !req.headers.authorization) return next();
-  res.on('finish', () => {
-    pool.query(
-      'INSERT INTO admin_audit_logs(action,method,route,status_code,ip_address) VALUES($1,$2,$3,$4,$5)',
-      [req.method + ' ' + req.path, req.method, '/api/admin' + req.path, res.statusCode, requestIp(req)]
-    ).catch(error => console.error('Admin Audit Write Error:', error.message));
-  });
-  next();
-});
+
 
 app.get('/api/site/config', async (_req, res) => {
   try {
@@ -1370,7 +1374,7 @@ app.get('/api/market/properties', async (req,res) => {
     if(region){values.push(region);where+=' AND governorate=$'+values.length;}
     if(type){values.push(type);where+=' AND property_type=$'+values.length;}
     const result=await pool.query(
-      'SELECT id,title,property_type,listing_type,governorate,city,address,area_m2,bedrooms,bathrooms,price,currency,description,contact_name,contact_phone,whatsapp,images,featured,views_count,contact_count,created_at FROM market_properties WHERE '+where+' ORDER BY featured DESC,created_at DESC LIMIT 100',
+      'SELECT id,title,property_type,listing_type,governorate,city,address,area_m2,bedrooms,bathrooms,price,currency,description,contact_name,images,featured,views_count,contact_count,created_at FROM market_properties WHERE '+where+' ORDER BY featured DESC,created_at DESC LIMIT 100',
       values
     );
     res.set('Cache-Control','no-store');
@@ -1496,8 +1500,8 @@ app.post('/api/admin/market/properties', requireAdmin, async (req,res) => {
       if(!title||!phone||!region||!Number.isFinite(price)||price<=0)return res.status(400).json({error:'العنوان والمحافظة ورقم التواصل والسعر مطلوبة'});
       const vals=[title,String(b.property_type||'شقة').slice(0,40),String(b.listing_type||'بيع'),region,String(b.city||'').slice(0,100),String(b.address||'').slice(0,500),price,String(b.currency||'USD'),String(b.description||'').slice(0,3000),String(b.contact_name||'').slice(0,120),phone,String(b.whatsapp||'').slice(0,40),JSON.stringify(Array.isArray(b.images)?b.images.filter(x=>typeof x==='string'&&/^https:\\/\\//i.test(x)).slice(0,8):[])];
       let result;
-      if(id) result=await pool.query('UPDATE market_properties SET title=$1,property_type=$2,listing_type=$3,governorate=$4,city=$5,address=$6,price=$7,currency=$8,description=$9,contact_name=$10,contact_phone=$11,whatsapp=$12,images=$13::jsonb,updated_at=now() WHERE id=$14 RETURNING *',[...vals,id]);
-        : await pool.query("INSERT INTO market_properties(title,property_type,listing_type,governorate,city,address,price,currency,description,contact_name,contact_phone,whatsapp,images,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,'approved') RETURNING *",vals);
+      if(id) result=await pool.query('UPDATE market_properties SET title=$1,property_type=$2,listing_type=$3,governorate=$4,city=$5,address=$6,area_m2=$7,price=$8,currency=$9,description=$10,contact_name=$11,contact_phone=$12,whatsapp=$13,images=$14::jsonb,updated_at=now() WHERE id=$15 RETURNING *',[...vals,id]);
+        : await pool.query("INSERT INTO market_properties(title,property_type,listing_type,governorate,city,address,area_m2,price,currency,description,contact_name,contact_phone,whatsapp,images,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,'approved') RETURNING *",vals);
       return res.json({success:true,property:result.rows[0]});
     }
     return res.status(400).json({error:'عملية غير معروفة'});
