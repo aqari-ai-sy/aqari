@@ -410,7 +410,7 @@
 <div class="panel account-delete-panel" style="margin:12px 0;padding:16px;border-color:#6b3737">
  <h3 style="font-size:14px;margin:0 0 8px;color:#e7a0a0">حذف حسابي نهائياً</h3>
  <p class="muted" style="line-height:1.9">هذا الإجراء نهائي، وسيحذف حسابك ومحادثاتك وبياناتك الشخصية المرتبطة به. لا يمكن التراجع عنه.</p>
- <div class="field"><label for="deleteAccountPassword">كلمة المرور الحالية</label><input id="deleteAccountPassword" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور"></div>
+ <div class="field"><label for="deleteAccountPassword">كلمة المرور الحالية</label><input id="deleteAccountPassword" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" oninput="updateDeleteAccountButton()"></div>
  <label class="delete-confirm-row"><input type="checkbox" id="deleteConfirmOne" onchange="updateDeleteAccountButton()"> أفهم أن حذف الحساب نهائي.</label>
  <label class="delete-confirm-row"><input type="checkbox" id="deleteConfirmTwo" onchange="updateDeleteAccountButton()"> أؤكد رغبتي بحذف الحساب وجميع بياناته الشخصية.</label>
  <div class="field" style="margin-top:10px"><label for="deleteAccountPhrase">اكتب العبارة التالية حرفياً: حذف حسابي</label><input id="deleteAccountPhrase" type="text" autocomplete="off" placeholder="حذف حسابي" oninput="updateDeleteAccountButton()"></div>
