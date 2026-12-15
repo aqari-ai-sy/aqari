@@ -76,19 +76,19 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist
-          cp native-android/app/build/outputs/apk/release/app-release.apk "dist/Aqari AI 1.0.3.apk"
+          cp native-android/app/build/outputs/apk/release/app-release.apk "dist/Aqari AI 1.0.4.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: aqari-ai-1.0.3-release
-          path: 'dist/Aqari AI 1.0.3.apk'
+          name: aqari-ai-1.0.4-release
+          path: 'dist/Aqari AI 1.0.4.apk'
           if-no-files-found: error
           retention-days: 30
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.3
-          name: Aqari AI 1.0.3
-          files: 'dist/Aqari AI 1.0.3.apk'
+          tag_name: v1.0.4
+          name: Aqari AI 1.0.4
+          files: 'dist/Aqari AI 1.0.4.apk'
           draft: false
           prerelease: false
         env:
