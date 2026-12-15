@@ -241,6 +241,30 @@ const otpTableReady = pool.query(`
     throw error;
   });
 
+
+// Isolated tables for the Render demo marketplace. No production users or tables are modified.
+const demoMarketTablesReady = (async () => {
+  await pool.query('CREATE SCHEMA IF NOT EXISTS aqari_demo');
+  await pool.query(`CREATE TABLE IF NOT EXISTS aqari_demo.demo_users (
+    phone TEXT PRIMARY KEY, name TEXT NOT NULL, password_hash TEXT NOT NULL,
+    account_type TEXT NOT NULL DEFAULT 'personal' CHECK (account_type IN ('personal','business')),
+    business_verified BOOLEAN NOT NULL DEFAULT FALSE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS aqari_demo.demo_properties (
+    id BIGSERIAL PRIMARY KEY,
+    owner_phone TEXT NOT NULL REFERENCES aqari_demo.demo_users(phone) ON DELETE CASCADE,
+    property_type TEXT NOT NULL CHECK (property_type IN ('apartment','shop','land_build','land_agri','office')),
+    deal_type TEXT NOT NULL CHECK (deal_type IN ('sale','rent')),
+    address TEXT NOT NULL, city TEXT NOT NULL, floor TEXT NOT NULL DEFAULT '',
+    rooms TEXT NOT NULL DEFAULT '', area TEXT NOT NULL DEFAULT '', finish TEXT NOT NULL DEFAULT '',
+    deed TEXT NOT NULL DEFAULT '', price NUMERIC(16,2) NOT NULL CHECK (price > 0),
+    contact_phone TEXT NOT NULL, details TEXT NOT NULL DEFAULT '',
+    images JSONB NOT NULL DEFAULT '[]'::jsonb, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await pool.query('CREATE INDEX IF NOT EXISTS demo_properties_filter_idx ON aqari_demo.demo_properties (deal_type, property_type, city, created_at DESC)');
+  console.log('✅ Demo marketplace schema ready');
+})().catch(error => { console.error('❌ Demo marketplace schema error:', error.message); throw error; });
+
 // Popup campaigns are managed from the private admin panel and stored in PostgreSQL.
 const popupTableReady = pool.query(`
   CREATE TABLE IF NOT EXISTS site_popups (
@@ -282,6 +306,8 @@ function base64ToGenerativePart(base64String, mimeType) {
 }
 
 // A lightweight landing response makes service availability clear in a browser.
+app.use((req,res,next)=>{if(/^\/(?:index\.js|package(?:-lock)?\.json|_private|database|\.git)(?:\/|$)/i.test(req.path))return res.sendStatus(404);next();});
+app.use(require('express').static(__dirname,{index:'index.html',dotfiles:'deny'}));
 app.get('/', (_req, res) => {
   res.json({ service: 'Aqari AI API', status: 'online', health: '/health' });
 });
@@ -542,6 +568,85 @@ app.post('/api/login', async (req, res) => {
     console.error('Login Error:', error);
     res.status(500).json({ error: 'حدث خطأ بالسيرفر' });
   }
+});
+
+
+function toDemoProperty(row) {
+  return { id:row.id, property_type:row.property_type, deal_type:row.deal_type, address:row.address,
+    city:row.city, floor:row.floor, rooms:row.rooms, area:row.area, finish:row.finish, deed:row.deed,
+    price:Number(row.price), contact_phone:row.contact_phone, details:row.details, images:row.images||[], created_at:row.created_at };
+}
+app.post('/api/demo/register', async (req,res) => {
+  const {phone,verificationId,code,password,name,accountType}=req.body||{};
+  if(!phone||!code||!password||!name||String(name).trim().length<2)return res.status(400).json({error:'أكمل بيانات التسجيل بشكل صحيح'});
+  if(!['personal','business'].includes(accountType))return res.status(400).json({error:'اختر نوع الحساب'});
+  if(String(password).length<6)return res.status(400).json({error:'كلمة المرور يجب ألا تقل عن 6 أحرف'});
+  try {
+    await demoMarketTablesReady;
+    if(!await verifyOtpChallenge(verificationId,phone,'register',code))return res.status(400).json({error:'رمز التحقق غير صحيح أو منتهي الصلاحية'});
+    const exists=await pool.query('SELECT 1 FROM aqari_demo.demo_users WHERE phone=$1',[phone]);
+    if(exists.rows.length)return res.status(409).json({error:'هذا الرقم مسجل مسبقاً في النسخة التجريبية'});
+    const hash=await bcrypt.hash(password,10);
+    await pool.query('INSERT INTO aqari_demo.demo_users(phone,name,password_hash,account_type) VALUES($1,$2,$3,$4)',[phone,String(name).trim(),hash,accountType]);
+    res.json({success:true,phone,name:String(name).trim(),accountType,businessVerified:false,token:issueToken(phone)});
+  } catch(error){console.error('Demo register error:',error.message);res.status(500).json({error:'تعذر إنشاء الحساب التجريبي'});}
+});
+app.post('/api/demo/login', async (req,res) => {
+  const {phone,password}=req.body||{};if(!phone||!password)return res.status(400).json({error:'أدخل رقم الهاتف وكلمة المرور'});
+  try {
+    await demoMarketTablesReady;
+    const q=await pool.query('SELECT phone,name,password_hash,account_type,business_verified FROM aqari_demo.demo_users WHERE phone=$1',[phone]);
+    const u=q.rows[0];if(!u)return res.status(404).json({error:'هذا الرقم غير مسجل في النسخة التجريبية'});
+    if(!await bcrypt.compare(password,u.password_hash))return res.status(400).json({error:'رقم الهاتف أو كلمة المرور غير صحيحة'});
+    res.json({success:true,phone:u.phone,name:u.name,accountType:u.account_type,businessVerified:u.business_verified,token:issueToken(u.phone)});
+  } catch(error){console.error('Demo login error:',error.message);res.status(500).json({error:'تعذر تسجيل الدخول إلى النسخة التجريبية'});}
+});
+app.get('/api/demo/account',requireSession,async(req,res)=>{
+  try{await demoMarketTablesReady;const q=await pool.query('SELECT account_type,business_verified FROM aqari_demo.demo_users WHERE phone=$1',[req.authPhone]);if(!q.rows.length)return res.status(404).json({error:'الحساب التجريبي غير موجود'});res.json({success:true,accountType:q.rows[0].account_type,businessVerified:q.rows[0].business_verified});}
+  catch(error){console.error('Demo account error:',error.message);res.status(500).json({error:'تعذر تحميل نوع الحساب'});}
+});
+app.post('/api/demo/account',requireSession,async(req,res)=>{
+  const type=String(req.body?.accountType||'');if(!['personal','business'].includes(type))return res.status(400).json({error:'نوع الحساب غير صالح'});
+  try{await demoMarketTablesReady;const q=await pool.query('UPDATE aqari_demo.demo_users SET account_type=$1 WHERE phone=$2 RETURNING account_type,business_verified',[type,req.authPhone]);if(!q.rows.length)return res.status(404).json({error:'الحساب التجريبي غير موجود'});res.json({success:true,accountType:q.rows[0].account_type,businessVerified:q.rows[0].business_verified});}
+  catch(error){console.error('Demo account update error:',error.message);res.status(500).json({error:'تعذر تحديث نوع الحساب'});}
+});
+app.post('/api/demo/verify-business',requireSession,async(req,res)=>{
+  const expected=String(process.env.DEMO_BUSINESS_CODE||''),provided=String(req.body?.code||'');
+  if(!expected)return res.status(503).json({error:'كود توثيق الحساب غير مضبوط في إعدادات Render'});
+  const a=Buffer.from(provided),b=Buffer.from(expected);
+  if(a.length!==b.length||!crypto.timingSafeEqual(a,b))return res.status(400).json({error:'كود التوثيق غير صحيح'});
+  try{await demoMarketTablesReady;const q=await pool.query("UPDATE aqari_demo.demo_users SET account_type='business',business_verified=TRUE WHERE phone=$1 RETURNING account_type,business_verified",[req.authPhone]);if(!q.rows.length)return res.status(404).json({error:'الحساب التجريبي غير موجود'});res.json({success:true,accountType:q.rows[0].account_type,businessVerified:q.rows[0].business_verified});}
+  catch(error){console.error('Demo verification error:',error.message);res.status(500).json({error:'تعذر توثيق الحساب التجاري'});}
+});
+app.get('/api/demo/properties',async(req,res)=>{
+  try{await demoMarketTablesReady;const q=await pool.query('SELECT * FROM aqari_demo.demo_properties ORDER BY created_at DESC LIMIT 200');res.set('Cache-Control','no-store');res.json({success:true,properties:q.rows.map(toDemoProperty)});}
+  catch(error){console.error('Demo properties list error:',error.message);res.status(500).json({error:'تعذر تحميل العقارات'});}
+});
+app.post('/api/demo/properties',requireSession,async(req,res)=>{
+  const b=req.body||{},type=String(b.property_type||''),deal=String(b.deal_type||''),v=k=>String(b[k]??'').trim();
+  if(!['apartment','shop','land_build','land_agri','office'].includes(type)||!['sale','rent'].includes(deal))return res.status(400).json({error:'نوع العقار أو العملية غير صالح'});
+  if(['land_build','land_agri'].includes(type)&&deal!=='sale')return res.status(400).json({error:'الأراضي متاحة للبيع فقط'});
+  const required=['address','city','price','contact_phone'];
+  if(type==='apartment'){required.push('floor','rooms','finish');if(deal==='sale')required.push('area','deed')}
+  if(type==='shop'){required.push('area','finish');if(deal==='sale')required.push('deed')}
+  if(['land_build','land_agri'].includes(type))required.push('area','deed');
+  if(type==='office')required.push('floor','rooms','area','deed','finish');
+  if(required.some(k=>!v(k)))return res.status(400).json({error:'يرجى تعبئة جميع الحقول المطلوبة لهذا النوع من العقارات'});
+  const price=Number(v('price'));if(!Number.isFinite(price)||price<=0)return res.status(400).json({error:'أدخل سعراً صحيحاً أكبر من صفر'});
+  const phone=v('contact_phone').replace(/[\s()-]/g,'');if(!/^\+?[0-9]{8,16}$/.test(phone))return res.status(400).json({error:'رقم التواصل غير صالح'});
+  const imgs=Array.isArray(b.images)?b.images:[];if(imgs.length>8||imgs.some(x=>typeof x!=='string'||!/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(x)))return res.status(400).json({error:'صور العقار غير صالحة'});
+  if(imgs.reduce((n,x)=>n+x.length,0)>11*1024*1024)return res.status(413).json({error:'حجم الصور الإجمالي أكبر من المسموح'});
+  try{
+    await demoMarketTablesReady;
+    const owner=await pool.query('SELECT account_type,business_verified FROM aqari_demo.demo_users WHERE phone=$1',[req.authPhone]);
+    if(!owner.rows.length)return res.status(404).json({error:'الحساب التجريبي غير موجود'});
+    if(owner.rows[0].account_type!=='business')return res.status(403).json({error:'النشر متاح للحساب التجاري فقط'});
+    if(!owner.rows[0].business_verified)return res.status(403).json({error:'يجب توثيق الحساب التجاري قبل النشر'});
+    const q=await pool.query(`INSERT INTO aqari_demo.demo_properties(owner_phone,property_type,deal_type,address,city,floor,rooms,area,finish,deed,price,contact_phone,details,images)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb) RETURNING *`,
+      [req.authPhone,type,deal,v('address'),v('city'),v('floor'),v('rooms'),v('area'),v('finish'),v('deed'),price,phone,v('details'),JSON.stringify(imgs)]);
+    res.status(201).json({success:true,property:toDemoProperty(q.rows[0])});
+  }catch(error){console.error('Demo property create error:',error.message);res.status(500).json({error:'تعذر نشر العقار حالياً'});}
 });
 
 app.post('/api/update-name', async (req, res) => {
