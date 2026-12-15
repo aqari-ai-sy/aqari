@@ -53,7 +53,7 @@ function accountSuspensionPayload(account) {
     ? 'تم تعليق حسابك لمدة '+duration+' بسبب: '+reason
     : 'تم حظر حسابك بشكل دائم بسبب: '+reason;
   return { error:message, message, code:'ACCOUNT_SUSPENDED',
-    suspension:{duration,reason,until:until?until.toISOString():null,permanent:!until},
+    suspension:{duration,reason,until:until?until.toISOString():null,permanent:!until,name:account.name||'',phone:account.phone||'',accountId:account.id??''},
     supportUrl:'https://wa.me/963950509594' };
 }
 async function requireSession(req, res, next) {
@@ -70,7 +70,7 @@ async function requireSession(req, res, next) {
     if (!payload.phone || !payload.exp || payload.exp < Date.now()) return res.status(401).json({ error: 'انتهت الجلسة، سجّل الدخول مجدداً' });
     await accountSuspensionSchemaReady;
     await pool.query('UPDATE users SET is_suspended=FALSE,suspension_reason=NULL,suspended_at=NULL,suspended_until=NULL WHERE phone=$1 AND is_suspended=TRUE AND suspended_until IS NOT NULL AND suspended_until<=NOW()', [payload.phone]);
-    const account = await pool.query('SELECT is_suspended,suspended_at,suspended_until,suspension_reason FROM users WHERE phone=$1', [payload.phone]);
+    const account = await pool.query('SELECT id,name,phone,is_suspended,suspended_at,suspended_until,suspension_reason FROM users WHERE phone=$1', [payload.phone]);
     if (!account.rowCount) return res.status(401).json({ error: 'الحساب غير موجود' });
     if (account.rows[0].is_suspended) return res.status(403).json(accountSuspensionPayload(account.rows[0]));
     req.authPhone = payload.phone;
