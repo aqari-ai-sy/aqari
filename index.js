@@ -242,6 +242,7 @@ pool.on('error', (err) => console.error('❌ خطأ في اتصال قاعدة �
 
 // Enforce maintenance and service switches at the API boundary (admin and status endpoints remain reachable).
 app.use(async (req,res,next)=>{
+  if(req.path.startsWith('/api/market')||req.path.startsWith('/api/admin/market')) return res.status(503).json({error:'السوق العقاري قيد التجهيز وسيُطلق قريباً',comingSoon:true});
   if(!req.path.startsWith('/api/')||req.path.startsWith('/api/admin/')||
      ['/api/site/config','/api/metrics/visit','/api/complaints'].includes(req.path)) return next();
   try{
