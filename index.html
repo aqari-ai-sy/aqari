@@ -380,8 +380,9 @@
     <div style="width:76px;height:76px;margin:0 auto 18px;border-radius:22px;background:linear-gradient(145deg,#f0d49b,#a97832);display:grid;place-items:center;color:#17130d;font-size:38px;box-shadow:0 10px 30px #d7ad6228">⌂</div>
     <h2 style="font-size:23px;color:var(--gold2);margin:0 0 12px">عقاري AI</h2>
     <p style="color:#c5c0b6;font-size:13px;line-height:2;max-width:480px;margin:0 auto 22px">مستشارك العقاري الذكي، بين يديك. اضغط على الزر لتحميل أحدث نسخة متاحة من التطبيق لأجهزة Android.</p>
-    <a class="btn gold" href="./downloads/aqari-ai-1.0.2.apk" download="aqari-ai-1.0.2.apk" style="display:inline-flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;padding:13px 24px;font-size:14px">⇩ تحميل التطبيق عقاري AI</a>
-    <p style="color:var(--muted);font-size:10px;line-height:1.8;margin:18px 0 0">الإصدار 1.0.2 · تنزيل مباشر لأجهزة Android</p>
+    <a class="btn gold" id="appDownloadButton" href="./downloads/aqari-ai-1.0.2.apk" download="aqari-ai-1.0.2.apk" style="display:inline-flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;padding:13px 24px;font-size:14px">⇩ تحميل التطبيق عقاري AI</a>
+    <p id="appReleaseVersion" style="color:var(--muted);font-size:10px;line-height:1.8;margin:18px 0 0">الإصدار 1.0.2 · تنزيل مباشر لأجهزة Android</p>
+    <p id="appReleaseNotes" style="color:#c5c0b6;font-size:12px;line-height:1.9;white-space:pre-wrap;margin:12px auto 0;max-width:520px"></p>
    </div>
   </section>
  </div>
@@ -451,6 +452,20 @@
 <div class="toast" id="toast"></div>
 <script>
 const BACKEND_URL='https://aqari-backend-b6sk.onrender.com';
+async function loadLatestAppRelease(){
+ const button=document.getElementById('appDownloadButton'),versionNode=document.getElementById('appReleaseVersion'),notesNode=document.getElementById('appReleaseNotes');
+ if(!button||!versionNode||!notesNode)return;
+ try{
+  const response=await fetch(BACKEND_URL+'/api/releases/latest',{cache:'no-store'});
+  if(!response.ok)throw new Error('no published APK release');
+  const data=await response.json(),release=data.release||{};
+  if(!release.id||!release.download_url)throw new Error('invalid release metadata');
+  button.href=new URL(release.download_url,BACKEND_URL).href;
+  button.download=release.filename||('aqari-ai-'+release.version+'.apk');
+  versionNode.textContent='الإصدار '+release.version+' · تنزيل مباشر لأجهزة Android';
+  notesNode.textContent=release.notes||release.title||'';
+ }catch(error){console.info('لا يوجد إصدار APK أحدث منشور؛ سيبقى رابط النسخة الحالية متاحاً.',error.message)}
+}
 const titles={privacy:'سياسة الخصوصية',terms:'سياسة الاستخدام',referral:'شارك واربح',home:'الرئيسية / لوحة التحكم',chat:'المساعد الذكي',agencies:'دليل المكاتب العقارية',publish:'السوق العقاري',legaltools:'الأدوات العقارية القانونية',tools:'مركز الأدوات',card:'بطاقة العقار',compare:'مقارنة العقارات',calculator:'حاسبة التكاليف',cladding:'حاسبة الإكساء',shares:'حاسبة الأسهم',checklist:'قائمة الفحص',adgen:'كاتب الإعلانات',whatsappOffers:'منسّق عروض الواتساب',exchange:'سعر الصرف',profile:'تفضيلات العرض',contract:'مسودات العقود',myads:'إعلاناتكم',contact:'تواصل معنا',appdownload:'تحميل التطبيق عقاري AI'};
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const api=async(path,options={})=>{
@@ -927,7 +942,7 @@ const micControl=document.getElementById('micBtn');if(micControl){micControl.add
 function calcCladding(){const area=Number(document.getElementById('cladArea').value),level=Number(document.getElementById('cladLevel').value),base=Number(document.getElementById('cladBase').value);if(area<=0||base<=0){toast('أدخل مساحة وتكلفة صحيحتين');return}const total=area*base*level;const r=document.getElementById('cladResult');r.style.display='block';r.textContent='تكلفة المتر التقديرية: $'+(base*level).toLocaleString()+' — الإجمالي: $'+total.toLocaleString()}
 function calcShares(){const area=Number(document.getElementById('shareTotalArea').value),units=Number(document.getElementById('shareTotalUnits').value),value=Number(document.getElementById('shareInput').value),mode=document.getElementById('shareMode').value;if(area<=0||units<=0||value<=0){toast('أدخل جميع القيم بشكل صحيح');return}const one=area/units;const result=mode==='area'?(value/one).toFixed(4)+' سهم':(value*one).toFixed(2)+' م²';const r=document.getElementById('shareResult');r.style.display='block';r.textContent='مساحة السهم الواحد: '+one.toFixed(2)+' م² — النتيجة: '+result+' — النسبة: '+((mode==='area'?value:value*one)/area*100).toFixed(2)+'%'}
 function updateChecklistResult(){const items=[...document.querySelectorAll('.check-item')],done=items.filter(x=>x.checked).length,pct=items.length?Math.round(done/items.length*100):0;const r=document.getElementById('checkResult');r.style.display='block';r.textContent='أنجزت '+done+' من '+items.length+' ('+pct+'%). '+(pct===100?'اكتملت القائمة، مع ضرورة مراجعة المستندات رسمياً.':'ما زالت هناك نقاط تحتاج إلى تحقق.')}
-const savedFont=localStorage.getItem('aqari-font-size');if(savedFont)setFontSize(savedFont);loadProfileAvatar();refreshProfileIdentity();const activeUser=getCurrentUser();if(activeUser&&activeUser.token)showUserProfile(activeUser.phone,activeUser.name,activeUser.token);else if(activeUser)localStorage.removeItem('aqari_user');checkBackend();loadAgencies();loadHomepageAds();
+const savedFont=localStorage.getItem('aqari-font-size');if(savedFont)setFontSize(savedFont);loadLatestAppRelease();loadProfileAvatar();refreshProfileIdentity();const activeUser=getCurrentUser();if(activeUser&&activeUser.token)showUserProfile(activeUser.phone,activeUser.name,activeUser.token);else if(activeUser)localStorage.removeItem('aqari_user');checkBackend();loadAgencies();loadHomepageAds();
 loadSitePopups();fetchLiraScopeRate();
 </script>
 
