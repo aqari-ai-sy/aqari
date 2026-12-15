@@ -1571,7 +1571,7 @@ app.get('/api/admin/stats', requireAdmin, async (_req,res) => {
       pool.query('SELECT count(*)::int total,count(*) FILTER(WHERE active)::int active FROM site_popups'),
       pool.query("SELECT count(*)::int total,count(*) FILTER(WHERE status='pending')::int pending,count(*) FILTER(WHERE status='approved')::int approved FROM market_properties"),
       pool.query("SELECT count(*)::int total,count(*) FILTER(WHERE status='new')::int new FROM site_complaints"),
-      pool.query("SELECT count(*)::int total,count(*) FILTER(WHERE visited_at>=now()-interval '24 hours')::int today,count(*) FILTER(WHERE visited_at>=date_trunc('month',now()))::int month FROM site_visits"),
+      pool.query("SELECT count(*)::int total,count(*) FILTER(WHERE visited_at>=now()-interval '24 hours')::int today,count(*) FILTER(WHERE visited_at>=date_trunc('month',now()))::int AS month_visits FROM site_visits"),
       pool.query('SELECT count(*)::int total FROM chat_sessions'),
       pool.query('SELECT count(*)::int total FROM referral_visits')
     ]);
