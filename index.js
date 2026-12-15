@@ -1757,20 +1757,24 @@ app.get('/api/releases', async (_req,res) => {
 
 
 
+app.get('/api/admin/business-accounts',requireAdmin,async(_req,res)=>{
+  try{
+    const r=await pool.query("SELECT id,name,phone,is_suspended,business_subscription_expires_at,created_at FROM users WHERE is_business_account=TRUE ORDER BY business_subscription_expires_at DESC NULLS FIRST,created_at DESC LIMIT 500");
+    res.json({success:true,accounts:r.rows});
+  }catch(error){console.error('Admin Business Accounts Error:',error.message);res.status(500).json({error:'تعذر تحميل الحسابات التجارية'});}
+});
 app.get('/api/admin/business-codes',requireAdmin,async(_req,res)=>{
   try{const r=await pool.query('SELECT id,code,duration_days,max_uses,used_count,active,expires_at,created_at FROM business_activation_codes ORDER BY created_at DESC LIMIT 200');res.json({success:true,codes:r.rows});}
   catch(error){res.status(500).json({error:'تعذر تحميل أكواد التفعيل'});}
 });
 app.post('/api/admin/business-codes',requireAdmin,async(req,res)=>{
-  const b=req.body||{},duration=Number(b.duration_days)||30,maxUses=Number(b.max_uses)||1;
-  const custom=String(b.code||'').trim().toUpperCase();
-  const code=custom||('AQARI-'+crypto.randomBytes(5).toString('hex').toUpperCase());
-  const expiry=b.expires_at?new Date(b.expires_at):null;
-  if(!/^[A-Z0-9+_-]{5,40}$/.test(code)||!Number.isInteger(duration)||duration<1||duration>3650||!Number.isInteger(maxUses)||maxUses<1||maxUses>10000||(expiry&&!Number.isFinite(expiry.getTime())))return res.status(400).json({error:'تحقق من الكود والمدة وعدد مرات الاستخدام وتاريخ الانتهاء'});
+  const b=req.body||{},duration=Number(b.duration_days),maxUses=Number(b.max_uses),validity=Number(b.validity_days);
+  if(!Number.isInteger(duration)||duration<1||duration>3650||!Number.isInteger(maxUses)||maxUses<1||maxUses>10000||!Number.isInteger(validity)||validity<1||validity>3650)return res.status(400).json({error:'أدخل مدة تفعيل وصلاحية وعدد استخدامات صحيحة'});
+  const code='AQARI-'+crypto.randomBytes(5).toString('hex').toUpperCase();
   try{
-    const r=await pool.query('INSERT INTO business_activation_codes(code,duration_days,max_uses,expires_at) VALUES($1,$2,$3,$4) RETURNING id,code,duration_days,max_uses,used_count,active,expires_at,created_at',[code,duration,maxUses,expiry]);
+    const r=await pool.query("INSERT INTO business_activation_codes(code,duration_days,max_uses,expires_at) VALUES($1,$2,$3,NOW()+($4::int*INTERVAL '1 day')) RETURNING id,code,duration_days,max_uses,used_count,active,expires_at,created_at",[code,duration,maxUses,validity]);
     res.status(201).json({success:true,code:r.rows[0]});
-  }catch(error){if(error.code==='23505')return res.status(409).json({error:'هذا الكود موجود مسبقاً'});res.status(500).json({error:'تعذر إنشاء كود التفعيل'});}
+  }catch(error){console.error('Business Code Create Error:',error.message);if(error.code==='23505')return res.status(409).json({error:'حدث تطابق نادر للكود، أعد المحاولة لتوليد كود آخر'});res.status(500).json({error:'تعذر إنشاء كود التفعيل'});}
 });
 app.post('/api/admin/business-codes/:id/status',requireAdmin,async(req,res)=>{
   const id=Number(req.params.id),active=req.body?.active===true;
