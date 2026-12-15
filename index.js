@@ -39,7 +39,7 @@ function issueToken(phone) {
   const signature = crypto.createHmac('sha256', TOKEN_SECRET).update(payload).digest('base64url');
   return payload + '.' + signature;
 }
-function requireSession(req, res, next) {
+async function requireSession(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
   const parts = token.split('.');
@@ -51,9 +51,16 @@ function requireSession(req, res, next) {
   try {
     const payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
     if (!payload.phone || !payload.exp || payload.exp < Date.now()) return res.status(401).json({ error: 'انتهت الجلسة، سجّل الدخول مجدداً' });
+    const account = await pool.query('SELECT is_suspended FROM users WHERE phone=$1', [payload.phone]);
+    if (!account.rowCount) return res.status(401).json({ error: 'الحساب غير موجود' });
+    if (account.rows[0].is_suspended) return res.status(403).json({ error: 'تم إيقاف هذا الحساب مؤقتاً. تواصل مع إدارة عقاري AI.' });
     req.authPhone = payload.phone;
-    next();
-  } catch { return res.status(401).json({ error: 'جلسة غير صالحة' }); }
+    return next();
+  } catch (error) {
+    if (error.status) return res.status(error.status).json({ error: error.message });
+    console.error('Session Validation Error:', error.message);
+    return res.status(500).json({ error: 'تعذر التحقق من الجلسة حالياً' });
+  }
 }
 function requireOwnPhone(req, res) {
   if (!req.body.phone || req.body.phone !== req.authPhone) {
@@ -63,7 +70,7 @@ function requireOwnPhone(req, res) {
   return true;
 }
 
-function optionalSession(req, res, next) {
+async function optionalSession(req, res, next) {
   const header = req.headers.authorization || '', token = header.startsWith('Bearer ') ? header.slice(7) : '';
   if (!token) {
     if (req.body?.phone) return res.status(401).json({ error: 'سجّل الدخول قبل إرسال رقم الحساب' });
@@ -78,10 +85,16 @@ function optionalSession(req, res, next) {
   try {
     const payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
     if (!payload.phone || !payload.exp || payload.exp < Date.now()) return res.status(401).json({ error: 'انتهت الجلسة، سجّل الدخول مجدداً' });
+    const account = await pool.query('SELECT is_suspended FROM users WHERE phone=$1', [payload.phone]);
+    if (!account.rowCount) return res.status(401).json({ error: 'الحساب غير موجود' });
+    if (account.rows[0].is_suspended) return res.status(403).json({ error: 'تم إيقاف هذا الحساب مؤقتاً. تواصل مع إدارة عقاري AI.' });
     req.authPhone = payload.phone;
     if (req.body?.phone && req.body.phone !== req.authPhone) return res.status(403).json({ error: 'رقم الحساب لا يطابق الجلسة المسجلة' });
-    next();
-  } catch { return res.status(401).json({ error: 'جلسة غير صالحة' }); }
+    return next();
+  } catch (error) {
+    console.error('Optional Session Validation Error:', error.message);
+    return res.status(500).json({ error: 'تعذر التحقق من الجلسة حالياً' });
+  }
 }
 
 const requestBuckets = new Map();
@@ -1281,6 +1294,285 @@ app.post('/api/admin/banner', requireAdmin, async (req, res) => {
     res.status(500).json({ error: 'تعذر حفظ إعدادات الشريط المتحرك' });
   }
 });
+
+
+/* Operational modules: marketplace, users, features, complaints, metrics and releases. */
+app.use('/api/admin', (req, res, next) => {
+  if (req.path === '/login' || !req.headers.authorization) return next();
+  res.on('finish', () => {
+    pool.query(
+      'INSERT INTO admin_audit_logs(action,method,route,status_code,ip_address) VALUES($1,$2,$3,$4,$5)',
+      [req.method + ' ' + req.path, req.method, '/api/admin' + req.path, res.statusCode, requestIp(req)]
+    ).catch(error => console.error('Admin Audit Write Error:', error.message));
+  });
+  next();
+});
+
+app.get('/api/site/config', async (_req, res) => {
+  try {
+    const [flags, maintenance] = await Promise.all([
+      pool.query('SELECT feature_key,enabled FROM site_feature_flags'),
+      pool.query("SELECT setting_value FROM site_settings WHERE setting_key='maintenance'")
+    ]);
+    const featureFlags = {};
+    flags.rows.forEach(row => { featureFlags[row.feature_key] = row.enabled; });
+    const value = maintenance.rows[0]?.setting_value || {};
+    res.set('Cache-Control','no-store');
+    res.json({success:true,features:featureFlags,maintenance:{enabled:value.enabled===true,message:value.message||''}});
+  } catch (error) {
+    console.error('Site Config Error:',error.message);
+    res.status(503).json({error:'تعذر تحميل إعدادات الموقع'});
+  }
+});
+
+app.post('/api/metrics/visit', async (req,res) => {
+  const visitor = String(req.body?.visitor_id || '');
+  const path = String(req.body?.path || '/').slice(0,240);
+  if (!/^[A-Za-z0-9_-]{16,100}$/.test(visitor)) return res.status(400).json({error:'معرّف الزيارة غير صالح'});
+  try {
+    const hash = crypto.createHmac('sha256',TOKEN_SECRET).update(visitor).digest('hex');
+    const recent = await pool.query(
+      "SELECT 1 FROM site_visits WHERE visitor_hash=$1 AND path=$2 AND visited_at > now()-interval '30 minutes' LIMIT 1",
+      [hash,path]
+    );
+    if (!recent.rowCount) await pool.query('INSERT INTO site_visits(visitor_hash,path) VALUES($1,$2)',[hash,path]);
+    res.json({success:true,recorded:!recent.rowCount});
+  } catch(error) {
+    console.error('Visit Metric Error:',error.message);
+    res.status(500).json({error:'تعذر تسجيل الزيارة'});
+  }
+});
+
+app.get('/api/market/properties', async (req,res) => {
+  try {
+    const region=String(req.query.region||'').slice(0,80);
+    const type=String(req.query.type||'').slice(0,40);
+    const values=[]; let where="status='approved'";
+    if(region){values.push(region);where+=' AND governorate=
+const httpServer = http.createServer(app);
+registerLiveVoice(app, httpServer);
+httpServer.listen(PORT, '0.0.0.0', () => {
+  console.log(`✅ السيرفر شغال على المنفذ ${PORT}`);
+});
++values.length;}
+    if(type){values.push(type);where+=' AND property_type=
+const httpServer = http.createServer(app);
+registerLiveVoice(app, httpServer);
+httpServer.listen(PORT, '0.0.0.0', () => {
+  console.log(`✅ السيرفر شغال على المنفذ ${PORT}`);
+});
++values.length;}
+    const result=await pool.query(
+      'SELECT id,title,property_type,listing_type,governorate,city,address,area_m2,bedrooms,bathrooms,price,currency,description,contact_name,contact_phone,whatsapp,images,featured,views_count,contact_count,created_at FROM market_properties WHERE '+where+' ORDER BY featured DESC,created_at DESC LIMIT 100',
+      values
+    );
+    res.set('Cache-Control','no-store');
+    res.json({success:true,properties:result.rows});
+  } catch(error) {
+    console.error('Public Market List Error:',error.message);
+    res.status(500).json({error:'تعذر تحميل العقارات'});
+  }
+});
+app.post('/api/market/properties', requireSession, async (req,res) => {
+  const b=req.body||{};
+  const clean={
+    title:String(b.title||'').trim().slice(0,180),
+    property_type:String(b.property_type||'شقة').slice(0,40),
+    listing_type:String(b.listing_type||'بيع'),
+    governorate:String(b.governorate||'').trim().slice(0,80),
+    city:String(b.city||'').trim().slice(0,100),
+    address:String(b.address||'').trim().slice(0,500),
+    area_m2:Number(b.area_m2)||null,
+    bedrooms:Number.isInteger(Number(b.bedrooms))?Number(b.bedrooms):null,
+    bathrooms:Number.isInteger(Number(b.bathrooms))?Number(b.bathrooms):null,
+    price:Number(b.price),
+    currency:String(b.currency||'USD'),
+    description:String(b.description||'').trim().slice(0,3000),
+    contact_name:String(b.contact_name||'').trim().slice(0,120),
+    contact_phone:String(b.contact_phone||'').trim().slice(0,40),
+    whatsapp:String(b.whatsapp||'').trim().slice(0,40),
+    images:Array.isArray(b.images)?b.images.filter(x=>typeof x==='string'&&/^https:\/\//i.test(x)).slice(0,8):[]
+  };
+  if(!clean.title||!clean.governorate||!clean.contact_phone||!Number.isFinite(clean.price)||clean.price<=0||!['بيع','إيجار'].includes(clean.listing_type)) return res.status(400).json({error:'العنوان والمحافظة ورقم التواصل والسعر ونوع العرض مطلوبة'});
+  try {
+    const result=await pool.query(
+      'INSERT INTO market_properties(title,property_type,listing_type,governorate,city,address,area_m2,bedrooms,bathrooms,price,currency,description,contact_name,contact_phone,whatsapp,images,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING id,status,created_at',
+      [clean.title,clean.property_type,clean.listing_type,clean.governorate,clean.city,clean.address,clean.area_m2,clean.bedrooms,clean.bathrooms,clean.price,clean.currency,clean.description,clean.contact_name||req.authPhone,clean.contact_phone,clean.whatsapp,JSON.stringify(clean.images),'pending']
+    );
+    res.status(201).json({success:true,property:result.rows[0],message:'تم استلام إعلانك، وسيظهر بعد مراجعته من الإدارة.'});
+  } catch(error) {
+    console.error('Market Property Submit Error:',error.message);
+    res.status(500).json({error:'تعذر إرسال الإعلان حالياً'});
+  }
+});
+app.post('/api/market/properties/:id/view', async (req,res) => {
+  const id=Number(req.params.id);
+  if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'معرّف العقار غير صالح'});
+  try { await pool.query("UPDATE market_properties SET views_count=views_count+1 WHERE id=$1 AND status='approved'",[id]); res.json({success:true}); }
+  catch(error){res.status(500).json({error:'تعذر تسجيل المشاهدة'});}
+});
+app.post('/api/market/properties/:id/contact', async (req,res) => {
+  const id=Number(req.params.id);
+  if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'معرّف العقار غير صالح'});
+  try {
+    const result=await pool.query("UPDATE market_properties SET contact_count=contact_count+1 WHERE id=$1 AND status='approved' RETURNING contact_phone,whatsapp",[id]);
+    if(!result.rowCount)return res.status(404).json({error:'العقار غير متاح'});
+    res.json({success:true,phone:result.rows[0].contact_phone,whatsapp:result.rows[0].whatsapp||result.rows[0].contact_phone});
+  } catch(error){res.status(500).json({error:'تعذر تسجيل التواصل'});}
+});
+
+app.post('/api/complaints', async (req,res) => {
+  const b=req.body||{};
+  const name=String(b.name||'').trim().slice(0,120), phone=String(b.phone||'').trim().slice(0,40), email=String(b.email||'').trim().slice(0,180);
+  const category=String(b.category||'مقترح').slice(0,40), subject=String(b.subject||'').trim().slice(0,180), message=String(b.message||'').trim().slice(0,5000);
+  if(!subject||message.length<8)return res.status(400).json({error:'اكتب عنواناً ورسالة لا تقل عن 8 أحرف'});
+  if(!allowedByRateLimit('complaint:'+requestIp(req),5,60*60*1000))return res.status(429).json({error:'وصلت إلى الحد المؤقت لإرسال الرسائل. حاول لاحقاً.'});
+  try {
+    const result=await pool.query('INSERT INTO site_complaints(name,phone,email,category,subject,message) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,created_at',[name,phone,email,category,subject,message]);
+    res.status(201).json({success:true,complaint:result.rows[0],message:'تم استلام رسالتك بنجاح. شكراً لتواصلك مع عقاري AI.'});
+  } catch(error){console.error('Complaint Submit Error:',error.message);res.status(500).json({error:'تعذر إرسال الرسالة حالياً'});}
+});
+
+app.get('/api/admin/users', requireAdmin, async (req,res) => {
+  try {
+    const q=String(req.query.q||'').trim().slice(0,100);
+    const result=await pool.query(
+      "SELECT u.id,u.name,u.phone,u.created_at,u.is_suspended,u.suspension_reason,u.is_business_account,u.business_subscription_expires_at,(SELECT max(cs.updated_at) FROM chat_sessions cs WHERE cs.user_phone=u.phone) AS last_activity FROM users u WHERE ($1='' OR u.phone ILIKE '%'||$1||'%' OR COALESCE(u.name,'') ILIKE '%'||$1||'%') ORDER BY u.created_at DESC LIMIT 250",
+      [q]
+    );
+    res.json({success:true,users:result.rows});
+  } catch(error){console.error('Admin Users Error:',error.message);res.status(500).json({error:'تعذر جلب الحسابات'});}
+});
+app.post('/api/admin/users/:id/status', requireAdmin, async (req,res) => {
+  const id=Number(req.params.id), suspended=req.body?.suspended===true, reason=String(req.body?.reason||'').trim().slice(0,500);
+  if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'معرّف الحساب غير صالح'});
+  try {
+    const result=await pool.query('UPDATE users SET is_suspended=$1,suspension_reason=$2,suspended_at=CASE WHEN $1 THEN now() ELSE NULL END,session_version=session_version+1 WHERE id=$3 RETURNING id,is_suspended',[suspended,reason,id]);
+    if(!result.rowCount)return res.status(404).json({error:'الحساب غير موجود'});
+    res.json({success:true,user:result.rows[0]});
+  } catch(error){console.error('Admin User Status Error:',error.message);res.status(500).json({error:'تعذر تحديث حالة الحساب'});}
+});
+app.post('/api/admin/users/:id/business', requireAdmin, async (req,res) => {
+  const id=Number(req.params.id), enabled=req.body?.enabled===true, expiry=req.body?.expires_at||null;
+  if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'معرّف الحساب غير صالح'});
+  if(expiry && !Number.isFinite(Date.parse(expiry)))return res.status(400).json({error:'تاريخ انتهاء الاشتراك غير صالح'});
+  try {
+    const result=await pool.query('UPDATE users SET is_business_account=$1,business_subscription_expires_at=$2 WHERE id=$3 RETURNING id,is_business_account,business_subscription_expires_at',[enabled,enabled?expiry:null,id]);
+    if(!result.rowCount)return res.status(404).json({error:'الحساب غير موجود'});
+    res.json({success:true,user:result.rows[0]});
+  } catch(error){console.error('Admin Business Account Error:',error.message);res.status(500).json({error:'تعذر تحديث الاشتراك التجاري'});}
+});
+
+app.get('/api/admin/market/properties', requireAdmin, async (req,res) => {
+  try {
+    const status=String(req.query.status||'all');
+    const allowed=['all','pending','approved','rejected','hidden'];
+    if(!allowed.includes(status))return res.status(400).json({error:'حالة فلترة غير صحيحة'});
+    const result=await pool.query(
+      'SELECT * FROM market_properties WHERE ($1=\\'all\\' OR status=$1) ORDER BY created_at DESC LIMIT 300',[status]
+    );
+    res.json({success:true,properties:result.rows});
+  } catch(error){console.error('Admin Market List Error:',error.message);res.status(500).json({error:'تعذر جلب العقارات'});}
+});
+app.post('/api/admin/market/properties', requireAdmin, async (req,res) => {
+  const b=req.body||{}, id=Number(b.id)||0, action=String(b.action||'status');
+  try {
+    if(action==='status') {
+      const status=String(b.status||'');
+      if(!['pending','approved','rejected','hidden'].includes(status))return res.status(400).json({error:'حالة العقار غير صحيحة'});
+      const result=await pool.query('UPDATE market_properties SET status=$1,rejection_reason=$2,featured=$3,published_at=CASE WHEN $1=\\'approved\\' THEN COALESCE(published_at,now()) ELSE published_at END,updated_at=now() WHERE id=$4 RETURNING id,status,featured',[status,String(b.rejection_reason||'').slice(0,500),b.featured===true,id]);
+      if(!result.rowCount)return res.status(404).json({error:'العقار غير موجود'});
+      return res.json({success:true,property:result.rows[0]});
+    }
+    if(action==='save') {
+      const title=String(b.title||'').trim().slice(0,180), phone=String(b.contact_phone||'').trim().slice(0,40), region=String(b.governorate||'').trim().slice(0,80), price=Number(b.price);
+      if(!title||!phone||!region||!Number.isFinite(price)||price<=0)return res.status(400).json({error:'العنوان والمحافظة ورقم التواصل والسعر مطلوبة'});
+      const vals=[title,String(b.property_type||'شقة').slice(0,40),String(b.listing_type||'بيع'),region,String(b.city||'').slice(0,100),String(b.address||'').slice(0,500),price,String(b.currency||'USD'),String(b.description||'').slice(0,3000),String(b.contact_name||'').slice(0,120),phone,String(b.whatsapp||'').slice(0,40),JSON.stringify(Array.isArray(b.images)?b.images.filter(x=>typeof x==='string'&&/^https:\\/\\//i.test(x)).slice(0,8):[])];
+      let result;
+      if(id) result=await pool.query('UPDATE market_properties SET title=$1,property_type=$2,listing_type=$3,governorate=$4,city=$5,address=$6,price=$7,currency=$8,description=$9,contact_name=$10,contact_phone=$11,whatsapp=$12,images=$13::jsonb,updated_at=now() WHERE id=$14 RETURNING *',[...vals,id]);
+      else result=await pool.query('INSERT INTO market_properties(title,property_type,listing_type,governorate,city,address,price,currency,description,contact_name,contact_phone,whatsapp,images,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,\\'approved\\') RETURNING *',vals);
+      return res.json({success:true,property:result.rows[0]});
+    }
+    return res.status(400).json({error:'عملية غير معروفة'});
+  } catch(error){console.error('Admin Market Save Error:',error.message);res.status(500).json({error:'تعذر حفظ العقار'});}
+});
+
+app.get('/api/admin/features', requireAdmin, async (_req,res) => {
+  try {const r=await pool.query('SELECT feature_key,label,enabled,updated_at FROM site_feature_flags ORDER BY feature_key');res.json({success:true,features:r.rows});}
+  catch(error){res.status(500).json({error:'تعذر تحميل إعدادات الخدمات'});}
+});
+app.post('/api/admin/features', requireAdmin, async (req,res) => {
+  const key=String(req.body?.feature_key||''), enabled=req.body?.enabled===true;
+  try {
+    const r=await pool.query('UPDATE site_feature_flags SET enabled=$1,updated_at=now() WHERE feature_key=$2 RETURNING feature_key,enabled',[enabled,key]);
+    if(!r.rowCount)return res.status(404).json({error:'الخدمة غير موجودة'});
+    res.json({success:true,feature:r.rows[0]});
+  } catch(error){res.status(500).json({error:'تعذر حفظ حالة الخدمة'});}
+});
+
+app.get('/api/admin/complaints', requireAdmin, async (req,res) => {
+  const status=String(req.query.status||'all');
+  try {const r=await pool.query('SELECT * FROM site_complaints WHERE ($1=\\'all\\' OR status=$1) ORDER BY created_at DESC LIMIT 300',[status]);res.json({success:true,complaints:r.rows});}
+  catch(error){res.status(500).json({error:'تعذر تحميل الشكاوى'});}
+});
+app.post('/api/admin/complaints/:id', requireAdmin, async (req,res) => {
+  const id=Number(req.params.id), status=String(req.body?.status||'new'), reply=String(req.body?.admin_reply||'').slice(0,5000);
+  if(!Number.isInteger(id)||id<1||!['new','in_progress','resolved','closed'].includes(status))return res.status(400).json({error:'بيانات التحديث غير صحيحة'});
+  try {const r=await pool.query('UPDATE site_complaints SET status=$1,admin_reply=$2,updated_at=now() WHERE id=$3 RETURNING id,status,admin_reply',[status,reply,id]);if(!r.rowCount)return res.status(404).json({error:'الشكوى غير موجودة'});res.json({success:true,complaint:r.rows[0]});}
+  catch(error){res.status(500).json({error:'تعذر تحديث الشكوى'});}
+});
+
+app.get('/api/admin/stats', requireAdmin, async (_req,res) => {
+  try {
+    const [users,agencies,ads,popups,properties,complaints,visits,chats,referrals]=await Promise.all([
+      pool.query('SELECT count(*)::int total,count(*) FILTER(WHERE is_suspended)::int suspended,count(*) FILTER(WHERE is_business_account AND (business_subscription_expires_at IS NULL OR business_subscription_expires_at>now()))::int business FROM users'),
+      pool.query('SELECT count(*)::int total,count(*) FILTER(WHERE is_verified)::int verified FROM agencies'),
+      pool.query('SELECT count(*)::int total,count(*) FILTER(WHERE active)::int active FROM site_ads'),
+      pool.query('SELECT count(*)::int total,count(*) FILTER(WHERE active)::int active FROM site_popups'),
+      pool.query("SELECT count(*)::int total,count(*) FILTER(WHERE status='pending')::int pending,count(*) FILTER(WHERE status='approved')::int approved FROM market_properties"),
+      pool.query("SELECT count(*)::int total,count(*) FILTER(WHERE status='new')::int new FROM site_complaints"),
+      pool.query("SELECT count(*)::int total,count(*) FILTER(WHERE visited_at>=now()-interval '24 hours')::int today,count(*) FILTER(WHERE visited_at>=date_trunc('month',now()))::int month FROM site_visits"),
+      pool.query('SELECT count(*)::int total FROM chat_sessions'),
+      pool.query('SELECT count(*)::int total FROM referral_visits')
+    ]);
+    res.json({success:true,stats:{users:users.rows[0],agencies:agencies.rows[0],ads:ads.rows[0],popups:popups.rows[0],properties:properties.rows[0],complaints:complaints.rows[0],visits:visits.rows[0],chats:chats.rows[0],referrals:referrals.rows[0]}});
+  } catch(error){console.error('Admin Stats Error:',error.message);res.status(500).json({error:'تعذر تحميل الإحصائيات'});}
+});
+
+app.get('/api/admin/maintenance', requireAdmin, async (_req,res) => {
+  try {const r=await pool.query("SELECT setting_value FROM site_settings WHERE setting_key='maintenance'");const value=r.rows[0]?.setting_value||{};res.json({success:true,maintenance:{enabled:value.enabled===true,message:value.message||''}});}
+  catch(error){res.status(500).json({error:'تعذر تحميل وضع الصيانة'});}
+});
+app.post('/api/admin/maintenance', requireAdmin, async (req,res) => {
+  const enabled=req.body?.enabled===true, message=String(req.body?.message||'').trim().slice(0,500)||'الموقع تحت الصيانة حالياً. سنعود قريباً.';
+  try {const value={enabled,message};await pool.query("INSERT INTO site_settings(setting_key,setting_value,updated_at) VALUES('maintenance',$1::jsonb,now()) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_at=now()",[JSON.stringify(value)]);res.json({success:true,maintenance:value});}
+  catch(error){res.status(500).json({error:'تعذر حفظ وضع الصيانة'});}
+});
+
+app.get('/api/admin/audit', requireAdmin, async (_req,res) => {
+  try {const r=await pool.query('SELECT id,action,method,route,status_code,ip_address,created_at FROM admin_audit_logs ORDER BY created_at DESC LIMIT 300');res.json({success:true,logs:r.rows});}
+  catch(error){res.status(500).json({error:'تعذر تحميل سجل العمليات'});}
+});
+app.get('/api/admin/releases', requireAdmin, async (_req,res) => {
+  try {const r=await pool.query('SELECT * FROM app_releases ORDER BY released_at DESC,id DESC LIMIT 100');res.json({success:true,releases:r.rows});}
+  catch(error){res.status(500).json({error:'تعذر تحميل الإصدارات'});}
+});
+app.post('/api/admin/releases', requireAdmin, async (req,res) => {
+  const b=req.body||{}, id=Number(b.id)||0, version=String(b.version||'').trim().slice(0,40), title=String(b.title||'').trim().slice(0,180), notes=String(b.notes||'').trim().slice(0,5000), type=String(b.release_type||'stable'), published=b.published!==false;
+  if(!version||!title||!['stable','beta','hotfix'].includes(type))return res.status(400).json({error:'رقم الإصدار والعنوان ونوع الإصدار مطلوبة'});
+  try {
+    const r=id
+      ? await pool.query('UPDATE app_releases SET version=$1,title=$2,notes=$3,release_type=$4,published=$5 WHERE id=$6 RETURNING *',[version,title,notes,type,published,id])
+      : await pool.query('INSERT INTO app_releases(version,title,notes,release_type,published) VALUES($1,$2,$3,$4,$5) RETURNING *',[version,title,notes,type,published]);
+    if(!r.rowCount)return res.status(404).json({error:'الإصدار غير موجود'});
+    res.json({success:true,release:r.rows[0]});
+  } catch(error){res.status(500).json({error:'تعذر حفظ الإصدار'});}
+});
+app.get('/api/releases', async (_req,res) => {
+  try {const r=await pool.query('SELECT version,title,notes,release_type,released_at FROM app_releases WHERE published=true ORDER BY released_at DESC LIMIT 30');res.json({success:true,releases:r.rows});}
+  catch(error){res.status(500).json({error:'تعذر تحميل التحديثات'});}
+});
+
 
 const PORT = process.env.PORT || 3000;
 const httpServer = http.createServer(app);
