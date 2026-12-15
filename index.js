@@ -1148,7 +1148,7 @@ app.get('/api/popups', async (_req, res) => {
   try {
     await popupTableReady;
     const result = await pool.query(
-      `SELECT id,title,message,image_url,button_text,target_url,page_scope,delay_seconds,frequency
+      `SELECT id,title,message,image_url,button_text,target_url,page_scope,delay_seconds,frequency,active
        FROM site_popups WHERE active=true ORDER BY id DESC`
     );
     res.set('Cache-Control', 'no-store, max-age=0');
