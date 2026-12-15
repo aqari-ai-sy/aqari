@@ -779,7 +779,7 @@ async function loadProfileAvatar(){
   try{
    const remote=await api('/api/profile/get',{method:'POST',body:JSON.stringify({phone:user.phone})});
    const remoteName=String(remote.name||'').trim();
-   user.accountType=remote.accountType||user.accountType||'personal';user.isBusinessAccount=remote.isBusinessAccount===true;user.businessConversionUsed=remote.businessConversionUsed===true;user.businessSubscriptionExpiresAt=remote.businessSubscriptionExpiresAt||null;localStorage.setItem('aqari_user',JSON.stringify(user));renderBusinessAccountPanel();
+   user.accountType=remote.accountType||user.accountType||'personal';user.isBusinessAccount=remote.isBusinessAccount===true;user.businessConversionUsed=remote.businessConversionUsed===true;user.businessSubscriptionExpiresAt=remote.businessSubscriptionExpiresAt||null;localStorage.setItem('aqari_user',JSON.stringify(user));refreshProfileIdentity();
    if(remoteName&&remoteName!==user.name){
     user.name=remoteName;
     localStorage.setItem('aqari_user',JSON.stringify(user));
