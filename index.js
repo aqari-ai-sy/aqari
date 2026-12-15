@@ -1680,7 +1680,7 @@ app.get('/api/releases/:id/apk', async (req,res) => {
       'Content-Type':'application/vnd.android.package-archive',
       'Content-Length':String(asset.file_size),
       'Content-Disposition':'attachment; filename="' + asset.filename + '"',
-      'Cache-Control':'public, max-age=86400',
+      'Cache-Control':'no-store',
       'ETag':'"' + asset.sha256 + '"',
       'X-Content-Type-Options':'nosniff'
     });
