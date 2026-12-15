@@ -554,10 +554,10 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
      OutlinedButton(onClick={deleteConfirmOne=!deleteConfirmOne},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.outlinedButtonColors(containerColor=if(deleteConfirmOne)Color(0xFF3A3021) else Panel)){Text((if(deleteConfirmOne)"✓ " else "□ ")+"أفهم أن حذف الحساب نهائي",color=Gold)}
      OutlinedButton(onClick={deleteConfirmTwo=!deleteConfirmTwo},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.outlinedButtonColors(containerColor=if(deleteConfirmTwo)Color(0xFF3A3021) else Panel)){Text((if(deleteConfirmTwo)"✓ " else "□ ")+"أؤكد حذف الحساب وبياناته الشخصية",color=Gold)}
      Field("اكتب العبارة حرفياً: حذف حسابي",deletePhrase){deletePhrase=it}
-     GoldButton(if(busy)"يرجى الانتظار…" else "حذف الحساب نهائياً"){
-      if(!busy&&deletePassword.isNotBlank()&&deleteConfirmOne&&deleteConfirmTwo&&deletePhrase=="حذف حسابي"){
-       busy=true;scope.launch{status=runCatching{val result=apiPostAuth("/api/profile/delete",JSONObject().put("password",deletePassword).put("confirmOne",true).put("confirmTwo",true).put("phrase",deletePhrase),token);if(!result.optBoolean("success"))error(result.optString("error","تعذر حذف الحساب"));prefs.edit().clear().apply();phone="";name="";newName="";password="";deletePassword="";deletePhrase="";"تم حذف الحساب نهائياً";onLogout()}.getOrElse{it.message?: "تعذر حذف الحساب"};busy=false}
-      }else status="أدخل كلمة المرور، وفعّل التأكيدين، واكتب «حذف حسابي» تماماً."
+     Button(onClick={
+      busy=true;scope.launch{status=runCatching{val result=apiPostAuth("/api/profile/delete",JSONObject().put("password",deletePassword).put("confirmOne",true).put("confirmTwo",true).put("phrase",deletePhrase),token);if(!result.optBoolean("success"))error(result.optString("error","تعذر حذف الحساب"));prefs.edit().clear().apply();phone="";name="";newName="";password="";deletePassword="";deletePhrase="";"تم حذف الحساب نهائياً";onLogout()}.getOrElse{it.message?: "تعذر حذف الحساب"};busy=false}
+     },enabled=deletePassword.isNotBlank()&&deleteConfirmOne&&deleteConfirmTwo&&deletePhrase=="حذف حسابي"&&!busy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF7B3D3D),disabledContainerColor=Panel)){
+      Text(if(busy)"يرجى الانتظار…" else "حذف الحساب نهائياً",color=Color.White)
      }
     }
    }
