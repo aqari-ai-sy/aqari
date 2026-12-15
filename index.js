@@ -1368,17 +1368,12 @@ app.post('/api/metrics/visit', async (req,res) => {
 
 app.get('/api/market/properties', async (req,res) => {
   try {
-    const region=String(req.query.region||'').slice(0,80);
-    const type=String(req.query.type||'').slice(0,40);
+    const q=String(req.query.q||'').trim().slice(0,100), type=String(req.query.type||'').slice(0,40);
     const values=[]; let where="status='approved'";
-    if(region){values.push(region);where+=' AND governorate=$'+values.length;}
+    if(q){values.push('%'+q+'%');const n=values.length;where+=' AND (title ILIKE $'+n+' OR governorate ILIKE $'+n+' OR city ILIKE $'+n+' OR address ILIKE $'+n+')';}
     if(type){values.push(type);where+=' AND property_type=$'+values.length;}
-    const result=await pool.query(
-      'SELECT id,title,property_type,listing_type,governorate,city,address,area_m2,bedrooms,bathrooms,price,currency,description,contact_name,images,featured,views_count,contact_count,created_at FROM market_properties WHERE '+where+' ORDER BY featured DESC,created_at DESC LIMIT 100',
-      values
-    );
-    res.set('Cache-Control','no-store');
-    res.json({success:true,properties:result.rows});
+    const result=await pool.query('SELECT id,title,property_type,listing_type,governorate,city,address,area_m2,bedrooms,bathrooms,price,currency,description,contact_name,images,featured,views_count,contact_count,created_at FROM market_properties WHERE '+where+' ORDER BY featured DESC,created_at DESC LIMIT 100',values);
+    res.set('Cache-Control','no-store');res.json({success:true,properties:result.rows});
   } catch(error) {
     console.error('Public Market List Error:',error.message);
     res.status(500).json({error:'تعذر تحميل العقارات'});
