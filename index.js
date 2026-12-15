@@ -1,3 +1,6 @@
+if (process.env.DEMO_BUSINESS_CODE) {
+  require('./demo-preview-server');
+} else {
 const express = require('express');
 const http = require('http');
 const { registerLiveVoice } = require('./voice-live');
@@ -1407,3 +1410,5 @@ registerLiveVoice(app, httpServer);
 httpServer.listen(PORT, '0.0.0.0', () => {
   console.log(`✅ السيرفر شغال على المنفذ ${PORT}`);
 });
+
+}
