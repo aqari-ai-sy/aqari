@@ -237,7 +237,26 @@ pool.query('SELECT NOW()')
   .then(() => console.log('✅ تم الاتصال بقاعدة البيانات بنجاح'))
   .catch(err => console.error('❌ فشل الاتصال بقاعدة البيانات:', err.message));
 
+
 pool.on('error', (err) => console.error('❌ خطأ في اتصال قاعدة البيانات:', err));
+
+// Enforce maintenance and service switches at the API boundary (admin and status endpoints remain reachable).
+app.use(async (req,res,next)=>{
+  if(!req.path.startsWith('/api/')||req.path.startsWith('/api/admin/')||
+     ['/api/site/config','/api/metrics/visit','/api/complaints'].includes(req.path)) return next();
+  try{
+    const setting=await pool.query("SELECT setting_value FROM site_settings WHERE setting_key='maintenance'");
+    const maintenance=setting.rows[0]?.setting_value||{};
+    if(maintenance.enabled===true) return res.status(503).json({error:maintenance.message||'الموقع تحت الصيانة حالياً',maintenance:true});
+    const featureMap=[['/api/chat','ai_assistant'],['/api/market','property_market'],['/api/agencies','agency_directory'],['/api/ads','site_ads']];
+    const matched=featureMap.find(([prefix])=>req.path.startsWith(prefix));
+    if(matched){
+      const flag=await pool.query('SELECT enabled FROM site_feature_flags WHERE feature_key=$1',[matched[1]]);
+      if(flag.rowCount&&!flag.rows[0].enabled)return res.status(503).json({error:'هذه الخدمة متوقفة مؤقتاً من إدارة المنصة'});
+    }
+    next();
+  }catch(error){console.error('Site Gate Error:',error.message);next();}
+});
 
 // OTP challenges must survive Render restarts and instance recycling.
 const otpTableReady = pool.query(`
@@ -1348,20 +1367,8 @@ app.get('/api/market/properties', async (req,res) => {
     const region=String(req.query.region||'').slice(0,80);
     const type=String(req.query.type||'').slice(0,40);
     const values=[]; let where="status='approved'";
-    if(region){values.push(region);where+=' AND governorate=
-const httpServer = http.createServer(app);
-registerLiveVoice(app, httpServer);
-httpServer.listen(PORT, '0.0.0.0', () => {
-  console.log(`✅ السيرفر شغال على المنفذ ${PORT}`);
-});
-+values.length;}
-    if(type){values.push(type);where+=' AND property_type=
-const httpServer = http.createServer(app);
-registerLiveVoice(app, httpServer);
-httpServer.listen(PORT, '0.0.0.0', () => {
-  console.log(`✅ السيرفر شغال على المنفذ ${PORT}`);
-});
-+values.length;}
+    if(region){values.push(region);where+=' AND governorate=$'+values.length;}
+    if(type){values.push(type);where+=' AND property_type=$'+values.length;}
     const result=await pool.query(
       'SELECT id,title,property_type,listing_type,governorate,city,address,area_m2,bedrooms,bathrooms,price,currency,description,contact_name,contact_phone,whatsapp,images,featured,views_count,contact_count,created_at FROM market_properties WHERE '+where+' ORDER BY featured DESC,created_at DESC LIMIT 100',
       values
@@ -1469,7 +1476,7 @@ app.get('/api/admin/market/properties', requireAdmin, async (req,res) => {
     const allowed=['all','pending','approved','rejected','hidden'];
     if(!allowed.includes(status))return res.status(400).json({error:'حالة فلترة غير صحيحة'});
     const result=await pool.query(
-      'SELECT * FROM market_properties WHERE ($1=\\'all\\' OR status=$1) ORDER BY created_at DESC LIMIT 300',[status]
+      "SELECT * FROM market_properties WHERE ($1='all' OR status=$1) ORDER BY created_at DESC LIMIT 300",[status]
     );
     res.json({success:true,properties:result.rows});
   } catch(error){console.error('Admin Market List Error:',error.message);res.status(500).json({error:'تعذر جلب العقارات'});}
@@ -1480,7 +1487,7 @@ app.post('/api/admin/market/properties', requireAdmin, async (req,res) => {
     if(action==='status') {
       const status=String(b.status||'');
       if(!['pending','approved','rejected','hidden'].includes(status))return res.status(400).json({error:'حالة العقار غير صحيحة'});
-      const result=await pool.query('UPDATE market_properties SET status=$1,rejection_reason=$2,featured=$3,published_at=CASE WHEN $1=\\'approved\\' THEN COALESCE(published_at,now()) ELSE published_at END,updated_at=now() WHERE id=$4 RETURNING id,status,featured',[status,String(b.rejection_reason||'').slice(0,500),b.featured===true,id]);
+      "UPDATE market_properties SET status=$1,rejection_reason=$2,featured=$3,published_at=CASE WHEN $1='approved' THEN COALESCE(published_at,now()) ELSE published_at END,updated_at=now() WHERE id=$4 RETURNING id,status,featured",[status,String(b.rejection_reason||'').slice(0,500),b.featured===true,id]);
       if(!result.rowCount)return res.status(404).json({error:'العقار غير موجود'});
       return res.json({success:true,property:result.rows[0]});
     }
@@ -1490,7 +1497,7 @@ app.post('/api/admin/market/properties', requireAdmin, async (req,res) => {
       const vals=[title,String(b.property_type||'شقة').slice(0,40),String(b.listing_type||'بيع'),region,String(b.city||'').slice(0,100),String(b.address||'').slice(0,500),price,String(b.currency||'USD'),String(b.description||'').slice(0,3000),String(b.contact_name||'').slice(0,120),phone,String(b.whatsapp||'').slice(0,40),JSON.stringify(Array.isArray(b.images)?b.images.filter(x=>typeof x==='string'&&/^https:\\/\\//i.test(x)).slice(0,8):[])];
       let result;
       if(id) result=await pool.query('UPDATE market_properties SET title=$1,property_type=$2,listing_type=$3,governorate=$4,city=$5,address=$6,price=$7,currency=$8,description=$9,contact_name=$10,contact_phone=$11,whatsapp=$12,images=$13::jsonb,updated_at=now() WHERE id=$14 RETURNING *',[...vals,id]);
-      else result=await pool.query('INSERT INTO market_properties(title,property_type,listing_type,governorate,city,address,price,currency,description,contact_name,contact_phone,whatsapp,images,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,\\'approved\\') RETURNING *',vals);
+        : await pool.query("INSERT INTO market_properties(title,property_type,listing_type,governorate,city,address,price,currency,description,contact_name,contact_phone,whatsapp,images,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,'approved') RETURNING *",vals);
       return res.json({success:true,property:result.rows[0]});
     }
     return res.status(400).json({error:'عملية غير معروفة'});
@@ -1512,7 +1519,7 @@ app.post('/api/admin/features', requireAdmin, async (req,res) => {
 
 app.get('/api/admin/complaints', requireAdmin, async (req,res) => {
   const status=String(req.query.status||'all');
-  try {const r=await pool.query('SELECT * FROM site_complaints WHERE ($1=\\'all\\' OR status=$1) ORDER BY created_at DESC LIMIT 300',[status]);res.json({success:true,complaints:r.rows});}
+      "SELECT * FROM market_properties WHERE ($1='all' OR status=$1) ORDER BY created_at DESC LIMIT 300",[status]
   catch(error){res.status(500).json({error:'تعذر تحميل الشكاوى'});}
 });
 app.post('/api/admin/complaints/:id', requireAdmin, async (req,res) => {
