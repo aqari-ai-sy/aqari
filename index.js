@@ -1644,6 +1644,7 @@ function normalizeSyrianMarketPhone(value) {
   let digits=String(value||'').replace(/[٠-٩۰-۹]/g,ch=>String('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'.indexOf(ch)%10)).replace(/\D/g,'');
   if(!digits) return '';
   if(digits.startsWith('00963')) digits=digits.slice(2);
+  else if(digits.startsWith('9630')) digits='963'+digits.slice(4);
   else if(digits.startsWith('963')) { /* already international */ }
   else if(digits.startsWith('0963')) digits='963'+digits.slice(4);
   else if(digits.startsWith('09')) digits='963'+digits.slice(1);
