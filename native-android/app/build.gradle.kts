@@ -11,8 +11,8 @@ android {
         applicationId = "sy.aqari.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 202
-        versionName = "2.0.1"
+        versionCode = 203
+        versionName = "2.0.0"
     }
     signingConfigs {
         create("release") {
