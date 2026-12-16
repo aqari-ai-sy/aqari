@@ -53,6 +53,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
 import sy.aqari.ai.ui.theme.*
 import kotlin.math.sin
 
@@ -323,6 +325,12 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
             val p = properties[i]
             Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val photoArray = p.optJSONArray("images") ?: JSONArray()
+                    if (photoArray.length() > 0) {
+                        AsyncImage(model = photoArray.optString(0), contentDescription = "صورة العقار",
+                            modifier = Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(12.dp)),
+                            contentScale = ContentScale.Crop)
+                    }
                     Text(p.optString("title"), color = AqariText, fontWeight = FontWeight.Bold)
                     Text(listOf(p.optString("property_type"), p.optString("listing_type"), p.optString("governorate"), p.optString("city")).filter { it.isNotBlank() }.joinToString(" · "), color = AqariGold, fontSize = 11.sp)
                     Text(p.optString("price") + " " + p.optString("currency"), color = AqariText, fontWeight = FontWeight.Bold)
