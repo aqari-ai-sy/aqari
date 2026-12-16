@@ -7,6 +7,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import sy.aqari.ai.MainActivity
+import kotlinx.coroutines.launch
 
 class AqariFirebaseMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
