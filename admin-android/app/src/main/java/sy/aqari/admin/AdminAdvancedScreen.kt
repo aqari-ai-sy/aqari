@@ -44,10 +44,10 @@ private suspend fun adminExtraUpload(path:String,token:String,bytes:ByteArray):J
 }
 private fun org.json.JSONArray?.adminObjects():List<JSONObject> = if(this==null) emptyList() else (0 until length()).mapNotNull{optJSONObject(it)}
 
-@Composable fun AdminAdvancedScreen(token:String){
+@Composable fun AdminAdvancedScreen(token:String, initialSection:String="users"){
  val ctx=LocalContext.current;val scope=rememberCoroutineScope()
  val sections=listOf("notifications" to "الإشعارات","users" to "المستخدمون","business" to "الحسابات التجارية","codes" to "أكواد التفعيل","market" to "السوق العقاري","reverse" to "الطلبات والعروض","popups" to "النوافذ المنبثقة","features" to "التحكم بالخدمات","complaints" to "الشكاوى","stats" to "الإحصائيات","maintenance" to "الصيانة","audit" to "سجل العمليات","releases" to "الإصدارات")
- var section by remember{mutableStateOf("users")};var rows by remember{mutableStateOf(listOf<JSONObject>())};var raw by remember{mutableStateOf(JSONObject())};var busy by remember{mutableStateOf(false)};var message by remember{mutableStateOf("")};var query by remember{mutableStateOf("")};var marketStatus by remember{mutableStateOf("pending")}
+ var section by remember{mutableStateOf(initialSection)};var rows by remember{mutableStateOf(listOf<JSONObject>())};var raw by remember{mutableStateOf(JSONObject())};var busy by remember{mutableStateOf(false)};var message by remember{mutableStateOf("")};var query by remember{mutableStateOf("")};var marketStatus by remember{mutableStateOf("pending")}
  var codeDays by remember{mutableStateOf("30")};var codeUses by remember{mutableStateOf("1")};var codeValidity by remember{mutableStateOf("30")}
  var notificationTitle by remember{mutableStateOf("")};var notificationMessage by remember{mutableStateOf("")};var notificationAudience by remember{mutableStateOf("all")};var notificationPhone by remember{mutableStateOf("")};var reverseView by remember{mutableStateOf("requests")};var reverseSearch by remember{mutableStateOf("")};var maintenanceEnabled by remember{mutableStateOf(false)};var maintenanceMessage by remember{mutableStateOf("")}
  var popupTitle by remember{mutableStateOf("")};var popupMessage by remember{mutableStateOf("")};var popupUrl by remember{mutableStateOf("")};var releaseVersion by remember{mutableStateOf("2.0.0")};var releaseTitle by remember{mutableStateOf("")};var releaseNotes by remember{mutableStateOf("")};var selectedReleaseId by remember{mutableIntStateOf(0)};var apkUri by remember{mutableStateOf<Uri?>(null)}
