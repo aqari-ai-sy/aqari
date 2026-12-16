@@ -109,7 +109,20 @@ private fun LinkifiedMessage(message: String) {
 }
 
 
-class MainActivity:ComponentActivity(){override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);window.statusBarColor=android.graphics.Color.rgb(11,12,14);window.navigationBarColor=android.graphics.Color.rgb(11,12,14);setContent{AqariApp()}}}
+class MainActivity:ComponentActivity(){
+ override fun onCreate(savedInstanceState:Bundle?){
+  super.onCreate(savedInstanceState)
+  window.statusBarColor=android.graphics.Color.rgb(11,12,14);window.navigationBarColor=android.graphics.Color.rgb(11,12,14)
+  AqariNotificationWorker.ensureChannel(this)
+  val permissionPrefs=getSharedPreferences("aqari_notifications",0)
+  if(android.os.Build.VERSION.SDK_INT>=33 && !permissionPrefs.getBoolean("permission_requested",false)){
+   permissionPrefs.edit().putBoolean("permission_requested",true).apply()
+   if(checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),9001)
+  }
+  AqariNotificationWorker.schedule(this)
+  setContent{AqariApp()}
+ }
+}
 private data class Dest(val title:String,val id:String)
 private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد الذكي","chat"),Dest("دليل المكاتب العقارية","agencies"),Dest("طلبات المشترين وعروض المكاتب","reverseRequests"),Dest("السوق العقاري","publish"),Dest("سعر الصرف","exchange"),Dest("كل الأدوات","tools"),Dest("الأدوات القانونية","legaltools"),Dest("بطاقة العقار","card"),Dest("مقارنة العقارات","compare"),Dest("حاسبة الإكساء التفصيلية","cladding"),Dest("حاسبة التكاليف","calculator"),Dest("حاسبة الأسهم العقارية","shares"),Dest("قائمة فحص العقار","checklist"),Dest("كاتب الإعلانات","adgen"),Dest("مسودات العقود","contract"),Dest("إعلاناتكم","myads"),Dest("منسّق عروض الواتساب","whatsappOffers"),Dest("الشكاوى والمقترحات","complaints"),Dest("شارك واربح","referral"),Dest("تحميل التطبيق","appdownload"),Dest("تواصل معنا","contact"),Dest("معلومات التطبيق","about"),Dest("سياسة الخصوصية","privacy"),Dest("سياسة الاستخدام","terms"),Dest("الملف الشخصي","profile"),Dest("الإشعارات","notifications"))
 @OptIn(ExperimentalMaterial3Api::class)
