@@ -41,7 +41,7 @@ private val EG=Color(0xFFD7AD62)
 private val EP=Color(0xFF17191D)
 private val EM=Color(0xFF9A9DA5)
 private val EGOV=listOf("دمشق","ريف دمشق","حلب","حمص","حماة","اللاذقية","طرطوس","إدلب","الحسكة","دير الزور","الرقة","السويداء","درعا","القنيطرة")
-private val EC=OkHttpClient()
+private val EC=OkHttpClient.Builder().connectTimeout(35,java.util.concurrent.TimeUnit.SECONDS).readTimeout(90,java.util.concurrent.TimeUnit.SECONDS).writeTimeout(60,java.util.concurrent.TimeUnit.SECONDS).callTimeout(120,java.util.concurrent.TimeUnit.SECONDS).retryOnConnectionFailure(true).build()
 private suspend fun extraApi(path:String,method:String="GET",token:String="",body:JSONObject?=null):JSONObject=withContext(kotlinx.coroutines.Dispatchers.IO){
  val b=Request.Builder().url(EXTRA_API+path);if(token.isNotBlank())b.header("Authorization","Bearer "+token)
  when(method){"POST"->b.post((body?:JSONObject()).toString().toRequestBody("application/json; charset=utf-8".toMediaType()));"PUT"->b.put((body?:JSONObject()).toString().toRequestBody("application/json; charset=utf-8".toMediaType()));"DELETE"->b.delete()}
