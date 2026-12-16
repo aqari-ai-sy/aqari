@@ -424,6 +424,11 @@ const siteFeatureAdminSchemaReady = (async()=>{
   await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('complaints','الشكاوى والمقترحات',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
   await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('image_uploads','رفع الصور',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
   await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('user_accounts','حسابات المستخدمين',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('home_page','الرئيسية',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('cost_calculator','حاسبة التكاليف',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('privacy_policy','سياسة الخصوصية',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('terms_policy','سياسة الاستخدام',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('app_download','تحميل التطبيق',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
 })().catch(error=>{console.error('Site feature administration schema failed:',error.message);throw error;});
 
 // Enforce maintenance and service switches at the API boundary (admin and status endpoints remain reachable).
