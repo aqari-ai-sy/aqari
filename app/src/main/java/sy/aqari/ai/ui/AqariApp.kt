@@ -89,7 +89,20 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
     var showTicker by remember { mutableStateOf(true) }
     var darkMode by remember { mutableStateOf(true) }
     var tickerText by remember { mutableStateOf("عقاري AI — المستشار العقاري الذكي") }
+    val homeAds = remember { mutableStateListOf<JSONObject>() }
     val context = LocalContext.current
+    LaunchedEffect(Unit) {
+        val banner = AqariApi.request(context, "/api/banner")
+        val bannerData = banner.optJSONObject("banner")
+        if (bannerData != null) {
+            showTicker = bannerData.optBoolean("enabled", true)
+            tickerText = bannerData.optString("message").ifBlank { "عقاري AI — المستشار العقاري الذكي" }
+        }
+        val adsResponse = AqariApi.request(context, "/api/ads")
+        val ads = adsResponse.optJSONArray("ads")
+        homeAds.clear()
+        if (ads != null) for (i in 0 until ads.length()) ads.optJSONObject(i)?.let { homeAds.add(it) }
+    }
     val pages = listOf(AppPage.HOME, AppPage.ADVISOR, AppPage.MARKET, AppPage.TOOLS, AppPage.PROFILE)
 
     MaterialTheme(
@@ -137,7 +150,7 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
             ) { padding ->
                 Box(Modifier.fillMaxSize().padding(padding)) {
                     when (page) {
-                        AppPage.HOME -> HomePage(role, commercialActivationConfirmed) { page = it }
+                        AppPage.HOME -> HomePage(role, commercialActivationConfirmed, homeAds) { page = it }
                         AppPage.MARKET -> MarketPage(
                             context = context,
                             role = role,
@@ -217,7 +230,7 @@ private fun SnowOverlay() {
 }
 
 @Composable
-private fun HomePage(role: AccountRole, commercialActivated: Boolean, onOpen: (AppPage) -> Unit) {
+private fun HomePage(role: AccountRole, commercialActivated: Boolean, ads: List<JSONObject>, onOpen: (AppPage) -> Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(vertical = 18.dp)) {
         item {
             Card(colors = CardDefaults.cardColors(containerColor = AqariSurfaceAlt), shape = RoundedCornerShape(24.dp)) {
@@ -226,6 +239,22 @@ private fun HomePage(role: AccountRole, commercialActivated: Boolean, onOpen: (A
                     Text("قرارك العقاري يبدأ من المعرفة", color = AqariText, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                     Text("منصة متخصصة بالشأن العقاري السوري، تجمع الاستشارة والأدوات والخدمات العقارية.", color = AqariMuted, fontSize = 13.sp, lineHeight = 22.sp)
                     Button(onClick = { onOpen(AppPage.ADVISOR) }) { Text("ابدأ الاستشارة") }
+                }
+            }
+        }
+        if (ads.isNotEmpty()) {
+            item { Text("إعلانات عقاري AI", color = AqariGold, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+            items(ads) { ad ->
+                Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(ad.optString("tag").ifBlank { "إعلان" }, color = AqariGold, fontSize = 11.sp)
+                        Text(ad.optString("title"), color = AqariText, fontWeight = FontWeight.Bold)
+                        Text(ad.optString("description"), color = AqariMuted, fontSize = 12.sp)
+                        val target = ad.optString("target_url")
+                        if (target.startsWith("https://") || target.startsWith("http://")) {
+                            TextButton(onClick = { /* external ad navigation is handled by the app shell */ }) { Text(ad.optString("button_text").ifBlank { "التفاصيل" }, color = AqariGold) }
+                        }
+                    }
                 }
             }
         }
