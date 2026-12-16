@@ -591,6 +591,14 @@ private fun ProfilePage(
 ) {
     var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var registerMode by remember { mutableStateOf(false) }
+    var registerName by remember { mutableStateOf("") }
+    var registerPhone by remember { mutableStateOf("") }
+    var registerPassword by remember { mutableStateOf("") }
+    var registerGovernorate by remember { mutableStateOf("حماة") }
+    var otpCode by remember { mutableStateOf("") }
+    var verificationId by remember { mutableStateOf("") }
+    var otpSent by remember { mutableStateOf(false) }
     var activationCode by remember { mutableStateOf("") }
     var governorate by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
@@ -628,6 +636,42 @@ private fun ProfilePage(
                                 loading = false
                             }
                         }) { Text(if (loading) "جار تسجيل الدخول..." else "تسجيل الدخول") }
+                        TextButton(onClick = { registerMode = !registerMode; error = ""; otpSent = false }) {
+                            Text(if (registerMode) "العودة لتسجيل الدخول" else "إنشاء حساب جديد", color = AqariGold)
+                        }
+                        if (registerMode) {
+                            Divider(color = AqariMuted.copy(alpha = 0.25f))
+                            Text("إنشاء حساب شخصي", color = AqariGold, fontWeight = FontWeight.Bold)
+                            OutlinedTextField(registerName, { registerName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الاسم الكامل") })
+                            OutlinedTextField(registerPhone, { registerPhone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم الهاتف") })
+                            OutlinedTextField(registerPassword, { registerPassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("كلمة المرور") }, visualTransformation = PasswordVisualTransformation())
+                            OutlinedTextField(registerGovernorate, { registerGovernorate = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المحافظة السورية") })
+                            Button(enabled = !loading && registerPhone.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = {
+                                scope.launch {
+                                    loading = true
+                                    val r = AqariApi.sendOtp(context, registerPhone)
+                                    verificationId = r.optString("verificationId")
+                                    otpSent = r.optBoolean("success") && verificationId.isNotBlank()
+                                    error = if (otpSent) "تم إرسال رمز التحقق. أدخله لإكمال التسجيل." else r.optString("_error", r.optString("error", "تعذر إرسال الرمز"))
+                                    loading = false
+                                }
+                            }) { Text(if (otpSent) "إعادة إرسال رمز التحقق" else "إرسال رمز التحقق") }
+                            if (otpSent) {
+                                OutlinedTextField(otpCode, { otpCode = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رمز التحقق") })
+                                Button(enabled = !loading && otpCode.isNotBlank() && registerName.isNotBlank() && registerPassword.length >= 6, modifier = Modifier.fillMaxWidth(), onClick = {
+                                    scope.launch {
+                                        loading = true
+                                        val r = AqariApi.register(context, registerPhone, verificationId, otpCode, registerPassword, registerName, registerGovernorate, "personal")
+                                        if (r.optBoolean("success")) {
+                                            onAuthStateChanged("personal", false)
+                                            val p = AqariApi.profile(context); if (p.optBoolean("success")) { profile = p; governorate = p.optString("governorate") }
+                                            error = r.optString("message", "تم إنشاء الحساب")
+                                        } else error = r.optString("_error", r.optString("error", "تعذر إنشاء الحساب"))
+                                        loading = false
+                                    }
+                                }) { Text("تأكيد الرمز وإنشاء الحساب") }
+                            }
+                        }
                     }
                 }
             }
@@ -648,6 +692,17 @@ private fun ProfilePage(
                         OutlinedTextField(governorate, { governorate = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المحافظة السورية") })
                         Button(onClick = { scope.launch { val r = AqariApi.saveGovernorate(context, governorate); error = r.optString("message", r.optString("_error")) } }) { Text("حفظ المحافظة") }
                     }
+                }
+            }
+            if (role == AccountRole.BUSINESS) {
+                item {
+                    OutlinedButton(onClick = {
+                        scope.launch {
+                            val r = AqariApi.setAccountType(context, "personal")
+                            if (r.optBoolean("success")) { onAuthStateChanged("personal", false); onRoleChange(AccountRole.PERSONAL); error = "تم التحويل إلى الحساب الشخصي." }
+                            else error = r.optString("_error", r.optString("error"))
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("التحويل إلى الحساب الشخصي") }
                 }
             }
             item {
