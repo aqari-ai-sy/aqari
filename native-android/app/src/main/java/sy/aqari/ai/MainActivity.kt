@@ -207,7 +207,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
 @Composable private fun SnowOverlay(deviceMode:String){
  val transition=rememberInfiniteTransition(label="snow-fall")
  val fall by transition.animateFloat(initialValue=0f,targetValue=1f,animationSpec=infiniteRepeatable(animation=tween(if(deviceMode=="low")9000 else 6000,easing=LinearEasing),repeatMode=RepeatMode.Restart),label="snow")
- Canvas(Modifier.fillMaxSize()){
+ androidx.compose.foundation.Canvas(Modifier.fillMaxSize()){
   val count=if(deviceMode=="low")18 else if(deviceMode=="high")72 else 42
   for(i in 0 until count){
    val x=((i*79f+31f)%size.width.coerceAtLeast(1f))
@@ -590,7 +590,7 @@ private fun nativeToolTitle(id:String)=when(id){"legaltools"->"الأدوات ا
      Text(name.ifBlank{"مرحباً بك في عقاري AI"},color=Color.White,fontSize=19.sp,fontWeight=FontWeight.Bold)
      Text(if(phone.isBlank())"حساب زائر" else phone,color=Muted,fontSize=12.sp)
      Row(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
-      Text(if(phone.isBlank())"زائر" else if(isBusinessAccount)"حساب تجاري موثّق" else "حساب شخصي",color=if(isBusinessAccount)Color(0xFF83C99A) else Gold,fontSize=10.sp,fontWeight=FontWeight.Bold,modifier=Modifier.background(if(isBusinessAccount)Color(0xFF83C99A).copy(alpha=.12f) else Gold.copy(alpha=.12f),RoundedCornerShape(30.dp)).padding(horizontal=9.dp,vertical=5.dp))
+      Text(if(phone.isBlank())"زائر" else if(accountType=="business"&&isBusinessAccount)"حساب تجاري موثّق" else if(accountType=="business")"حساب تجاري غير مفعّل" else "حساب شخصي",color=if(isBusinessAccount)Color(0xFF83C99A) else Gold,fontSize=10.sp,fontWeight=FontWeight.Bold,modifier=Modifier.background(if(isBusinessAccount)Color(0xFF83C99A).copy(alpha=.12f) else Gold.copy(alpha=.12f),RoundedCornerShape(30.dp)).padding(horizontal=9.dp,vertical=5.dp))
       if(governorate.isNotBlank())Text(governorate,color=Muted,fontSize=10.sp)
      }
     }
@@ -603,9 +603,9 @@ private fun nativeToolTitle(id:String)=when(id){"legaltools"->"الأدوات ا
     Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
      Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween,modifier=Modifier.fillMaxWidth()){
       Text("نوع الحساب",color=Gold,fontWeight=FontWeight.Bold)
-      Text(if(isBusinessAccount)"تجاري مفعّل" else if(accountType=="business")"تجاري غير مفعّل" else "شخصي",color=if(isBusinessAccount)Color(0xFF76C69A) else Gold,fontWeight=FontWeight.Bold)
+      Text(if(accountType=="business"&&isBusinessAccount)"تجاري مفعّل" else if(accountType=="business")"تجاري غير مفعّل" else "شخصي",color=if(isBusinessAccount)Color(0xFF76C69A) else Gold,fontWeight=FontWeight.Bold)
      }
-     Text(if(isBusinessAccount)"الخصائص التجارية متاحة لحسابك." else if(accountType=="business")"الحساب مضبوط على الوضع التجاري، لكن يلزم كود تفعيل للميزات التجارية." else "يمكنك التبديل بين واجهة الحساب الشخصي والتجاري. تفعيل الميزات التجارية يحتاج كود تفعيل.",color=Muted,fontSize=12.sp)
+     Text(if(accountType=="business"&&isBusinessAccount)"الخصائص التجارية متاحة لحسابك." else if(accountType=="business")"الحساب مضبوط على الوضع التجاري، لكن يلزم كود تفعيل للميزات التجارية." else "يمكنك التبديل بين واجهة الحساب الشخصي والتجاري. تفعيل الميزات التجارية يحتاج كود تفعيل.",color=Muted,fontSize=12.sp)
      Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()){
       OutlinedButton(onClick={if(accountType!="personal")scope.launch{busy=true;status=runCatching{val r=apiPostAuth("/api/profile/account-type",JSONObject().put("accountType","personal"),token);if(!r.optBoolean("success"))error(r.optString("error","تعذر التبديل"));accountType="personal";prefs.edit().putString("account_type","personal").apply();"تم التبديل إلى الحساب الشخصي."}.getOrElse{it.message?: "تعذر التبديل"};busy=false}},modifier=Modifier.weight(1f),enabled=!busy){Text("شخصي",color=if(accountType=="personal")Gold else Muted)}
       OutlinedButton(onClick={if(accountType!="business")scope.launch{busy=true;status=runCatching{val r=apiPostAuth("/api/profile/account-type",JSONObject().put("accountType","business"),token);if(!r.optBoolean("success"))error(r.optString("error","يلزم تفعيل الحساب التجاري"));accountType="business";isBusinessAccount=r.optBoolean("isBusinessAccount",isBusinessAccount);prefs.edit().putString("account_type","business").putBoolean("is_business_account",isBusinessAccount).apply();"تم التبديل إلى واجهة الحساب التجاري."}.getOrElse{it.message?: "يلزم تفعيل الحساب التجاري"};busy=false}},modifier=Modifier.weight(1f),enabled=!busy){Text("تجاري",color=if(accountType=="business")Gold else Muted)}
