@@ -1250,13 +1250,14 @@ app.post('/api/admin/login', (req, res) => {
 app.get('/api/admin/notifications', requireAdmin, async (_req,res)=>{
  await reverseRequestsSchemaReady;
  try{
-  const [settings,recent,totals]=await Promise.all([
+  const [settings,recent,totals,aiRejections]=await Promise.all([
    pool.query('SELECT notification_type,enabled,updated_at FROM notification_controls ORDER BY notification_type'),
    pool.query('SELECT n.id,n.recipient_phone,n.title,n.message,n.notification_type,n.read_at,n.created_at,u.name,u.account_type FROM user_notifications n LEFT JOIN users u ON u.phone=n.recipient_phone ORDER BY n.created_at DESC LIMIT 100'),
-   pool.query('SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE read_at IS NULL)::int AS unread FROM user_notifications')
+   pool.query('SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE read_at IS NULL)::int AS unread FROM user_notifications'),
+   pool.query('SELECT id,property_id,property_title,owner_name,owner_phone,rejection_reason,rejected_at FROM admin_market_ai_rejections ORDER BY rejected_at DESC LIMIT 100')
   ]);
   res.set('Cache-Control','no-store');
-  res.json({success:true,settings:settings.rows,recent:recent.rows,totals:totals.rows[0]});
+  res.json({success:true,settings:settings.rows,recent:recent.rows,totals:totals.rows[0],aiRejections:aiRejections.rows});
  }catch(error){console.error('Admin Notifications Error:',error.message);res.status(500).json({error:'تعذر تحميل مركز الإشعارات'});}
 });
 app.post('/api/admin/notifications/settings', requireAdmin, async(req,res)=>{
@@ -1803,7 +1804,24 @@ function normalizeSyrianMarketPhone(value) {
   return '+'+digits;
 }
 
+async function recordMarketAiRejection(property, reason) {
+  await reverseRequestsSchemaReady;
+  const ownerPhone=String(property.owner_phone||'').slice(0,40);
+  let ownerName=String(property.contact_name||'').trim().slice(0,120);
+  if(ownerPhone){
+    const owner=await pool.query('SELECT name FROM users WHERE phone=$1 LIMIT 1',[ownerPhone]);
+    if(owner.rows[0]?.name) ownerName=String(owner.rows[0].name).slice(0,120);
+  }
+  const title=String(property.title||'إعلان عقاري').slice(0,180);
+  const why=String(reason||'رفض الذكاء الاصطناعي الإعلان.').slice(0,2000);
+  await pool.query('INSERT INTO admin_market_ai_rejections(property_id,property_title,owner_name,owner_phone,rejection_reason) VALUES($1,$2,$3,$4,$5)',[Number(property.id),title,ownerName||'غير معروف',ownerPhone,why]);
+  await pool.query('INSERT INTO admin_audit_logs(action,method,route,status_code,ip_address,admin_username) VALUES($1,$2,$3,$4,$5,$6)',[
+    'رفض الذكاء الاصطناعي للإعلان #'+property.id+' · '+title+' · السبب: '+why,'AI','/market/properties/'+property.id+'/ai-moderation',200,'server','Aqari AI Moderation'
+  ]);
+}
+
 app.post('/api/market/properties', requireSession, requireBusinessAccount, async (req,res) => {
+  await reverseRequestsSchemaReady;
   const b=req.body||{};
   const clean={
     title:String(b.title||'').trim().slice(0,180),
@@ -1837,6 +1855,10 @@ app.post('/api/market/properties', requireSession, requireBusinessAccount, async
       'INSERT INTO market_properties(title,property_type,listing_type,governorate,city,address,area_m2,bedrooms,bathrooms,floor,finishing,deed_type,details,price,currency,description,contact_name,contact_phone,whatsapp,images,status,rejection_reason,published_at,owner_phone) VALUES($1::varchar,$2::varchar,$3::varchar,$4::varchar,$5::varchar,$6::text,$7::numeric,$8::int,$9::int,$10::varchar,$11::varchar,$12::varchar,$13::jsonb,$14::numeric,$15::varchar,$16::text,$17::varchar,$18::varchar,$19::varchar,$20::jsonb,$21::varchar,$22::text,CASE WHEN $21::varchar=\'approved\' THEN now() ELSE NULL END,$23::text) RETURNING id,status,created_at',
       [clean.title,clean.property_type,clean.listing_type,clean.governorate,clean.city,clean.address,clean.area_m2,clean.bedrooms,clean.bathrooms,clean.floor,clean.finishing,clean.deed_type,JSON.stringify(clean.details),clean.price,clean.currency,clean.description,clean.contact_name||req.authPhone,clean.contact_phone,clean.whatsapp,JSON.stringify(clean.images),status,moderation.rejected?moderation.reason:null,req.authPhone]
     );
+    if(moderation.rejected) {
+      try { await recordMarketAiRejection({...clean,id:result.rows[0].id,owner_phone:req.authPhone},moderation.reason); }
+      catch(logError) { console.error('[Market Moderation] Admin rejection notification/log failed:',logError.message); }
+    }
     const message=moderation.approved
       ? 'وافق الفحص الذكي على إعلانك وتم نشره في السوق العقاري.'
       : moderation.rejected
@@ -1961,6 +1983,10 @@ app.post('/api/admin/market/properties', requireAdmin, async (req,res) => {
       const moderation=await moderateMarketProperty(clean),status=moderation.approved?'approved':moderation.rejected?'rejected':'pending';
       const nextDetails={...details,ai_moderation:{decision:moderation.verdict||'review',status,reason:moderation.reason,checked_at:new Date().toISOString()}};
       const saved=await pool.query("UPDATE market_properties SET status=$1::varchar,rejection_reason=CASE WHEN $1::varchar='rejected' THEN $2::text ELSE NULL END,details=$3::jsonb,published_at=CASE WHEN $1::varchar='approved' THEN COALESCE(published_at,NOW()) ELSE published_at END,updated_at=NOW() WHERE id=$4::bigint RETURNING id,status,details,rejection_reason",[status,moderation.reason,JSON.stringify(nextDetails),id]);
+      if(moderation.rejected && status!==p.status) {
+        try { await recordMarketAiRejection({...p,id:p.id},moderation.reason); }
+        catch(logError) { console.error('[Market Moderation] Admin rejection notification/log failed:',logError.message); }
+      }
       if(status!==p.status&&(status==='approved'||status==='rejected')){
         const recipient=await pool.query('SELECT phone FROM users WHERE phone=$1',[p.contact_phone]);
         if(recipient.rowCount)await pool.query('INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id) VALUES($1,$2,$3,$4,$5)',[recipient.rows[0].phone,status==='approved'?'تم قبول إعلانك العقاري':'تم رفض إعلانك العقاري',status==='approved'?'تمت الموافقة على إعلانك ونشره في السوق العقاري.':'لم تتم الموافقة على إعلانك. السبب: '+(moderation.reason||'يرجى مراجعة تفاصيل الإعلان.'),status==='approved'?'ad_approved':'ad_rejected',id]);
@@ -2369,6 +2395,16 @@ const reverseRequestsSchemaReady = (async () => {
     enabled BOOLEAN NOT NULL DEFAULT TRUE,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS admin_market_ai_rejections (
+    id BIGSERIAL PRIMARY KEY,
+    property_id BIGINT NOT NULL,
+    property_title VARCHAR(180) NOT NULL DEFAULT '',
+    owner_name VARCHAR(120) NOT NULL DEFAULT '',
+    owner_phone VARCHAR(40) NOT NULL DEFAULT '',
+    rejection_reason TEXT NOT NULL DEFAULT '',
+    rejected_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await pool.query('CREATE INDEX IF NOT EXISTS admin_market_ai_rejections_recent_idx ON admin_market_ai_rejections(rejected_at DESC)');
   await pool.query(`INSERT INTO notification_controls(notification_type,enabled) VALUES
     ('general',TRUE),('reverse_offer_received',TRUE),('reverse_offer_accepted',TRUE),
     ('reverse_offer_rejected',TRUE),('reverse_request_new',TRUE),('reverse_request_updated',TRUE),
