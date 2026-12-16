@@ -138,7 +138,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  androidx.compose.runtime.DisposableEffect(Unit){onDispose{runCatching{musicPlayer?.release()};musicPlayer=null}}
  LaunchedEffect(Unit){while(true){runCatching{apiGet("/api/site/config").optJSONObject("appEffects")}.onSuccess{cfg->if(cfg!=null){remoteMusicEnabled=cfg.optBoolean("musicEnabled",true);remoteSnowEnabled=cfg.optBoolean("snowEnabled",true);prefs.edit().putBoolean("remote_music_enabled",remoteMusicEnabled).putBoolean("remote_snow_enabled",remoteSnowEnabled).apply()}};kotlinx.coroutines.delay(30000)}}
  LaunchedEffect(Unit){val phone=prefs.getString("phone","").orEmpty();val token=prefs.getString("token","").orEmpty();if(phone.isNotBlank()&&token.isNotBlank()){runCatching{apiPostAuth("/api/profile/get",JSONObject().put("phone",phone),token)}.onSuccess{val serverName=it.optString("name").trim();if(serverName.isNotBlank())prefs.edit().putString("name",serverName).apply()}}}
- LaunchedEffect(loggedIn){if(loggedIn){FirebaseMessaging.getInstance().token.addOnSuccessListener{AqariFcmTokenRegistrar.register(appContext,it)}}}
+ LaunchedEffect(loggedIn){if(loggedIn){runCatching { FirebaseMessaging.getInstance().token.addOnSuccessListener{AqariFcmTokenRegistrar.register(appContext,it)} }}}
  LaunchedEffect(loggedIn,page){
   if(loggedIn){
    runCatching{
