@@ -2288,7 +2288,8 @@ app.get('/api/reverse-requests/my-offers',requireSession,requireBusinessAccount,
  await reverseRequestsSchemaReady;
  try{
   const r=await pool.query(`SELECT q.id,q.request_kind,q.property_type,q.city,q.area_name,q.area_m2,q.rooms_count,q.budget_max,q.currency,q.status AS request_status,
-    o.id AS offer_id,o.price,o.currency AS offer_currency,o.description AS offer_description,o.status AS offer_status,o.created_at AS offer_created_at
+    o.id AS offer_id,o.price,o.currency AS offer_currency,o.description AS offer_description,o.status AS offer_status,o.created_at AS offer_created_at,
+    CASE WHEN o.status='accepted' THEN q.buyer_phone ELSE NULL END AS buyer_phone
    FROM reverse_property_offers o JOIN reverse_property_requests q ON q.id=o.request_id
    WHERE o.office_phone=$1 ORDER BY o.created_at DESC LIMIT 200`,[req.authPhone]);
   res.set('Cache-Control','no-store');res.json({success:true,offers:r.rows});
@@ -2323,8 +2324,11 @@ app.post('/api/reverse-requests/:requestId/accept/:offerId',requireSession,requi
   if(!o.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'العرض غير متاح'});}
   await client.query("UPDATE reverse_property_requests SET status='accepted',accepted_offer_id=$1,updated_at=NOW() WHERE id=$2",[offerId,requestId]);
   await client.query("UPDATE reverse_property_offers SET status=CASE WHEN id=$1 THEN 'accepted' ELSE 'not_selected' END WHERE request_id=$2",[offerId,requestId]);
+  const acceptedOffer=await client.query('SELECT price,currency,description FROM reverse_property_offers WHERE id=$1 AND request_id=$2',[offerId,requestId]);
+  const accepted=acceptedOffer.rows[0]||{};
+  const notificationDetails='تمت الموافقة على عرضكم. تفاصيل العرض: السعر '+accepted.price+' '+accepted.currency+'. التفاصيل: '+(accepted.description||'لا توجد تفاصيل إضافية')+'. رقم تواصل صاحب الطلب متاح الآن ضمن صفحة عروض مكتبكم.';
   await client.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id)
-   VALUES($1,'تمت الموافقة على عرضكم','وافق المشتري على عرضكم. يمكنكم الآن متابعة التواصل معه عبر المنصة.','reverse_offer_accepted',$2)`,[o.rows[0].office_phone,requestId]);
+   VALUES($1,'وافق المشتري على عرض مكتبكم',$2,'reverse_offer_accepted',$3)`,[o.rows[0].office_phone,notificationDetails,requestId]);
   await client.query('COMMIT');res.json({success:true,message:'تمت الموافقة على العرض وإشعار المكتب.',contact_phone:q.rows[0].buyer_phone});
  }catch(error){if(client)await client.query('ROLLBACK').catch(()=>{});console.error('Reverse Offer Accept Error:',error.message);res.status(500).json({error:'تعذر اعتماد العرض حالياً'});}
  finally{if(client)client.release();}
