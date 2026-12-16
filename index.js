@@ -483,11 +483,6 @@ app.get('/', (_req, res) => {
   res.json({ service: 'Aqari AI API', status: 'online', health: '/health' });
 });
 
-app.get('/health', (_req, res) => {
-  res.set('Cache-Control', 'no-store');
-  res.json({ status: 'ok', service: 'aqari-backend', timestamp: new Date().toISOString() });
-});
-
 app.post('/api/chat', optionalSession, async (req, res) => {
   try {
     const { message, image, audio, audioMimeType, history } = req.body;
@@ -961,6 +956,7 @@ app.post('/api/clear-chat', requireSession, async (req, res) => {
 
 // Health endpoint: verifies the API process and database connectivity without exposing secrets.
 app.get('/health', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
   try {
     await pool.query('SELECT 1');
     res.json({ ok: true, api: 'online', database: 'online' });
