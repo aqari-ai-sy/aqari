@@ -46,16 +46,17 @@ private fun org.json.JSONArray?.adminObjects():List<JSONObject> = if(this==null)
 
 @Composable fun AdminAdvancedScreen(token:String){
  val ctx=LocalContext.current;val scope=rememberCoroutineScope()
- val sections=listOf("users" to "المستخدمون","business" to "الحسابات التجارية","codes" to "أكواد التفعيل","market" to "السوق العقاري","reverse" to "الطلبات والعروض","popups" to "النوافذ المنبثقة","features" to "التحكم بالخدمات","complaints" to "الشكاوى","stats" to "الإحصائيات","maintenance" to "الصيانة","audit" to "سجل العمليات","releases" to "الإصدارات")
+ val sections=listOf("notifications" to "الإشعارات","users" to "المستخدمون","business" to "الحسابات التجارية","codes" to "أكواد التفعيل","market" to "السوق العقاري","reverse" to "الطلبات والعروض","popups" to "النوافذ المنبثقة","features" to "التحكم بالخدمات","complaints" to "الشكاوى","stats" to "الإحصائيات","maintenance" to "الصيانة","audit" to "سجل العمليات","releases" to "الإصدارات")
  var section by remember{mutableStateOf("users")};var rows by remember{mutableStateOf(listOf<JSONObject>())};var raw by remember{mutableStateOf(JSONObject())};var busy by remember{mutableStateOf(false)};var message by remember{mutableStateOf("")};var query by remember{mutableStateOf("")};var marketStatus by remember{mutableStateOf("pending")}
  var codeDays by remember{mutableStateOf("30")};var codeUses by remember{mutableStateOf("1")};var codeValidity by remember{mutableStateOf("30")}
- var reverseView by remember{mutableStateOf("requests")};var reverseSearch by remember{mutableStateOf("")};var maintenanceEnabled by remember{mutableStateOf(false)};var maintenanceMessage by remember{mutableStateOf("")}
+ var notificationTitle by remember{mutableStateOf("")};var notificationMessage by remember{mutableStateOf("")};var notificationAudience by remember{mutableStateOf("all")};var notificationPhone by remember{mutableStateOf("")};var reverseView by remember{mutableStateOf("requests")};var reverseSearch by remember{mutableStateOf("")};var maintenanceEnabled by remember{mutableStateOf(false)};var maintenanceMessage by remember{mutableStateOf("")}
  var popupTitle by remember{mutableStateOf("")};var popupMessage by remember{mutableStateOf("")};var popupUrl by remember{mutableStateOf("")};var releaseVersion by remember{mutableStateOf("2.0.0")};var releaseTitle by remember{mutableStateOf("")};var releaseNotes by remember{mutableStateOf("")};var selectedReleaseId by remember{mutableIntStateOf(0)};var apkUri by remember{mutableStateOf<Uri?>(null)}
  val apkPicker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){apkUri=it}
  fun refresh(){
   busy=true;message=""
   scope.launch{try{
    val response=when(section){
+    "notifications"->adminExtraApi("/api/admin/notifications",token)
     "users"->adminExtraApi("/api/admin/users?q="+java.net.URLEncoder.encode(query,"UTF-8"),token)
     "business"->adminExtraApi("/api/admin/business-accounts",token)
     "codes"->adminExtraApi("/api/admin/business-codes",token)
@@ -70,7 +71,7 @@ private fun org.json.JSONArray?.adminObjects():List<JSONObject> = if(this==null)
     else->adminExtraApi("/api/admin/releases",token)
    }
    raw=response
-   rows=when(section){"users"->response.optJSONArray("users").adminObjects();"business"->response.optJSONArray("accounts").adminObjects();"codes"->response.optJSONArray("codes").adminObjects();"market"->response.optJSONArray("properties").adminObjects();"reverse"->response.optJSONArray("requests").adminObjects();"popups"->response.optJSONArray("popups").adminObjects();"features"->response.optJSONArray("features").adminObjects();"complaints"->response.optJSONArray("complaints").adminObjects();"audit"->response.optJSONArray("logs").adminObjects();"releases"->response.optJSONArray("releases").adminObjects();else->emptyList()}
+   rows=when(section){"notifications"->response.optJSONArray("recent").adminObjects();"users"->response.optJSONArray("users").adminObjects();"business"->response.optJSONArray("accounts").adminObjects();"codes"->response.optJSONArray("codes").adminObjects();"market"->response.optJSONArray("properties").adminObjects();"reverse"->response.optJSONArray("requests").adminObjects();"popups"->response.optJSONArray("popups").adminObjects();"features"->response.optJSONArray("features").adminObjects();"complaints"->response.optJSONArray("complaints").adminObjects();"audit"->response.optJSONArray("logs").adminObjects();"releases"->response.optJSONArray("releases").adminObjects();else->emptyList()}
    if(section=="maintenance"){val m=response.optJSONObject("maintenance")?:JSONObject();maintenanceEnabled=m.optBoolean("enabled");maintenanceMessage=m.optString("message")}
   }catch(e:Exception){message=e.message?:"تعذر تحميل البيانات"};busy=false}
  }
@@ -84,6 +85,35 @@ private fun org.json.JSONArray?.adminObjects():List<JSONObject> = if(this==null)
   if(message.isNotBlank())Text(message,color=if(message.startsWith("تم"))Color(0xFF8DD3A8) else Color(0xFFFFAAAA),fontSize=12.sp)
   if(section=="popups")AdminExtraCard{Text("إنشاء نافذة منبثقة",color=AEG,fontWeight=FontWeight.Bold);AdminExtraField("عنوان النافذة",popupTitle){popupTitle=it};AdminExtraField("نص النافذة",popupMessage,true){popupMessage=it};AdminExtraField("رابط الزر (اختياري)",popupUrl){popupUrl=it};AdminExtraButton("إنشاء النافذة"){if(popupTitle.isBlank())message="أدخل عنوان النافذة." else scope.launch{runCatching{adminExtraApi("/api/admin/popups",token,"POST",JSONObject().put("action","save").put("title",popupTitle).put("message",popupMessage).put("button_text",if(popupUrl.isBlank())"" else "اعرف المزيد").put("target_url",popupUrl).put("page_scope","all").put("delay_seconds",2).put("duration_seconds",10).put("repeat_interval_seconds",20).put("frequency","once_per_session").put("active",true))}.onSuccess{popupTitle="";popupMessage="";popupUrl="";message="تم إنشاء النافذة.";refresh()}.onFailure{message=it.message?:"تعذر إنشاء النافذة"}}}}}
   when(section){
+   "notifications"->Column(verticalArrangement=Arrangement.spacedBy(10.dp)){
+    AdminExtraCard{
+     Text("إرسال إشعار جديد",color=AEG,fontWeight=FontWeight.Bold)
+     AdminExtraField("عنوان الإشعار",notificationTitle){notificationTitle=it}
+     AdminExtraField("نص الإشعار",notificationMessage,true){notificationMessage=it}
+     AdminExtraField("المستلمون: all / personal / business / specific",notificationAudience){notificationAudience=it}
+     if(notificationAudience=="specific")AdminExtraField("رقم هاتف المستلم",notificationPhone){notificationPhone=it}
+     AdminExtraButton("إرسال الإشعار الآن"){
+      scope.launch{runCatching{adminExtraApi("/api/admin/notifications/send",token,"POST",JSONObject().put("title",notificationTitle).put("message",notificationMessage).put("audience",notificationAudience).put("phone",notificationPhone))}.onSuccess{message=it.optString("message","تم إرسال الإشعار.");notificationTitle="";notificationMessage="";refresh()}.onFailure{message=it.message?:"تعذر إرسال الإشعار"}}
+     }
+    }
+    AdminExtraCard{
+     Text("التحكم بأنواع الإشعارات",color=AEG,fontWeight=FontWeight.Bold)
+     val settings=raw.optJSONArray("settings").adminObjects()
+     val patch=remember(raw.toString()){JSONObject()}
+     settings.forEach{setting->
+      val type=setting.optString("notification_type")
+      var enabled by remember(type,setting.optBoolean("enabled")){mutableStateOf(setting.optBoolean("enabled"))}
+      Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
+       Checkbox(enabled,{enabled=it;patch.put(type,it)})
+       Text(when(type){"reverse_new_offer"->"وصول عرض جديد للمشتري";"reverse_offer_accepted"->"قبول عرض المكتب";"reverse_offer_rejected"->"رفض عرض المكتب";"reverse_new_request"->"طلب جديد ضمن المحافظة";"admin_broadcast"->"السماح بالإرسال اليدوي";"ad_approved"->"قبول الإعلان";"ad_rejected"->"رفض الإعلان";"reverse_request_admin_closed"->"إغلاق طلب من الإدارة";"reverse_offer_admin_rejected"->"رفض عرض من الإدارة";"general"->"الإشعارات العامة";else->type},color=Color.White,fontSize=12.sp)
+      }
+     }
+     AdminExtraButton("حفظ إعدادات الإشعارات"){scope.launch{runCatching{adminExtraApi("/api/admin/notifications/settings",token,"POST",JSONObject().put("settings",patch))}.onSuccess{message="تم حفظ إعدادات الإشعارات.";refresh()}.onFailure{message=it.message?:"تعذر حفظ الإعدادات"}}}
+    }
+    Text("آخر الإشعارات المرسلة",color=AEG,fontWeight=FontWeight.Bold)
+    rows.forEach{n->AdminExtraCard{Text(n.optString("title"),color=AEG,fontWeight=FontWeight.Bold);Text(n.optString("message"),color=Color.White);Text((n.optString("name","مستخدم")+" · "+n.optString("recipient_phone")+" · "+if(n.isNull("read_at"))"غير مقروء" else "مقروء"),color=AEM,fontSize=11.sp)}}
+    if(rows.isEmpty())Text("لا توجد إشعارات مرسلة بعد.",color=AEM)
+   }
    "codes"->Column(verticalArrangement=Arrangement.spacedBy(7.dp)){
     AdminExtraCard{Text("إنشاء كود تفعيل تجاري",color=AEG,fontWeight=FontWeight.Bold);AdminExtraField("مدة التفعيل بالأيام",codeDays){codeDays=it};AdminExtraField("عدد مرات الاستخدام",codeUses){codeUses=it};AdminExtraField("صلاحية الكود بالأيام",codeValidity){codeValidity=it};AdminExtraButton("إنشاء الكود ونسخه"){scope.launch{runCatching{adminExtraApi("/api/admin/business-codes",token,"POST",JSONObject().put("duration_days",codeDays.toInt()).put("max_uses",codeUses.toInt()).put("validity_days",codeValidity.toInt()))}.onSuccess{val code=it.optJSONObject("code")?.optString("code").orEmpty();val cm=ctx.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager;cm.setPrimaryClip(android.content.ClipData.newPlainText("كود تفعيل",code));message="تم إنشاء الكود ونسخه: "+code;refresh()}.onFailure{message=it.message?:"تعذر إنشاء الكود"}}}}
    }
