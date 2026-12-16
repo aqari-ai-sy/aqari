@@ -248,6 +248,13 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
     var error by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
+    var propertyType by remember { mutableStateOf("شقة") }
+    var listingType by remember { mutableStateOf("بيع") }
+    var address by remember { mutableStateOf("") }
+    var areaM2 by remember { mutableStateOf("") }
+    var floor by remember { mutableStateOf("") }
+    var finishing by remember { mutableStateOf("") }
+    var deedType by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var contactPhone by remember { mutableStateOf("") }
@@ -301,8 +308,18 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                         Text("يجب تفعيل العضوية التجارية بكود معتمد قبل النشر.", color = AqariMuted, fontSize = 12.sp)
                     } else {
                         OutlinedTextField(title, { title = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان الإعلان") })
+                        OutlinedTextField(propertyType, { propertyType = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نوع العقار") })
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(selected = listingType == "بيع", onClick = { listingType = "بيع" }, label = { Text("بيع") })
+                            FilterChip(selected = listingType == "إيجار", onClick = { listingType = "إيجار" }, label = { Text("إيجار") })
+                        }
                         OutlinedTextField(governorate, { governorate = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المحافظة") })
                         OutlinedTextField(city, { city = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المدينة") })
+                        OutlinedTextField(address, { address = it }, modifier = Modifier.fillMaxWidth(), label = { Text("العنوان التفصيلي") })
+                        OutlinedTextField(areaM2, { areaM2 = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المساحة بالمتر المربع") })
+                        OutlinedTextField(floor, { floor = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الطابق") })
+                        OutlinedTextField(finishing, { finishing = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الإكساء") })
+                        OutlinedTextField(deedType, { deedType = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نوع الملكية / السند") })
                         OutlinedTextField(price, { price = it }, modifier = Modifier.fillMaxWidth(), label = { Text("السعر بالدولار أو العملة المحددة") })
                         OutlinedTextField(contactPhone, { contactPhone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم التواصل") })
                         OutlinedTextField(description, { description = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل العقار") }, minLines = 3)
@@ -310,13 +327,15 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                         Button(enabled = !busy && title.isNotBlank() && price.toDoubleOrNull() != null && contactPhone.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = {
                             scope.launch {
                                 busy = true
-                                val body = JSONObject().put("title", title).put("property_type", "شقة").put("listing_type", "بيع")
-                                    .put("governorate", governorate).put("city", city).put("price", price.toDoubleOrNull())
-                                    .put("currency", "USD").put("description", description).put("contact_phone", AqariApi.normalizePhone(contactPhone))
+                                val body = JSONObject().put("title", title).put("property_type", propertyType).put("listing_type", listingType)
+                                    .put("governorate", governorate).put("city", city).put("address", address)
+                                    .put("area_m2", areaM2.toDoubleOrNull()).put("floor", floor).put("finishing", finishing).put("deed_type", deedType)
+                                    .put("price", price.toDoubleOrNull()).put("currency", "USD").put("description", description)
+                                    .put("contact_name", "").put("contact_phone", AqariApi.normalizePhone(contactPhone))
                                     .put("whatsapp", AqariApi.normalizePhone(contactPhone)).put("images", JSONArray())
                                 val result = AqariApi.publishProperty(context, body)
                                 message = result.optString("message", result.optString("_error", "تعذر إرسال الإعلان"))
-                                if (result.optBoolean("success")) { title = ""; price = ""; description = ""; contactPhone = ""; load("") }
+                                if (result.optBoolean("success")) { title = ""; price = ""; description = ""; contactPhone = ""; address = ""; areaM2 = ""; floor = ""; finishing = ""; deedType = ""; load("") }
                                 busy = false
                             }
                         }) { Text(if (busy) "جار الإرسال..." else "إرسال الإعلان للفحص الذكي") }
