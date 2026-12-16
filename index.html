@@ -1183,7 +1183,7 @@ async function applySiteConfiguration(){
  try{
   const cfg=await api('/api/site/config'),features=cfg.features||{},messages=cfg.featureMessages||{};
   window.aqariFeatureConfig={features,messages};
-  const pageFeatures={chat:'ai_assistant',agencies:'agency_directory',reverseRequests:'reverse_requests',publish:'property_market',tools:'property_tools',legaltools:'property_tools',card:'property_card',compare:'property_compare',cladding:'cladding_calculator',shares:'shares_calculator',checklist:'property_checklist',adgen:'ad_writer',whatsappOffers:'whatsapp_offers',contract:'contract_drafts',exchange:'exchange_rates',contact:'contact_page',myads:'my_ads',profile:'user_profile',referral:'referrals',complaints:'complaints'};
+  const pageFeatures={home:'home_page',chat:'ai_assistant',agencies:'agency_directory',reverseRequests:'reverse_requests',publish:'property_market',tools:'property_tools',legaltools:'property_tools',card:'property_card',compare:'property_compare',calculator:'cost_calculator',cladding:'cladding_calculator',shares:'shares_calculator',checklist:'property_checklist',adgen:'ad_writer',whatsappOffers:'whatsapp_offers',contract:'contract_drafts',exchange:'exchange_rates',contact:'contact_page',myads:'my_ads',profile:'user_profile',referral:'referrals',complaints:'complaints',privacy:'privacy_policy',terms:'terms_policy',appdownload:'app_download'};
   Object.entries(pageFeatures).forEach(([page,key])=>{
    const section=document.getElementById(page);if(!section)return;
    let cover=section.querySelector(':scope > .aqari-service-maintenance');
