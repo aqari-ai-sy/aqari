@@ -2387,7 +2387,7 @@ app.post('/api/reverse-requests/:id/evaluate',requireSession,requireReverseAccou
    request:{kind:request.request_kind,property_type:request.property_type,city:request.city,area:request.area_name,required_area_m2:request.area_m2,rooms:request.rooms_count,budget:request.budget_max,currency:request.currency,details:request.details},
    offers:offersResult.rows.map(o=>({offer_id:o.id,office:o.office_name,price:o.price,currency:o.currency,property_type:o.property_type,city:o.city,area_m2:o.area_m2,description:o.description}))
   };
-  const prompt=`أنت مستشار عقاري محايد يساعد مشترياً في سوريا على المفاضلة بين عروض مكاتب عقارية. حلّل البيانات التالية فقط ولا تخترع معلومات. قارن ملاءمة كل عرض لطلب المشتري، السعر مقارنة بالميزانية (لا تقارن أرقام عملات مختلفة وكأنها متساوية)، توافق نوع العقار والموقع والمساحة، اكتمال التفاصيل، والمخاطر أو المعلومات الناقصة. لا تعتبر الأرخص الأفضل تلقائياً. اكتب بالعربية الواضحة في أقسام: "أفضل عرض مبدئياً" مع رقم العرض واسم المكتب، "ترتيب العروض وأسباب الترتيب"، "نقاط تحتاج تحقق قبل الدفع أو التوقيع"، ثم "الخلاصة". إذا كانت البيانات غير كافية فقل ذلك صراحة ولا تصدر حكماً قاطعاً. هذه مفاضلة استرشادية وليست فحصاً قانونياً أو تثميناً ميدانياً، ولا تعتمد أي عرض نيابة عن المشتري. بيانات الطلب والعروض بصيغة JSON:\n${JSON.stringify(comparisonInput)}`;
+  const prompt=`أنت مستشار عقاري محايد تساعد صاحب طلب عقاري في سوريا على المفاضلة بين العروض التي وصلته من الطرف الآخر. حلّل البيانات التالية فقط ولا تخترع معلومات. قارن ملاءمة كل عرض لطلب المشتري، السعر مقارنة بالميزانية (لا تقارن أرقام عملات مختلفة وكأنها متساوية)، توافق نوع العقار والموقع والمساحة، اكتمال التفاصيل، والمخاطر أو المعلومات الناقصة. لا تعتبر الأرخص الأفضل تلقائياً. اكتب بالعربية الواضحة في أقسام: "أفضل عرض مبدئياً" مع رقم العرض واسم المكتب، "ترتيب العروض وأسباب الترتيب"، "نقاط تحتاج تحقق قبل الدفع أو التوقيع"، ثم "الخلاصة". إذا كانت البيانات غير كافية فقل ذلك صراحة ولا تصدر حكماً قاطعاً. هذه مفاضلة استرشادية وليست فحصاً قانونياً أو تثميناً ميدانياً، ولا تعتمد أي عرض نيابة عن المشتري. بيانات الطلب والعروض بصيغة JSON:\n${JSON.stringify(comparisonInput)}`;
   const response=await generateChatContentRouted(MODEL_TEXT,MODEL_TEXT_FALLBACKS,prompt,{},'reverse_offer_comparison');
   const evaluation=String(response.text||'').trim();
   if(!evaluation)throw new Error('لم ينتج الذكاء الاصطناعي نتيجة مفاضلة');
@@ -2399,7 +2399,7 @@ app.post('/api/reverse-requests/:id/evaluate',requireSession,requireReverseAccou
  }
 });
 
-app.get('/api/reverse-requests/available',requireSession,requireReverseAccount,requireReverseAccountType('business'),async(req,res)=>{
+app.get('/api/reverse-requests/available',requireSession,requireReverseAccount,async(req,res)=>{
  await reverseRequestsSchemaReady;
  try{
   const r=await pool.query(`SELECT q.id,q.request_kind,q.property_type,q.governorate,q.governorate AS city,q.area_name,q.area_m2,q.rooms_count,q.budget_max,q.currency,q.details,q.created_at,owner.name AS requester_name,owner.account_type AS requester_type
@@ -2415,7 +2415,7 @@ app.get('/api/reverse-requests/available',requireSession,requireReverseAccount,r
  }catch(error){console.error('Reverse Available Requests Error:',error.message);res.status(500).json({error:'تعذر تحميل الطلبات المتاحة'});}
 });
 
-app.get('/api/reverse-requests/my-offers',requireSession,requireReverseAccount,requireReverseAccountType('business'),async(req,res)=>{
+app.get('/api/reverse-requests/my-offers',requireSession,requireReverseAccount,async(req,res)=>{
  await reverseRequestsSchemaReady;
  try{
   const r=await pool.query(`SELECT q.id,q.request_kind,q.property_type,q.governorate,q.city,q.area_name,q.area_m2,q.rooms_count,q.area_min,q.area_max,q.budget_min,q.budget_max,q.currency,q.payment_method,q.details,q.status AS request_status,q.accepted_offer_id,
@@ -2429,7 +2429,7 @@ app.get('/api/reverse-requests/my-offers',requireSession,requireReverseAccount,r
  }catch(error){console.error('Reverse Office Offers Error:',error.message);res.status(500).json({error:'تعذر تحميل عروض مكتبك'});}
 });
 
-app.post('/api/reverse-requests/:id/offers',requireSession,requireReverseAccount,requireReverseAccountType('business'),async(req,res)=>{
+app.post('/api/reverse-requests/:id/offers',requireSession,requireReverseAccount,async(req,res)=>{
  await reverseRequestsSchemaReady;
  const id=Number(req.params.id),b=req.body||{},price=Number(b.price);
  if(!Number.isSafeInteger(id)||id<1||!Number.isFinite(price)||price<=0)return res.status(400).json({error:'حدد الطلب وسعراً صحيحاً للعرض'});
