@@ -2133,8 +2133,8 @@ loadSitePopups();fetchLiraScopeRate();
  function previewFireworks(){launchFireworks()}
  function shouldLaunchByMode(mode){
   try{
-   if(mode==='once'){if(localStorage.getItem('aqari-fireworks-once-v1')==='1')return false;localStorage.setItem('aqari-fireworks-once-v1','1');return true}
-   if(mode==='visit'){if(sessionStorage.getItem('aqari-fireworks-visit-v1')==='1')return false;sessionStorage.setItem('aqari-fireworks-visit-v1','1');return true}
+   if(mode==='once'){if(localStorage.getItem('aqari-fireworks-once-v2')==='1')return false;localStorage.setItem('aqari-fireworks-once-v2','1');return true}
+   if(mode==='visit'){if(sessionStorage.getItem('aqari-fireworks-visit-v2')==='1')return false;sessionStorage.setItem('aqari-fireworks-visit-v2','1');return true}
   }catch(_){}
   return true;
  }
