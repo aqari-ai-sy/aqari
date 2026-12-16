@@ -172,7 +172,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
    player.prepareAsync()
   }.onFailure{Toast.makeText(appContext,"تعذر تشغيل الموسيقى",Toast.LENGTH_SHORT).show()}
  }){Icon(if(musicPlaying)Icons.Default.PauseCircle else Icons.Default.MusicNote,null,tint=Gold)}
- IconButton(onClick={snowVisible=!snowVisible;prefs.edit().putBoolean("snow_effect_enabled",snowVisible).apply()}){Icon(Icons.Default.AcUnit,null,tint=if(snowVisible&&remoteSnowEnabled)Gold else Muted)}
+ IconButton(onClick={snowVisible=!snowVisible;prefs.edit().putBoolean("snow_effect_enabled",snowVisible).apply()}){Icon(Icons.Default.AcUnit,null,tint=if(snowVisible)Gold else Muted)}
  if(loggedIn)Box{IconButton(onClick={page="notifications"}){Icon(Icons.Default.Notifications,null,tint=Gold)};if(unreadNotifications>0)Text(if(unreadNotifications>99)"99+" else unreadNotifications.toString(),color=Ink,fontSize=9.sp,fontWeight=FontWeight.Bold,modifier=Modifier.align(Alignment.TopEnd).background(Gold,androidx.compose.foundation.shape.CircleShape).padding(horizontal=4.dp,vertical=1.dp))}
  if(!loggedIn)TextButton(onClick={authStart="login";page="auth"}){Text("تسجيل الدخول",color=Gold)}
 }} ,colors=TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor=Ink))}){p->
@@ -186,7 +186,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
     else->Home{page=it}
    }
   }
-  if(page!="splash"&&page!="auth"&&remoteSnowEnabled&&snowVisible)SnowOverlay(deviceMode)
+  if(page!="splash"&&page!="auth"&&snowVisible)SnowOverlay(deviceMode)
   if(showDeviceSetup&&page=="home"){
    AlertDialog(onDismissRequest={showDeviceSetup=false},containerColor=Panel,
     title={Text("إعداد أداء التطبيق",color=Gold,fontWeight=FontWeight.Bold)},
