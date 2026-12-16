@@ -521,6 +521,16 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
 .market-image-viewer img{max-width:100%;max-height:100%;object-fit:contain}
 @media(max-width:520px){.market-details-dialog{padding:13px}.market-details-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.market-details-gallery img{height:125px}}
 </style>
+<style id="aqari-service-maintenance-style">
+.aqari-service-is-disabled{position:relative!important;min-height:65vh}
+.aqari-service-maintenance{display:none;position:absolute;inset:0;z-index:50;align-items:center;justify-content:center;padding:22px;background:rgba(8,10,12,.88);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);border:1px solid var(--line);border-radius:20px;text-align:center}
+.aqari-service-maintenance.active{display:flex}
+.aqari-service-maintenance-card{width:min(100%,520px);padding:30px 24px;border:1px solid #a9824d;border-radius:20px;background:linear-gradient(145deg,#211c14,#111416);box-shadow:0 20px 60px #0008}
+.aqari-service-maintenance-icon{font-size:42px;color:var(--gold2);margin-bottom:12px}
+.aqari-service-maintenance-card h2{color:var(--gold2);margin:0 0 12px}
+.aqari-service-maintenance-card p{font-size:15px;line-height:1.9;color:var(--text);white-space:pre-wrap}
+.aqari-service-maintenance-card small{color:var(--muted);line-height:1.8}
+</style>
 </head>
 <body>
 <div id="snow-container" aria-hidden="true"></div>
@@ -1171,10 +1181,18 @@ function getVisitorId(){
 function trackAqariVisit(path){apiOnce('/api/metrics/visit',{method:'POST',body:JSON.stringify({visitor_id:getVisitorId(),path})}).catch(()=>{})}
 async function applySiteConfiguration(){
  try{
-  const cfg=await api('/api/site/config'),features=cfg.features||{};
-  const navMap={property_market:'publish',agency_directory:'agencies',ai_assistant:'chat',property_tools:'tools',exchange_rates:'exchange'};
-  Object.entries(navMap).forEach(([key,page])=>{const button=document.querySelector('.nav button[data-page="'+page+'"]');if(button)button.style.display=features[key]===false?'none':''});
-  const imageButton=document.getElementById('attachImageBtn'),avatarInput=document.getElementById('avatarUpload');if(imageButton)imageButton.style.display=features.image_uploads===false?'none':'';if(avatarInput&&avatarInput.parentElement)avatarInput.parentElement.style.display=features.image_uploads===false?'none':'';
+  const cfg=await api('/api/site/config'),features=cfg.features||{},messages=cfg.featureMessages||{};
+  window.aqariFeatureConfig={features,messages};
+  const pageFeatures={chat:'ai_assistant',agencies:'agency_directory',reverseRequests:'reverse_requests',publish:'property_market',tools:'property_tools',legaltools:'property_tools',card:'property_card',compare:'property_compare',cladding:'cladding_calculator',shares:'shares_calculator',checklist:'property_checklist',adgen:'ad_writer',whatsappOffers:'whatsapp_offers',contract:'contract_drafts',exchange:'exchange_rates',contact:'contact_page',myads:'my_ads',profile:'user_profile',referral:'referrals',complaints:'complaints'};
+  Object.entries(pageFeatures).forEach(([page,key])=>{
+   const section=document.getElementById(page);if(!section)return;
+   let cover=section.querySelector(':scope > .aqari-service-maintenance');
+   if(!cover){cover=document.createElement('div');cover.className='aqari-service-maintenance';cover.innerHTML='<div class="aqari-service-maintenance-card"><div class="aqari-service-maintenance-icon">⚙</div><h2>الخدمة قيد الصيانة</h2><p></p><small>نعتذر عن الإزعاج، سنعيد تشغيل الخدمة فور انتهاء أعمال الصيانة.</small></div>';section.appendChild(cover);}
+   const disabled=features[key]===false;cover.querySelector('p').textContent=messages[key]||'عذراً، هذه الخدمة قيد الصيانة حالياً.';cover.classList.toggle('active',disabled);section.classList.toggle('aqari-service-is-disabled',disabled);
+  });
+  const imageButton=document.getElementById('attachImageBtn'),avatarInput=document.getElementById('avatarUpload');
+  if(imageButton)imageButton.style.display=features.image_uploads===false?'none':'';
+  if(avatarInput&&avatarInput.parentElement)avatarInput.parentElement.style.display=features.image_uploads===false?'none':'';
   const overlay=document.getElementById('siteMaintenanceOverlay');
   if(cfg.maintenance?.enabled){document.getElementById('siteMaintenanceMessage').textContent=cfg.maintenance.message||'نعمل على تحسين تجربتك. سنعود قريباً.';overlay?.classList.add('active');document.body.style.overflow='hidden'}
   else{overlay?.classList.remove('active');document.body.style.overflow=''}
