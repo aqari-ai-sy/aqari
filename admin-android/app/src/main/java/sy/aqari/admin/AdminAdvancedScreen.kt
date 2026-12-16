@@ -110,8 +110,7 @@ private fun org.json.JSONArray?.adminObjects():List<JSONObject> = if(this==null)
    }
   }
  }
-}
 
 @Composable private fun AdminExtraCard(content:@Composable ColumnScope.()->Unit){Column(Modifier.fillMaxWidth().background(AEP,RoundedCornerShape(15.dp)).padding(13.dp),verticalArrangement=Arrangement.spacedBy(8.dp),content=content)}
 @Composable private fun AdminExtraField(label:String,value:String,multiline:Boolean=false,onChange:(String)->Unit){OutlinedTextField(value,onChange,label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=!multiline,colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color.White,focusedBorderColor=AEG,unfocusedBorderColor=AEM,focusedLabelColor=AEG,unfocusedLabelColor=AEM))}
-@Composable private fun AdminExtraButton(label:String,onClick:()->Unit){Button(onClick=onClick,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=AEG,contentColor=Color.Black)){Text(label,fontWeight=FontWeight.Bold)}
+@Composable private fun AdminExtraButton(label:String,onClick:()->Unit){Button(onClick=onClick,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=AEG,contentColor=Color.Black)){Text(label,fontWeight=FontWeight.Bold)}}
