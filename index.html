@@ -278,19 +278,16 @@
       <div class="field"><label for="mpTitle">عنوان الإعلان *</label><input id="mpTitle" maxlength="180" required placeholder="مثلاً: شقة للبيع في حماة"></div>
       <div class="field"><label for="mpType">نوع العقار *</label><select id="mpType" required><option value="شقة سكنية">شقة سكنية</option><option value="محل تجاري">محل تجاري</option><option value="أرض زراعية">أرض زراعية</option><option value="أرض معدّة للبناء">أرض معدّة للبناء</option><option value="مكتب تجاري">مكتب تجاري</option><option value="منزل">منزل</option><option value="فيلا">فيلا</option></select></div>
       <div class="field"><label for="mpListing">نوع العرض *</label><select id="mpListing"><option value="بيع">بيع</option><option value="إيجار">إيجار</option></select></div>
-      <div class="field"><label for="mpGovernorate">المحافظة *</label><input id="mpGovernorate" required maxlength="80" placeholder="حماة"></div>
-      <div class="field"><label for="mpCity">المدينة / المنطقة</label><input id="mpCity" maxlength="100" placeholder="المدينة أو الحي"></div>
+      <div class="field"><label for="mpCity">المدينة / المنطقة</label><input id="mpCity" maxlength="100" placeholder="اكتب المدينة أو المنطقة"></div>
       <div class="field"><label for="mpAddress">العنوان التفصيلي</label><input id="mpAddress" maxlength="500" placeholder="الشارع أو أقرب معلم"></div>
       <div class="field" data-market-field="area"><label for="mpArea">المساحة (م²)</label><input id="mpArea" type="number" min="1" step="0.01" placeholder="مثلاً 120"></div>
       <div class="field" data-market-field="floor"><label for="mpFloor">الطابق</label><input id="mpFloor" maxlength="40" placeholder="الأول / أرضي / أخير"></div>
-      <div class="field" data-market-field="rooms"><label for="mpRooms">عدد الغرف</label><input id="mpRooms" type="number" min="0" max="100"></div>
-      <div class="field" data-market-field="bathrooms"><label for="mpBathrooms">عدد الحمامات</label><input id="mpBathrooms" type="number" min="0" max="100"></div>
-      <div class="field" data-market-field="finishing"><label for="mpFinishing">حالة الإكساء</label><select id="mpFinishing"><option value="">اختر الحالة</option><option>إكساء ممتاز</option><option>إكساء جيد</option><option>نصف إكساء</option><option>على العظم</option><option>بحاجة إلى ترميم</option></select></div>
-      <div class="field" data-market-field="deed"><label for="mpDeedType">نوع الطابو</label><select id="mpDeedType"><option value="">اختر نوع الطابو</option><option>طابو أخضر</option><option>حكم محكمة</option><option>كاتب عدل</option><option>أسهم</option><option>جمعية سكنية</option><option>غير ذلك</option></select></div>
+      <div class="field" data-market-field="rooms"><label for="mpRooms">عدد الغرف</label><input id="mpRooms" type="text" maxlength="100" placeholder="اكتب عدد الغرف بالحروف، مثلاً: ثلاث غرف"></div>
+      <div class="field" data-market-field="finishing"><label for="mpFinishing">حالة الإكساء</label><input id="mpFinishing" type="text" maxlength="120" placeholder="اكتب حالة الإكساء بالتفصيل"></div>
+      <div class="field" data-market-field="deed"><label for="mpDeedType">نوع الطابو</label><input id="mpDeedType" type="text" maxlength="120" placeholder="اكتب نوع الطابو أو وضع الملكية"></div>
       <div class="field"><label for="mpPrice">السعر *</label><input id="mpPrice" type="number" min="1" step="0.01" required placeholder="السعر المطلوب"></div>
       <div class="field"><label for="mpCurrency">العملة</label><select id="mpCurrency"><option value="USD">دولار أمريكي</option><option value="SYP">ليرة سورية</option></select></div>
-      <div class="field"><label for="mpPhone">رقم التواصل *</label><input id="mpPhone" type="tel" maxlength="40" required placeholder="+963..."></div>
-      <div class="field"><label for="mpWhatsapp">رقم واتساب</label><input id="mpWhatsapp" type="tel" maxlength="40" placeholder="اتركه فارغاً لاستخدام رقم التواصل"></div>
+      <div class="field"><label for="mpPhone">رقم التواصل (اتصال وواتساب) *</label><input id="mpPhone" type="tel" maxlength="40" required placeholder="+963..."><small class="muted">سيُستخدم الرقم نفسه تلقائياً للاتصال والواتساب.</small></div>
       <div class="field" style="grid-column:1/-1"><label for="mpImage">روابط صور العقار (رابط واحد في كل سطر، حتى 8 صور)</label><textarea id="mpImage" rows="3" placeholder="https://example.com/property-photo.jpg"></textarea><small class="muted">استخدم روابط صور مباشرة تبدأ بـ https://</small></div>
       <div class="field" style="grid-column:1/-1"><label for="mpDescription">تفاصيل إضافية</label><textarea id="mpDescription" maxlength="3000" rows="4" placeholder="اكتب وصفاً واضحاً ومعلومات إضافية عن العقار..."></textarea></div>
      </div>
@@ -589,15 +586,19 @@ function marketCard(p){
  if(images[0]){const img=document.createElement('img');img.src=images[0];img.alt=p.title;img.loading='lazy';card.append(img)}
  const body=document.createElement('div');body.className='market-property-body';
  const title=document.createElement('h3');title.textContent=p.title;
- const meta=document.createElement('div');meta.className='market-property-meta';meta.textContent=[p.property_type,p.listing_type,p.governorate,p.city,p.area_m2?p.area_m2+' م²':''].filter(Boolean).join(' · ');
+ const meta=document.createElement('div');meta.className='market-property-meta';meta.textContent=[p.property_type,p.listing_type,p.city,p.address,p.area_m2?p.area_m2+' م²':''].filter(Boolean).join(' · ');
  const price=document.createElement('div');price.className='market-property-price';price.textContent=Number(p.price).toLocaleString('en-US')+' '+p.currency;
  const desc=document.createElement('p');desc.className='market-property-meta';desc.textContent=p.description||'لا يوجد وصف إضافي.';
- const contact=document.createElement('button');contact.className='btn gold';contact.type='button';contact.textContent='تواصل مع المعلن';
- contact.onclick=async()=>{contact.disabled=true;try{const d=await apiOnce('/api/market/properties/'+p.id+'/contact',{method:'POST',body:'{}'});const number=String(d.whatsapp||d.phone||'').replace(/[^\d+]/g,'');if(!number)throw new Error('رقم التواصل غير متاح');window.open('https://wa.me/'+number.replace(/^\+/,'') ,'_blank','noopener');}catch(e){alert(e.message)}finally{contact.disabled=false}};
  const specs=p.details&&typeof p.details==='object'?p.details:{};
- const specLine=[specs.floor?'الطابق '+specs.floor:'',specs.finishing||'',specs.deed_type?'الطابو: '+specs.deed_type:'',specs.bedrooms?specs.bedrooms+' غرف':'',specs.bathrooms?specs.bathrooms+' حمامات':''].filter(Boolean).join(' · ');
+ const specLine=[specs.floor?'الطابق '+specs.floor:'',specs.bedrooms_text?'عدد الغرف: '+specs.bedrooms_text:'',specs.finishing?'الإكساء: '+specs.finishing:'',specs.deed_type?'الطابو: '+specs.deed_type:''].filter(Boolean).join(' · ');
  const specsNode=document.createElement('div');specsNode.className='market-property-meta';specsNode.textContent=specLine;
- body.append(title,meta,price,desc);if(specLine)body.append(specsNode);body.append(contact);card.append(body);return card;
+ const actions=document.createElement('div');actions.className='market-property-actions';actions.style.display='flex';actions.style.gap='8px';actions.style.flexWrap='wrap';
+ const call=document.createElement('button');call.className='btn';call.type='button';call.textContent='اتصال';
+ const whatsapp=document.createElement('button');whatsapp.className='btn gold';whatsapp.type='button';whatsapp.textContent='واتساب';
+ call.onclick=async()=>{call.disabled=true;try{const d=await apiOnce('/api/market/properties/'+p.id+'/contact',{method:'POST',body:'{}'});const number=String(d.phone||d.whatsapp||'').replace(/[^\d+]/g,'');if(!number)throw new Error('رقم التواصل غير متاح');window.location.href='tel:'+number;}catch(e){alert(e.message)}finally{call.disabled=false}};
+ whatsapp.onclick=async()=>{const tab=window.open('about:blank','_blank');whatsapp.disabled=true;try{const d=await apiOnce('/api/market/properties/'+p.id+'/contact',{method:'POST',body:'{}'});const number=String(d.phone||d.whatsapp||'').replace(/\D/g,'');if(!number)throw new Error('رقم الواتساب غير متاح');const location=[p.city,p.address].filter(Boolean).join(' - ');const specsText=[p.property_type,p.listing_type,location,p.area_m2?p.area_m2+' م²':'',specs.floor?'الطابق: '+specs.floor:'',specs.bedrooms_text?'عدد الغرف: '+specs.bedrooms_text:'',specs.finishing?'حالة الإكساء: '+specs.finishing:'',specs.deed_type?'الطابو: '+specs.deed_type:'','السعر: '+Number(p.price).toLocaleString('en-US')+' '+p.currency,p.description||''].filter(Boolean).join('\n');const message='مرحباً، كنت عم تصفح عقاري AI وشفت عقارك، وحابب استفسر عن التفاصيل التالية:\n\n'+p.title+'\n'+specsText;const url='https://wa.me/'+number+'?text='+encodeURIComponent(message);if(tab)tab.location.href=url;else window.location.href=url;}catch(e){if(tab)tab.close();alert(e.message)}finally{whatsapp.disabled=false}};
+ actions.append(call,whatsapp);
+ body.append(title,meta,price,desc);if(specLine)body.append(specsNode);body.append(actions);card.append(body);return card;
 }
 async function loadMarketProperties(){
  const host=document.getElementById('marketPropertiesList');if(!host)return;host.textContent='جارٍ تحميل العروض العقارية...';
@@ -618,7 +619,6 @@ function updateMarketFormFields(){
  const rules={
   floor:!isLand&&(type.includes('شقة')||type.includes('مكتب')||type.includes('محل')||type==='منزل'||type==='فيلا'),
   rooms:!isLand&&(type.includes('شقة')||type.includes('مكتب')||type==='منزل'||type==='فيلا'),
-  bathrooms:!isLand&&(type.includes('شقة')||type.includes('مكتب')||type==='منزل'||type==='فيلا'),
   finishing:!isLand&&(type.includes('شقة')||type.includes('مكتب')||type.includes('محل')||type==='منزل'||type==='فيلا'),
   deed:true,area:true
  };
@@ -653,8 +653,10 @@ if(marketForm)marketForm.addEventListener('submit',async e=>{
  try{
   const images=document.getElementById('mpImage').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean).slice(0,8);
   const user=(()=>{try{return JSON.parse(localStorage.getItem('aqari_user')||'null')}catch{return null}})();
-  const details={floor:document.getElementById('mpFloor').value.trim(),finishing:document.getElementById('mpFinishing').value,deed_type:document.getElementById('mpDeedType').value,bedrooms:Number(document.getElementById('mpRooms').value)||null,bathrooms:Number(document.getElementById('mpBathrooms').value)||null};
-  const d=await apiOnce('/api/market/properties',{method:'POST',body:JSON.stringify({title:document.getElementById('mpTitle').value,property_type:document.getElementById('mpType').value,listing_type:document.getElementById('mpListing').value,governorate:document.getElementById('mpGovernorate').value,city:document.getElementById('mpCity').value,address:document.getElementById('mpAddress').value,area_m2:Number(document.getElementById('mpArea').value)||null,bedrooms:details.bedrooms,bathrooms:details.bathrooms,floor:details.floor,finishing:details.finishing,deed_type:details.deed_type,details,price:Number(document.getElementById('mpPrice').value),currency:document.getElementById('mpCurrency').value,contact_phone:document.getElementById('mpPhone').value,whatsapp:document.getElementById('mpWhatsapp').value,description:document.getElementById('mpDescription').value,contact_name:user?.name||'',images})});
+  const phone=document.getElementById('mpPhone').value.trim();
+  const bedroomsText=document.getElementById('mpRooms').value.trim();
+  const details={floor:document.getElementById('mpFloor').value.trim(),finishing:document.getElementById('mpFinishing').value.trim(),deed_type:document.getElementById('mpDeedType').value.trim(),bedrooms_text:bedroomsText};
+  const d=await apiOnce('/api/market/properties',{method:'POST',body:JSON.stringify({title:document.getElementById('mpTitle').value,property_type:document.getElementById('mpType').value,listing_type:document.getElementById('mpListing').value,governorate:'',city:document.getElementById('mpCity').value,address:document.getElementById('mpAddress').value,area_m2:Number(document.getElementById('mpArea').value)||null,bedrooms:null,bathrooms:null,floor:details.floor,finishing:details.finishing,deed_type:details.deed_type,details,price:Number(document.getElementById('mpPrice').value),currency:document.getElementById('mpCurrency').value,contact_phone:phone,whatsapp:phone,description:document.getElementById('mpDescription').value,contact_name:user?.name||'',images})});
   note.textContent=d.message||'تم إرسال الإعلان للمراجعة. سيظهر بعد موافقة الإدارة.';marketForm.reset();updateMarketFormFields();
  }catch(err){note.textContent=err.message;if(/سجّل الدخول/.test(err.message)&&typeof openAuthModal==='function')openAuthModal()}
  finally{btn.disabled=false}
