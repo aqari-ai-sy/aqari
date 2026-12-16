@@ -2316,7 +2316,7 @@ app.post('/api/reverse-requests/:requestId/accept/:offerId',requireSession,requi
  let client;
  try{
   client=await pool.connect();await client.query('BEGIN');
-  const q=await client.query("SELECT id,status FROM reverse_property_requests WHERE id=$1 AND buyer_phone=$2 FOR UPDATE",[requestId,req.authPhone]);
+  const q=await client.query("SELECT id,status,buyer_phone FROM reverse_property_requests WHERE id=$1 AND buyer_phone=$2 FOR UPDATE",[requestId,req.authPhone]);
   if(!q.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الطلب غير موجود ضمن طلباتك'});}
   if(q.rows[0].status!=='open'){await client.query('ROLLBACK');return res.status(409).json({error:'تم حسم هذا الطلب مسبقاً'});}
   const o=await client.query("SELECT o.id,o.office_phone FROM reverse_property_offers o WHERE o.id=$1 AND o.request_id=$2 AND o.status='pending' FOR UPDATE",[offerId,requestId]);
@@ -2325,7 +2325,7 @@ app.post('/api/reverse-requests/:requestId/accept/:offerId',requireSession,requi
   await client.query("UPDATE reverse_property_offers SET status=CASE WHEN id=$1 THEN 'accepted' ELSE 'not_selected' END WHERE request_id=$2",[offerId,requestId]);
   await client.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id)
    VALUES($1,'تمت الموافقة على عرضكم','وافق المشتري على عرضكم. يمكنكم الآن متابعة التواصل معه عبر المنصة.','reverse_offer_accepted',$2)`,[o.rows[0].office_phone,requestId]);
-  await client.query('COMMIT');res.json({success:true,message:'تمت الموافقة على العرض وإشعار المكتب.'});
+  await client.query('COMMIT');res.json({success:true,message:'تمت الموافقة على العرض وإشعار المكتب.',contact_phone:q.rows[0].buyer_phone});
  }catch(error){if(client)await client.query('ROLLBACK').catch(()=>{});console.error('Reverse Offer Accept Error:',error.message);res.status(500).json({error:'تعذر اعتماد العرض حالياً'});}
  finally{if(client)client.release();}
 });
