@@ -778,6 +778,12 @@ private fun ProfilePage(
     var otpSent by remember { mutableStateOf(false) }
     var activationCode by remember { mutableStateOf("") }
     var governorate by remember { mutableStateOf("") }
+    var newName by remember { mutableStateOf("") }
+    var namePassword by remember { mutableStateOf("") }
+    var deletePassword by remember { mutableStateOf("") }
+    var deleteConfirmOne by remember { mutableStateOf(false) }
+    var deleteConfirmTwo by remember { mutableStateOf(false) }
+    var deletePhrase by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var profile by remember { mutableStateOf<JSONObject?>(null) }
@@ -786,7 +792,7 @@ private fun ProfilePage(
         if (AqariApi.hasSession(context)) {
             val r = AqariApi.profile(context)
             if (r.optBoolean("success")) {
-                profile = r; governorate = r.optString("governorate")
+                profile = r; governorate = r.optString("governorate"); newName = r.optString("name")
                 onAuthStateChanged(r.optString("accountType", "personal"), r.optBoolean("isBusinessAccount"))
             } else error = r.optString("_error")
         }
@@ -807,7 +813,7 @@ private fun ProfilePage(
                                 val r = AqariApi.login(context, phone, password)
                                 if (r.optBoolean("success")) {
                                     onAuthStateChanged(r.optString("accountType", "personal"), r.optBoolean("isBusinessAccount"))
-                                    val p = AqariApi.profile(context); if (p.optBoolean("success")) { profile = p; governorate = p.optString("governorate") }
+                                    val p = AqariApi.profile(context); if (p.optBoolean("success")) { profile = p; governorate = p.optString("governorate"); newName = p.optString("name") }
                                     error = "تم تسجيل الدخول بنجاح"
                                 } else error = r.optString("_error", r.optString("error", "تعذر تسجيل الدخول"))
                                 loading = false
@@ -865,6 +871,24 @@ private fun ProfilePage(
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(18.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("تعديل الاسم", color = AqariText, fontWeight = FontWeight.Bold)
+                        OutlinedTextField(newName, { newName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الاسم الجديد") })
+                        OutlinedTextField(namePassword, { namePassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("كلمة المرور للتأكيد") }, visualTransformation = PasswordVisualTransformation())
+                        Button(enabled = newName.trim().length >= 2 && namePassword.isNotBlank() && !loading, onClick = {
+                            scope.launch {
+                                loading = true
+                                val r = AqariApi.updateName(context, profile?.optString("phone").orEmpty(), namePassword, newName.trim())
+                                error = r.optString("message", r.optString("_error", "تعذر تحديث الاسم"))
+                                if (r.optBoolean("success")) { namePassword = ""; profile = AqariApi.profile(context) }
+                                loading = false
+                            }
+                        }) { Text("حفظ الاسم") }
+                    }
+                }
+            }
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("المحافظة", color = AqariText, fontWeight = FontWeight.Bold)
                         OutlinedTextField(governorate, { governorate = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المحافظة السورية") })
                         Button(onClick = { scope.launch { val r = AqariApi.saveGovernorate(context, governorate); error = r.optString("message", r.optString("_error")) } }) { Text("حفظ المحافظة") }
@@ -910,6 +934,35 @@ private fun ProfilePage(
                             Text(if (darkMode) "الوضع الليلي" else "الوضع النهاري", color = AqariMuted, modifier = Modifier.weight(1f))
                             Switch(checked = darkMode, onCheckedChange = onThemeChange)
                         }
+                    }
+                }
+            }
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("حذف الحساب نهائياً", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+                        Text("سيؤدي ذلك إلى حذف الحساب وبياناته الشخصية. لا يمكن التراجع عن العملية.", color = AqariMuted, fontSize = 12.sp)
+                        OutlinedTextField(deletePassword, { deletePassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("كلمة المرور") }, visualTransformation = PasswordVisualTransformation())
+                        Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(deleteConfirmOne, { deleteConfirmOne = it }); Text("أؤكد أنني أريد حذف الحساب", color = AqariText, fontSize = 12.sp) }
+                        Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(deleteConfirmTwo, { deleteConfirmTwo = it }); Text("أفهم أن الحذف نهائي", color = AqariText, fontSize = 12.sp) }
+                        OutlinedTextField(deletePhrase, { deletePhrase = it }, modifier = Modifier.fillMaxWidth(), label = { Text("اكتب: حذف حسابي") })
+                        Button(
+                            enabled = deletePassword.isNotBlank() && deleteConfirmOne && deleteConfirmTwo && deletePhrase == "حذف حسابي" && !loading,
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                scope.launch {
+                                    loading = true
+                                    val r = AqariApi.deleteAccount(context, deletePassword, deleteConfirmOne, deleteConfirmTwo, deletePhrase)
+                                    error = r.optString("message", r.optString("_error", "تعذر حذف الحساب"))
+                                    if (r.optBoolean("success")) {
+                                        AqariApi.clearSession(context); profile = null
+                                        onAuthStateChanged("personal", false); onRoleChange(AccountRole.PERSONAL)
+                                    }
+                                    loading = false
+                                }
+                            }
+                        ) { Text("تأكيد حذف الحساب نهائياً") }
                     }
                 }
             }
