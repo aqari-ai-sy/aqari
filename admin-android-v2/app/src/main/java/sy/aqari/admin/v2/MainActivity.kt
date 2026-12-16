@@ -46,7 +46,7 @@ private val Gold = Color(0xFFD7AD62)
 private val Background = Color(0xFF0B0C0E)
 private val Panel = Color(0xFF171A1E)
 private val Muted = Color(0xFFAAA7A0)
-private val client = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(35, TimeUnit.SECONDS).writeTimeout(35, TimeUnit.SECONDS).callTimeout(45, TimeUnit.SECONDS).build()
+private val client = OkHttpClient.Builder().connectTimeout(30, TimeUnit.SECONDS).readTimeout(90, TimeUnit.SECONDS).writeTimeout(60, TimeUnit.SECONDS).callTimeout(120, TimeUnit.SECONDS).retryOnConnectionFailure(true).build()
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
