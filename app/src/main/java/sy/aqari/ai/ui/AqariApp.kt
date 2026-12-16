@@ -76,8 +76,11 @@ private enum class AppPage(val title: String, val icon: ImageVector) {
 private const val SUPPORT_PHONE = "963950509594"
 
 @Composable
-fun AqariApp() {
-    var page by remember { mutableStateOf(AppPage.HOME) }
+fun AqariApp(notificationNavigationRequest: Int = 0) {
+    var page by remember { mutableStateOf(if (notificationNavigationRequest > 0) AppPage.NOTIFICATIONS else AppPage.HOME) }
+    LaunchedEffect(notificationNavigationRequest) {
+        if (notificationNavigationRequest > 0) page = AppPage.NOTIFICATIONS
+    }
     var role by remember { mutableStateOf(AccountRole.PERSONAL) }
     // This stays false until the server confirms a valid commercial activation.
     var commercialActivationConfirmed by remember { mutableStateOf(false) }
