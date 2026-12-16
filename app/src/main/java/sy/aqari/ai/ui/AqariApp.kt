@@ -913,6 +913,11 @@ private fun ProfilePage(
     var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var registerMode by remember { mutableStateOf(false) }
+    var forgotMode by remember { mutableStateOf(false) }
+    var forgotOtpSent by remember { mutableStateOf(false) }
+    var forgotVerificationId by remember { mutableStateOf("") }
+    var forgotCode by remember { mutableStateOf("") }
+    var forgotNewPassword by remember { mutableStateOf("") }
     var registerName by remember { mutableStateOf("") }
     var registerPhone by remember { mutableStateOf("") }
     var registerPassword by remember { mutableStateOf("") }
@@ -990,10 +995,40 @@ private fun ProfilePage(
                                 loading = false
                             }
                         }) { Text(if (loading) "جار تسجيل الدخول..." else "تسجيل الدخول") }
-                        TextButton(onClick = { registerMode = !registerMode; error = ""; otpSent = false }) {
+                        TextButton(onClick = { registerMode = !registerMode; forgotMode = false; error = ""; otpSent = false }) {
                             Text(if (registerMode) "العودة لتسجيل الدخول" else "إنشاء حساب جديد", color = AqariGold)
                         }
-                        if (registerMode) {
+                        if (!registerMode) TextButton(onClick = { forgotMode = !forgotMode; forgotOtpSent = false; error = "" }) {
+                            Text(if (forgotMode) "إلغاء استعادة كلمة المرور" else "نسيت كلمة المرور؟", color = AqariGold)
+                        }
+                        if (forgotMode) {
+                            Divider(color = AqariMuted.copy(alpha = 0.25f))
+                            Text("استعادة كلمة المرور", color = AqariGold, fontWeight = FontWeight.Bold)
+                            OutlinedTextField(phone, { phone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم الهاتف المسجل") })
+                            Button(enabled = !loading && phone.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = {
+                                scope.launch {
+                                    loading = true
+                                    val r = AqariApi.sendOtp(context, phone, "password_reset")
+                                    forgotVerificationId = r.optString("verificationId")
+                                    forgotOtpSent = r.optBoolean("success") && forgotVerificationId.isNotBlank()
+                                    error = if (forgotOtpSent) "تم إرسال رمز الاستعادة إلى رقمك." else r.optString("_error", r.optString("error", "تعذر إرسال الرمز"))
+                                    loading = false
+                                }
+                            }) { Text(if (forgotOtpSent) "إعادة إرسال الرمز" else "إرسال رمز الاستعادة") }
+                            if (forgotOtpSent) {
+                                OutlinedTextField(forgotCode, { forgotCode = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رمز التحقق") })
+                                OutlinedTextField(forgotNewPassword, { forgotNewPassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("كلمة المرور الجديدة") }, visualTransformation = PasswordVisualTransformation())
+                                Button(enabled = !loading && forgotCode.isNotBlank() && forgotNewPassword.length >= 6, modifier = Modifier.fillMaxWidth(), onClick = {
+                                    scope.launch {
+                                        loading = true
+                                        val r = AqariApi.resetPassword(context, phone, forgotVerificationId, forgotCode, forgotNewPassword)
+                                        error = r.optString("message", r.optString("_error", "تعذر تغيير كلمة المرور"))
+                                        if (r.optBoolean("success")) { forgotMode = false; forgotOtpSent = false; forgotCode = ""; forgotNewPassword = ""; password = "" }
+                                        loading = false
+                                    }
+                                }) { Text("تأكيد وتغيير كلمة المرور") }
+                            }
+                        } else if (registerMode) {
                             Divider(color = AqariMuted.copy(alpha = 0.25f))
                             Text("إنشاء حساب شخصي", color = AqariGold, fontWeight = FontWeight.Bold)
                             OutlinedTextField(registerName, { registerName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الاسم الكامل") })
