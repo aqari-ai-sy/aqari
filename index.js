@@ -1827,7 +1827,7 @@ app.post('/api/admin/market/properties', requireAdmin, async (req,res) => {
     }
     if(action==='status') {
       const status=String(b.status||'');
-      if(!['pending','approved','rejected','hidden'].includes(status)) return res.status(400).json({error:'حالة العقار غير صحيحة'});
+      if(!['pending','approved','rejected','hidden','sold','rented'].includes(status)) return res.status(400).json({error:'حالة العقار غير صحيحة'});
       const values=[status,String(b.rejection_reason||'').slice(0,500),b.featured===true,id];
       const query=status==='approved'
         ? "UPDATE market_properties SET status=$1::varchar,rejection_reason=$2::text,featured=$3::boolean,published_at=COALESCE(published_at,now()),updated_at=now() WHERE id=$4::bigint RETURNING id,status,featured"
