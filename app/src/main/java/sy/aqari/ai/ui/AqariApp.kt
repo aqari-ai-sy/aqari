@@ -451,6 +451,101 @@ private fun ToolsPage(context: Context) {
             }
         }
         item {
+            var claddingArea by remember { mutableStateOf("") }
+            var claddingBase by remember { mutableStateOf("100") }
+            var claddingLevel by remember { mutableStateOf(1.0) }
+            var claddingOutput by remember { mutableStateOf("") }
+            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("حاسبة الإكساء التفصيلية", color = AqariText, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(claddingArea, { claddingArea = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المساحة (م²)") })
+                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        FilterChip(selected = claddingLevel == 1.0, onClick = { claddingLevel = 1.0 }, label = { Text("اقتصادي") })
+                        FilterChip(selected = claddingLevel == 1.5, onClick = { claddingLevel = 1.5 }, label = { Text("متوسط") })
+                        FilterChip(selected = claddingLevel == 2.2, onClick = { claddingLevel = 2.2 }, label = { Text("جيد") })
+                        FilterChip(selected = claddingLevel == 3.0, onClick = { claddingLevel = 3.0 }, label = { Text("ممتاز") })
+                    }
+                    OutlinedTextField(claddingBase, { claddingBase = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تكلفة المتر الأساسية ($)") })
+                    Button(onClick = {
+                        val a = claddingArea.toDoubleOrNull()
+                        val b = claddingBase.toDoubleOrNull()
+                        claddingOutput = if (a != null && b != null && a > 0 && b > 0) "تكلفة المتر: $" + (b * claddingLevel).toInt() + " · الإجمالي: $" + (a * b * claddingLevel).toInt() else "أدخل مساحة وتكلفة صحيحتين."
+                    }) { Text("احسب التكلفة") }
+                    if (claddingOutput.isNotBlank()) Text(claddingOutput, color = AqariGold, fontSize = 12.sp)
+                }
+            }
+        }
+        item {
+            var totalArea by remember { mutableStateOf("") }
+            var totalShares by remember { mutableStateOf("") }
+            var inputValue by remember { mutableStateOf("") }
+            var inputMode by remember { mutableStateOf("area") }
+            var sharesOutput by remember { mutableStateOf("") }
+            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("حاسبة الأسهم العقارية", color = AqariText, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(totalArea, { totalArea = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المساحة الإجمالية (م²)") })
+                    OutlinedTextField(totalShares, { totalShares = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عدد الأسهم الإجمالي") })
+                    OutlinedTextField(inputValue, { inputValue = it }, modifier = Modifier.fillMaxWidth(), label = { Text("القيمة المراد حسابها") })
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = inputMode == "area", onClick = { inputMode = "area" }, label = { Text("مساحة بالمتر") })
+                        FilterChip(selected = inputMode == "shares", onClick = { inputMode = "shares" }, label = { Text("عدد الأسهم") })
+                    }
+                    Button(onClick = {
+                        val a = totalArea.toDoubleOrNull()
+                        val u = totalShares.toDoubleOrNull()
+                        val v = inputValue.toDoubleOrNull()
+                        sharesOutput = if (a != null && u != null && v != null && a > 0 && u > 0 && v > 0) {
+                            val one = a / u
+                            val answer = if (inputMode == "area") (v / one).toString() + " سهم" else (v * one).toString() + " م²"
+                            "مساحة السهم الواحد: " + one + " م² · النتيجة: " + answer
+                        } else "أدخل جميع القيم بشكل صحيح."
+                    }) { Text("احسب") }
+                    if (sharesOutput.isNotBlank()) Text(sharesOutput, color = AqariGold, fontSize = 12.sp)
+                }
+            }
+        }
+        item {
+            var firstPrice by remember { mutableStateOf("") }
+            var firstArea by remember { mutableStateOf("") }
+            var secondPrice by remember { mutableStateOf("") }
+            var secondArea by remember { mutableStateOf("") }
+            var comparison by remember { mutableStateOf("") }
+            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("مقارنة عقارين", color = AqariText, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(firstPrice, { firstPrice = it }, modifier = Modifier.fillMaxWidth(), label = { Text("سعر العقار الأول") })
+                    OutlinedTextField(firstArea, { firstArea = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مساحة العقار الأول") })
+                    OutlinedTextField(secondPrice, { secondPrice = it }, modifier = Modifier.fillMaxWidth(), label = { Text("سعر العقار الثاني") })
+                    OutlinedTextField(secondArea, { secondArea = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مساحة العقار الثاني") })
+                    Button(onClick = {
+                        val p1 = firstPrice.toDoubleOrNull(); val a1 = firstArea.toDoubleOrNull()
+                        val p2 = secondPrice.toDoubleOrNull(); val a2 = secondArea.toDoubleOrNull()
+                        comparison = if (p1 != null && a1 != null && p2 != null && a2 != null && p1 > 0 && a1 > 0 && p2 > 0 && a2 > 0) {
+                            "العقار الأول: " + (p1/a1).toInt() + " $/م² · العقار الثاني: " + (p2/a2).toInt() + " $/م². لا تعتمد على السعر وحده؛ تحقق من الموقع والحالة القانونية وجودة البناء."
+                        } else "أدخل السعر والمساحة بشكل صحيح."
+                    }) { Text("قارن البيانات") }
+                    if (comparison.isNotBlank()) Text(comparison, color = AqariGold, fontSize = 12.sp)
+                }
+            }
+        }
+        item {
+            val checklist = listOf("مطابقة هوية المالك وصفته القانونية", "الاطلاع على سند الملكية والطابو والقيود", "التحقق من الرهون والحجوزات والإشارات", "التأكد من المساحة والحدود والوصف", "فحص سلامة البناء والرطوبة والتمديدات", "مراجعة فواتير الخدمات والالتزامات", "توثيق السعر وطريقة الدفع والتسليم", "مراجعة العقد مع محامٍ مختص")
+            val checked = remember { mutableStateListOf<Boolean>().also { values -> repeat(checklist.size) { values.add(false) } } }
+            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("قائمة فحص العقار", color = AqariText, fontWeight = FontWeight.Bold)
+                    checklist.forEachIndexed { i, label ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = checked[i], onCheckedChange = { checked[i] = it })
+                            Text(label, color = AqariText, fontSize = 11.sp)
+                        }
+                    }
+                    Text("أنجزت " + checked.count { it } + " من " + checklist.size + " نقاط.", color = AqariGold, fontSize = 11.sp)
+                }
+            }
+        }
+        item {
             Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("سعر الصرف", color = AqariText, fontWeight = FontWeight.Bold)
