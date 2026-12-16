@@ -398,3 +398,76 @@ html[data-theme="light"] .market-property-price{color:#80571f!important}
 html[data-theme="light"] .campaign-action{background:#fbf6eb!important;color:#76501d!important;border-color:#ddc69e!important}
 html[data-theme="light"] .live-voice-launch{color:#80571f!important}
 html[data-theme="light"] .site-maintenance-overlay{background:rgba(245,243,238,.96)!important}
+
+
+/* Remaining legacy showcase and property-card preview surfaces */
+html[data-theme="light"] .agency-hero{
+ background:radial-gradient(ellipse at 16% 18%,#f0e3ca,transparent 40%),linear-gradient(120deg,#fffefa,#f5efe4 58%,#eee3d1)!important;
+ border-color:#e2d3b9!important;
+ box-shadow:0 12px 34px rgba(67,52,29,.08)!important;
+}
+html[data-theme="light"] .agency-hero:before{
+ background:linear-gradient(90deg,transparent 20%,#fffefa9c 78%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='620' height='220'%3E%3Cg fill='%23b58a4c' fill-opacity='.16'%3E%3Cpath d='M20 220V112h22V78h20v34h22v108zm80 0V65h24V28h20v37h25v155zm82 0V104h28V58h24v46h24v116zm92 0V48h30V10h22v38h30v172zm95 0V96h25V55h22v41h25v124z'/%3E%3C/g%3E%3C/svg%3E") bottom left/60% auto no-repeat!important;
+}
+html[data-theme="light"] .agency-search-wrap{
+ background:#fffefa!important;border-color:#e5dfd3!important;color:#80571f!important;
+}
+html[data-theme="light"] .agency-card{
+ background:linear-gradient(145deg,#fffefa,#f5f0e6)!important;
+ border-color:#e4d9c7!important;box-shadow:0 10px 28px rgba(67,52,29,.07)!important;
+}
+html[data-theme="light"] .agency-card:hover{
+ background:linear-gradient(145deg,#fff,#f7f1e6)!important;
+ box-shadow:0 15px 34px rgba(67,52,29,.11)!important;
+}
+html[data-theme="light"] .agency-logo{
+ background:linear-gradient(145deg,#f8edda,#eee0c5)!important;
+ border-color:#dfc99f!important;color:#80571f!important;box-shadow:none!important;
+}
+html[data-theme="light"] .agency-state{
+ background:#fffefa!important;border-color:#e5dfd3!important;color:#756f64!important;
+}
+html[data-theme="light"] .agency-actions .btn:not(.gold){
+ background:#fffefa!important;color:#5b4a2c!important;border-color:#e2d8c8!important;
+}
+html[data-theme="light"] #card .panel:first-of-type{
+ background:linear-gradient(145deg,#fffefa,#f5f0e6)!important;
+ border-color:#e5dfd3!important;box-shadow:0 10px 28px rgba(67,52,29,.07)!important;
+}
+html[data-theme="light"] #cardPreview{
+ background:linear-gradient(160deg,#fffefa,#f2eee6 65%)!important;
+ border-color:#d8c29c!important;
+ box-shadow:0 18px 42px rgba(67,52,29,.12)!important;
+ color:#292720!important;
+}
+html[data-theme="light"] #cardPhoto{
+ background-image:linear-gradient(180deg,transparent 38%,#fffefaee 100%),linear-gradient(135deg,#eee3d1,#fffefa)!important;
+ color:#80571f!important;
+}
+html[data-theme="light"] #cardPreview .price{
+ background:linear-gradient(115deg,#f8edda,#fffefa)!important;
+ border-color:#d9c39f!important;color:#80571f!important;
+}
+html[data-theme="light"] #cardPreview h1,
+html[data-theme="light"] #cardPreview h2,
+html[data-theme="light"] #cardPreview h3,
+html[data-theme="light"] #cardPreview p,
+html[data-theme="light"] #cardPreview span,
+html[data-theme="light"] #cardPreview strong{
+ color:#292720;
+}
+html[data-theme="light"] #cardPreview #pPhone{
+ color:#80571f!important;border-color:#e5dfd3!important;
+}
+html[data-theme="light"] .chat-image-preview-wrap{
+ background:#fffefa!important;border-color:#e5dfd3!important;
+}
+html[data-theme="light"] .chat-image-lightbox{
+ background:rgba(245,243,238,.96)!important;
+}
+html[data-theme="light"] .chat-image-lightbox button{
+ background:#fffefa!important;color:#514b40!important;border-color:#d9d2c5!important;
+}
+html[data-theme="light"] .remove-image-btn{
+ background:#fffefa!important;color:#514b40!important;border-color:#d9d2c5!important;
+}
