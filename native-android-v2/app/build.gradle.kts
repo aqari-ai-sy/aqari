@@ -2,15 +2,16 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("com.google.gms.google-services")
 }
 android {
     namespace = "sy.aqari.ai.v2"
     compileSdk = 35
     defaultConfig {
-        applicationId = "sy.aqari.ai.v2"
+        applicationId = "sy.aqari.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 200
+        versionCode = 206
         versionName = "2.0.0"
     }
     signingConfigs {

@@ -676,7 +676,7 @@ private fun nativeToolTitle(id:String)=when(id){"legaltools"->"الأدوات ا
  Box(Modifier.fillMaxSize().background(Color.Black)){
   // Original user-provided splash artwork; preserve the complete image without cropping.
   Image(
-   painter=painterResource(id=R.drawable.splash_screen1),
+   painter=painterResource(id=R.drawable.splash_screen_original),
    contentDescription="شاشة البداية الأصلية لعقاري AI",
    modifier=Modifier.fillMaxSize(),
    contentScale=ContentScale.Fit
