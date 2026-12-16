@@ -2111,12 +2111,20 @@ loadSitePopups();fetchLiraScopeRate();
    const label=fireworksYearLabel,fade=Math.min(1,label.life/12);
    const yearSize=Math.max(34,Math.min(66,fireworksCanvasWidth*.105));
    const brandSize=Math.max(12,Math.min(20,fireworksCanvasWidth*.032));
-   fireworksCtx.save();fireworksCtx.globalAlpha=fade;fireworksCtx.textAlign='center';fireworksCtx.textBaseline='middle';
-   fireworksCtx.lineJoin='round';fireworksCtx.lineWidth=6;fireworksCtx.strokeStyle='rgba(35,15,4,.92)';
-   fireworksCtx.font='900 '+yearSize+'px Arial,sans-serif';
-   fireworksCtx.strokeText('2027',label.x,label.y-10);fireworksCtx.fillStyle='#fff4c2';fireworksCtx.fillText('2027',label.x,label.y-10);
-   fireworksCtx.font='900 '+brandSize+'px Arial,sans-serif';fireworksCtx.lineWidth=3;
-   fireworksCtx.strokeText('AQARI AI',label.x,label.y+yearSize*.52);fireworksCtx.fillStyle='#ffffff';fireworksCtx.fillText('AQARI AI',label.x,label.y+yearSize*.52);
+   fireworksCtx.save();fireworksCtx.globalAlpha=fade;fireworksCtx.textAlign='left';fireworksCtx.textBaseline='middle';
+   fireworksCtx.lineJoin='round';fireworksCtx.strokeStyle='rgba(18,12,32,.96)';
+   const drawRainbowText=(value,centerX,y,fontSize,colors,outlineWidth)=>{
+    fireworksCtx.font='900 '+fontSize+'px Arial,sans-serif';fireworksCtx.lineWidth=outlineWidth;
+    const widths=Array.from(value,ch=>fireworksCtx.measureText(ch).width);
+    let x=centerX-widths.reduce((sum,w)=>sum+w,0)/2;
+    for(let i=0;i<value.length;i++){
+     const ch=value[i],w=widths[i];
+     if(ch!==' '){fireworksCtx.strokeText(ch,x,y);fireworksCtx.fillStyle=colors[i%colors.length];fireworksCtx.fillText(ch,x,y)}
+     x+=w;
+    }
+   };
+   drawRainbowText('2027',label.x,label.y-10,yearSize,['#ff3b5c','#35d6ff','#b56bff','#7dff83'],6);
+   drawRainbowText('AQARI AI',label.x,label.y+yearSize*.52,brandSize,['#ff4d6d','#ffb52e','#48e0a4','#39bfff','#b477ff','#ff70c5','#f7f7ff'],3);
    fireworksCtx.restore();label.life--;
   }
   fireworksCtx.globalAlpha=1;fireworksCtx.globalCompositeOperation='source-over';
