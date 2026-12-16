@@ -156,6 +156,26 @@ object AqariApi {
     suspend fun createComplaint(context: Context, name: String, phone: String, subject: String, message: String): JSONObject =
         request(context, "/api/complaints", "POST", JSONObject().put("name", name).put("phone", normalizePhone(phone)).put("subject", subject).put("message", message))
 
+    suspend fun generateAd(context: Context, area: String, specs: String, price: String): JSONObject =
+        request(context, "/api/generate-ad", "POST", JSONObject().put("area", area).put("specs", specs).put("price", price))
+    suspend fun generateContract(context: Context, type: String, details: String): JSONObject =
+        request(context, "/api/generate-contract", "POST", JSONObject().put("type", type).put("details", details))
+    suspend fun createReverseRequest(context: Context, requestBody: JSONObject): JSONObject =
+        request(context, "/api/reverse-requests", "POST", requestBody, true)
+    suspend fun myReverseRequests(context: Context): JSONObject =
+        request(context, "/api/reverse-requests/mine", authenticated = true)
+    suspend fun availableReverseRequests(context: Context): JSONObject =
+        request(context, "/api/reverse-requests/available", authenticated = true)
+    suspend fun myOffers(context: Context): JSONObject =
+        request(context, "/api/reverse-requests/my-offers", authenticated = true)
+    suspend fun submitOffer(context: Context, requestId: Long, price: Double, currency: String, description: String): JSONObject =
+        request(context, "/api/reverse-requests/$requestId/offers", "POST",
+            JSONObject().put("price", price).put("currency", currency).put("description", description), true)
+    suspend fun acceptOffer(context: Context, requestId: Long, offerId: Long): JSONObject =
+        request(context, "/api/reverse-requests/$requestId/accept/$offerId", "POST", JSONObject(), true)
+    suspend fun rejectOffer(context: Context, requestId: Long, offerId: Long): JSONObject =
+        request(context, "/api/reverse-requests/$requestId/reject/$offerId", "POST", JSONObject(), true)
+
     fun normalizePhone(value: String): String {
         var digits = value.filter { it.isDigit() }
         return when {
