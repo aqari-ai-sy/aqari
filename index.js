@@ -84,7 +84,7 @@ async function requireSession(req, res, next) {
 }
 async function requireBusinessAccount(req, res, next) {
   try {
-    const result = await pool.query("SELECT account_type,is_business_account,business_subscription_expires_at FROM users WHERE phone=$1",[req.authPhone]);
+    const result = await pool.query("SELECT account_type,governorate,is_business_account,business_subscription_expires_at FROM users WHERE phone=$1",[req.authPhone]);
     const account=result.rows[0];
     const active=account&&account.account_type==='business'&&account.is_business_account===true&&(!account.business_subscription_expires_at||new Date(account.business_subscription_expires_at).getTime()>Date.now());
     if(!active)return res.status(403).json({success:false,code:'BUSINESS_ACTIVATION_REQUIRED',error:'هذه الميزة تتطلب تفعيل الحساب التجاري. أدخل كود التفعيل من قسم حسابي.'});
@@ -2268,6 +2268,7 @@ async function requireReverseAccount(req,res,next){
  try{
   const r=await pool.query("SELECT account_type,is_business_account,business_subscription_expires_at FROM users WHERE phone=$1",[req.authPhone]);
   const u=r.rows[0];if(!u)return res.status(404).json({error:'الحساب غير موجود'});
+  if(!u.governorate)return res.status(400).json({error:'اختر محافظتك من الملف الشخصي أولاً حتى تظهر لك الطلبات المناسبة'});
   if(u.account_type==='business'&&!(u.is_business_account===true&&(!u.business_subscription_expires_at||new Date(u.business_subscription_expires_at).getTime()>Date.now())))
    return res.status(403).json({success:false,code:'BUSINESS_ACTIVATION_REQUIRED',error:'هذه الميزة تتطلب تفعيل الحساب التجاري. أدخل كود التفعيل من قسم حسابي.'});
   req.reverseAccountType=u.account_type==='business'?'business':'personal';
@@ -2401,7 +2402,7 @@ app.get('/api/reverse-requests/available',requireSession,requireReverseAccount,a
    JOIN users viewer ON viewer.phone=$1
    WHERE q.status='open' AND q.buyer_phone<>$1
    AND owner.account_type<>viewer.account_type
-   AND owner.governorate=viewer.governorate AND viewer.governorate=q.governorate AND viewer.governorate<>''
+   AND viewer.governorate=q.governorate AND viewer.governorate<>''
    AND NOT EXISTS(SELECT 1 FROM reverse_property_offers o WHERE o.request_id=q.id AND o.office_phone=$1)
    ORDER BY q.created_at DESC LIMIT 200`,[req.authPhone]);
   res.set('Cache-Control','no-store');res.json({success:true,requests:r.rows});
@@ -2431,7 +2432,7 @@ app.post('/api/reverse-requests/:id/offers',requireSession,requireReverseAccount
   const q=await pool.query(`SELECT q.id FROM reverse_property_requests q
    JOIN users owner ON owner.phone=q.buyer_phone JOIN users responder ON responder.phone=$2
    WHERE q.id=$1 AND q.status='open' AND q.buyer_phone<>$2
-   AND owner.account_type<>responder.account_type AND owner.governorate=responder.governorate AND owner.governorate=q.governorate`,[id,req.authPhone]);
+   AND owner.account_type<>responder.account_type AND responder.governorate=q.governorate`,[id,req.authPhone]);
   if(!q.rowCount)return res.status(404).json({error:'الطلب غير متاح أو لم يعد يستقبل عروضاً'});
   const r=await pool.query(`INSERT INTO reverse_property_offers(request_id,office_phone,price,currency,description)
    VALUES($1,$2,$3,$4,$5) RETURNING id,status,created_at`,[id,req.authPhone,price,currency,description]);
