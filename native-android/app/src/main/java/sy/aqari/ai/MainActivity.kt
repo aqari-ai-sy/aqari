@@ -7,6 +7,8 @@ import android.content.ClipData
 import android.net.Uri
 import android.Manifest
 import android.media.MediaRecorder
+import android.media.MediaPlayer
+import androidx.compose.ui.geometry.Offset
 import android.provider.MediaStore
 import android.content.ContentValues
 import android.os.Build
@@ -128,8 +130,10 @@ private data class Dest(val title:String,val id:String)
 private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد الذكي","chat"),Dest("دليل المكاتب العقارية","agencies"),Dest("طلبات المشترين وعروض المكاتب","reverseRequests"),Dest("السوق العقاري","publish"),Dest("سعر الصرف","exchange"),Dest("كل الأدوات","tools"),Dest("الأدوات القانونية","legaltools"),Dest("الشكاوى والمقترحات","complaints"),Dest("شارك واربح","referral"),Dest("تحميل التطبيق","appdownload"),Dest("تواصل معنا","contact"),Dest("معلومات التطبيق","about"),Dest("سياسة الخصوصية","privacy"),Dest("سياسة الاستخدام","terms"),Dest("الملف الشخصي","profile"),Dest("الإشعارات","notifications"))
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun AqariApp(){
- val appContext=LocalContext.current;val prefs=remember{appContext.getSharedPreferences("aqari_session",0)};var page by remember{mutableStateOf("splash")};var drawer by remember{mutableStateOf(false)};var authStart by remember{mutableStateOf("login")};var loggedIn by remember{mutableStateOf(prefs.getString("phone","").orEmpty().isNotBlank())};var unreadNotifications by remember{mutableIntStateOf(0)};var appFontSize by remember{mutableFloatStateOf(prefs.getFloat("font_size",14f))};var remoteMusicEnabled by remember{mutableStateOf(prefs.getBoolean("remote_music_enabled",true))};var remoteSnowEnabled by remember{mutableStateOf(prefs.getBoolean("remote_snow_enabled",true))}
+ val appContext=LocalContext.current;val prefs=remember{appContext.getSharedPreferences("aqari_session",0)};var page by remember{mutableStateOf("splash")};var drawer by remember{mutableStateOf(false)};var authStart by remember{mutableStateOf("login")};var loggedIn by remember{mutableStateOf(prefs.getString("phone","").orEmpty().isNotBlank())};var unreadNotifications by remember{mutableIntStateOf(0)};var appFontSize by remember{mutableFloatStateOf(prefs.getFloat("font_size",14f))};var remoteMusicEnabled by remember{mutableStateOf(prefs.getBoolean("remote_music_enabled",true))};var remoteSnowEnabled by remember{mutableStateOf(prefs.getBoolean("remote_snow_enabled",true))};var snowVisible by remember{mutableStateOf(prefs.getBoolean("snow_effect_enabled",true))};var musicPlaying by remember{mutableStateOf(false)};var musicPlayer by remember{mutableStateOf<MediaPlayer?>(null)};var showDeviceSetup by remember{mutableStateOf(false)};var deviceMode by remember{mutableStateOf(prefs.getString("device_mode","balanced")?:"balanced")}
  LaunchedEffect(Unit){kotlinx.coroutines.delay(5000);page=if(prefs.getString("phone","").orEmpty().isNotBlank()||prefs.getBoolean("entry_chosen",false))"home" else "auth"}
+ LaunchedEffect(page){if(page=="home"&&!prefs.contains("device_mode"))showDeviceSetup=true}
+ androidx.compose.runtime.DisposableEffect(Unit){onDispose{runCatching{musicPlayer?.release()};musicPlayer=null}}
  LaunchedEffect(Unit){while(true){runCatching{apiGet("/api/site/config").optJSONObject("appEffects")}.onSuccess{cfg->if(cfg!=null){remoteMusicEnabled=cfg.optBoolean("musicEnabled",true);remoteSnowEnabled=cfg.optBoolean("snowEnabled",true);prefs.edit().putBoolean("remote_music_enabled",remoteMusicEnabled).putBoolean("remote_snow_enabled",remoteSnowEnabled).apply()}};kotlinx.coroutines.delay(30000)}}
  LaunchedEffect(Unit){val phone=prefs.getString("phone","").orEmpty();val token=prefs.getString("token","").orEmpty();if(phone.isNotBlank()&&token.isNotBlank()){runCatching{apiPostAuth("/api/profile/get",JSONObject().put("phone",phone),token)}.onSuccess{val serverName=it.optString("name").trim();if(serverName.isNotBlank())prefs.edit().putString("name",serverName).apply()}}}
  LaunchedEffect(loggedIn){if(loggedIn){FirebaseMessaging.getInstance().token.addOnSuccessListener{AqariFcmTokenRegistrar.register(appContext,it)}}}
@@ -155,7 +159,23 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
    }
   }
  },gesturesEnabled=page!="splash"&&page!="auth"){
- Scaffold(containerColor=Ink,topBar={if(page!="splash"&&page!="auth")CenterAlignedTopAppBar(title={Text("عقاري AI",color=Gold,fontWeight=FontWeight.Bold)},navigationIcon={IconButton(onClick={drawer=true}){Icon(Icons.Default.Menu,null,tint=Gold)}},actions={Row(verticalAlignment=Alignment.CenterVertically){if(loggedIn)Box{IconButton(onClick={page="notifications"}){Icon(Icons.Default.Notifications,null,tint=Gold)};if(unreadNotifications>0)Text(if(unreadNotifications>99)"99+" else unreadNotifications.toString(),color=Ink,fontSize=9.sp,fontWeight=FontWeight.Bold,modifier=Modifier.align(Alignment.TopEnd).background(Gold,androidx.compose.foundation.shape.CircleShape).padding(horizontal=4.dp,vertical=1.dp))};if(!loggedIn)TextButton(onClick={authStart="login";page="auth"}){Text("تسجيل الدخول",color=Gold)}}} ,colors=TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor=Ink))}){p->
+ Scaffold(containerColor=Ink,topBar={if(page!="splash"&&page!="auth")CenterAlignedTopAppBar(title={Text("عقاري AI",color=Gold,fontWeight=FontWeight.Bold)},navigationIcon={IconButton(onClick={drawer=true}){Icon(Icons.Default.Menu,null,tint=Gold)}},actions={Row(verticalAlignment=Alignment.CenterVertically){
+ IconButton(onClick={
+  if(musicPlaying){runCatching{musicPlayer?.pause()};musicPlaying=false}
+  else if(musicPlayer!=null){runCatching{musicPlayer?.start()};musicPlaying=true}
+  else runCatching{
+   val player=MediaPlayer();musicPlayer=player
+   player.setDataSource(appContext,Uri.parse("https://aqari-ai-sy.github.io/aqari/yurasoop-new-year-jazzy-ambient-451718.mp3"))
+   player.isLooping=true
+   player.setOnPreparedListener{it.start();musicPlaying=true}
+   player.setOnErrorListener{_,_,_->musicPlaying=false;true}
+   player.prepareAsync()
+  }.onFailure{Toast.makeText(appContext,"تعذر تشغيل الموسيقى",Toast.LENGTH_SHORT).show()}
+ }){Icon(if(musicPlaying)Icons.Default.PauseCircle else Icons.Default.MusicNote,null,tint=Gold)}
+ IconButton(onClick={snowVisible=!snowVisible;prefs.edit().putBoolean("snow_effect_enabled",snowVisible).apply()}){Icon(Icons.Default.AcUnit,null,tint=if(snowVisible&&remoteSnowEnabled)Gold else Muted)}
+ if(loggedIn)Box{IconButton(onClick={page="notifications"}){Icon(Icons.Default.Notifications,null,tint=Gold)};if(unreadNotifications>0)Text(if(unreadNotifications>99)"99+" else unreadNotifications.toString(),color=Ink,fontSize=9.sp,fontWeight=FontWeight.Bold,modifier=Modifier.align(Alignment.TopEnd).background(Gold,androidx.compose.foundation.shape.CircleShape).padding(horizontal=4.dp,vertical=1.dp))}
+ if(!loggedIn)TextButton(onClick={authStart="login";page="auth"}){Text("تسجيل الدخول",color=Gold)}
+}} ,colors=TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor=Ink))}){p->
   CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontSize=appFontSize.sp)){
   Column(Modifier.fillMaxSize().then(if(page=="splash")Modifier else Modifier.padding(p)).then(if(page=="splash")Modifier else Modifier.padding(horizontal=16.dp))){
    when(page){
@@ -166,9 +186,35 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
     else->Home{page=it}
    }
   }
+  if(page!="splash"&&page!="auth"&&remoteSnowEnabled&&snowVisible)SnowOverlay(deviceMode)
+  if(showDeviceSetup&&page=="home"){
+   AlertDialog(onDismissRequest={showDeviceSetup=false},containerColor=Panel,
+    title={Text("إعداد أداء التطبيق",color=Gold,fontWeight=FontWeight.Bold)},
+    text={Column(verticalArrangement=Arrangement.spacedBy(9.dp)){
+     Text("اختر الإعداد المناسب لهاتفك. يمكنك تغييره لاحقاً من الملف الشخصي.",color=Color.White)
+     listOf("low" to "جهاز ضعيف — مؤثرات أخف","balanced" to "متوازن — الإعداد الموصى به","high" to "جهاز قوي — مؤثرات كاملة").forEach{(v,label)->
+      Row(verticalAlignment=Alignment.CenterVertically){RadioButton(selected=deviceMode==v,onClick={deviceMode=v},colors=RadioButtonDefaults.colors(selectedColor=Gold));Text(label,color=Color.White,modifier=Modifier.clickable{deviceMode=v})}
+     }
+    }},
+    confirmButton={Button(onClick={prefs.edit().putString("device_mode",deviceMode).apply();showDeviceSetup=false},colors=ButtonDefaults.buttonColors(containerColor=Gold)){Text("حفظ",color=Ink)}}
+   )
+  }
   }
  }
  }
+ }
+}
+@Composable private fun SnowOverlay(deviceMode:String){
+ val transition=rememberInfiniteTransition(label="snow-fall")
+ val fall by transition.animateFloat(initialValue=0f,targetValue=1f,animationSpec=infiniteRepeatable(animation=tween(if(deviceMode=="low")9000 else 6000,easing=LinearEasing),repeatMode=RepeatMode.Restart),label="snow")
+ Canvas(Modifier.fillMaxSize()){
+  val count=if(deviceMode=="low")18 else if(deviceMode=="high")72 else 42
+  for(i in 0 until count){
+   val x=((i*79f+31f)%size.width.coerceAtLeast(1f))
+   val y=((i*113f+fall*size.height*1.45f)%size.height.coerceAtLeast(1f))
+   val radius=if(deviceMode=="high")2.4.dp.toPx() else 1.7.dp.toPx()
+   drawCircle(Color.White.copy(alpha=if(i%4==0).85f else .62f),radius=radius,center=Offset(x,y))
+  }
  }
 }
 @Composable private fun Home(open:(String)->Unit){
