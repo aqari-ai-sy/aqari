@@ -30,6 +30,9 @@ class AqariFirebaseMessagingService : FirebaseMessagingService() {
         val body = message.notification?.body ?: message.data["message"] ?: "لديك إشعار جديد"
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra("open_notifications", true)
+            message.data["notification_id"]?.let { putExtra("notification_id", it) }
+            message.data["type"]?.let { putExtra("notification_type", it) }
         }
         val pending = PendingIntent.getActivity(
             this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
