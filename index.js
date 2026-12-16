@@ -1619,6 +1619,7 @@ app.post('/api/market/properties', requireSession, requireBusinessAccount, async
     images:Array.isArray(b.images)?b.images.filter(x=>typeof x==='string'&&/^https:\/\//i.test(x)).slice(0,8):[]
   };
   if(!clean.title||!clean.governorate||!clean.contact_phone||!Number.isFinite(clean.price)||clean.price<=0||!['بيع','إيجار'].includes(clean.listing_type)) return res.status(400).json({error:'العنوان والمحافظة ورقم التواصل والسعر ونوع العرض مطلوبة'});
+  if(['أرض زراعية','أرض معدّة للبناء'].includes(clean.property_type)&&clean.listing_type!=='بيع') return res.status(400).json({error:'الأراضي الزراعية وأراضي البناء متاحة للبيع فقط.'});
   try {
     const result=await pool.query(
       'INSERT INTO market_properties(title,property_type,listing_type,governorate,city,address,area_m2,bedrooms,bathrooms,floor,finishing,deed_type,details,price,currency,description,contact_name,contact_phone,whatsapp,images,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,$15,$16,$17,$18,$19,$20::jsonb,$21) RETURNING id,status,created_at',
