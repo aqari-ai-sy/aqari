@@ -171,7 +171,6 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  }
  }
 }
-}
 @Composable private fun Home(open:(String)->Unit){
  val ctx=LocalContext.current
  var ads by remember{mutableStateOf<List<JSONObject>>(emptyList())};var status by remember{mutableStateOf("جارٍ تحميل الإعلانات…")}
@@ -590,7 +589,6 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
   Divider(color=Muted);Text("تخصيصات العرض",color=Gold,fontWeight=FontWeight.Bold);Text("حجم الخط: ${size.toInt()} px",color=Color.White);Slider(size,{size=it;onFontSize(it)},valueRange=12f..34f,colors=SliderDefaults.colors(thumbColor=Gold,activeTrackColor=Gold));Text("يتغير حجم النص داخل التطبيق وتُحفظ القيمة تلقائياً.",color=Muted,fontSize=12.sp)
  }
  }
-}
 @Composable private fun PasswordField(label:String,value:String,onChange:(String)->Unit){
  var visible by remember{mutableStateOf(false)}
  OutlinedTextField(value=value,onValueChange=onChange,label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=true,visualTransformation=if(visible)androidx.compose.ui.text.input.VisualTransformation.None else PasswordVisualTransformation(),trailingIcon={IconButton(onClick={visible=!visible}){Icon(if(visible)Icons.Default.VisibilityOff else Icons.Default.Visibility,contentDescription=if(visible)"إخفاء كلمة المرور" else "إظهار كلمة المرور",tint=Gold)}},colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color.White,cursorColor=Gold,focusedBorderColor=Gold,unfocusedBorderColor=Muted,focusedLabelColor=Gold,unfocusedLabelColor=Muted))
