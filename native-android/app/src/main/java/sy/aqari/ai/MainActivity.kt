@@ -182,7 +182,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
     "splash"->SplashScreen(); "home"->Home{page=it}; "notifications"->NotificationsScreenNative();"tools"->ToolsHub{page=it};"legaltools"->LegalToolsHub{page=it};"agencies"->AgencyScreen(openChat={page="chat"}); "reverseRequests"->ReverseRequestsScreenNative(); "publish"->MarketScreenNative(); "chat"->ChatScreen()
     "card"->PropertyCardScreen(); "compare"->CompareScreen(); "cladding"->CladdingScreen(); "calculator"->CostCalculatorScreenNative(); "whatsappOffers"->WhatsAppOffersScreenNative(); "complaints"->ComplaintScreenNative(); "referral"->ReferralScreenNative(); "appdownload"->AppDownloadScreenNative()
     "shares"->SharesScreen(); "checklist"->ChecklistScreen(); "adgen"->AdGeneratorScreen(); "contract"->ContractScreen()
-    "myads"->MyAdsScreen(); "contact"->ContactScreen(); "exchange"->ExchangeScreen(); "about"->AboutScreen(open={page=it}); "privacy"->PolicyScreen(true); "terms"->PolicyScreen(false); "profile"->ProfileScreen(openAuth={authStart="login";page="auth"},openForgot={authStart="forgot";page="auth"},onLogout={loggedIn=false},fontSize=appFontSize,onFontSize={appFontSize=it;appContext.getSharedPreferences("aqari_session",0).edit().putFloat("font_size",it).apply()}); "auth"->AuthScreen(authStart,onMode={authStart=it},onSuccess={prefs.edit().putBoolean("entry_chosen",true).putBoolean("guest_mode",false).apply();loggedIn=true;page="home"},onGuest={prefs.edit().putBoolean("entry_chosen",true).putBoolean("guest_mode",true).apply();loggedIn=false;page="home"})
+    "myads"->MyAdsScreen(); "contact"->ContactScreen(); "exchange"->ExchangeScreen(); "about"->AboutScreen(open={page=it}); "privacy"->PolicyScreen(true); "terms"->PolicyScreen(false); "profile"->ProfileScreen(openAuth={authStart="login";page="auth"},openForgot={authStart="forgot";page="auth"},onLogout={loggedIn=false},fontSize=appFontSize,onFontSize={appFontSize=it;appContext.getSharedPreferences("aqari_session",0).edit().putFloat("font_size",it).apply()},deviceMode=deviceMode,onDeviceMode={deviceMode=it;prefs.edit().putString("device_mode",it).apply()}); "auth"->AuthScreen(authStart,onMode={authStart=it},onSuccess={prefs.edit().putBoolean("entry_chosen",true).putBoolean("guest_mode",false).apply();loggedIn=true;page="home"},onGuest={prefs.edit().putBoolean("entry_chosen",true).putBoolean("guest_mode",true).apply();loggedIn=false;page="home"})
     else->Home{page=it}
    }
   }
@@ -570,7 +570,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
   }
  }
 }
-@Composable private fun ProfileScreen(openAuth:()->Unit,openForgot:()->Unit,onLogout:()->Unit,fontSize:Float,onFontSize:(Float)->Unit){
+@Composable private fun ProfileScreen(openAuth:()->Unit,openForgot:()->Unit,onLogout:()->Unit,fontSize:Float,onFontSize:(Float)->Unit,deviceMode:String,onDeviceMode:(String)->Unit){
  val ctx=LocalContext.current;val prefs=ctx.getSharedPreferences("aqari_session",0);val scope=rememberCoroutineScope()
  var phone by remember{mutableStateOf(prefs.getString("phone","")?: "")};var name by remember{mutableStateOf(prefs.getString("name","")?: "")};var newName by remember{mutableStateOf(name)};var password by remember{mutableStateOf("")};var size by remember{mutableFloatStateOf(fontSize)};var status by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};var avatar by remember{mutableStateOf("")};var accountType by remember{mutableStateOf(prefs.getString("account_type","personal")?:"personal")};var governorate by remember{mutableStateOf(prefs.getString("governorate","").orEmpty())};var governorateExpanded by remember{mutableStateOf(false)};var isBusinessAccount by remember{mutableStateOf(prefs.getBoolean("is_business_account",false))};var businessConversionUsed by remember{mutableStateOf(prefs.getBoolean("business_conversion_used",false))};var conversionPending by remember{mutableStateOf(false)};var activationCode by remember{mutableStateOf("")}
  val token=prefs.getString("token","").orEmpty()
@@ -647,11 +647,11 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
   }
   if(status.isNotBlank())Text(status,color=if(status.startsWith("تعذر"))Color(0xFFFF8A80) else Gold)
   Divider(color=Muted);Text("تخصيصات العرض والأداء",color=Gold,fontWeight=FontWeight.Bold)
-  var deviceMode by remember{mutableStateOf(prefs.getString("device_mode","balanced")?:"balanced")}
+
   Text("أداء الجهاز",color=Color.White,fontWeight=FontWeight.SemiBold)
   Text("اختر إعداداً مناسباً لهاتفك، ويمكن تغييره بأي وقت.",color=Muted,fontSize=12.sp)
   Row(horizontalArrangement=Arrangement.spacedBy(7.dp),modifier=Modifier.fillMaxWidth()){
-   listOf("low" to "جهاز ضعيف","balanced" to "متوازن","high" to "جهاز قوي").forEach{(v,label)->OutlinedButton(onClick={deviceMode=v;prefs.edit().putString("device_mode",v).apply()},modifier=Modifier.weight(1f)){Text(label,color=if(deviceMode==v)Gold else Muted,fontSize=10.sp)}}}
+   listOf("low" to "جهاز ضعيف","balanced" to "متوازن","high" to "جهاز قوي").forEach{(v,label)->OutlinedButton(onClick={onDeviceMode(v)},modifier=Modifier.weight(1f)){Text(label,color=if(deviceMode==v)Gold else Muted,fontSize=10.sp)}}}
   Text("حجم الخط: ${size.toInt()} px",color=Color.White);Slider(size,{size=it;onFontSize(it)},valueRange=12f..34f,colors=SliderDefaults.colors(thumbColor=Gold,activeTrackColor=Gold));Text("يتغير حجم النص داخل التطبيق وتُحفظ القيمة تلقائياً.",color=Muted,fontSize=12.sp)
  }
  }
