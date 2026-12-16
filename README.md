@@ -1,9 +1,19 @@
-# Aqari AI — Native User App
+# عقاري AI — تطبيق أندرويد الأصلي
 
-A completely new Android application for Aqari AI.
+الإصدار المستهدف: **2.0.0**  
+الحزمة: `sy.aqari.ai`  
+التقنية: Kotlin + Jetpack Compose
 
-- Native Android: Kotlin + Jetpack Compose.
-- New source code and clean project structure.
-- Arabic-first RTL interface.
-- Official user application only; administration app is out of scope.
-- No source files copied from previous Android projects.
+## شاشة البداية ومعلومات التطبيق
+- شاشة افتتاحية تحمل هوية عقاري AI ورقم الإصدار.
+- صفحة معلومات التطبيق تعرض رقم الإصدار وبيانات المطوّر: شركة شام العقارية – حماة، سوريا.
+
+## الإشعارات الفورية
+- يستخدم التطبيق Firebase Cloud Messaging.
+- يسجل التطبيق رمز الجهاز عبر `POST /api/notifications/device-token` بعد تسجيل الدخول.
+- يعرض إشعارات FCM أثناء وجود التطبيق في الواجهة، ويستخدم قناة إشعارات باسم «إشعارات عقاري AI».
+- يتطلب تفعيل استقبال الإشعارات إضافة ملف Firebase الخاص بتطبيق Android باسم `app/google-services.json` من مشروع Firebase المرتبط بالحزمة `sy.aqari.ai`.
+- يتطلب إرسال الإشعارات من الخادم ضبط `FIREBASE_SERVICE_ACCOUNT_JSON` في خدمة Render. اسم المتغير موجود في إعدادات خدمة الخادم؛ لا تحفظ مفاتيح الخدمة داخل المستودع.
+
+## البناء
+يفعّل GitHub Actions بناء Debug APK على الفرع `aqari-user-app-native-clean`.
