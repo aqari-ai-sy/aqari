@@ -276,6 +276,78 @@ pool.query('SELECT NOW()')
 
 pool.on('error', (err) => console.error('❌ خطأ في اتصال قاعدة البيانات:', err));
 
+const marketSchemaReady = (async () => {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS market_properties (
+      id BIGSERIAL PRIMARY KEY,
+      title VARCHAR(180) NOT NULL,
+      property_type VARCHAR(40) NOT NULL DEFAULT 'شقة سكنية',
+      listing_type VARCHAR(20) NOT NULL DEFAULT 'بيع',
+      governorate VARCHAR(80) NOT NULL DEFAULT '',
+      city VARCHAR(100) NOT NULL DEFAULT '',
+      address TEXT NOT NULL DEFAULT '',
+      area_m2 NUMERIC(12,2),
+      bedrooms INTEGER,
+      bathrooms INTEGER,
+      floor VARCHAR(40),
+      finishing VARCHAR(80),
+      deed_type VARCHAR(80),
+      details JSONB NOT NULL DEFAULT '{}'::jsonb,
+      price NUMERIC(18,2) NOT NULL DEFAULT 0,
+      currency VARCHAR(12) NOT NULL DEFAULT 'USD',
+      description TEXT NOT NULL DEFAULT '',
+      contact_name VARCHAR(120) NOT NULL DEFAULT '',
+      contact_phone VARCHAR(40) NOT NULL DEFAULT '',
+      whatsapp VARCHAR(40) NOT NULL DEFAULT '',
+      images JSONB NOT NULL DEFAULT '[]'::jsonb,
+      status VARCHAR(20) NOT NULL DEFAULT 'pending',
+      featured BOOLEAN NOT NULL DEFAULT FALSE,
+      views_count INTEGER NOT NULL DEFAULT 0,
+      contact_count INTEGER NOT NULL DEFAULT 0,
+      rejection_reason TEXT,
+      published_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  await pool.query(`
+    ALTER TABLE market_properties
+      ADD COLUMN IF NOT EXISTS title VARCHAR(180) NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS property_type VARCHAR(40) NOT NULL DEFAULT 'شقة سكنية',
+      ADD COLUMN IF NOT EXISTS listing_type VARCHAR(20) NOT NULL DEFAULT 'بيع',
+      ADD COLUMN IF NOT EXISTS governorate VARCHAR(80) NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS city VARCHAR(100) NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS address TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS area_m2 NUMERIC(12,2),
+      ADD COLUMN IF NOT EXISTS bedrooms INTEGER,
+      ADD COLUMN IF NOT EXISTS bathrooms INTEGER,
+      ADD COLUMN IF NOT EXISTS floor VARCHAR(40),
+      ADD COLUMN IF NOT EXISTS finishing VARCHAR(80),
+      ADD COLUMN IF NOT EXISTS deed_type VARCHAR(80),
+      ADD COLUMN IF NOT EXISTS details JSONB NOT NULL DEFAULT '{}'::jsonb,
+      ADD COLUMN IF NOT EXISTS price NUMERIC(18,2) NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS currency VARCHAR(12) NOT NULL DEFAULT 'USD',
+      ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS contact_name VARCHAR(120) NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS contact_phone VARCHAR(40) NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS whatsapp VARCHAR(40) NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS images JSONB NOT NULL DEFAULT '[]'::jsonb,
+      ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'pending',
+      ADD COLUMN IF NOT EXISTS featured BOOLEAN NOT NULL DEFAULT FALSE,
+      ADD COLUMN IF NOT EXISTS views_count INTEGER NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS contact_count INTEGER NOT NULL DEFAULT 0,
+      ADD COLUMN IF NOT EXISTS rejection_reason TEXT,
+      ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  `);
+  await pool.query('CREATE INDEX IF NOT EXISTS market_properties_public_idx ON market_properties(status,featured DESC,created_at DESC)');
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled) VALUES('property_market','السوق العقاري',TRUE) ON CONFLICT(feature_key) DO UPDATE SET label=EXCLUDED.label,enabled=TRUE");
+  console.log('✅ Market marketplace schema and feature flag ready');
+})().catch(error => { console.error('❌ Market marketplace initialization failed:',error.message); throw error; });
+
+
+
 // Enforce account suspensions across every authenticated API request, not only
 // the endpoints that explicitly require a session. This closes access through
 // public utility routes while a suspended user's existing token is still stored.
@@ -325,7 +397,10 @@ app.use(async (req, res, next) => {
 
 // Enforce maintenance and service switches at the API boundary (admin and status endpoints remain reachable).
 app.use(async (req,res,next)=>{
-  if(req.path.startsWith('/api/market')||req.path.startsWith('/api/admin/market')) return res.status(503).json({error:'السوق العقاري قيد التجهيز وسيُطلق قريباً',comingSoon:true});
+  if(req.path.startsWith('/api/market')||req.path.startsWith('/api/admin/market')) {
+    try { await marketSchemaReady; }
+    catch(error) { return res.status(503).json({error:'تعذر تجهيز قاعدة بيانات السوق العقاري حالياً'}); }
+  }
   if(!req.path.startsWith('/api/')||req.path.startsWith('/api/admin/')||
      ['/api/site/config','/api/metrics/visit','/api/complaints'].includes(req.path)) return next();
   try{
@@ -1512,7 +1587,7 @@ app.get('/api/market/properties', async (req,res) => {
     const values=[]; let where="status='approved'";
     if(q){values.push('%'+q+'%');const n=values.length;where+=' AND (title ILIKE $'+n+' OR governorate ILIKE $'+n+' OR city ILIKE $'+n+' OR address ILIKE $'+n+')';}
     if(type){values.push(type);where+=' AND property_type=$'+values.length;}
-    const result=await pool.query('SELECT id,title,property_type,listing_type,governorate,city,address,area_m2,bedrooms,bathrooms,price,currency,description,contact_name,images,featured,views_count,contact_count,created_at FROM market_properties WHERE '+where+' ORDER BY featured DESC,created_at DESC LIMIT 100',values);
+    const result=await pool.query('SELECT id,title,property_type,listing_type,governorate,city,address,area_m2,bedrooms,bathrooms,floor,finishing,deed_type,details,price,currency,description,contact_name,images,featured,views_count,contact_count,created_at FROM market_properties WHERE '+where+' ORDER BY featured DESC,created_at DESC LIMIT 100',values);
     res.set('Cache-Control','no-store');res.json({success:true,properties:result.rows});
   } catch(error) {
     console.error('Public Market List Error:',error.message);
@@ -1531,6 +1606,10 @@ app.post('/api/market/properties', requireSession, requireBusinessAccount, async
     area_m2:Number(b.area_m2)||null,
     bedrooms:Number.isInteger(Number(b.bedrooms))?Number(b.bedrooms):null,
     bathrooms:Number.isInteger(Number(b.bathrooms))?Number(b.bathrooms):null,
+    floor:String(b.floor||'').trim().slice(0,40),
+    finishing:String(b.finishing||'').trim().slice(0,80),
+    deed_type:String(b.deed_type||'').trim().slice(0,80),
+    details:b.details&&typeof b.details==='object'&&!Array.isArray(b.details)?b.details:{},
     price:Number(b.price),
     currency:String(b.currency||'USD'),
     description:String(b.description||'').trim().slice(0,3000),
@@ -1542,8 +1621,8 @@ app.post('/api/market/properties', requireSession, requireBusinessAccount, async
   if(!clean.title||!clean.governorate||!clean.contact_phone||!Number.isFinite(clean.price)||clean.price<=0||!['بيع','إيجار'].includes(clean.listing_type)) return res.status(400).json({error:'العنوان والمحافظة ورقم التواصل والسعر ونوع العرض مطلوبة'});
   try {
     const result=await pool.query(
-      'INSERT INTO market_properties(title,property_type,listing_type,governorate,city,address,area_m2,bedrooms,bathrooms,price,currency,description,contact_name,contact_phone,whatsapp,images,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING id,status,created_at',
-      [clean.title,clean.property_type,clean.listing_type,clean.governorate,clean.city,clean.address,clean.area_m2,clean.bedrooms,clean.bathrooms,clean.price,clean.currency,clean.description,clean.contact_name||req.authPhone,clean.contact_phone,clean.whatsapp,JSON.stringify(clean.images),'pending']
+      'INSERT INTO market_properties(title,property_type,listing_type,governorate,city,address,area_m2,bedrooms,bathrooms,floor,finishing,deed_type,details,price,currency,description,contact_name,contact_phone,whatsapp,images,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,$15,$16,$17,$18,$19,$20::jsonb,'pending') RETURNING id,status,created_at',
+      [clean.title,clean.property_type,clean.listing_type,clean.governorate,clean.city,clean.address,clean.area_m2,clean.bedrooms,clean.bathrooms,clean.floor,clean.finishing,clean.deed_type,JSON.stringify(clean.details),clean.price,clean.currency,clean.description,clean.contact_name||req.authPhone,clean.contact_phone,clean.whatsapp,JSON.stringify(clean.images)]
     );
     res.status(201).json({success:true,property:result.rows[0],message:'تم استلام إعلانك، وسيظهر بعد مراجعته من الإدارة.'});
   } catch(error) {
