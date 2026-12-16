@@ -732,13 +732,16 @@ private fun ToolsPage(context: Context) {
         }
         item {
             val checklist = listOf("مطابقة هوية المالك وصفته القانونية", "الاطلاع على سند الملكية والطابو والقيود", "التحقق من الرهون والحجوزات والإشارات", "التأكد من المساحة والحدود والوصف", "فحص سلامة البناء والرطوبة والتمديدات", "مراجعة فواتير الخدمات والالتزامات", "توثيق السعر وطريقة الدفع والتسليم", "مراجعة العقد مع محامٍ مختص")
-            val checked = remember { mutableStateListOf<Boolean>().also { values -> repeat(checklist.size) { values.add(false) } } }
+            val checklistPrefs = remember { context.getSharedPreferences("aqari_checklist", Context.MODE_PRIVATE) }
+            val checked = remember { mutableStateListOf<Boolean>().also { values ->
+                repeat(checklist.size) { index -> values.add(checklistPrefs.getBoolean("item_$index", false)) }
+            } }
             Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("قائمة فحص العقار", color = AqariText, fontWeight = FontWeight.Bold)
                     checklist.forEachIndexed { i, label ->
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = checked[i], onCheckedChange = { checked[i] = it })
+                            Checkbox(checked = checked[i], onCheckedChange = { value -> checked[i] = value; checklistPrefs.edit().putBoolean("item_$i", value).apply() })
                             Text(label, color = AqariText, fontSize = 11.sp)
                         }
                     }
