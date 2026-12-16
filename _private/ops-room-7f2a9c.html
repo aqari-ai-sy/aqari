@@ -448,8 +448,8 @@ async function runMarketModeration(p,button){
  }catch(e){if(button){button.disabled=false;button.textContent='إعادة الفحص ومحاولة النشر'}notice('marketNotice','تعذر إكمال الفحص: '+e.message,true)}
 }
 async function updateProperty(p,patch){
- const host=$('marketList');
- const buttons=[...host.querySelectorAll('button')];
+ // لا يوجد عنصر باسم marketList؛ قوائم السوق موجودة داخل marketSection.
+ const buttons=[...document.querySelectorAll('#marketSection button')];
  buttons.forEach(button=>button.disabled=true);
  notice('marketNotice','جارٍ حفظ التغيير على الإعلان #'+p.id+'...');
  try{
