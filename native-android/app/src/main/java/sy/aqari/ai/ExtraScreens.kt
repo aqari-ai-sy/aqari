@@ -18,6 +18,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -213,16 +216,201 @@ private fun splitExtraOffers(raw:String):List<ParsedWhatsAppOffer>{
 }
 
 @Composable fun MarketScreenNative(){
- val ctx=LocalContext.current;val prefs=ctx.getSharedPreferences("aqari_session",0);val token=prefs.getString("token","").orEmpty();val phone=prefs.getString("phone","").orEmpty();val role=prefs.getString("account_type","personal").orEmpty()
- var tab by remember{mutableStateOf("browse")};var listings by remember{mutableStateOf(listOf<JSONObject>())};var mine by remember{mutableStateOf(listOf<JSONObject>())};var query by remember{mutableStateOf("")}
- var title by remember{mutableStateOf("")};var editingId by remember{mutableIntStateOf(0)};var images by remember{mutableStateOf(listOf<String>())};val imagePicker=rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()){uris->images=uris.take(8).mapNotNull{encodeExtraImage(ctx,it)}};var propertyType by remember{mutableStateOf("شقة")};var listingType by remember{mutableStateOf("بيع")};var governorate by remember{mutableStateOf(prefs.getString("governorate","").orEmpty())};var city by remember{mutableStateOf("")};var address by remember{mutableStateOf("")};var area by remember{mutableStateOf("")};var floor by remember{mutableStateOf("")};var finishing by remember{mutableStateOf("")};var deed by remember{mutableStateOf("")};var price by remember{mutableStateOf("")};var currency by remember{mutableStateOf("USD")};var description by remember{mutableStateOf("")};var contact by remember{mutableStateOf(phone)};var status by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};val scope=rememberCoroutineScope()
- fun load(){busy=true;scope.launch{runCatching{extraApi("/api/market/properties?q="+URLEncoder.encode(query,"UTF-8"))}.onSuccess{listings=it.optJSONArray("properties").extraObjects()}.onFailure{status=it.message?:"تعذر تحميل العقارات"};if(tab=="mine"&&token.isNotBlank())runCatching{extraApi("/api/market/my-properties",token=token)}.onSuccess{mine=it.optJSONArray("properties").extraObjects()};busy=false}}
- LaunchedEffect(tab){if(tab!="create")load()}
- Column(Modifier.fillMaxSize().padding(vertical=10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){ExtraHero("AQARI AI MARKET","السوق العقاري","تصفح العقارات المنشورة أو أدرج عقارك وتابع حالة إعلانك من مكان واحد.","⌂");Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){ExtraTab("العقارات المنشورة",tab=="browse"){tab="browse"};if(role=="business"&&token.isNotBlank()){ExtraTab("إعلاناتي",tab=="mine"){tab="mine"};ExtraTab("إضافة عقار",tab=="create"){tab="create"}}};if(status.isNotBlank())Text(status,color=EG)
-  when(tab){
-   "create"->Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){ExtraCard{Text("بيانات العقار والإعلان",color=EG,fontWeight=FontWeight.Bold,fontSize=16.sp);Text("املأ المعلومات الأساسية بوضوح لتسهيل مراجعة الإعلان.",color=EM,fontSize=11.sp);ExtraField("عنوان الإعلان",title){title=it};ExtraSelect("نوع العقار",propertyType,listOf("شقة","شقة سكنية","منزل","فيلا","محل تجاري","أرض سكنية","أرض زراعية","مكتب","مستودع")){propertyType=it};ExtraSelect("نوع العرض",listingType,listOf("بيع","إيجار")){listingType=it};ExtraSelect("المحافظة",governorate,EGOV){governorate=it};ExtraField("المدينة / المنطقة",city){city=it};ExtraField("العنوان التفصيلي",address){address=it};ExtraField("المساحة م²",area){area=it};ExtraField("الطابق",floor){floor=it};ExtraSelect("الإكساء",finishing,listOf("سوبر ديلوكس","ديلوكس","جيد جداً","جيد","على العظم","غير محدد")){finishing=it};ExtraSelect("نوع السند",deed,listOf("طابو أخضر","طابو زراعي","حكم محكمة","كاتب عدل","جمعية سكنية","غير محدد")){deed=it};ExtraField("السعر",price){price=it};ExtraSelect("العملة",currency,listOf("USD","SYP","TRY","EUR")){currency=it};ExtraField("رقم التواصل",contact){contact=it};ExtraField("الوصف",description,true){description=it};OutlinedButton(onClick={imagePicker.launch("image/*")},modifier=Modifier.fillMaxWidth()){Text("اختيار صور العقار (حتى 8)",color=EG)};Text("الصور المحددة: "+images.size,color=EM,fontSize=12.sp)};ExtraButton(if(editingId>0)"حفظ تعديلات الإعلان" else "إرسال الإعلان للفحص الذكي",!busy){val p=price.toDoubleOrNull();if(title.isBlank()||p==null||p<=0||contact.isBlank())status="العنوان والسعر ورقم التواصل مطلوبة." else{busy=true;scope.launch{status=runCatching{extraApi(if(editingId>0)"/api/market/properties/"+editingId else "/api/market/properties",if(editingId>0)"PUT" else "POST",token,JSONObject().put("title",title).put("property_type",propertyType).put("listing_type",listingType).put("governorate",governorate).put("city",city).put("address",address).put("area_m2",area.toDoubleOrNull()?:JSONObject.NULL).put("floor",floor).put("finishing",finishing).put("deed_type",deed).put("price",p).put("currency",currency).put("description",description).put("contact_phone",contact).put("whatsapp",contact).put("images",JSONArray(images))).optString("message","تم استلام الإعلان")}.getOrElse{it.message?:"تعذر إرسال الإعلان"};busy=false;if(status.contains("تم")){editingId=0;tab="mine"}}}}}
-   "mine"->Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){if(mine.isEmpty())Text("لا توجد إعلانات ضمن حسابك.",color=EM);mine.forEach{p->ExtraCard{Text(p.optString("title"),color=EG,fontWeight=FontWeight.Bold);Text("الحالة: "+p.optString("status")+" · "+p.optString("price")+" "+p.optString("currency"),color=EM);Text(p.optString("description"),color=Color.White);OutlinedButton(onClick={editingId=p.optInt("id");title=p.optString("title");propertyType=p.optString("property_type","شقة");listingType=p.optString("listing_type","بيع");governorate=p.optString("governorate",governorate);city=p.optString("city");address=p.optString("address");area=p.optString("area_m2");floor=p.optString("floor");finishing=p.optString("finishing");deed=p.optString("deed_type");price=p.optString("price");currency=p.optString("currency","USD");description=p.optString("description");contact=p.optString("contact_phone",phone);images=p.optJSONArray("images").let{arr->if(arr==null)emptyList() else (0 until arr.length()).map{arr.optString(it)}};tab="create"},modifier=Modifier.fillMaxWidth()){Text("تعديل الإعلان",color=EG)};OutlinedButton(onClick={scope.launch{status=runCatching{extraApi("/api/market/properties/"+p.optInt("id"),"DELETE",token).optString("message","تم حذف الإعلان")}.getOrElse{it.message?:"تعذر الحذف"};load()}},modifier=Modifier.fillMaxWidth()){Text("حذف الإعلان",color=Color(0xFFE59B9B))}}}}
-   else->Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp)){ExtraCard{Text("ابحث عن عقار",color=EG,fontWeight=FontWeight.Bold);Row(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){OutlinedTextField(query,{query=it},modifier=Modifier.weight(1f),label={Text("المنطقة أو العنوان")},singleLine=true);Button(onClick={load()},colors=ButtonDefaults.buttonColors(containerColor=EG)){Text("بحث",color=Color.Black)}};Text("العقارات المتاحة: "+listings.size,color=EM,fontSize=11.sp)};if(listings.isEmpty())Text("لا توجد عقارات منشورة مطابقة.",color=EM);LazyColumn(verticalArrangement=Arrangement.spacedBy(9.dp)){items(listings){p->ExtraCard{Row(verticalAlignment=Alignment.CenterVertically){Text(p.optString("property_type","عقار"),color=EG,fontWeight=FontWeight.Bold,fontSize=11.sp);Spacer(Modifier.weight(1f));Text(p.optString("listing_type","عرض"),color=Color(0xFF83C99A),fontSize=10.sp)};Text(p.optString("title"),color=Color.White,fontWeight=FontWeight.Bold,fontSize=17.sp);Text(p.optString("governorate")+" · "+p.optString("city"),color=EM,fontSize=12.sp);Text(p.optString("price")+" "+p.optString("currency"),color=EG,fontSize=20.sp,fontWeight=FontWeight.Bold);Text("المساحة: "+p.optString("area_m2")+" م²",color=Color.White,fontSize=12.sp);if(p.optString("description").isNotBlank())Text(p.optString("description"),color=EM,fontSize=12.sp);Divider(color=EM.copy(alpha=.25f));ExtraButton("عرض رقم التواصل"){scope.launch{runCatching{extraApi("/api/market/properties/"+p.optInt("id")+"/contact","POST",body=JSONObject())}.onSuccess{val n=it.optString("phone");if(n.isNotBlank())ctx.startActivity(Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+n)))}.onFailure{status=it.message?:"تعذر عرض التواصل"}}}}}}}
+ val ctx=LocalContext.current
+ val prefs=ctx.getSharedPreferences("aqari_session",0)
+ val token=prefs.getString("token","").orEmpty()
+ val phone=prefs.getString("phone","").orEmpty()
+ val role=prefs.getString("account_type","personal").orEmpty()
+ var tab by remember{mutableStateOf("browse")}
+ var listings by remember{mutableStateOf(listOf<JSONObject>())}
+ var mine by remember{mutableStateOf(listOf<JSONObject>())}
+ var query by remember{mutableStateOf("")}
+ var selected by remember{mutableStateOf<JSONObject?>(null)}
+ var title by remember{mutableStateOf("")}
+ var editingId by remember{mutableIntStateOf(0)}
+ var images by remember{mutableStateOf(listOf<String>())}
+ val imagePicker=rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()){uris->images=uris.take(8).mapNotNull{encodeExtraImage(ctx,it)}}
+ var propertyType by remember{mutableStateOf("شقة سكنية")}
+ var listingType by remember{mutableStateOf("بيع")}
+ var governorate by remember{mutableStateOf(prefs.getString("governorate","").orEmpty())}
+ var city by remember{mutableStateOf("")}
+ var address by remember{mutableStateOf("")}
+ var area by remember{mutableStateOf("")}
+ var floor by remember{mutableStateOf("")}
+ var finishing by remember{mutableStateOf("")}
+ var deed by remember{mutableStateOf("")}
+ var price by remember{mutableStateOf("")}
+ var currency by remember{mutableStateOf("USD")}
+ var description by remember{mutableStateOf("")}
+ var contact by remember{mutableStateOf(phone)}
+ var status by remember{mutableStateOf("")}
+ var busy by remember{mutableStateOf(false)}
+ val scope=rememberCoroutineScope()
+ fun load(){
+  busy=true
+  scope.launch{
+   runCatching{extraApi("/api/market/properties?q="+URLEncoder.encode(query,"UTF-8"))}
+    .onSuccess{listings=it.optJSONArray("properties").extraObjects();if(listings.isEmpty())status="لا توجد عقارات منشورة حالياً." else status=""}
+    .onFailure{status=it.message?:"تعذر تحميل العقارات"}
+   if(tab=="mine"&&token.isNotBlank()){
+    runCatching{extraApi("/api/market/my-properties",token=token)}
+     .onSuccess{mine=it.optJSONArray("properties").extraObjects()}
+     .onFailure{status=it.message?:"تعذر تحميل إعلاناتك"}
+   }
+   busy=false
   }
+ }
+ fun contactWhatsApp(property:JSONObject){
+  scope.launch{
+   status="جارٍ جلب رقم التواصل…"
+   runCatching{extraApi("/api/market/properties/"+property.optInt("id")+"/contact","POST",body=JSONObject())}
+    .onSuccess{result->
+     val raw=result.optString("whatsapp").ifBlank{result.optString("phone")}
+     val digits=raw.filter{it.isDigit()}.let{if(it.startsWith("00"))it.drop(2) else if(it.startsWith("0"))"963"+it.drop(1) else it}
+     if(digits.isBlank())status="رقم واتساب غير متاح لهذا الإعلان."
+     else{
+      val message="مرحباً، تواصلت معكم بخصوص إعلان: "+property.optString("title")
+      val url="https://wa.me/"+digits+"?text="+URLEncoder.encode(message,"UTF-8")
+      runCatching{ctx.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url)));status=""}
+       .onFailure{status="تعذر فتح واتساب: "+(it.message?:"")}
+     }
+    }.onFailure{status=it.message?:"تعذر جلب رقم التواصل"}
+  }
+ }
+ LaunchedEffect(tab){if(tab!="create")load()}
+ Column(Modifier.fillMaxSize().padding(vertical=10.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+  ExtraHero("AQARI AI MARKET","السوق العقاري","تصفح العقارات المنشورة، افتح التفاصيل والصور، وتواصل مباشرة مع صاحب الإعلان عبر واتساب.","⌂")
+  Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(6.dp)){
+   ExtraTab("العقارات المنشورة",tab=="browse"){tab="browse"}
+   if(role=="business"&&token.isNotBlank()){
+    ExtraTab("إعلاناتي",tab=="mine"){tab="mine"}
+    ExtraTab("إضافة عقار",tab=="create"){tab="create"}
+   }
+  }
+  if(status.isNotBlank())Text(status,color=if(status.startsWith("تعذر"))Color(0xFFFF8A80) else EG,fontSize=12.sp)
+  when(tab){
+   "create"->Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)){
+    ExtraCard{
+     Text("بيانات العقار والإعلان",color=EG,fontWeight=FontWeight.Bold,fontSize=16.sp)
+     Text("املأ المعلومات الأساسية وأرفق صوراً واضحة للعقار.",color=EM,fontSize=11.sp)
+     ExtraField("عنوان الإعلان",title){title=it}
+     ExtraSelect("نوع العقار",propertyType,listOf("شقة","شقة سكنية","منزل","فيلا","محل تجاري","أرض سكنية","أرض زراعية","مكتب","مستودع")){propertyType=it}
+     ExtraSelect("نوع العرض",listingType,listOf("بيع","إيجار")){listingType=it}
+     ExtraSelect("المحافظة",governorate,EGOV){governorate=it}
+     ExtraField("المدينة / المنطقة",city){city=it}
+     ExtraField("العنوان التفصيلي",address){address=it}
+     ExtraField("المساحة م²",area){area=it}
+     ExtraField("الطابق",floor){floor=it}
+     ExtraSelect("الإكساء",finishing,listOf("سوبر ديلوكس","ديلوكس","جيد جداً","جيد","على العظم","غير محدد")){finishing=it}
+     ExtraSelect("نوع السند",deed,listOf("طابو أخضر","طابو زراعي","حكم محكمة","كاتب عدل","جمعية سكنية","غير محدد")){deed=it}
+     ExtraField("السعر",price){price=it}
+     ExtraSelect("العملة",currency,listOf("USD","SYP","TRY","EUR")){currency=it}
+     ExtraField("رقم التواصل",contact){contact=it}
+     ExtraField("الوصف",description,true){description=it}
+     OutlinedButton(onClick={imagePicker.launch("image/*")},modifier=Modifier.fillMaxWidth()){Text("اختيار صور العقار (حتى 8)",color=EG)}
+     Text("الصور المحددة: "+images.size+" من 8",color=EM,fontSize=12.sp)
+    }
+    ExtraButton(if(editingId>0)"حفظ تعديلات الإعلان" else "إرسال الإعلان للفحص الذكي",!busy){
+     val p=price.toDoubleOrNull()
+     if(title.isBlank()||p==null||p<=0||contact.isBlank())status="العنوان والسعر ورقم التواصل مطلوبة."
+     else{
+      busy=true
+      scope.launch{
+       status=runCatching{
+        extraApi(if(editingId>0)"/api/market/properties/"+editingId else "/api/market/properties",if(editingId>0)"PUT" else "POST",token,
+         JSONObject().put("title",title).put("property_type",propertyType).put("listing_type",listingType).put("governorate",governorate).put("city",city).put("address",address).put("area_m2",area.toDoubleOrNull()?:JSONObject.NULL).put("floor",floor).put("finishing",finishing).put("deed_type",deed).put("price",p).put("currency",currency).put("description",description).put("contact_phone",contact).put("whatsapp",contact).put("images",JSONArray(images))
+        ).optString("message","تم استلام الإعلان")
+       }.getOrElse{it.message?:"تعذر إرسال الإعلان"}
+       busy=false
+       if(status.contains("تم")){editingId=0;tab="mine"}
+      }
+     }
+    }
+   }
+   "mine"->Column(Modifier.weight(1f).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
+    if(mine.isEmpty())Text("لا توجد إعلانات ضمن حسابك.",color=EM)
+    mine.forEach{p->
+     ExtraCard{
+      Text(p.optString("title"),color=EG,fontWeight=FontWeight.Bold)
+      Text("الحالة: "+p.optString("status")+" · "+p.optString("price")+" "+p.optString("currency"),color=EM)
+      Text(p.optString("description"),color=Color.White)
+      OutlinedButton(onClick={
+       editingId=p.optInt("id");title=p.optString("title");propertyType=p.optString("property_type","شقة");listingType=p.optString("listing_type","بيع")
+       governorate=p.optString("governorate",governorate);city=p.optString("city");address=p.optString("address");area=p.optString("area_m2")
+       floor=p.optString("floor");finishing=p.optString("finishing");deed=p.optString("deed_type");price=p.optString("price");currency=p.optString("currency","USD")
+       description=p.optString("description");contact=p.optString("contact_phone",phone)
+       images=p.optJSONArray("images").let{arr->if(arr==null)emptyList() else (0 until arr.length()).map{arr.optString(it)}}
+       tab="create"
+      },modifier=Modifier.fillMaxWidth()){Text("تعديل الإعلان",color=EG)}
+      OutlinedButton(onClick={scope.launch{status=runCatching{extraApi("/api/market/properties/"+p.optInt("id"),"DELETE",token).optString("message","تم حذف الإعلان")}.getOrElse{it.message?:"تعذر الحذف"};load()}},modifier=Modifier.fillMaxWidth()){Text("حذف الإعلان",color=Color(0xFFE59B9B))}
+     }
+    }
+   }
+   else->Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(8.dp)){
+    ExtraCard{
+     Text("ابحث عن عقار",color=EG,fontWeight=FontWeight.Bold)
+     Row(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically){
+      OutlinedTextField(query,{query=it},modifier=Modifier.weight(1f),label={Text("المنطقة أو العنوان")},singleLine=true)
+      Button(onClick={load()},colors=ButtonDefaults.buttonColors(containerColor=EG)){Text("بحث",color=Color.Black)}
+     }
+     Text("العقارات المتاحة: "+listings.size,color=EM,fontSize=11.sp)
+    }
+    if(busy&&listings.isEmpty())Text("جارٍ تحميل العقارات…",color=EM)
+    if(listings.isEmpty()&&!busy)Text("لا توجد عقارات منشورة مطابقة حالياً.",color=EM)
+    LazyColumn(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(9.dp)){
+     items(listings){p->
+      val photos=p.optJSONArray("images")
+      val firstPhoto=if(photos!=null&&photos.length()>0)photos.optString(0) else ""
+      ExtraCard{
+       if(firstPhoto.isNotBlank()){
+        val bitmap=remember(firstPhoto){runCatching{val raw=firstPhoto.substringAfter("base64,",firstPhoto);val bytes=Base64.decode(raw,Base64.DEFAULT);BitmapFactory.decodeByteArray(bytes,0,bytes.size)}.getOrNull()}
+        if(bitmap!=null)Image(bitmap=bitmap.asImageBitmap(),contentDescription="صورة العقار",modifier=Modifier.fillMaxWidth().height(185.dp),contentScale=androidx.compose.ui.layout.ContentScale.Crop)
+       }else{
+        Box(Modifier.fillMaxWidth().height(92.dp).background(Color(0xFF24211B),RoundedCornerShape(12.dp)),contentAlignment=Alignment.Center){Text("لا توجد صور مرفقة",color=EM,fontSize=12.sp)}
+       }
+       Row(verticalAlignment=Alignment.CenterVertically){
+        Text(p.optString("property_type","عقار"),color=EG,fontWeight=FontWeight.Bold,fontSize=11.sp)
+        Spacer(Modifier.weight(1f))
+        Text(p.optString("listing_type","عرض"),color=Color(0xFF83C99A),fontSize=10.sp)
+       }
+       Text(p.optString("title","عقار للبيع"),color=Color.White,fontWeight=FontWeight.Bold,fontSize=17.sp)
+       Text(p.optString("governorate")+" · "+p.optString("city"),color=EM,fontSize=12.sp)
+       Text(p.optString("price")+" "+p.optString("currency"),color=EG,fontSize=20.sp,fontWeight=FontWeight.Bold)
+       Text("المساحة: "+p.optString("area_m2","غير محددة")+" م²",color=Color.White,fontSize=12.sp)
+       Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()){
+        OutlinedButton(onClick={selected=p},modifier=Modifier.weight(1f)){Text("عرض التفاصيل والصور",color=EG)}
+        Button(onClick={contactWhatsApp(p)},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF168B55))){Text("واتساب",color=Color.White)}
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+ if(selected!=null){
+  val p=selected!!
+  AlertDialog(
+   onDismissRequest={selected=null},
+   containerColor=Panel,
+   title={Text(p.optString("title","تفاصيل العقار"),color=EG,fontWeight=FontWeight.Bold)},
+   text={
+    Column(Modifier.heightIn(max=470.dp).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(8.dp)){
+     Text(p.optString("listing_type")+" · "+p.optString("property_type"),color=EG)
+     Text(p.optString("price")+" "+p.optString("currency"),color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold)
+     Text("الموقع: "+p.optString("governorate")+" · "+p.optString("city")+" · "+p.optString("address"),color=EM)
+     Text("المساحة: "+p.optString("area_m2")+" م² · الطابق: "+p.optString("floor"),color=EM)
+     Text("الإكساء: "+p.optString("finishing")+" · السند: "+p.optString("deed_type"),color=EM)
+     if(p.optString("description").isNotBlank())Text(p.optString("description"),color=Color.White)
+     val arr=p.optJSONArray("images")
+     if(arr!=null)for(i in 0 until arr.length()){
+      val encoded=arr.optString(i)
+      val bmp=remember(encoded){runCatching{val raw=encoded.substringAfter("base64,",encoded);val bytes=Base64.decode(raw,Base64.DEFAULT);BitmapFactory.decodeByteArray(bytes,0,bytes.size)}.getOrNull()}
+      if(bmp!=null)Image(bitmap=bmp.asImageBitmap(),contentDescription="صورة العقار "+(i+1),modifier=Modifier.fillMaxWidth().height(190.dp),contentScale=androidx.compose.ui.layout.ContentScale.Crop)
+     }
+    }
+   },
+   confirmButton={Button(onClick={contactWhatsApp(p)},colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF168B55))){Text("تواصل عبر واتساب",color=Color.White)}},
+   dismissButton={TextButton(onClick={selected=null}){Text("إغلاق",color=EG)}}
+  )
  }
 }
