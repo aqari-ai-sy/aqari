@@ -18,8 +18,15 @@ jobs:
       AQARI_KEYSTORE_BASE64: ${{ secrets.AQARI_KEYSTORE_BASE64 }}
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      ADMIN_FIREBASE_GOOGLE_SERVICES_BASE64: ${{ secrets.ADMIN_FIREBASE_GOOGLE_SERVICES_BASE64 }}
     steps:
       - uses: actions/checkout@v4
+      - name: Configure Firebase admin app
+        shell: bash
+        run: |
+          test -n "$ADMIN_FIREBASE_GOOGLE_SERVICES_BASE64" || { echo "Missing ADMIN_FIREBASE_GOOGLE_SERVICES_BASE64 repository secret"; exit 1; }
+          printf '%s' "$ADMIN_FIREBASE_GOOGLE_SERVICES_BASE64" | base64 --decode > admin-android/app/google-services.json
+          test -s admin-android/app/google-services.json
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
