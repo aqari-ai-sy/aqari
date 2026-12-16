@@ -1178,8 +1178,8 @@ loadSitePopups();fetchLiraScopeRate();
   const response=await fetch(BACKEND_URL+'/api/banner',{cache:'no-store'});
   if(!response.ok)throw new Error('banner request failed');
   const data=await response.json(),banner=data.banner||{};
-  if(banner.enabled===false){ticker.style.display='none';return}
-  const message=String(banner.message||'').trim();if(!message){ticker.style.display='none';return}
+  if(banner.enabled===false){return}
+  const message=String(banner.message||'').trim();if(!message){return}
   track.replaceChildren();
   for(let i=0;i<2;i++){const span=document.createElement('span');span.textContent=message;track.appendChild(span)}
   track.style.animationDuration=Math.max(5,Math.min(120,Number(banner.speed_seconds)||20))+'s';
