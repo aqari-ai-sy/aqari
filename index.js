@@ -2284,10 +2284,10 @@ app.post('/api/reverse-requests',requireSession,requirePersonalReverseAccount,as
  if(agricultural&&!details)return res.status(400).json({error:'اكتب وصف الأرض الزراعية والمواصفات المطلوبة'});
  if([area,rooms].some(v=>v!==null&&!Number.isFinite(v)))return res.status(400).json({error:'تحقق من المساحة وعدد الغرف'});
  try{
-  const r=await pool.query(`INSERT INTO reverse_property_requests(buyer_phone,request_kind,property_type,city,area_name,area_m2,rooms_count,budget_max,currency,details)
-   VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id,status,created_at`,
-   [req.authPhone,kind,type,city,areaName,area,rooms,budget,currency,details]);
-  res.status(201).json({success:true,request:r.rows[0],message:'تم نشر طلبك بنجاح، وستتمكن المكاتب التجارية المفعّلة من تقديم عروضها.'});
+  const r=await pool.query(`INSERT INTO reverse_property_requests(buyer_phone,request_kind,property_type,governorate,city,area_name,area_m2,rooms_count,budget_max,currency,details)
+   VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id,status,created_at`,
+   [req.authPhone,kind,type,governorate,city,areaName,area,rooms,budget,currency,details]);
+  res.status(201).json({success:true,request:r.rows[0],message:'تم نشر طلبك بنجاح، وسيظهر تلقائياً للمكاتب التجارية المفعّلة في المحافظة التي اخترتها لتقديم عروضها.'});
  }catch(error){console.error('Reverse Request Create Error:',error.message);res.status(500).json({error:'تعذر نشر الطلب حالياً'});}
 });
 
