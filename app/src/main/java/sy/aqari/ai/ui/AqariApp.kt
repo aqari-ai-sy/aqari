@@ -274,7 +274,27 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
     var city by remember { mutableStateOf("حماة") }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+    var propertyImages by remember { mutableStateOf(listOf<String>()) }
     val scope = rememberCoroutineScope()
+    val propertyImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+        scope.launch {
+            propertyImages = withContext(Dispatchers.IO) {
+                uris.take(8).mapNotNull { uri ->
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)?.use { stream ->
+                            val bitmap = BitmapFactory.decodeStream(stream)
+                            val factor = minOf(1f, 1280f / maxOf(bitmap.width, bitmap.height))
+                            val scaled = if (factor < 1f) Bitmap.createScaledBitmap(bitmap, (bitmap.width * factor).toInt(), (bitmap.height * factor).toInt(), true) else bitmap
+                            val output = ByteArrayOutputStream()
+                            scaled.compress(Bitmap.CompressFormat.JPEG, 68, output)
+                            "data:image/jpeg;base64," + Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+                        }
+                    }.getOrNull()?.takeIf { it.isNotBlank() }
+                }
+            }
+            if (propertyImages.size < uris.size) message = "تم تجهيز الصور القابلة للقراءة فقط. الحد الأقصى 8 صور."
+        }
+    }
     suspend fun load(term: String) {
         loading = true
         val result = AqariApi.marketProperties(context, term)
@@ -306,6 +326,15 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                     Text(p.optString("price") + " " + p.optString("currency"), color = AqariText, fontWeight = FontWeight.Bold)
                     Text(p.optString("description"), color = AqariMuted, fontSize = 12.sp)
                     Text("المساحة: " + p.optString("area_m2", "غير محددة") + " م²", color = AqariMuted, fontSize = 11.sp)
+                    Button(onClick = {
+                        scope.launch {
+                            val contact = AqariApi.contactProperty(context, p.optLong("id"))
+                            val phone = contact.optString("whatsapp", contact.optString("phone")).filter { it.isDigit() }
+                            if (contact.optBoolean("success") && phone.isNotBlank()) {
+                                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + phone))) }
+                            } else error = contact.optString("_error", "تعذر جلب رقم التواصل")
+                        }
+                    }) { Text("تواصل مع المعلن عبر واتساب") }
                 }
             }
         }
@@ -332,6 +361,11 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                         OutlinedTextField(floor, { floor = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الطابق") })
                         OutlinedTextField(finishing, { finishing = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الإكساء") })
                         OutlinedTextField(deedType, { deedType = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نوع الملكية / السند") })
+                        OutlinedButton(onClick = { propertyImagePicker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) { Text("إضافة صور العقار (${propertyImages.size}/8)") }
+                        if (propertyImages.isNotEmpty()) {
+                            Text("تم تجهيز ${propertyImages.size} صورة للفحص الذكي.", color = AqariGold, fontSize = 11.sp)
+                            TextButton(onClick = { propertyImages = emptyList() }) { Text("إزالة الصور") }
+                        }
                         OutlinedTextField(price, { price = it }, modifier = Modifier.fillMaxWidth(), label = { Text("السعر بالدولار أو العملة المحددة") })
                         OutlinedTextField(contactPhone, { contactPhone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم التواصل") })
                         OutlinedTextField(description, { description = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل العقار") }, minLines = 3)
@@ -344,10 +378,10 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                                     .put("area_m2", areaM2.toDoubleOrNull()).put("floor", floor).put("finishing", finishing).put("deed_type", deedType)
                                     .put("price", price.toDoubleOrNull()).put("currency", "USD").put("description", description)
                                     .put("contact_name", "").put("contact_phone", AqariApi.normalizePhone(contactPhone))
-                                    .put("whatsapp", AqariApi.normalizePhone(contactPhone)).put("images", JSONArray())
+                                    .put("whatsapp", AqariApi.normalizePhone(contactPhone)).put("images", JSONArray().apply { propertyImages.forEach { put(it) } })
                                 val result = AqariApi.publishProperty(context, body)
                                 message = result.optString("message", result.optString("_error", "تعذر إرسال الإعلان"))
-                                if (result.optBoolean("success")) { title = ""; price = ""; description = ""; contactPhone = ""; address = ""; areaM2 = ""; floor = ""; finishing = ""; deedType = ""; load("") }
+                                if (result.optBoolean("success")) { title = ""; price = ""; description = ""; contactPhone = ""; address = ""; areaM2 = ""; floor = ""; finishing = ""; deedType = ""; propertyImages = emptyList(); load("") }
                                 busy = false
                             }
                         }) { Text(if (busy) "جار الإرسال..." else "إرسال الإعلان للفحص الذكي") }
