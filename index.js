@@ -2272,6 +2272,56 @@ app.post('/api/reverse-requests',requireSession,requirePersonalReverseAccount,as
  }catch(error){console.error('Reverse Request Create Error:',error.message);res.status(500).json({error:'تعذر نشر الطلب حالياً'});}
 });
 
+app.put('/api/reverse-requests/:id',requireSession,requirePersonalReverseAccount,async(req,res)=>{
+ await reverseRequestsSchemaReady;
+ const id=Number(req.params.id),b=req.body||{},kind=String(b.request_kind||'شراء'),type=String(b.property_type||'').trim().slice(0,60);
+ const city=String(b.city||'').trim().slice(0,100),areaName=String(b.area_name||'').trim().slice(0,120);
+ const area=b.area_m2===''||b.area_m2==null?null:Number(b.area_m2),rooms=b.rooms_count===''||b.rooms_count==null?null:Number(b.rooms_count);
+ const budget=b.budget_max===''||b.budget_max==null?null:Number(b.budget_max),currency=String(b.currency||'USD').slice(0,12),details=String(b.details||'').trim().slice(0,2000);
+ const agricultural=type==='أرض زراعية',shop=type==='محل تجاري',rental=kind==='استئجار';
+ if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'معرّف الطلب غير صالح'});
+ if(!['شراء','استئجار'].includes(kind)||!type||!city||!Number.isFinite(budget)||budget<=0)return res.status(400).json({error:'حدد نوع الطلب والعقار والمدينة والميزانية بشكل صحيح'});
+ if(!agricultural&&!shop&&!rental&&(!Number.isInteger(rooms)||rooms<1||rooms>100))return res.status(400).json({error:'حدد عدد الغرف المطلوبة'});
+ if((agricultural||shop)&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'حدد المساحة المطلوبة بالمتر المربع'});
+ if(!agricultural&&!shop&&!rental&&area!==null&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'المساحة غير صحيحة'});
+ if(agricultural&&!details)return res.status(400).json({error:'اكتب وصف الأرض الزراعية والمواصفات المطلوبة'});
+ if([area,rooms].some(v=>v!==null&&!Number.isFinite(v)))return res.status(400).json({error:'تحقق من المساحة وعدد الغرف'});
+ let client;
+ try{
+  client=await pool.connect();await client.query('BEGIN');
+  const q=await client.query("SELECT id,status,accepted_offer_id FROM reverse_property_requests WHERE id=$1 AND buyer_phone=$2 FOR UPDATE",[id,req.authPhone]);
+  if(!q.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الطلب غير موجود ضمن طلباتك'});}
+  if(q.rows[0].status!=='open'||q.rows[0].accepted_offer_id){await client.query('ROLLBACK');return res.status(409).json({error:'لا يمكن تعديل طلب تم قبول أحد عروضه أو إغلاقه'});}
+  const offices=await client.query("SELECT DISTINCT office_phone FROM reverse_property_offers WHERE request_id=$1 AND status='pending'",[id]);
+  await client.query("UPDATE reverse_property_requests SET request_kind=$1,property_type=$2,city=$3,area_name=$4,area_m2=$5,rooms_count=$6,budget_max=$7,currency=$8,details=$9,updated_at=NOW() WHERE id=$10",
+   [kind,type,city,areaName,area,rooms,budget,currency,details,id]);
+  if(offices.rowCount){
+   await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id) SELECT unnest($1::text[]),'تعديل على طلب عقاري','قام صاحب الطلب بتعديل تفاصيل الطلب رقم #'||$2||'. تمت إعادة الطلب للمكاتب لمراجعة التفاصيل وتقديم عروض جديدة.','reverse_request_updated',$2",
+    [offices.rows.map(x=>x.office_phone),id]);
+   await client.query("DELETE FROM reverse_property_offers WHERE request_id=$1",[id]);
+  }
+  await client.query('COMMIT');res.json({success:true,message:'تم تعديل طلبك بنجاح'+(offices.rowCount?'، وأُبلغت المكاتب التي قدمت عروضاً بالتعديل.':' .')});
+ }catch(error){if(client)await client.query('ROLLBACK').catch(()=>{});console.error('Reverse Request Update Error:',error.message);res.status(500).json({error:'تعذر تعديل الطلب حالياً'});}
+ finally{if(client)client.release();}
+});
+
+app.delete('/api/reverse-requests/:id',requireSession,requirePersonalReverseAccount,async(req,res)=>{
+ await reverseRequestsSchemaReady;const id=Number(req.params.id);
+ if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'معرّف الطلب غير صالح'});
+ let client;
+ try{
+  client=await pool.connect();await client.query('BEGIN');
+  const q=await client.query("SELECT id,status,accepted_offer_id FROM reverse_property_requests WHERE id=$1 AND buyer_phone=$2 FOR UPDATE",[id,req.authPhone]);
+  if(!q.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الطلب غير موجود ضمن طلباتك'});}
+  if(q.rows[0].status!=='open'||q.rows[0].accepted_offer_id){await client.query('ROLLBACK');return res.status(409).json({error:'لا يمكن حذف طلب تم قبول أحد عروضه أو إغلاقه'});}
+  const offices=await client.query("SELECT DISTINCT office_phone FROM reverse_property_offers WHERE request_id=$1",[id]);
+  if(offices.rowCount)await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id) SELECT unnest($1::text[]),'تم سحب طلب عقاري','قام صاحب الطلب بحذف الطلب رقم #'||$2||'.','reverse_request_deleted',$2",[offices.rows.map(x=>x.office_phone),id]);
+  await client.query("DELETE FROM reverse_property_requests WHERE id=$1",[id]);
+  await client.query('COMMIT');res.json({success:true,message:'تم حذف طلبك وإبلاغ المكاتب التي تفاعلت معه.'});
+ }catch(error){if(client)await client.query('ROLLBACK').catch(()=>{});console.error('Reverse Request Delete Error:',error.message);res.status(500).json({error:'تعذر حذف الطلب حالياً'});}
+ finally{if(client)client.release();}
+});
+
 app.get('/api/reverse-requests/mine',requireSession,requirePersonalReverseAccount,async(req,res)=>{
  await reverseRequestsSchemaReady;
  try{
