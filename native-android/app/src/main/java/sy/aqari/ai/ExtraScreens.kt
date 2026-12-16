@@ -72,24 +72,24 @@ private data class ParsedWhatsAppOffer(val sender:String,val body:String)
 private fun splitExtraOffers(raw:String):List<ParsedWhatsAppOffer>{
  val normalized=raw.replace("\r","").replace(Regex("[\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]"),"").trim()
  if(normalized.isBlank())return emptyList()
- val bracketHeader=Regex("^\\s*\\[(?:[^\\]\\n]{4,60})\\]\\s*([^:\\n]{1,90}):\\s*(.*)$")
- val androidHeader=Regex("^\\s*\\d{1,2}[/.\\-]\\d{1,2}(?:[/.\\-]\\d{2,4})?,?\\s+\\d{1,2}:\\d{2}(?::\\d{2})?\\s*(?:[AP]M|صباحاً|مساءً|ص|م)?\\s*-\\s*([^:\\n]{1,90}):\\s*(.*)$",RegexOption.IGNORE_CASE)
+ val bracketHeader=Regex("^\\s*\\[(?:[^\\]\n]{4,60})\\]\\s*([^:\n]{1,90}):\\s*(.*)$")
+ val androidHeader=Regex("^\\s*\\d{1,2}[/.\\-]\\d{1,2}(?:[/.\\-]\\d{2,4})?,?\\s+\\d{1,2}:\\d{2}(?::\\d{2})?\\s*(?:[AP]M|صباحاً|مساءً|ص|م)?\\s*-\\s*([^:\n]{1,90}):\\s*(.*)$",RegexOption.IGNORE_CASE)
  val parsed=mutableListOf<ParsedWhatsAppOffer>()
  var sender="";var current=mutableListOf<String>();var foundHeaders=false
- fun flush(){val body=current.joinToString("\\n").trim();if(body.length>=8)parsed.add(ParsedWhatsAppOffer(sender.trim(),body));current=mutableListOf()}
+ fun flush(){val body=current.joinToString("\n").trim();if(body.length>=8)parsed.add(ParsedWhatsAppOffer(sender.trim(),body));current=mutableListOf()}
  normalized.lines().forEach{line->
   val match=bracketHeader.find(line)?:androidHeader.find(line)
   if(match!=null){foundHeaders=true;if(current.isNotEmpty())flush();sender=match.groupValues[1].trim();val first=match.groupValues[2].trim();if(first.isNotBlank())current.add(first)}
   else if(foundHeaders){if(line.isNotBlank())current.add(line.trim())}
  }
  if(foundHeaders){flush();return parsed}
- val blocks=normalized.split(Regex("\\n\\s*\\n+|\\n\\s*(?:[-_=*•·]{4,}|[━─]{3,})\\s*\\n")).map{it.trim()}.filter{it.length>=8}
+ val blocks=normalized.split(Regex("\n\\s*\n+|\n\\s*(?:[-_=*•·]{4,}|[━─]{3,})\\s*\n")).map{it.trim()}.filter{it.length>=8}
  if(blocks.size>1)return blocks.map{ParsedWhatsAppOffer("",it)}
  val lines=normalized.lines().map{it.trim()}.filter{it.isNotBlank()}
  val start=Regex("^(?:🏠|🏡|🏢|شقة|منزل|فيلا|محل|أرض|مكتب|عقار|للبيع|للإيجار|مطلوب|فرصة عقارية|عرض عقاري)",RegexOption.IGNORE_CASE)
  val split=mutableListOf<String>();var part=mutableListOf<String>()
- lines.forEach{line->if(start.containsMatchIn(line)&&part.isNotEmpty()){split.add(part.joinToString("\\n"));part=mutableListOf()};part.add(line)}
- if(part.isNotEmpty())split.add(part.joinToString("\\n"))
+ lines.forEach{line->if(start.containsMatchIn(line)&&part.isNotEmpty()){split.add(part.joinToString("\n"));part=mutableListOf()};part.add(line)}
+ if(part.isNotEmpty())split.add(part.joinToString("\n"))
  return split.map{ParsedWhatsAppOffer("",it)}.filter{it.body.length>=8}
 }
 @Composable fun WhatsAppOffersScreenNative(){
@@ -112,7 +112,7 @@ private fun splitExtraOffers(raw:String):List<ParsedWhatsAppOffer>{
    Text("يدعم تصدير واتساب بالتاريخ والوقت، والرسائل المتتابعة دون أسطر فارغة.",color=EM,fontSize=11.sp)
    ExtraField("رقم تواصل إضافي (اختياري)",contact){contact=it}
    ExtraButton("تنسيق وفصل العروض"){
-    offers=splitExtraOffers(input).map{it.copy(body=it.body+(if(contact.isBlank())"" else "\\n\\n☎ للتواصل: "+contact.trim()))}
+    offers=splitExtraOffers(input).map{it.copy(body=it.body+(if(contact.isBlank())"" else "\n\n☎ للتواصل: "+contact.trim()))}
     status=if(offers.isEmpty())"ما قدرت أتعرف على عروض. تأكد أنك نسخت الرسائل كاملة." else "تم فصل ${offers.size} عروض بشكل مستقل."
    }
    OutlinedButton(onClick={input="";offers=emptyList();status="تم مسح النص والنتائج."},modifier=Modifier.fillMaxWidth()){Text("مسح الكل",color=EG)}
@@ -124,12 +124,12 @@ private fun splitExtraOffers(raw:String):List<ParsedWhatsAppOffer>{
     ExtraCard{
      Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text("العرض ${i+1}",color=EG,fontWeight=FontWeight.Bold,fontSize=16.sp);Spacer(Modifier.weight(1f));Text("إعلان مستقل",color=Color(0xFF83C99A),fontSize=10.sp)}
      if(offer.sender.isNotBlank())Text("المرسل: ${offer.sender}",color=EM,fontSize=12.sp)
-     var edited by remember(i,offer.body){mutableStateOf("🏡 *عرض عقاري ${i+1}*\\n"+offer.body)}
+     var edited by remember(i,offer.body){mutableStateOf("🏡 *عرض عقاري ${i+1}*\n"+offer.body)}
      OutlinedTextField(value=edited,onValueChange={edited=it},modifier=Modifier.fillMaxWidth(),minLines=4,colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color.White,focusedBorderColor=EG,unfocusedBorderColor=EM))
      Button(onClick={copyText("عرض عقاري ${i+1}",edited)},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=EG,contentColor=Color(0xFF17130D))){Text("نسخ هذا العرض فقط  ⧉",fontWeight=FontWeight.Bold)}
     }
    }
-   OutlinedButton(onClick={copyText("كل العروض",offers.mapIndexed{i,o->"🏡 *عرض عقاري ${i+1}*\\n"+o.body}.joinToString("\\n\\n━━━━━━━━━━━━━━\\n\\n"))},modifier=Modifier.fillMaxWidth()){Text("نسخ جميع العروض",color=EG)}
+   OutlinedButton(onClick={copyText("كل العروض",offers.mapIndexed{i,o->"🏡 *عرض عقاري ${i+1}*\n"+o.body}.joinToString("\n\n━━━━━━━━━━━━━━\n\n"))},modifier=Modifier.fillMaxWidth()){Text("نسخ جميع العروض",color=EG)}
   }
  }
 }
