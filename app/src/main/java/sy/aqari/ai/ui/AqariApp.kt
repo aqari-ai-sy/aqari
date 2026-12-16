@@ -849,7 +849,7 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole) {
     var error by remember { mutableStateOf("") }
     var requestKind by remember { mutableStateOf("شراء") }
     var propertyType by remember { mutableStateOf("شقة") }
-    var governorate by remember { mutableStateOf("حماة") }
+    var governorate by remember { mutableStateOf("") }
     var budget by remember { mutableStateOf("") }
     var rooms by remember { mutableStateOf("2") }
     var details by remember { mutableStateOf("") }
@@ -868,7 +868,13 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole) {
         error = r.optString("_error")
         loading = false
     }
-    LaunchedEffect(role, businessView) { reload() }
+    LaunchedEffect(role, businessView) {
+        if (role == AccountRole.PERSONAL && governorate.isBlank() && AqariApi.hasSession(context)) {
+            val profile = AqariApi.profile(context)
+            if (profile.optBoolean("success")) governorate = profile.optString("governorate")
+        }
+        reload()
+    }
     LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
         item { Text("طلبات المنافسة والعروض", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
         item { Text(if (role == AccountRole.PERSONAL) "انشر طلب شراء أو استئجار، وستصل الطلبات للمكاتب في محافظتك." else "طلبات المشترين وعروض مكتبك ضمن المحافظة المحددة في ملفك الشخصي.", color = AqariMuted, fontSize = 12.sp) }
@@ -889,7 +895,7 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole) {
                         OutlinedTextField(budget, { budget = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الميزانية القصوى") })
                         OutlinedTextField(rooms, { rooms = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عدد الغرف") })
                         OutlinedTextField(details, { details = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل الطلب") }, minLines = 3)
-                        Button(enabled = budget.toDoubleOrNull() != null, modifier = Modifier.fillMaxWidth(), onClick = {
+                        Button(enabled = governorate.isNotBlank() && budget.toDoubleOrNull() != null, modifier = Modifier.fillMaxWidth(), onClick = {
                             scope.launch {
                                 val body = JSONObject().put("request_kind", requestKind).put("property_type", propertyType)
                                     .put("governorate", governorate).put("budget_max", budget.toDoubleOrNull())
@@ -975,7 +981,7 @@ private fun ProfilePage(
     var registerName by remember { mutableStateOf("") }
     var registerPhone by remember { mutableStateOf("") }
     var registerPassword by remember { mutableStateOf("") }
-    var registerGovernorate by remember { mutableStateOf("حماة") }
+    var registerGovernorate by remember { mutableStateOf("") }
     var otpCode by remember { mutableStateOf("") }
     var verificationId by remember { mutableStateOf("") }
     var otpSent by remember { mutableStateOf(false) }
@@ -1107,7 +1113,7 @@ private fun ProfilePage(
                             }) { Text(if (otpSent) "إعادة إرسال رمز التحقق" else "إرسال رمز التحقق") }
                             if (otpSent) {
                                 OutlinedTextField(otpCode, { otpCode = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رمز التحقق") })
-                                Button(enabled = !loading && otpCode.isNotBlank() && registerName.isNotBlank() && registerPassword.length >= 6, modifier = Modifier.fillMaxWidth(), onClick = {
+                                Button(enabled = !loading && otpCode.isNotBlank() && registerName.isNotBlank() && registerGovernorate.isNotBlank() && registerPassword.length >= 6, modifier = Modifier.fillMaxWidth(), onClick = {
                                     scope.launch {
                                         loading = true
                                         val r = AqariApi.register(context, registerPhone, verificationId, otpCode, registerPassword, registerName, registerGovernorate, "personal")
