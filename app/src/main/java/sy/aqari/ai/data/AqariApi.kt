@@ -142,11 +142,10 @@ object AqariApi {
         request(context, "/api/agencies" + if (governorate.isBlank()) "" else "?region=" + java.net.URLEncoder.encode(governorate, "UTF-8"))
     suspend fun marketProperties(context: Context, query: String = ""): JSONObject =
         request(context, "/api/market/properties" + if (query.isBlank()) "" else "?q=" + java.net.URLEncoder.encode(query, "UTF-8"))
-    suspend fun myProperties(context: Context): JSONObject = request(context, "/api/market/my-properties", authenticated = true)
-    suspend fun publishProperty(context: Context, property: JSONObject): JSONObject =
-        request(context, "/api/market/properties", "POST", property, true)
     suspend fun myProperties(context: Context): JSONObject =
         request(context, "/api/market/my-properties", authenticated = true)
+    suspend fun publishProperty(context: Context, property: JSONObject): JSONObject =
+        request(context, "/api/market/properties", "POST", property, true)
     suspend fun updateProperty(context: Context, id: Long, property: JSONObject): JSONObject =
         request(context, "/api/market/properties/$id", "PUT", property, true)
     suspend fun deleteProperty(context: Context, id: Long): JSONObject =
