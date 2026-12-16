@@ -802,20 +802,28 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole) {
     var offerPrice by remember { mutableStateOf("") }
     var offerDescription by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
+    var businessView by remember { mutableStateOf("available") }
     val scope = rememberCoroutineScope()
     suspend fun reload() {
         loading = true
         rows.clear()
-        val r = if (role == AccountRole.PERSONAL) AqariApi.myReverseRequests(context) else AqariApi.availableReverseRequests(context)
-        val list = r.optJSONArray(if (role == AccountRole.PERSONAL) "requests" else "requests") ?: JSONArray()
+        val r = if (role == AccountRole.PERSONAL) AqariApi.myReverseRequests(context)
+            else if (businessView == "offers") AqariApi.myOffers(context) else AqariApi.availableReverseRequests(context)
+        val list = r.optJSONArray(if (role == AccountRole.BUSINESS && businessView == "offers") "offers" else "requests") ?: JSONArray()
         for (i in 0 until list.length()) list.optJSONObject(i)?.let { rows.add(it) }
         error = r.optString("_error")
         loading = false
     }
-    LaunchedEffect(role) { reload() }
+    LaunchedEffect(role, businessView) { reload() }
     LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
         item { Text("طلبات المنافسة والعروض", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
-        item { Text(if (role == AccountRole.PERSONAL) "انشر طلب شراء أو استئجار، وستصل الطلبات للمكاتب في محافظتك." else "تصفح طلبات الأفراد في محافظتك وقدّم عرضك المناسب.", color = AqariMuted, fontSize = 12.sp) }
+        item { Text(if (role == AccountRole.PERSONAL) "انشر طلب شراء أو استئجار، وستصل الطلبات للمكاتب في محافظتك." else "طلبات المشترين وعروض مكتبك ضمن المحافظة المحددة في ملفك الشخصي.", color = AqariMuted, fontSize = 12.sp) }
+        if (role == AccountRole.BUSINESS) item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = businessView == "available", onClick = { businessView = "available" }, label = { Text("الطلبات المتاحة") })
+                FilterChip(selected = businessView == "offers", onClick = { businessView = "offers" }, label = { Text("عروضي") })
+            }
+        }
         if (role == AccountRole.PERSONAL) {
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
@@ -851,7 +859,16 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole) {
                     Text(row.optString("property_type") + " · " + row.optString("request_kind"), color = AqariText, fontWeight = FontWeight.Bold)
                     Text(row.optString("governorate") + " · ميزانية " + row.optString("budget_max") + " " + row.optString("currency"), color = AqariGold, fontSize = 11.sp)
                     Text(row.optString("details"), color = AqariMuted, fontSize = 12.sp)
-                    if (role == AccountRole.BUSINESS) {
+                    if (role == AccountRole.BUSINESS && businessView == "offers") {
+                        Text("عرضك: " + row.optString("price") + " " + row.optString("offer_currency") + " · " + row.optString("offer_status"), color = AqariGold, fontSize = 12.sp)
+                        Text(row.optString("offer_description"), color = AqariMuted, fontSize = 12.sp)
+                        if (row.optString("buyer_phone").isNotBlank()) {
+                            OutlinedButton(onClick = {
+                                val phone = row.optString("buyer_phone").filter { it.isDigit() }
+                                runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) }
+                            }) { Text("التواصل مع المشتري بعد قبول العرض") }
+                        }
+                    } else if (role == AccountRole.BUSINESS) {
                         OutlinedTextField(offerPrice, { offerPrice = it }, modifier = Modifier.fillMaxWidth(), label = { Text("سعر عرضك") })
                         OutlinedTextField(offerDescription, { offerDescription = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل العرض") })
                         Button(enabled = offerPrice.toDoubleOrNull() != null, onClick = {
@@ -861,7 +878,14 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole) {
                                 if (r.optBoolean("success")) { offerPrice = ""; offerDescription = ""; reload() }
                             }
                         }) { Text("إرسال العرض للمشتري") }
-                    } else {
+                    } else if (role == AccountRole.PERSONAL) {
+                        OutlinedButton(onClick = {
+                            scope.launch {
+                                val r = AqariApi.deleteReverseRequest(context, row.optLong("id"))
+                                message = r.optString("message", r.optString("_error", "تعذر حذف الطلب"))
+                                reload()
+                            }
+                        }) { Text("حذف الطلب", color = MaterialTheme.colorScheme.error) }
                         val offers = row.optJSONArray("offers") ?: JSONArray()
                         for (j in 0 until offers.length()) {
                             val offer = offers.optJSONObject(j) ?: continue
