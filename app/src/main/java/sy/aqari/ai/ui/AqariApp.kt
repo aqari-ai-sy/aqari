@@ -7,9 +7,17 @@ import sy.aqari.ai.data.PushNotifications
 import org.json.JSONObject
 import org.json.JSONArray
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.Base64
+import java.io.ByteArrayOutputStream
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -422,7 +430,30 @@ private fun AdvisorPage(context: Context) {
     var draft by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+    var imageData by remember { mutableStateOf("") }
+    val contextForPicker = LocalContext.current
     val scope = rememberCoroutineScope()
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                imageData = withContext(Dispatchers.IO) {
+                    runCatching {
+                        contextForPicker.contentResolver.openInputStream(uri)?.use { stream ->
+                            val bitmap = BitmapFactory.decodeStream(stream)
+                            val scaled = if (bitmap.width > 1600 || bitmap.height > 1600) {
+                                val factor = minOf(1600f / bitmap.width, 1600f / bitmap.height)
+                                Bitmap.createScaledBitmap(bitmap, (bitmap.width * factor).toInt(), (bitmap.height * factor).toInt(), true)
+                            } else bitmap
+                            val output = ByteArrayOutputStream()
+                            scaled.compress(Bitmap.CompressFormat.JPEG, 78, output)
+                            "data:image/jpeg;base64," + Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+                        }.orEmpty()
+                    }.getOrDefault("")
+                }
+                if (imageData.isBlank()) error = "تعذر قراءة الصورة. جرّب صورة بصيغة JPG أو PNG."
+            }
+        }
+    }
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text("المستشار العقاري الذكي", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
         if (lines.isEmpty()) item { Text("مرحباً بك في عقاري AI. أنا مستشارك القانوني العقاري. كيف فيني ساعدك اليوم؟", color = AqariMuted) }
@@ -433,9 +464,11 @@ private fun AdvisorPage(context: Context) {
             }
         }
         if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+        if (imageData.isNotBlank()) item { Text("تم إرفاق صورة للمستشار", color = AqariGold, fontSize = 12.sp) }
         item {
             OutlinedTextField(draft, { draft = it }, modifier = Modifier.fillMaxWidth(), label = { Text("اكتب سؤالك العقاري السوري") }, minLines = 2)
-            Button(enabled = !busy && draft.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = {
+            OutlinedButton(onClick = { imagePicker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) { Text(if (imageData.isBlank()) "إرفاق صورة للعقار أو الوثيقة" else "تغيير الصورة المرفقة") }
+            Button(enabled = !busy && (draft.isNotBlank() || imageData.isNotBlank()), modifier = Modifier.fillMaxWidth(), onClick = {
                 val question = draft.trim()
                 draft = ""
                 lines.add(ChatLine(question, false))
@@ -443,7 +476,9 @@ private fun AdvisorPage(context: Context) {
                     busy = true
                     val history = JSONArray()
                     lines.dropLast(1).takeLast(20).forEach { history.put(JSONObject().put("role", if (it.assistant) "assistant" else "user").put("text", it.text)) }
-                    val result = AqariApi.chat(context, question, history)
+                    val attachedImage = imageData
+                    val result = AqariApi.chatMedia(context, question, image = attachedImage, history = history)
+                    imageData = ""
                     val reply = result.optString("reply")
                     if (reply.isNotBlank()) lines.add(ChatLine(reply, true)) else error = result.optString("_error", "تعذر الحصول على رد")
                     busy = false

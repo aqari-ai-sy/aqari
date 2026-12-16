@@ -159,6 +159,18 @@ object AqariApi {
         request(context, "/api/market/properties/$id/contact", "POST", JSONObject())
     suspend fun chat(context: Context, message: String, history: JSONArray = JSONArray()): JSONObject =
         request(context, "/api/chat", "POST", JSONObject().put("message", message).put("history", history), AqariApi.hasSession(context))
+    suspend fun chatMedia(
+        context: Context, message: String, image: String = "", audio: String = "",
+        audioMimeType: String = "audio/mp4", history: JSONArray = JSONArray()
+    ): JSONObject {
+        val body = JSONObject().put("message", message).put("history", history)
+        if (image.isNotBlank()) body.put("image", image)
+        if (audio.isNotBlank()) {
+            body.put("audio", audio)
+            body.put("audioMimeType", audioMimeType)
+        }
+        return request(context, "/api/chat", "POST", body, AqariApi.hasSession(context))
+    }
     suspend fun registerDeviceToken(context: Context, token: String): JSONObject =
         request(context, "/api/notifications/device-token", "POST",
             JSONObject().put("token", token).put("platform", "android"), true)
