@@ -1671,14 +1671,14 @@ app.post('/api/admin/banner', requireAdmin, async (req, res) => {
 
 const DEFAULT_SITE_EFFECTS = {"musicEnabled":true,"snowEnabled":true,"snowSpeedSeconds":12,"snowDensity":22,"snowShape":"❄","musicMode":"auto","musicVolume":32,"musicButtonEnabled":true,"activeTrackId":"new-year-jazzy","musicTracks":[{"id":"new-year-jazzy","title":"موسيقى رأس السنة","url":"./yurasoop-new-year-jazzy-ambient-451718.mp3","enabled":true}]};
 function normalizeSiteEffects(raw = {}) {
- const source=raw&&typeof raw==='object'?raw:{},shapes=['❄','❅','❆','✻','✼'],modes=['auto','interaction','manual'];
+ const source=raw&&typeof raw==='object'?raw:{},shapes=['❄','❅','❆','✻','✼','✨','🎊','💛','🫧','🍂','💧'],effectTypes=['snow','stars','confetti','hearts','bubbles','leaves','rain'],modes=['auto','interaction','manual'];
  const tracks=(Array.isArray(source.musicTracks)?source.musicTracks:DEFAULT_SITE_EFFECTS.musicTracks).slice(0,30).map((t,i)=>{
   const url=String(t?.url||'').trim().slice(0,1000);
   if(!url||!(/^https:\/\//i.test(url)||/^\.\//.test(url)||/^\/(?!\/)/.test(url)))return null;
   return {id:String(t.id||('track-'+i)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,64)||('track-'+i),title:String(t.title||'موسيقى جديدة').trim().slice(0,100)||'موسيقى جديدة',url,enabled:t.enabled!==false};
  }).filter(Boolean);
  const selected=tracks.find(t=>t.id===String(source.activeTrackId||''))||tracks.find(t=>t.enabled)||tracks[0]||null;
- return {musicEnabled:source.musicEnabled!==false,snowEnabled:source.snowEnabled!==false,
+ return {musicEnabled:source.musicEnabled!==false,snowEnabled:source.snowEnabled!==false,effectType:effectTypes.includes(source.effectType)?source.effectType:'snow',
   snowSpeedSeconds:Math.max(5,Math.min(30,Number.isInteger(Number(source.snowSpeedSeconds))?Number(source.snowSpeedSeconds):12)),
   snowDensity:Math.max(5,Math.min(60,Number.isInteger(Number(source.snowDensity))?Number(source.snowDensity):22)),
   snowShape:shapes.includes(source.snowShape)?source.snowShape:'❄',musicMode:modes.includes(source.musicMode)?source.musicMode:'auto',
@@ -1700,6 +1700,35 @@ app.get('/api/site/config', async (_req,res)=>{
   res.set('Cache-Control','no-store');
   res.json({success:true,features:featureFlags,featureMessages,maintenance:{enabled:value.enabled===true,message:value.message||''},appEffects:effects});
  }catch(error){console.error('Site Config Error:',error.message);res.status(503).json({error:'تعذر تحميل إعدادات الموقع'});}
+});
+app.post('/api/admin/music-upload',requireAdmin,async(req,res)=>{
+ try{
+  const filename=String(req.body?.filename||'music-audio').replace(/[\\/\\0-\\x1f]/g,'_').slice(0,180);
+  const mimeType=String(req.body?.mimeType||'').toLowerCase();
+  const allowed=new Set(['audio/mpeg','audio/mp3','audio/mp4','audio/aac','audio/wav','audio/x-wav','audio/ogg','audio/webm','audio/m4a']);
+  const encoded=String(req.body?.base64||'');
+  if(!allowed.has(mimeType))return res.status(400).json({error:'صيغة الملف الصوتي غير مدعومة. استخدم MP3 أو WAV أو M4A أو OGG.'});
+  if(!encoded||encoded.length>Math.ceil(8*1024*1024*4/3)+16)return res.status(413).json({error:'حجم الملف أكبر من 8 ميغابايت.'});
+  const bytes=Buffer.from(encoded,'base64');
+  if(!bytes.length||bytes.length>8*1024*1024)return res.status(413).json({error:'حجم الملف أكبر من 8 ميغابايت.'});
+  const id=crypto.randomUUID();
+  await pool.query(`CREATE TABLE IF NOT EXISTS admin_music_uploads (
+   id UUID PRIMARY KEY, filename VARCHAR(180) NOT NULL, mime_type VARCHAR(100) NOT NULL,
+   file_data BYTEA NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await pool.query('INSERT INTO admin_music_uploads(id,filename,mime_type,file_data) VALUES($1,$2,$3,$4)',[id,filename,mimeType,bytes]);
+  res.json({success:true,id,url:'/api/music/'+id,filename});
+ }catch(error){console.error('Admin Music Upload Error:',error.message);res.status(500).json({error:'تعذر رفع ملف الموسيقى وحفظه.'});}
+});
+app.get('/api/music/:id',async(req,res)=>{
+ if(!/^[0-9a-f-]{36}$/i.test(String(req.params.id||'')))return res.status(400).end();
+ try{
+  const r=await pool.query('SELECT filename,mime_type,file_data FROM admin_music_uploads WHERE id=$1',[req.params.id]);
+  if(!r.rowCount)return res.status(404).end();
+  res.set('Content-Type',r.rows[0].mime_type);res.set('Content-Length',String(r.rows[0].file_data.length));
+  res.set('Content-Disposition','inline; filename="'+String(r.rows[0].filename).replace(/[^A-Za-z0-9._-]/g,'_')+'"');
+  res.set('Cache-Control','public, max-age=31536000, immutable');res.end(r.rows[0].file_data);
+ }catch(error){console.error('Public Music Read Error:',error.message);res.status(500).end();}
 });
 app.get('/api/admin/app-effects',requireAdmin,async(_req,res)=>{
  try{const r=await pool.query("SELECT setting_value FROM site_settings WHERE setting_key='app_effects'");res.set('Cache-Control','no-store');res.json({success:true,appEffects:normalizeSiteEffects(r.rows[0]?.setting_value||{})});}
