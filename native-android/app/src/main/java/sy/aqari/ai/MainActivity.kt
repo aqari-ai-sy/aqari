@@ -78,7 +78,7 @@ import com.google.firebase.messaging.FirebaseMessaging
 import org.json.JSONArray
 import java.net.URLEncoder
 
-private val Ink=Color(0xFF0B0C0E); private val Panel=Color(0xFF17191D); private val Gold=Color(0xFFD7AD62); private val Muted=Color(0xFF9A9DA5)
+internal val Ink=Color(0xFF0B0C0E); internal val Panel=Color(0xFF17191D); internal val Gold=Color(0xFFD7AD62); internal val Muted=Color(0xFF9A9DA5)
 private const val API="https://aqari-backend-b6sk.onrender.com"
 
 @Composable
@@ -159,6 +159,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  }
  }
  }
+}
 }
 @Composable private fun Home(open:(String)->Unit){
  val ctx=LocalContext.current
@@ -662,7 +663,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
 @Composable private fun Title(s:String){Text(s,color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)}
 @Composable private fun GoldButton(s:String,onClick:()->Unit){Button(onClick=onClick,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Gold)){Text(s,color=Ink,fontWeight=FontWeight.Bold)}}
 @Composable private fun Result(s:String){if(s.isNotBlank())Card(colors=CardDefaults.cardColors(containerColor=Panel),modifier=Modifier.fillMaxWidth()){Text(s,color=Color.White,modifier=Modifier.padding(15.dp))}}
-private fun JSONArray?.toObjects():List<JSONObject>{if(this==null)return emptyList();return buildList{for(i in 0 until length()){val x=optJSONObject(i);if(x!=null)add(x)}}}
+internal fun JSONArray?.toObjects():List<JSONObject>{if(this==null)return emptyList();return buildList{for(i in 0 until length()){val x=optJSONObject(i);if(x!=null)add(x)}}}
 private fun JSONArray?.toStrings():List<String>{if(this==null)return emptyList();return buildList{for(i in 0 until length()){val x=opt(i);if(x!=null&&x!=JSONObject.NULL)add(x.toString())}}}
 private fun first(o:JSONObject,vararg keys:String):String{for(k in keys){val v=o.optString(k);if(v.isNotBlank()&&v!="null")return v};return ""}
 private fun fmt(n:Double)=String.format("%,.2f",n)
@@ -707,6 +708,6 @@ private fun savePropertyCardImage(context:android.content.Context,title:String,a
 }
 private fun copyText(ctx:android.content.Context,s:String){val cm=ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager;cm.setPrimaryClip(android.content.ClipData.newPlainText("عقاري AI",s))}
 private suspend fun apiPost(path:String,data:JSONObject):JSONObject=withContext(Dispatchers.IO){val body=data.toString().toRequestBody("application/json".toMediaType());val req=Request.Builder().url(API+path).post(body).build();OkHttpClient().newCall(req).execute().use{r->val t=r.body?.string().orEmpty();val o=runCatching{JSONObject(t)}.getOrElse{JSONObject().put("raw",t)};if(!r.isSuccessful)error(o.optString("error","HTTP ${r.code}"));o}}
-private suspend fun apiPostAuth(path:String,data:JSONObject,token:String):JSONObject=withContext(Dispatchers.IO){val body=data.toString().toRequestBody("application/json".toMediaType());val req=Request.Builder().url(API+path).header("Authorization","Bearer "+token).post(body).build();OkHttpClient().newCall(req).execute().use{r->val t=r.body?.string().orEmpty();val o=runCatching{JSONObject(t)}.getOrElse{JSONObject().put("raw",t)};if(!r.isSuccessful)error(o.optString("error","HTTP ${r.code}"));o}}
-private suspend fun apiGetAuth(path:String,token:String):JSONObject=withContext(Dispatchers.IO){val req=Request.Builder().url(API+path).header("Authorization","Bearer "+token).get().build();OkHttpClient().newCall(req).execute().use{r->val t=r.body?.string().orEmpty();val o=runCatching{JSONObject(t)}.getOrElse{JSONObject().put("error",t)};if(!r.isSuccessful)error(o.optString("error","HTTP ${r.code}"));o}}
+internal suspend fun apiPostAuth(path:String,data:JSONObject,token:String):JSONObject=withContext(Dispatchers.IO){val body=data.toString().toRequestBody("application/json".toMediaType());val req=Request.Builder().url(API+path).header("Authorization","Bearer "+token).post(body).build();OkHttpClient().newCall(req).execute().use{r->val t=r.body?.string().orEmpty();val o=runCatching{JSONObject(t)}.getOrElse{JSONObject().put("raw",t)};if(!r.isSuccessful)error(o.optString("error","HTTP ${r.code}"));o}}
+internal suspend fun apiGetAuth(path:String,token:String):JSONObject=withContext(Dispatchers.IO){val req=Request.Builder().url(API+path).header("Authorization","Bearer "+token).get().build();OkHttpClient().newCall(req).execute().use{r->val t=r.body?.string().orEmpty();val o=runCatching{JSONObject(t)}.getOrElse{JSONObject().put("error",t)};if(!r.isSuccessful)error(o.optString("error","HTTP ${r.code}"));o}}
 private suspend fun apiGet(path:String):JSONObject=withContext(Dispatchers.IO){val req=Request.Builder().url(API+path).get().build();OkHttpClient().newCall(req).execute().use{r->val t=r.body?.string().orEmpty();if(!r.isSuccessful)error("HTTP ${r.code}: $t");JSONObject(t)}}
