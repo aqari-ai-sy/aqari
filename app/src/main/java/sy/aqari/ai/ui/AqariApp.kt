@@ -1196,6 +1196,11 @@ private fun MyListingsPage(context: Context) {
     val rows = remember { mutableStateListOf<JSONObject>() }
     var loading by remember { mutableStateOf(true) }
     var message by remember { mutableStateOf("") }
+    var editingId by remember { mutableStateOf(0L) }
+    var editTitle by remember { mutableStateOf("") }
+    var editPrice by remember { mutableStateOf("") }
+    var editDescription by remember { mutableStateOf("") }
+    var editPhone by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     suspend fun reload() {
         loading = true
@@ -1221,7 +1226,36 @@ private fun MyListingsPage(context: Context) {
                     Text(row.optString("title"), color = AqariText, fontWeight = FontWeight.Bold)
                     Text(row.optString("status"), color = AqariGold, fontSize = 12.sp)
                     Text(row.optString("price") + " " + row.optString("currency") + " · " + row.optString("city"), color = AqariMuted, fontSize = 12.sp)
+                    if (editingId == id) {
+                        OutlinedTextField(editTitle, { editTitle = it }, modifier = Modifier.fillMaxWidth(), label = { Text("العنوان") })
+                        OutlinedTextField(editPrice, { editPrice = it }, modifier = Modifier.fillMaxWidth(), label = { Text("السعر") })
+                        OutlinedTextField(editDescription, { editDescription = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الوصف") }, minLines = 2)
+                        OutlinedTextField(editPhone, { editPhone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم التواصل") })
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Button(enabled = editTitle.isNotBlank() && editPrice.toDoubleOrNull() != null && editPhone.isNotBlank(), onClick = {
+                                scope.launch {
+                                    val body = JSONObject()
+                                        .put("title", editTitle).put("property_type", row.optString("property_type"))
+                                        .put("listing_type", row.optString("listing_type")).put("city", row.optString("city"))
+                                        .put("address", row.optString("address")).put("area_m2", row.optDouble("area_m2", 0.0))
+                                        .put("floor", row.optString("floor")).put("finishing", row.optString("finishing"))
+                                        .put("deed_type", row.optString("deed_type"))
+                                        .put("details", row.optJSONObject("details") ?: JSONObject())
+                                        .put("price", editPrice.toDoubleOrNull()).put("currency", row.optString("currency", "USD"))
+                                        .put("description", editDescription).put("contact_phone", AqariApi.normalizePhone(editPhone))
+                                        .put("whatsapp", AqariApi.normalizePhone(editPhone))
+                                        .put("images", row.optJSONArray("images") ?: JSONArray())
+                                    val result = AqariApi.updateProperty(context, id, body)
+                                    message = result.optString("message", result.optString("_error", "تعذر حفظ التعديلات"))
+                                    editingId = 0L
+                                    reload()
+                                }
+                            }) { Text("حفظ التعديلات") }
+                            TextButton(onClick = { editingId = 0L }) { Text("إلغاء") }
+                        }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        TextButton(onClick = { editingId = id; editTitle = row.optString("title"); editPrice = row.optString("price"); editDescription = row.optString("description"); editPhone = row.optString("contact_phone") }) { Text("تعديل") }
                         if (row.optString("listing_type") == "بيع") {
                             OutlinedButton(onClick = { scope.launch { val r = AqariApi.updatePropertyStatus(context, id, "sold"); message = r.optString("message", r.optString("_error", "تم تحديث الحالة")); reload() } }) { Text("تم البيع") }
                         } else {
