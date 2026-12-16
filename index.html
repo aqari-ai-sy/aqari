@@ -31,7 +31,6 @@
 #snow-container{position:fixed;inset:0;overflow:hidden;pointer-events:none!important;z-index:30;contain:strict}
 .snowflake{position:absolute;top:-24px;color:#fff;line-height:1;text-shadow:0 0 8px #fff9;will-change:transform;animation:snow-fall linear forwards}
 @keyframes snow-fall{to{transform:translate3d(18px,105vh,0) rotate(220deg)}}
-@media(prefers-reduced-motion:reduce){#snow-container{display:block;pointer-events:none!important}.snowflake{animation:none}}
 .ad-showcase{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 20px;margin:18px 0 24px;border:1px solid #66502f;border-radius:17px;background:linear-gradient(110deg,#211b12,#17191b 70%);position:relative;overflow:hidden}
 .ad-showcase:before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(#f0d49b,#a97832)}
 .ad-showcase-copy{min-width:0}.ad-showcase-kicker{font-size:10px;color:var(--gold);margin-bottom:6px}.ad-showcase h3{font-size:15px;margin:0 0 5px}.ad-showcase p{font-size:11px;line-height:1.8;color:var(--muted);margin:0}
@@ -1147,7 +1146,7 @@ loadSitePopups();fetchLiraScopeRate();
 <script>
 (()=> {
  const root=document.getElementById('snow-container');
- if(!root || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+ if(!root) return;
  let timer=null;
  const mobile=window.matchMedia('(max-width:650px)').matches;
  const maxFlakes=mobile?12:24;
