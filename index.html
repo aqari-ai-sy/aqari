@@ -32,6 +32,8 @@
 .snowflake{position:absolute;top:-42px;display:block;color:#fff;font-family:Arial,sans-serif;font-weight:700;line-height:1;text-shadow:none;will-change:transform;animation:site-particle-fall linear forwards;user-select:none}
 .snowflake.effect-rain{font-size:8px!important;filter:blur(.2px);text-shadow:0 0 5px #9bd8ff}.snowflake.effect-bubbles{filter:drop-shadow(0 0 3px #9beaff)}.snowflake.effect-stars{filter:drop-shadow(0 0 5px #ffe8a5)}
 @keyframes site-particle-fall{to{transform:translate3d(22px,105vh,0) rotate(260deg)}}
+.aqari-firework-spark{position:absolute;width:5px;height:5px;border-radius:50%;pointer-events:none;box-shadow:0 0 8px currentColor;animation:aqari-firework-burst 1050ms cubic-bezier(.12,.7,.2,1) forwards}
+@keyframes aqari-firework-burst{0%{transform:translate(0,0) scale(.4);opacity:1}100%{transform:translate(var(--fx),var(--fy)) scale(.05);opacity:0}}
 .ad-showcase{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 20px;margin:18px 0 24px;border:1px solid #66502f;border-radius:17px;background:linear-gradient(110deg,#211b12,#17191b 70%);position:relative;overflow:hidden}
 .ad-showcase:before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(#f0d49b,#a97832)}
 .ad-showcase-copy{min-width:0}.ad-showcase-kicker{font-size:10px;color:var(--gold);margin-bottom:6px}.ad-showcase h3{font-size:15px;margin:0 0 5px}.ad-showcase p{font-size:11px;line-height:1.8;color:var(--muted);margin:0}
@@ -1990,6 +1992,45 @@ loadSitePopups();fetchLiraScopeRate();
  fetch('https://aqari-backend-b6sk.onrender.com/api/site/config',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d?.appEffects)apply(d.appEffects)}).catch(()=>{});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(remoteReady&&config.snowEnabled&&localPerformance!=='weak')start();});
  window.addEventListener('aqari-site-effects-updated',e=>apply(e.detail));
+ function playFireworkSound(){
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  let ctx;try{ctx=new AC()}catch(_){return}
+  const now=ctx.currentTime;
+  [0,.48,.96,1.42].forEach((delay,index)=>{
+   const t=now+delay,osc=ctx.createOscillator(),gain=ctx.createGain();
+   osc.type='sawtooth';osc.frequency.setValueAtTime(150+index*18,t);osc.frequency.exponentialRampToValueAtTime(42,t+.32);
+   gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.12,t+.025);gain.gain.exponentialRampToValueAtTime(.0001,t+.38);
+   osc.connect(gain);gain.connect(ctx.destination);osc.start(t);osc.stop(t+.4);
+   const noiseBuffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.22),ctx.sampleRate),data=noiseBuffer.getChannelData(0);
+   for(let j=0;j<data.length;j++)data[j]=(Math.random()*2-1)*Math.pow(1-j/data.length,2);
+   const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),ng=ctx.createGain();
+   noise.buffer=noiseBuffer;filter.type='highpass';filter.frequency.value=900;
+   ng.gain.setValueAtTime(.0001,t+.12);ng.gain.exponentialRampToValueAtTime(.08,t+.15);ng.gain.exponentialRampToValueAtTime(.0001,t+.36);
+   noise.connect(filter);filter.connect(ng);ng.connect(ctx.destination);noise.start(t+.12);noise.stop(t+.38);
+  });
+  window.setTimeout(()=>ctx.close().catch(()=>{}),2600);
+ }
+ function launchFireworks(){
+  const key='aqari-fireworks-shown-this-visit';try{if(sessionStorage.getItem(key)==='1')return;sessionStorage.setItem(key,'1')}catch(_){}
+  root.classList.add('is-enabled');
+  const bursts=[{x:22,y:30},{x:72,y:24},{x:49,y:43},{x:82,y:48},{x:30,y:52}];
+  bursts.forEach((point,index)=>setTimeout(()=>{
+   for(let n=0;n<24;n++){
+    const spark=document.createElement('i');spark.className='aqari-firework-spark';
+    const angle=(Math.PI*2*n/24)+(Math.random()*.16),distance=35+Math.random()*75;
+    spark.style.left=point.x+'vw';spark.style.top=point.y+'vh';
+    spark.style.color=['#ffd166','#ff6b6b','#7bdff2','#cdb4db','#ffffff'][n%5];
+    spark.style.setProperty('--fx',Math.cos(angle)*distance+'px');spark.style.setProperty('--fy',Math.sin(angle)*distance+'px');
+    root.appendChild(spark);setTimeout(()=>spark.remove(),1200);
+   }
+  },index*360));
+  let soundPlayed=false;
+  const soundOnce=()=>{if(soundPlayed)return;soundPlayed=true;playFireworkSound();window.removeEventListener('pointerdown',soundOnce);window.removeEventListener('keydown',soundOnce)};
+  window.addEventListener('pointerdown',soundOnce,{once:true});window.addEventListener('keydown',soundOnce,{once:true});
+  setTimeout(()=>{window.removeEventListener('pointerdown',soundOnce);window.removeEventListener('keydown',soundOnce)},12000);
+ }
+ const loadSiteConfig=()=>fetch('https://aqari-backend-b6sk.onrender.com/api/site/config',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(!d?.appEffects)return;apply(d.appEffects);if(d.appEffects.fireworksEnabled===true)launchFireworks()}).catch(()=>{});
+ loadSiteConfig();
 })();
 </script>
 <script id="aqari-announcement-loader">
