@@ -2487,7 +2487,7 @@ app.get('/api/admin/reverse-requests', requireAdmin, async (_req,res)=>{
       JOIN users buyer ON buyer.phone=q.buyer_phone
       LEFT JOIN reverse_property_offers o ON o.request_id=q.id
       LEFT JOIN users office ON office.phone=o.office_phone
-      GROUP BY q.id,buyer.name,buyer.phone
+      GROUP BY q.id,buyer.name,buyer.phone,buyer.account_type
       ORDER BY q.created_at DESC LIMIT 500`);
     res.set('Cache-Control','no-store');res.json({success:true,requests:r.rows});
   }catch(error){console.error('Admin Reverse Requests List Error:',error.message);res.status(500).json({error:'تعذر تحميل طلبات المنافسة'});}
