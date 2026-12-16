@@ -1190,7 +1190,7 @@ function configureReverseRole(){
  const create=document.getElementById('reverseCreateBtn'),mine=document.getElementById('reverseMineBtn'),offices=document.getElementById('reverseOfficesBtn'),offers=document.getElementById('reverseOffersBtn'),createPanel=document.getElementById('reverseCreatePanel');
  if(create)create.hidden=business;
  if(mine)mine.hidden=business;
- if(createPanel&&business){createPanel.style.display='none';createPanel.hidden=true;}
+ if(createPanel){createPanel.hidden=business;if(business)createPanel.style.display='none';}
  if(offices)offices.hidden=!business;
  if(offers)offers.hidden=!business;
  const actions=document.getElementById('reverseRoleActions');
