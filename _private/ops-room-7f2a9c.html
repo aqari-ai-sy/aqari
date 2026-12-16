@@ -193,9 +193,9 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
    <div><label for="snowShape">الشكل / الرمز</label><select id="snowShape"><option value="❄">❄ نجمة ثلجية</option><option value="❅">❅ بلورة دقيقة</option><option value="❆">❆ بلورة مزخرفة</option><option value="✻">✻ شكل ناعم</option><option value="✼">✼ شكل دائري</option><option value="✨">✨ نجمة لامعة</option><option value="🎊">🎊 قصاصات</option><option value="💛">💛 قلوب</option><option value="🫧">🫧 فقاعات</option><option value="🍂">🍂 أوراق</option><option value="💧">💧 قطرات</option></select></div>
   </div>
  </div>
- <div class="panel"><div class="top"><div><h2>عرض الألعاب النارية مع الصوت</h2><p class="muted">يظهر عرضاً احتفالياً مرة واحدة عند زيارة الموقع، مع مؤثر صوتي عند أول تفاعل يسمح به المتصفح.</p></div><span id="fireworksState" class="status off">متوقف</span></div>
+ <div class="panel"><div class="top"><div><h2>عرض الألعاب النارية مع الصوت</h2><p class="muted">تظهر ألعاب نارية فعلية مع ملف صوتي احتفالي مرة واحدة لكل زيارة. بعد الحفظ، تلتقط صفحات الموقع التفعيل خلال ثوانٍ.</p></div><span id="fireworksState" class="status off">متوقف</span></div>
   <label class="admin-check"><input id="fireworksEnabled" type="checkbox"> تفعيل الألعاب النارية عند الزيارة</label>
-  <p class="muted">الإعداد الافتراضي مطفأ. اتركه كذلك الآن، ويمكنك تفعيله في ليلة رأس السنة ثم حفظ الإعدادات.</p>
+  <p class="muted">الإعداد الافتراضي مطفأ. فعّله واحفظ لنشر العرض فوراً للزوار. إذا منع المتصفح التشغيل التلقائي للصوت، يظهر للزائر زر صغير لتشغيله بلمسة واحدة.</p>
  </div>
  <div class="panel"><div class="top"><div><h2>التحكم بالموسيقى</h2><p class="muted">إدارة الموسيقى وآلية التشغيل وزر التحكم.</p></div><span id="musicState" class="status">مفعّلة</span></div>
   <div class="grid"><div class="full"><label class="admin-check"><input id="musicEnabled" type="checkbox" checked> تفعيل الموسيقى على الموقع</label></div>
@@ -554,7 +554,7 @@ $('saveExtrasBtn').onclick=async()=>{
  try{const speed=Number($('snowSpeed').value),density=Number($('snowDensity').value),volume=Number($('musicVolume').value);if(!Number.isFinite(speed)||speed<5||speed>30||!Number.isInteger(density)||density<5||density>60||!Number.isFinite(volume)||volume<0||volume>100)throw new Error('تحقق من سرعة التأثير وكثافته ومستوى الصوت قبل الحفظ.');const payload={...extrasConfig,fireworksEnabled:$('fireworksEnabled').checked,snowEnabled:$('snowEnabled').checked,snowSpeedSeconds:speed,snowDensity:density,snowShape:$('snowShape').value,effectType:$('effectType').value,musicEnabled:$('musicEnabled').checked,musicMode:$('musicMode').value,musicVolume:volume,musicButtonEnabled:$('musicButtonEnabled').checked};
   const d=await call('/api/admin/app-effects',{method:'POST',body:JSON.stringify(payload)});extrasConfig=d.appEffects;
   $('snowState').textContent=extrasConfig.snowEnabled?'مفعّل':'متوقف';$('snowState').className='status'+(extrasConfig.snowEnabled?'':' off');$('fireworksState').textContent=extrasConfig.fireworksEnabled?'مفعّل':'متوقف';$('fireworksState').className='status'+(extrasConfig.fireworksEnabled?'':' off');$('musicState').textContent=extrasConfig.musicEnabled?'مفعّلة':'متوقفة';$('musicState').className='status'+(extrasConfig.musicEnabled?'':' off');
-  renderMusicTracks();notice('extrasNotice','تم حفظ الإعدادات ونشرها. ستُحمّلها صفحات الموقع عند فتحها أو تحديثها.');
+  renderMusicTracks();notice('extrasNotice','تم حفظ الإعدادات ونشرها. صفحات الموقع المفتوحة تلتقط التغيير خلال ثوانٍ، والجديدة تطبقه عند الفتح.');
  }catch(e){notice('extrasNotice',e.message,true)}finally{btn.disabled=false}
 };
 $('refreshExtrasBtn').onclick=loadExtras;
