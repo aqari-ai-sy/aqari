@@ -2091,7 +2091,7 @@ loadSitePopups();fetchLiraScopeRate();
    window.addEventListener('keydown',resumeAudio,{once:true});
    setTimeout(()=>{if(fireworksAudioPending)showFireworksSoundPrompt()},900);
   }
-  setTimeout(()=>{if(!fireworksTimer)fireworksLayer.classList.remove('is-active')},positions.length*430+2600);
+  setTimeout(()=>fireworksLayer.classList.remove('is-active'),positions.length*430+2600);
  }
  function stopFireworks(){
   if(fireworksTimer!==null){clearInterval(fireworksTimer);fireworksTimer=null}
