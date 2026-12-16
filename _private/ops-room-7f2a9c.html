@@ -474,6 +474,7 @@ async function loadAdminReverseRequests(){
    head.append(info,status);card.append(head);
    const details=[
     'صاحب الطلب: '+(q.buyer_name||'غير متوفر'),
+    'نوع حساب صاحب الطلب: '+(q.requester_type==='business'?'مكتب عقاري':'حساب شخصي'),
     'رقم صاحب الطلب: '+(q.buyer_phone||'غير متوفر'),
     'المحافظة: '+(q.governorate||'—')+' · المدينة: '+(q.city||'—')+' · المنطقة: '+(q.area_name||'—'),
     'المساحة المطلوبة: '+(q.area_m2||'غير محددة')+' م² · الحد الأدنى: '+(q.area_min||'—')+' · الحد الأعلى: '+(q.area_max||'—')+' · الغرف: '+(q.rooms_count||'غير محدد'),
@@ -492,7 +493,7 @@ async function loadAdminReverseRequests(){
    const offers=el('div','module-grid');
    (q.offers||[]).forEach(o=>{
     const oc=el('div','module-card');
-    oc.append(el('b','',o.office_name||'مكتب عقاري'),el('p','meta','رقم المكتب: '+(o.office_phone||'غير متوفر')),el('p','meta','العرض: '+o.price+' '+o.currency),el('p','meta','التفاصيل: '+(o.description||'—')),el('span','status'+(o.status==='accepted'?'':o.status==='pending'?' off':''),o.status==='accepted'?'العرض الموافق عليه':o.status==='not_selected'?'مرفوض / غير مختار':'بانتظار قرار صاحب الطلب'));
+    oc.append(el('b','',o.office_name||'مكتب عقاري'),el('p','meta','رقم المكتب: '+(o.office_phone||'غير متوفر')),el('p','meta','العرض: '+o.price+' '+o.currency),el('p','meta','التفاصيل: '+(o.description||'—')),el('span','status'+(o.status==='accepted'?'':o.status==='pending'?' off':''),o.status==='accepted'?'العرض الموافق عليه':o.status==='not_selected'?'مرفوض / غير مختار':'بانتظار رد صاحب الطلب'));
     if(o.office_phone){const row=el('div','actions'),callLink=document.createElement('a'),waLink=document.createElement('a');callLink.href='tel:'+o.office_phone;callLink.textContent='اتصال بالمكتب';waLink.href='https://wa.me/'+String(o.office_phone).replace(/[^0-9]/g,'');waLink.target='_blank';waLink.rel='noopener';waLink.textContent='واتساب المكتب';[callLink,waLink].forEach(x=>{x.className='secondary';x.style.cssText='text-decoration:none;padding:9px 12px;border-radius:9px'});row.append(callLink,waLink);oc.append(row);}
     if(o.status==='pending'&&q.status!=='closed')oc.append(adminButton('رفض العرض','danger',async()=>{if(!confirm('تأكيد رفض هذا العرض إدارياً؟'))return;try{await call('/api/admin/reverse-requests/'+q.id+'/action',{method:'POST',body:JSON.stringify({action:'reject_offer',offer_id:o.id})});notice('reverseRequestsNotice','تم رفض العرض.');await loadAdminReverseRequests()}catch(e){notice('reverseRequestsNotice',e.message,true)}}));
     offers.append(oc);
