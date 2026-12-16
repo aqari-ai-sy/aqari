@@ -984,12 +984,6 @@ private fun ProfilePage(
                     }
                 }
             }
-
-                        Text(profile?.optString("phone").orEmpty(), color = AqariMuted)
-                        Text(if (activated) "عضوية تجارية مفعّلة" else "نوع الحساب: " + if (role == AccountRole.PERSONAL) "شخصي" else "تجاري غير مفعّل", color = AqariGold, fontSize = 12.sp)
-                    }
-                }
-            }
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(18.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
