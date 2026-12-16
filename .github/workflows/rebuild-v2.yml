@@ -7,6 +7,9 @@ on:
       - 'admin-android-v2/**'
       - '.github/workflows/rebuild-v2.yml'
   workflow_dispatch:
+concurrency:
+  group: aqari-v2-native-build
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
