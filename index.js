@@ -2229,6 +2229,7 @@ const reverseRequestsSchemaReady = (async () => {
   await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS area_name VARCHAR(120) NOT NULL DEFAULT ''");
   await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS area_m2 NUMERIC(12,2)");
   await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS rooms_count INTEGER");
+  await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS admin_suspended BOOLEAN NOT NULL DEFAULT FALSE");
   await pool.query("UPDATE reverse_property_requests SET city=governorate WHERE governorate<>'' AND city IS DISTINCT FROM governorate");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS reverse_property_offers (
@@ -2259,6 +2260,7 @@ const reverseRequestsSchemaReady = (async () => {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
+  await pool.query("ALTER TABLE reverse_property_offers ADD COLUMN IF NOT EXISTS admin_suspended BOOLEAN NOT NULL DEFAULT FALSE");
   await pool.query('CREATE INDEX IF NOT EXISTS reverse_requests_open_idx ON reverse_property_requests(status,created_at DESC)');
   await pool.query('CREATE INDEX IF NOT EXISTS reverse_offers_request_idx ON reverse_property_offers(request_id,created_at DESC)');
   await pool.query('CREATE INDEX IF NOT EXISTS user_notifications_recipient_idx ON user_notifications(recipient_phone,created_at DESC)');
@@ -2364,8 +2366,8 @@ app.delete('/api/reverse-requests/:id',requireSession,requireReverseAccount,requ
 app.get('/api/reverse-requests/mine',requireSession,requireReverseAccount,requireReverseAccountType('personal'),async(req,res)=>{
  await reverseRequestsSchemaReady;
  try{
-  const r=await pool.query(`SELECT q.*,COALESCE((SELECT json_agg(json_build_object('id',o.id,'office_name',u.name,'price',o.price,'currency',o.currency,'description',o.description,'status',o.status,'created_at',o.created_at) ORDER BY o.created_at DESC) FROM reverse_property_offers o JOIN users u ON u.phone=o.office_phone WHERE o.request_id=q.id),'[]'::json) AS offers
-   FROM reverse_property_requests q WHERE q.buyer_phone=$1 ORDER BY q.created_at DESC LIMIT 100`,[req.authPhone]);
+  const r=await pool.query(`SELECT q.*,COALESCE((SELECT json_agg(json_build_object('id',o.id,'office_name',u.name,'price',o.price,'currency',o.currency,'description',o.description,'status',o.status,'created_at',o.created_at) ORDER BY o.created_at DESC) FROM reverse_property_offers o JOIN users u ON u.phone=o.office_phone WHERE o.request_id=q.id AND o.admin_suspended=FALSE),'[]'::json) AS offers
+   FROM reverse_property_requests q WHERE q.buyer_phone=$1 AND q.admin_suspended=FALSE ORDER BY q.created_at DESC LIMIT 100`,[req.authPhone]);
   res.set('Cache-Control','no-store');res.json({success:true,requests:r.rows});
  }catch(error){console.error('Reverse My Requests Error:',error.message);res.status(500).json({error:'تعذر تحميل طلباتك'});}
 });
@@ -2381,7 +2383,7 @@ app.post('/api/reverse-requests/:id/evaluate',requireSession,requireReverseAccou
   const request=requestResult.rows[0];
   const offersResult=await pool.query(`SELECT o.id,o.price,o.currency,o.property_type,o.city,o.area_m2,o.description,o.created_at,u.name AS office_name
    FROM reverse_property_offers o JOIN users u ON u.phone=o.office_phone
-   WHERE o.request_id=$1 ORDER BY o.created_at ASC`,[requestId]);
+   WHERE o.request_id=$1 AND o.admin_suspended=FALSE ORDER BY o.created_at ASC`,[requestId]);
   if(!offersResult.rowCount)return res.status(400).json({error:'لا توجد عروض لمفاضلتها حتى الآن'});
   const comparisonInput={
    request:{kind:request.request_kind,property_type:request.property_type,city:request.city,area:request.area_name,required_area_m2:request.area_m2,rooms:request.rooms_count,budget:request.budget_max,currency:request.currency,details:request.details},
@@ -2406,7 +2408,7 @@ app.get('/api/reverse-requests/available',requireSession,requireReverseAccount,r
    FROM reverse_property_requests q
    JOIN users owner ON owner.phone=q.buyer_phone
    JOIN users viewer ON viewer.phone=$1
-   WHERE q.status='open' AND q.buyer_phone<>$1
+   WHERE q.status='open' AND q.admin_suspended=FALSE AND q.buyer_phone<>$1
    AND owner.account_type<>viewer.account_type
    AND viewer.governorate=q.governorate AND viewer.governorate<>''
    AND NOT EXISTS(SELECT 1 FROM reverse_property_offers o WHERE o.request_id=q.id AND o.office_phone=$1)
@@ -2421,10 +2423,10 @@ app.get('/api/reverse-requests/my-offers',requireSession,requireReverseAccount,r
   const r=await pool.query(`SELECT q.id,q.request_kind,q.property_type,q.governorate,q.city,q.area_name,q.area_m2,q.rooms_count,q.area_min,q.area_max,q.budget_min,q.budget_max,q.currency,q.payment_method,q.details,q.status AS request_status,q.accepted_offer_id,
     buyer.name AS buyer_name,buyer.account_type AS requester_type,
     o.id AS offer_id,o.price,o.currency AS offer_currency,o.description AS offer_description,o.status AS offer_status,o.created_at AS offer_created_at,
-    CASE WHEN o.status='accepted' THEN q.buyer_phone ELSE NULL END AS buyer_phone
+    CASE WHEN o.status='accepted' AND o.admin_suspended=FALSE AND q.admin_suspended=FALSE THEN q.buyer_phone ELSE NULL END AS buyer_phone
    FROM reverse_property_offers o JOIN reverse_property_requests q ON q.id=o.request_id
    LEFT JOIN users buyer ON buyer.phone=q.buyer_phone
-   WHERE o.office_phone=$1 ORDER BY o.created_at DESC LIMIT 200`,[req.authPhone]);
+   WHERE o.office_phone=$1 AND o.admin_suspended=FALSE AND q.admin_suspended=FALSE ORDER BY o.created_at DESC LIMIT 200`,[req.authPhone]);
   res.set('Cache-Control','no-store');res.json({success:true,offers:r.rows});
  }catch(error){console.error('Reverse Office Offers Error:',error.message);res.status(500).json({error:'تعذر تحميل عروض مكتبك'});}
 });
@@ -2437,7 +2439,7 @@ app.post('/api/reverse-requests/:id/offers',requireSession,requireReverseAccount
  try{
   const q=await pool.query(`SELECT q.id FROM reverse_property_requests q
    JOIN users owner ON owner.phone=q.buyer_phone JOIN users responder ON responder.phone=$2
-   WHERE q.id=$1 AND q.status='open' AND q.buyer_phone<>$2
+   WHERE q.id=$1 AND q.status='open' AND q.admin_suspended=FALSE AND q.buyer_phone<>$2
    AND owner.account_type<>responder.account_type AND responder.governorate=q.governorate`,[id,req.authPhone]);
   if(!q.rowCount)return res.status(404).json({error:'الطلب غير متاح أو لم يعد يستقبل عروضاً'});
   const r=await pool.query(`INSERT INTO reverse_property_offers(request_id,office_phone,price,currency,description)
@@ -2459,7 +2461,7 @@ app.post('/api/reverse-requests/:requestId/accept/:offerId',requireSession,requi
   const q=await client.query("SELECT id,status,buyer_phone FROM reverse_property_requests WHERE id=$1 AND buyer_phone=$2 FOR UPDATE",[requestId,req.authPhone]);
   if(!q.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الطلب غير موجود ضمن طلباتك'});}
   if(q.rows[0].status!=='open'){await client.query('ROLLBACK');return res.status(409).json({error:'تم حسم هذا الطلب مسبقاً'});}
-  const o=await client.query("SELECT o.id,o.office_phone FROM reverse_property_offers o WHERE o.id=$1 AND o.request_id=$2 AND o.status='pending' FOR UPDATE",[offerId,requestId]);
+  const o=await client.query("SELECT o.id,o.office_phone FROM reverse_property_offers o WHERE o.id=$1 AND o.request_id=$2 AND o.status='pending' AND o.admin_suspended=FALSE FOR UPDATE",[offerId,requestId]);
   if(!o.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'العرض غير متاح'});}
   await client.query("UPDATE reverse_property_requests SET status='accepted',accepted_offer_id=$1,updated_at=NOW() WHERE id=$2",[offerId,requestId]);
   await client.query("UPDATE reverse_property_offers SET status=CASE WHEN id=$1 THEN 'accepted' ELSE 'not_selected' END WHERE request_id=$2",[offerId,requestId]);
@@ -2481,7 +2483,7 @@ app.get('/api/admin/reverse-requests', requireAdmin, async (_req,res)=>{
       COALESCE(json_agg(json_build_object(
         'id',o.id,'office_phone',o.office_phone,'office_name',office.name,
         'price',o.price,'currency',o.currency,'description',o.description,
-        'status',o.status,'created_at',o.created_at
+        'status',o.status,'admin_suspended',o.admin_suspended,'created_at',o.created_at
       ) ORDER BY o.created_at DESC) FILTER (WHERE o.id IS NOT NULL),'[]'::json) AS offers
       FROM reverse_property_requests q
       JOIN users buyer ON buyer.phone=q.buyer_phone
@@ -2496,27 +2498,43 @@ app.post('/api/admin/reverse-requests/:id/action', requireAdmin, async(req,res)=
   await reverseRequestsSchemaReady;
   const id=Number(req.params.id),action=String(req.body?.action||''),offerId=Number(req.body?.offer_id);
   if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'معرّف الطلب غير صالح'});
-  if(!['close_request','reject_offer'].includes(action))return res.status(400).json({error:'الإجراء الإداري غير معروف'});
+  const allowed=['close_request','reject_offer','suspend_request','activate_request','delete_request','suspend_offer','activate_offer','delete_offer'];
+  if(!allowed.includes(action))return res.status(400).json({error:'الإجراء الإداري غير معروف'});
   let client;
   try{
     client=await pool.connect();await client.query('BEGIN');
-    const q=await client.query('SELECT id,status,buyer_phone FROM reverse_property_requests WHERE id=$1 FOR UPDATE',[id]);
+    const q=await client.query('SELECT id,status,buyer_phone,accepted_offer_id FROM reverse_property_requests WHERE id=$1 FOR UPDATE',[id]);
     if(!q.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الطلب غير موجود'});}
-    if(action==='close_request'){
+    if(action==='delete_request'){
+      await client.query('DELETE FROM reverse_property_requests WHERE id=$1',[id]);
+    }else if(action==='suspend_request'||action==='activate_request'){
+      await client.query('UPDATE reverse_property_requests SET admin_suspended=$2,updated_at=NOW() WHERE id=$1',[id,action==='suspend_request']);
+      if(action==='suspend_request'&&q.rows[0].accepted_offer_id){
+        await client.query("UPDATE reverse_property_requests SET status='open',accepted_offer_id=NULL WHERE id=$1",[id]);
+        await client.query("UPDATE reverse_property_offers SET status='pending' WHERE request_id=$1 AND status='accepted'",[id]);
+      }
+    }else if(action==='suspend_offer'||action==='activate_offer'||action==='delete_offer'){
+      if(!Number.isSafeInteger(offerId)||offerId<1){await client.query('ROLLBACK');return res.status(400).json({error:'حدد العرض المراد إدارته'});}
+      const o=await client.query('SELECT id,status FROM reverse_property_offers WHERE id=$1 AND request_id=$2 FOR UPDATE',[offerId,id]);
+      if(!o.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'العرض غير موجود ضمن هذا الطلب'});}
+      if(action==='delete_offer')await client.query('DELETE FROM reverse_property_offers WHERE id=$1',[offerId]);
+      else await client.query('UPDATE reverse_property_offers SET admin_suspended=$2 WHERE id=$1',[offerId,action==='suspend_offer']);
+      if(o.rows[0].status==='accepted'&&(action==='delete_offer'||action==='suspend_offer'))
+        await client.query("UPDATE reverse_property_requests SET status='open',accepted_offer_id=NULL,updated_at=NOW() WHERE id=$1 AND accepted_offer_id=$2",[id,offerId]);
+    }else if(action==='close_request'){
       if(q.rows[0].status==='closed'){await client.query('ROLLBACK');return res.status(409).json({error:'الطلب مغلق مسبقاً'});}
       await client.query("UPDATE reverse_property_requests SET status='closed',updated_at=NOW() WHERE id=$1",[id]);
       await client.query("UPDATE reverse_property_offers SET status='not_selected' WHERE request_id=$1 AND status='pending'",[id]);
-      await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id) VALUES($1,'تم إغلاق طلبك العقاري','تم إغلاق الطلب من إدارة المنصة. يمكنك التواصل مع الدعم عند الحاجة.','reverse_request_admin_closed',$2)",[q.rows[0].buyer_phone,id]);
     }else{
       if(!Number.isSafeInteger(offerId)||offerId<1){await client.query('ROLLBACK');return res.status(400).json({error:'حدد العرض المراد رفضه'});}
-      const o=await client.query("SELECT id,office_phone,status FROM reverse_property_offers WHERE id=$1 AND request_id=$2 FOR UPDATE",[offerId,id]);
+      const o=await client.query("SELECT id,status FROM reverse_property_offers WHERE id=$1 AND request_id=$2 FOR UPDATE",[offerId,id]);
       if(!o.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'العرض غير موجود ضمن هذا الطلب'});}
       if(o.rows[0].status!=='pending'){await client.query('ROLLBACK');return res.status(409).json({error:'لا يمكن رفض عرض تم حسمه مسبقاً'});}
       await client.query("UPDATE reverse_property_offers SET status='not_selected' WHERE id=$1",[offerId]);
-      await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id) VALUES($1,'تحديث على عرض مكتبكم','تم رفض العرض إدارياً على الطلب رقم #'||$2,'reverse_offer_admin_rejected',$3)",[o.rows[0].office_phone,String(id),id]);
     }
     await client.query('COMMIT');
-    res.json({success:true,message:action==='close_request'?'تم إغلاق الطلب وإشعار صاحبه.':'تم رفض العرض وإشعار المكتب.'});
+    const messages={delete_request:'تم حذف الطلب وجميع عروضه من الطرفين.',suspend_request:'تم تعليق الطلب وإخفاؤه عن المكاتب.',activate_request:'تمت إعادة تفعيل الطلب.',delete_offer:'تم حذف العرض نهائياً من حساب المكتب ومن عروض المشتري.',suspend_offer:'تم تعليق العرض وإخفاؤه عن الطرفين.',activate_offer:'تمت إعادة تفعيل العرض.',close_request:'تم إغلاق الطلب.',reject_offer:'تم رفض العرض إدارياً.'};
+    res.json({success:true,message:messages[action]});
   }catch(error){if(client)await client.query('ROLLBACK').catch(()=>{});console.error('Admin Reverse Request Action Error:',error.message);res.status(500).json({error:'تعذر تنفيذ الإجراء الإداري'});}
   finally{if(client)client.release();}
 });
