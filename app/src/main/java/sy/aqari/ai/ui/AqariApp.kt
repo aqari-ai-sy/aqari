@@ -51,7 +51,10 @@ private enum class AppPage(val title: String, val icon: ImageVector) {
     PROFILE("حسابي", Icons.Outlined.Person),
     OFFICES("دليل المكاتب", Icons.Outlined.Business),
     NOTIFICATIONS("الإشعارات", Icons.Outlined.Notifications),
-    REVERSE("طلبات المنافسة", Icons.Outlined.Handshake)
+    REVERSE("طلبات المنافسة", Icons.Outlined.Handshake),
+    MY_LISTINGS("منشوراتي", Icons.Outlined.Inventory2),
+    REFERRALS("دعوة الأصدقاء", Icons.Outlined.Share),
+    SUPPORT("تواصل معنا", Icons.Outlined.SupportAgent)
 }
 
 private const val SUPPORT_PHONE = "963950509594"
@@ -134,6 +137,9 @@ fun AqariApp() {
                         AppPage.OFFICES -> OfficesPage(context)
                         AppPage.NOTIFICATIONS -> NotificationsPage(context)
                         AppPage.REVERSE -> ReverseRequestsPage(context, role)
+                        AppPage.MY_LISTINGS -> MyListingsPage(context)
+                        AppPage.REFERRALS -> ReferralsPage(context)
+                        AppPage.SUPPORT -> SupportPage(context)
                     }
                     if (showSnow) SnowOverlay()
                 }
@@ -214,6 +220,9 @@ private fun HomePage(role: AccountRole, commercialActivated: Boolean, onOpen: (A
         item { HomeFeature("دليل المكاتب", "تصفح المكاتب العقارية المعتمدة.", Icons.Outlined.Business) { onOpen(AppPage.OFFICES) } }
         item { HomeFeature("الإشعارات", "تابع العروض وتحديثات طلباتك.", Icons.Outlined.Notifications) { onOpen(AppPage.NOTIFICATIONS) } }
         item { HomeFeature("طلبات المنافسة والعروض", "طلبات الأفراد وعروض المكاتب حسب المحافظة ونوع الحساب.", Icons.Outlined.Handshake) { onOpen(AppPage.REVERSE) } }
+        item { HomeFeature("منشوراتي", "متابعة إعلاناتك وتعديل حالتها وحذفها.", Icons.Outlined.Inventory2) { onOpen(AppPage.MY_LISTINGS) } }
+        item { HomeFeature("دعوة الأصدقاء", "شارك رابط الدعوة وتابع الزيارات.", Icons.Outlined.Share) { onOpen(AppPage.REFERRALS) } }
+        item { HomeFeature("تواصل معنا", "الشكاوى والمقترحات والدعم.", Icons.Outlined.SupportAgent) { onOpen(AppPage.SUPPORT) } }
     }
 }
 
@@ -900,6 +909,133 @@ private fun ProfilePage(
         if (error.isNotBlank()) item { Text(error, color = AqariGold, fontSize = 12.sp) }
     }
 }
+
+@Composable
+private fun MyListingsPage(context: Context) {
+    val rows = remember { mutableStateListOf<JSONObject>() }
+    var loading by remember { mutableStateOf(true) }
+    var message by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    suspend fun reload() {
+        loading = true
+        rows.clear()
+        val r = AqariApi.myProperties(context)
+        val arr = r.optJSONArray("properties") ?: JSONArray()
+        for (i in 0 until arr.length()) arr.optJSONObject(i)?.let { rows.add(it) }
+        message = r.optString("_error")
+        loading = false
+    }
+    LaunchedEffect(Unit) { reload() }
+    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+        item { Text("منشوراتي العقارية", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
+        item { OutlinedButton(onClick = { scope.launch { reload() } }) { Text("تحديث المنشورات") } }
+        if (loading) item { Text("جار تحميل منشوراتك...", color = AqariMuted) }
+        if (message.isNotBlank()) item { Text(message, color = MaterialTheme.colorScheme.error) }
+        if (!loading && rows.isEmpty() && message.isBlank()) item { Text("لا توجد منشورات مرتبطة بحسابك.", color = AqariMuted) }
+        items(rows.size) { index ->
+            val row = rows[index]
+            val id = row.optLong("id")
+            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text(row.optString("title"), color = AqariText, fontWeight = FontWeight.Bold)
+                    Text(row.optString("status"), color = AqariGold, fontSize = 12.sp)
+                    Text(row.optString("price") + " " + row.optString("currency") + " · " + row.optString("city"), color = AqariMuted, fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        if (row.optString("listing_type") == "بيع") {
+                            OutlinedButton(onClick = { scope.launch { val r = AqariApi.updatePropertyStatus(context, id, "sold"); message = r.optString("message", r.optString("_error", "تم تحديث الحالة")); reload() } }) { Text("تم البيع") }
+                        } else {
+                            OutlinedButton(onClick = { scope.launch { val r = AqariApi.updatePropertyStatus(context, id, "rented"); message = r.optString("message", r.optString("_error", "تم تحديث الحالة")); reload() } }) { Text("تم التأجير") }
+                        }
+                        TextButton(onClick = { scope.launch { val r = AqariApi.deleteProperty(context, id); message = r.optString("message", r.optString("_error", "تم تنفيذ الطلب")); reload() } }) { Text("حذف الإعلان", color = MaterialTheme.colorScheme.error) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReferralsPage(context: Context) {
+    var code by remember { mutableStateOf("") }
+    var visits by remember { mutableStateOf(0) }
+    var message by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(true) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(Unit) {
+        val r = AqariApi.referrals(context)
+        code = r.optString("code")
+        visits = r.optInt("unique_visits")
+        message = r.optString("_error")
+        loading = false
+    }
+    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { Text("دعوة الأصدقاء", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("رابط الدعوة الخاص بك", color = AqariText, fontWeight = FontWeight.Bold)
+                    if (loading) Text("جار تجهيز رابط الدعوة...", color = AqariMuted)
+                    else if (code.isNotBlank()) {
+                        val link = "https://aqari-ai-sy.github.io/aqari/?ref=$code"
+                        Text(link, color = AqariGold)
+                        Text("الزيارات الفريدة: $visits", color = AqariMuted)
+                        Button(onClick = {
+                            scope.launch {
+                                val r = AqariApi.recordReferralShare(context)
+                                if (r.optBoolean("success")) {
+                                    val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "اكتشف عقاري AI، المستشار العقاري الذكي. $link") }
+                                    context.startActivity(Intent.createChooser(send, "مشاركة رابط عقاري AI"))
+                                    message = "تم تسجيل المشاركة."
+                                } else message = r.optString("_error", "تعذر تسجيل المشاركة")
+                            }
+                        }) { Text("مشاركة رابط الدعوة") }
+                    } else Text(message.ifBlank { "تعذر تحميل رابط الدعوة." }, color = MaterialTheme.colorScheme.error)
+                    if (message.isNotBlank() && code.isNotBlank()) Text(message, color = AqariMuted, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SupportPage(context: Context) {
+    var name by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("مقترح") }
+    var subject by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    var result by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { Text("تواصل معنا", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
+        item { Text("أرسل شكوى أو مقترحاً إلى فريق عقاري AI.", color = AqariMuted) }
+        item { OutlinedTextField(name, { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الاسم") }) }
+        item { OutlinedTextField(phone, { phone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم الهاتف") }) }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = category == "مقترح", onClick = { category = "مقترح" }, label = { Text("مقترح") })
+                FilterChip(selected = category == "شكوى", onClick = { category = "شكوى" }, label = { Text("شكوى") })
+                FilterChip(selected = category == "استفسار", onClick = { category = "استفسار" }, label = { Text("استفسار") })
+            }
+        }
+        item { OutlinedTextField(subject, { subject = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان الرسالة") }) }
+        item { OutlinedTextField(message, { message = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل الرسالة") }, minLines = 4) }
+        item {
+            Button(enabled = !busy && subject.isNotBlank() && message.trim().length >= 8, modifier = Modifier.fillMaxWidth(), onClick = {
+                scope.launch {
+                    busy = true
+                    val r = AqariApi.createComplaint(context, name, phone, subject, message, category)
+                    result = r.optString("message", r.optString("_error", "تعذر إرسال الرسالة"))
+                    if (r.optBoolean("success")) { subject = ""; message = "" }
+                    busy = false
+                }
+            }) { Text(if (busy) "جار الإرسال..." else "إرسال الرسالة") }
+        }
+        if (result.isNotBlank()) item { Text(result, color = AqariGold) }
+    }
+}
+
 @Composable
 private fun SimplePage(title: String, description: String) {
     Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
