@@ -346,7 +346,7 @@ const marketSchemaReady = (async () => {
   await pool.query("ALTER TABLE market_properties DROP CONSTRAINT IF EXISTS market_properties_status_check");
   await pool.query("ALTER TABLE market_properties ADD CONSTRAINT market_properties_status_check CHECK (status IN ('pending','approved','rejected','hidden','sold','rented'))");
   await pool.query('CREATE INDEX IF NOT EXISTS market_properties_public_idx ON market_properties(status,featured DESC,created_at DESC)');
-  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled) VALUES('property_market','السوق العقاري',TRUE) ON CONFLICT(feature_key) DO UPDATE SET label=EXCLUDED.label,enabled=TRUE");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled) VALUES('property_market','السوق العقاري',TRUE) ON CONFLICT(feature_key) DO UPDATE SET label=EXCLUDED.label");
   console.log('✅ Market marketplace schema and feature flag ready');
 })().catch(error => { console.error('❌ Market marketplace initialization failed:',error.message); throw error; });
 
@@ -438,7 +438,7 @@ app.use(async (req,res,next)=>{
     const setting=await pool.query("SELECT setting_value FROM site_settings WHERE setting_key='maintenance'");
     const maintenance=setting.rows[0]?.setting_value||{};
     if(maintenance.enabled===true) return res.status(503).json({error:maintenance.message||'الموقع تحت الصيانة حالياً',maintenance:true});
-    const featureMap=[['/api/chat','ai_assistant'],['/api/market','property_market'],['/api/agencies','agency_directory'],['/api/ads','site_ads'],['/api/get-rate','exchange_rates'],['/api/generate-ad','property_tools'],['/api/generate-contract','property_tools'],['/api/profile/avatar','image_uploads']];
+    const featureMap=[['/api/chat','ai_assistant'],['/api/market','property_market'],['/api/agencies','agency_directory'],['/api/ads','site_ads'],['/api/get-rate','exchange_rates'],['/api/generate-ad','ad_writer'],['/api/generate-contract','contract_drafts'],['/api/reverse-requests','reverse_requests'],['/api/profile/avatar','image_uploads']];
     const matched=featureMap.find(([prefix])=>req.path.startsWith(prefix));
     if(req.path==='/api/chat'&&req.body?.image){
       const uploadFlag=await pool.query("SELECT enabled FROM site_feature_flags WHERE feature_key='image_uploads'");
