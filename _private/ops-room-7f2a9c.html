@@ -36,9 +36,9 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
 <div class="actions"><button class="primary" id="loginBtn">دخول آمن</button></div><div id="loginNotice" class="notice"></div>
 </section>
 <section id="adminBox" class="hidden">
-<button class="secondary sidebar-toggle" id="sidebarToggle" type="button" aria-label="فتح القائمة الجانبية" aria-expanded="false" aria-controls="adminSidebar"><span aria-hidden="true">☰</span></button><div class="panel top"><div><h2 style="margin:0">مركز إدارة عقاري AI</h2><div class="muted">إدارة الإعلانات ودليل المكاتب من مكان واحد.</div></div><button class="secondary" id="logoutBtn">تسجيل الخروج</button></div><div class="admin-layout"><aside class="admin-sidebar" id="adminSidebar"><div class="admin-sidebar-title">أقسام الإدارة</div><nav class="tabs" aria-label="أقسام لوحة الإدارة">
+<button class="secondary sidebar-toggle" id="sidebarToggle" type="button" aria-label="فتح القائمة الجانبية" aria-expanded="false" aria-controls="adminSidebar"><span aria-hidden="true">☰</span></button><div class="panel top"><div><h2 style="margin:0">مركز إدارة عقاري AI</h2><div class="muted">إدارة الإعلانات ودليل المكاتب من مكان واحد.</div></div><div class="actions" style="margin:0"><button class="secondary" id="adminBellBtn" type="button" aria-label="إشعارات الإدارة">🔔 <span id="adminBellCount" class="status off">0</span></button><button class="secondary" id="logoutBtn">تسجيل الخروج</button></div></div><div class="admin-layout"><aside class="admin-sidebar" id="adminSidebar"><div class="admin-sidebar-title">أقسام الإدارة</div><nav class="tabs" aria-label="أقسام لوحة الإدارة">
 <button class="tab active" id="tabAds">إعلانات الصفحة الرئيسية</button><button class="tab" id="tabOffices">دليل المكاتب العقارية</button><button class="tab" id="tabBanner">الشريط المتحرك</button><button class="tab" id="tabPopups">النوافذ المنبثقة</button><button class="tab" id="tabReferrals">الإحالات والانتشار</button>
-<button class="tab" id="tabUsers">المستخدمون والحسابات</button><button class="tab" id="tabNotifications">مركز الإشعارات</button><button class="tab" id="tabBusinessAccounts">الحسابات التجارية</button><button class="tab" id="tabMarket">إعلانات السوق</button><button class="tab" id="tabReverseRequests">طلبات المنافسة والعروض</button><button class="tab" id="tabExtras">الإضافات</button><button class="tab" id="tabFeatures">التحكم بالخدمات</button><button class="tab" id="tabComplaints">الشكاوى والمقترحات</button><button class="tab" id="tabStats">الإحصائيات العامة</button><button class="tab" id="tabMaintenance">وضع الصيانة</button><button class="tab" id="tabAudit">سجل العمليات</button><button class="tab" id="tabReleases">الإصدارات والتحديثات</button>
+<button class="tab" id="tabUsers">المستخدمون والحسابات</button><button class="tab" id="tabNotifications">مركز الإشعارات</button><button class="tab" id="tabBusinessAccounts">الحسابات التجارية</button><button class="tab" id="tabMarket">إعلانات السوق</button><button class="tab" id="tabReverseRequests">طلبات المنافسة والعروض</button><button class="tab" id="tabExtras">الإضافات</button><button class="tab" id="tabAi">سجل الذكاء الاصطناعي</button><button class="tab" id="tabFeatures">التحكم بالخدمات</button><button class="tab" id="tabComplaints">الشكاوى والمقترحات</button><button class="tab" id="tabStats">الإحصائيات العامة</button><button class="tab" id="tabMaintenance">وضع الصيانة</button><button class="tab" id="tabAudit">سجل العمليات</button><button class="tab" id="tabReleases">الإصدارات والتحديثات</button>
 </nav></aside><button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="إغلاق القائمة"></button><div class="admin-content">
 <div id="adsSection">
 <div class="panel">
@@ -206,6 +206,13 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
   <div class="actions"><button class="primary" id="saveExtrasBtn">حفظ ونشر جميع الإعدادات</button><button class="secondary" id="refreshExtrasBtn">استعادة الإعدادات المحفوظة</button></div><div id="extrasNotice" class="notice"></div>
  </div>
 </div>
+<div id="aiSection" class="hidden">
+ <div class="panel"><div class="top"><div><h2>سجل مهام الذكاء الاصطناعي</h2><p class="muted">قرارات الفحص الآلي: قبول أو رفض أو تحويل للمراجعة، مع تفاصيل الإعلان والسبب والتوقيت.</p></div><button class="secondary" id="refreshAiActivityBtn">تحديث السجل</button></div><div id="aiActivityList" class="muted">جاري تحميل السجل...</div></div>
+ <div class="panel"><h2>صلاحيات مهام الذكاء الاصطناعي</h2><p class="muted">يمكنك منع الذكاء الاصطناعي من تنفيذ مهام التعديل أو الحذف. الفحص والتصنيف وقرارات النشر تبقى مستقلة.</p>
+  <div class="grid"><div class="full"><label class="admin-check"><input id="aiAllowEdit" type="checkbox"> السماح للذكاء الاصطناعي بتعديل المحتوى</label></div><div class="full"><label class="admin-check"><input id="aiAllowDelete" type="checkbox"> السماح للذكاء الاصطناعي بحذف المحتوى</label></div></div>
+  <div class="actions"><button class="primary" id="saveAiControlsBtn">حفظ الصلاحيات</button></div><div id="aiControlsNotice" class="notice"></div>
+ </div>
+</div>
 <div id="featuresSection" class="hidden"><div class="panel"><div class="top"><div><h2>التحكم بالخدمات</h2><p class="muted">تؤثر المفاتيح على واجهة الموقع وواجهات API المرتبطة بها.</p></div><button class="secondary" id="refreshFeaturesBtn">تحديث</button></div><div id="featuresList" class="module-grid">جاري تحميل الخدمات...</div><div id="featuresNotice" class="notice"></div></div></div>
 <div id="complaintsSection" class="hidden"><div class="panel"><div class="top"><div><h2>الشكاوى والمقترحات</h2><p class="muted">رسائل الزوار مع حالة المعالجة والرد الإداري.</p></div><button class="secondary" id="refreshComplaintsBtn">تحديث</button></div><div id="complaintsNotice" class="notice"></div><div id="complaintsList" class="muted">جاري تحميل الرسائل...</div></div></div>
 <div id="statsSection" class="hidden"><div class="panel"><div class="top"><div><h2>الإحصائيات العامة</h2><p class="muted">أرقام فعلية من قاعدة البيانات. الزيارات تُسجّل من الواجهة بعد نشر التحديث.</p></div><button class="secondary" id="refreshStatsBtn">تحديث</button></div><div id="statsGrid" class="module-grid"></div></div></div>
@@ -234,9 +241,9 @@ const $=id=>document.getElementById(id);
 function notice(id,msg,error=false){const n=$(id);n.textContent=msg;n.className='notice'+(error?' error':'');n.style.display='block'}
 async function call(path,options={}){const headers={'Content-Type':'application/json',...(options.headers||{})};if(adminToken)headers.Authorization='Bearer '+adminToken;const r=await fetch(API+path,{...options,headers});const d=await r.json().catch(()=>({error:'استجابة غير مفهومة'}));if(!r.ok){if(r.status===401){adminToken='';sessionStorage.removeItem('aqari_admin_token');showLogin()}throw new Error(d.error||'حدث خطأ')}return d}
 function showLogin(){$('loginBox').classList.remove('hidden');$('adminBox').classList.add('hidden')}
-function showAdmin(){$('loginBox').classList.add('hidden');$('adminBox').classList.remove('hidden');switchTab('ads')}
-const adminSections=['ads','offices','banner','popups','referrals','users','notifications','businessAccounts','market','reverseRequests','extras','features','complaints','stats','maintenance','audit','releases'];
-function closeSidebar(){document.body.classList.remove('sidebar-open');$('sidebarToggle')?.setAttribute('aria-expanded','false')}function switchTab(which){adminSections.forEach(name=>{const section=$(name+'Section'),tab=$('tab'+name[0].toUpperCase()+name.slice(1));if(section)section.classList.toggle('hidden',name!==which);if(tab)tab.classList.toggle('active',name===which)});closeSidebar();if(which==='ads')loadAds();if(which==='offices')loadOffices();if(which==='banner')loadBanner();if(which==='popups')loadPopups();if(which==='referrals')loadReferrals();if(which==='users')loadUsers();if(which==='notifications')loadAdminNotifications();if(which==='businessAccounts'){loadBusinessCodes();loadBusinessAccounts();}if(which==='market')loadMarket();if(which==='reverseRequests')loadAdminReverseRequests();if(which==='extras')loadExtras();if(which==='features')loadFeatures();if(which==='complaints')loadComplaints();if(which==='stats')loadStats();if(which==='maintenance')loadMaintenance();if(which==='audit')loadAudit();if(which==='releases')loadReleases()}
+function showAdmin(){$('loginBox').classList.add('hidden');$('adminBox').classList.remove('hidden');switchTab('ads');refreshAdminBell()}
+const adminSections=['ads','offices','banner','popups','referrals','users','notifications','businessAccounts','market','reverseRequests','extras','ai','features','complaints','stats','maintenance','audit','releases'];
+function closeSidebar(){document.body.classList.remove('sidebar-open');$('sidebarToggle')?.setAttribute('aria-expanded','false')}function switchTab(which){adminSections.forEach(name=>{const section=$(name+'Section'),tab=$('tab'+name[0].toUpperCase()+name.slice(1));if(section)section.classList.toggle('hidden',name!==which);if(tab)tab.classList.toggle('active',name===which)});closeSidebar();if(which==='ads')loadAds();if(which==='offices')loadOffices();if(which==='banner')loadBanner();if(which==='popups')loadPopups();if(which==='referrals')loadReferrals();if(which==='users')loadUsers();if(which==='notifications')loadAdminNotifications();if(which==='businessAccounts'){loadBusinessCodes();loadBusinessAccounts();}if(which==='market')loadMarket();if(which==='reverseRequests')loadAdminReverseRequests();if(which==='extras')loadExtras();if(which==='ai')loadAiActivity();if(which==='features')loadFeatures();if(which==='complaints')loadComplaints();if(which==='stats')loadStats();if(which==='maintenance')loadMaintenance();if(which==='audit')loadAudit();if(which==='releases')loadReleases()}
 adminSections.forEach(name=>{const tab=$('tab'+name[0].toUpperCase()+name.slice(1));if(tab)tab.onclick=()=>switchTab(name)});$('sidebarToggle').onclick=()=>{const open=!document.body.classList.contains('sidebar-open');document.body.classList.toggle('sidebar-open',open);$('sidebarToggle').setAttribute('aria-expanded',String(open))};$('sidebarBackdrop').onclick=closeSidebar;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSidebar()});
 $('loginBtn').onclick=async()=>{const b=$('loginBtn');b.disabled=true;try{const d=await call('/api/admin/login',{method:'POST',body:JSON.stringify({username:$('username').value,password:$('password').value})});adminToken=d.token;sessionStorage.setItem('aqari_admin_token',adminToken);$('password').value='';showAdmin()}catch(e){notice('loginNotice',e.message,true)}finally{b.disabled=false}};
 $('logoutBtn').onclick=()=>{adminToken='';sessionStorage.removeItem('aqari_admin_token');showLogin()};
@@ -411,7 +418,7 @@ async function renderMarketGroup(status,hostId,countId){
    const labels={pending:'معلّق — يحتاج مراجعة',approved:'منشور',rejected:'مرفوض تلقائياً',hidden:'مخفي',sold:'تم البيع',rented:'تم التأجير'};
    const ai=p.details&&typeof p.details==='object'?p.details.ai_moderation:null;
    const reason=p.rejection_reason||ai?.reason||'';
-   const meta='#'+p.id+' · '+p.property_type+' · '+p.listing_type+' · '+[p.governorate,p.city].filter(Boolean).join(' / ')+' · '+(p.contact_phone||'دون رقم')+' · '+(labels[p.status]||p.status)+' · مشاهدات '+(p.views_count||0)+' · تواصل '+(p.contact_count||0);
+   const meta='#'+p.id+' · '+(p.property_type||'نوع العقار غير محدد')+' · '+(p.listing_type||'نوع العرض غير محدد')+' · '+[p.governorate,p.city,p.address].filter(Boolean).join(' / ')+' · '+(p.contact_phone||p.whatsapp||'دون رقم')+' · '+(labels[p.status]||p.status)+' · المساحة '+(p.area_m2?String(p.area_m2)+' م²':'غير محددة')+' · غرف '+(p.bedrooms??'—')+' · حمامات '+(p.bathrooms??'—')+' · الطابق '+(p.floor||'—')+' · مشاهدات '+(p.views_count||0)+' · تواصل '+(p.contact_count||0)+'\n'+(p.description||'لا يوجد وصف مضاف')+'\nالاسم: '+(p.contact_name||'—')+' · تاريخ الإضافة: '+(p.created_at?new Date(p.created_at).toLocaleString('ar'):'—');
    const actions=[];
    if(status==='pending'){
     const checkButton=adminButton('فحص بالذكاء الاصطناعي','primary',()=>runMarketModeration(p,checkButton));actions.push(checkButton);
@@ -519,13 +526,39 @@ $('addMusicBtn').onclick=()=>{
 };
 $('saveExtrasBtn').onclick=async()=>{
  if(!extrasConfig)return;const btn=$('saveExtrasBtn');btn.disabled=true;
- try{const payload={...extrasConfig,snowEnabled:$('snowEnabled').checked,snowSpeedSeconds:Number($('snowSpeed').value),snowDensity:Number($('snowDensity').value),snowShape:$('snowShape').value,musicEnabled:$('musicEnabled').checked,musicMode:$('musicMode').value,musicVolume:Number($('musicVolume').value),musicButtonEnabled:$('musicButtonEnabled').checked};
+ try{const speed=Number($('snowSpeed').value),density=Number($('snowDensity').value),volume=Number($('musicVolume').value);if(!Number.isFinite(speed)||speed<5||speed>30||!Number.isInteger(density)||density<5||density>60||!Number.isFinite(volume)||volume<0||volume>100)throw new Error('تحقق من سرعة الثلج وكثافته ومستوى الصوت قبل الحفظ.');const payload={...extrasConfig,snowEnabled:$('snowEnabled').checked,snowSpeedSeconds:speed,snowDensity:density,snowShape:$('snowShape').value,musicEnabled:$('musicEnabled').checked,musicMode:$('musicMode').value,musicVolume:volume,musicButtonEnabled:$('musicButtonEnabled').checked};
   const d=await call('/api/admin/app-effects',{method:'POST',body:JSON.stringify(payload)});extrasConfig=d.appEffects;
   $('snowState').textContent=extrasConfig.snowEnabled?'مفعّل':'متوقف';$('snowState').className='status'+(extrasConfig.snowEnabled?'':' off');$('musicState').textContent=extrasConfig.musicEnabled?'مفعّلة':'متوقفة';$('musicState').className='status'+(extrasConfig.musicEnabled?'':' off');
   renderMusicTracks();notice('extrasNotice','تم حفظ الإعدادات ونشرها. ستُحمّلها صفحات الموقع عند فتحها أو تحديثها.');
  }catch(e){notice('extrasNotice',e.message,true)}finally{btn.disabled=false}
 };
 $('refreshExtrasBtn').onclick=loadExtras;
+async function loadAiActivity(){
+ const host=$('aiActivityList');host.textContent='جاري تحميل السجل...';
+ try{
+  await call('/api/admin/ai-activity/read',{method:'POST',body:'{}'});
+  const d=await call('/api/admin/ai-activity');
+  $('aiAllowEdit').checked=!!d.controls.allowEdit;$('aiAllowDelete').checked=!!d.controls.allowDelete;
+  host.replaceChildren();
+  if(!(d.activities||[]).length){host.textContent='لا توجد مهام مسجلة حتى الآن.';return;}
+  d.activities.forEach(item=>{
+   const card=el('article','item'),top=el('div','itemtop'),info=el('div');
+   info.append(el('h3','',item.title||('إعلان #'+item.property_id)),el('div','meta','الإعلان #'+item.property_id+' · '+(item.owner_name||'مالك غير معروف')+' · '+(item.owner_phone||'دون رقم')+' · '+new Date(item.created_at).toLocaleString('ar')));
+   const labels={approved:'قبول آلي',rejected:'رفض آلي',review:'تحويل للمراجعة'};
+   top.append(info,el('span','status'+(item.action==='rejected'?' off':''),labels[item.action]||item.action));
+   card.append(top,el('p','',item.reason||'لم يسجل سبب إضافي.'));host.append(card);
+  });
+ }catch(e){host.textContent=e.message;notice('aiControlsNotice',e.message,true)}
+}
+$('refreshAiActivityBtn').onclick=loadAiActivity;
+$('saveAiControlsBtn').onclick=async()=>{
+ const btn=$('saveAiControlsBtn');btn.disabled=true;
+ try{await call('/api/admin/ai-controls',{method:'POST',body:JSON.stringify({allowEdit:$('aiAllowEdit').checked,allowDelete:$('aiAllowDelete').checked})});notice('aiControlsNotice','تم حفظ الصلاحيات.');await loadAiActivity();}
+ catch(e){notice('aiControlsNotice',e.message,true)}finally{btn.disabled=false}
+};
+$('adminBellBtn').onclick=()=>switchTab('ai');
+async function refreshAdminBell(){try{const d=await call('/api/admin/ai-activity');const count=Number(d.unread||0);$('adminBellCount').textContent=count>99?'99+':String(count);$('adminBellCount').className='status'+(count?' off':'')}catch(_e){}}
+setInterval(()=>{if(!$('adminBox').classList.contains('hidden'))refreshAdminBell()},20000);
 async function loadFeatures(){
  const host=$('featuresList');host.textContent='جاري تحميل الخدمات...';
  try{
