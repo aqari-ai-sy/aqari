@@ -197,6 +197,10 @@ object AqariApi {
         request(context, "/api/reverse-requests", "POST", requestBody, true)
     suspend fun myReverseRequests(context: Context): JSONObject =
         request(context, "/api/reverse-requests/mine", authenticated = true)
+    suspend fun updateReverseRequest(context: Context, id: Long, body: JSONObject): JSONObject =
+        request(context, "/api/reverse-requests/$id", "PUT", body, true)
+    suspend fun deleteReverseRequest(context: Context, id: Long): JSONObject =
+        request(context, "/api/reverse-requests/$id", "DELETE", authenticated = true)
     suspend fun availableReverseRequests(context: Context): JSONObject =
         request(context, "/api/reverse-requests/available", authenticated = true)
     suspend fun myOffers(context: Context): JSONObject =
