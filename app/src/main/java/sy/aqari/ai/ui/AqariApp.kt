@@ -28,6 +28,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -45,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -938,6 +940,12 @@ private fun ProfilePage(
     var profile by remember { mutableStateOf<JSONObject?>(null) }
     var avatarBusy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val avatarBitmap = remember(profile?.optString("avatarData")) {
+        runCatching {
+            val encoded = profile?.optString("avatarData").orEmpty().substringAfter(",", "")
+            if (encoded.isBlank()) null else BitmapFactory.decodeByteArray(Base64.decode(encoded, Base64.DEFAULT), 0, Base64.decode(encoded, Base64.DEFAULT).size)?.asImageBitmap()
+        }.getOrNull()
+    }
     val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) scope.launch {
             avatarBusy = true
@@ -1068,6 +1076,7 @@ private fun ProfilePage(
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(18.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (avatarBitmap != null) Image(bitmap = avatarBitmap, contentDescription = "الصورة الشخصية", modifier = Modifier.size(82.dp).clip(CircleShape))
                         Text(profile?.optString("name").orEmpty(), color = AqariText, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         Text(profile?.optString("phone").orEmpty(), color = AqariMuted)
                         Text(if (activated) "عضوية تجارية مفعّلة" else "نوع الحساب: " + if (role == AccountRole.PERSONAL) "شخصي" else "تجاري غير مفعّل", color = AqariGold, fontSize = 12.sp)
