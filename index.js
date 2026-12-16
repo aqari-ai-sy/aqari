@@ -264,6 +264,10 @@ const pool = new Pool({
   connectionTimeoutMillis: 10000,
 });
 
+const userGovernorateSchemaReady = pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS governorate VARCHAR(80) NOT NULL DEFAULT ''")
+  .then(() => console.log('✅ User governorate storage ready'))
+  .catch(error => { console.error('❌ User governorate schema failed:', error.message); throw error; });
+
 const accountSuspensionSchemaReady = pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_until TIMESTAMPTZ')
   .then(() => console.log('✅ Timed account suspension storage ready'))
   .catch(error => { console.error('❌ Timed account suspension schema failed:', error.message); throw error; });
@@ -730,9 +734,13 @@ async function verifyOtpChallenge(verificationId, phone, purpose, code) {
 app.post('/api/register', async (req, res) => {
   const { phone, verificationId, code, password, name } = req.body;
   const accountType=String(req.body?.accountType||'personal').trim();
+  const governorate=String(req.body?.governorate||'').trim();
+  const syrianGovernorates=['دمشق','ريف دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','الحسكة','دير الزور','الرقة','السويداء','درعا','القنيطرة'];
   if (!phone || !code || !password) return res.status(400).json({ error: 'البيانات ناقصة' });
   if (!name || !name.trim()) return res.status(400).json({ error: 'الاسم مطلوب' });
   if (!['personal','business'].includes(accountType)) return res.status(400).json({ error: 'نوع الحساب غير صالح' });
+  if (!syrianGovernorates.includes(governorate)) return res.status(400).json({ error: 'اختر المحافظة من قائمة المحافظات السورية' });
+  await userGovernorateSchemaReady;
 
   try {
     const registrationFlag = await pool.query("SELECT enabled FROM site_feature_flags WHERE feature_key='user_accounts'");
@@ -744,11 +752,11 @@ app.post('/api/register', async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
     await pool.query(
-      'INSERT INTO users (phone, name, password_hash, account_type, is_business_account) VALUES ($1, $2, $3, $4, false)',
-      [phone, name.trim(), hashedPassword, accountType]
+      'INSERT INTO users (phone, name, password_hash, account_type, is_business_account, governorate) VALUES ($1, $2, $3, $4, false, $5)',
+      [phone, name.trim(), hashedPassword, accountType, governorate]
     );
 
-    res.json({ success: true, message: 'تم إنشاء الحساب بنجاح', phone, name: name.trim(), accountType, isBusinessAccount:false, businessConversionUsed:false, token: issueToken(phone) });
+    res.json({ success: true, message: 'تم إنشاء الحساب بنجاح', phone, name: name.trim(), governorate, accountType, isBusinessAccount:false, businessConversionUsed:false, token: issueToken(phone) });
   } catch (error) {
     console.error('Register Error:', error.response?.data || error.message);
     res.status(500).json({ error: 'حدث خطأ أثناء إنشاء الحساب. قد يكون الرمز خاطئاً.' });
@@ -770,7 +778,7 @@ app.post('/api/login', async (req, res) => {
     if (!match) return res.status(400).json({ error: 'رقم الهاتف أو كلمة المرور غير صحيحة' });
     if (user.is_suspended) return res.status(403).json(accountSuspensionPayload(user));
 
-    res.json({ success: true, message: 'تم تسجيل الدخول', phone: user.phone, name: user.name || null, accountType:user.account_type||'personal', isBusinessAccount:user.is_business_account===true&&(!user.business_subscription_expires_at||new Date(user.business_subscription_expires_at).getTime()>Date.now()), businessConversionUsed:user.business_conversion_used===true, businessSubscriptionExpiresAt:user.business_subscription_expires_at||null, token: issueToken(user.phone) });
+    res.json({ success: true, message: 'تم تسجيل الدخول', phone: user.phone, name: user.name || null, governorate:user.governorate||'', accountType:user.account_type||'personal', isBusinessAccount:user.is_business_account===true&&(!user.business_subscription_expires_at||new Date(user.business_subscription_expires_at).getTime()>Date.now()), businessConversionUsed:user.business_conversion_used===true, businessSubscriptionExpiresAt:user.business_subscription_expires_at||null, token: issueToken(user.phone) });
   } catch (error) {
     console.error('Login Error:', error);
     res.status(500).json({ error: 'حدث خطأ بالسيرفر' });
@@ -830,17 +838,27 @@ app.post('/api/reset-password', async (req, res) => {
 app.post('/api/profile/get', requireSession, async (req, res) => {
   if (!requireOwnPhone(req, res)) return;
   try {
+    await userGovernorateSchemaReady;
     const result = await pool.query(
-      "SELECT phone, name, avatar_path, encode(avatar_data, 'base64') AS avatar_base64, account_type, is_business_account, business_conversion_used, business_subscription_expires_at FROM users WHERE phone = $1",
+      "SELECT phone, name, governorate, avatar_path, encode(avatar_data, 'base64') AS avatar_base64, account_type, is_business_account, business_conversion_used, business_subscription_expires_at FROM users WHERE phone = $1",
       [req.authPhone]
     );
     if (!result.rows.length) return res.status(404).json({ error: 'الحساب غير موجود' });
     const row = result.rows[0];
-    res.json({ success: true, phone: row.phone, name: row.name || '', avatarSymbol: row.avatar_path || '', avatarData: row.avatar_base64 ? 'data:image/jpeg;base64,' + row.avatar_base64 : '', accountType:row.account_type||'personal', isBusinessAccount:row.is_business_account===true&&(!row.business_subscription_expires_at||new Date(row.business_subscription_expires_at).getTime()>Date.now()), businessConversionUsed:row.business_conversion_used===true, businessSubscriptionExpiresAt:row.business_subscription_expires_at||null });
+    res.json({ success: true, phone: row.phone, name: row.name || '', governorate:row.governorate||'', avatarSymbol: row.avatar_path || '', avatarData: row.avatar_base64 ? 'data:image/jpeg;base64,' + row.avatar_base64 : '', accountType:row.account_type||'personal', isBusinessAccount:row.is_business_account===true&&(!row.business_subscription_expires_at||new Date(row.business_subscription_expires_at).getTime()>Date.now()), businessConversionUsed:row.business_conversion_used===true, businessSubscriptionExpiresAt:row.business_subscription_expires_at||null });
   } catch (error) {
     console.error('Get Profile Error:', error);
     res.status(500).json({ error: 'تعذر تحميل الملف الشخصي' });
   }
+});
+
+
+app.post('/api/profile/governorate',requireSession,async(req,res)=>{
+ const allowed=['دمشق','ريف دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','الحسكة','دير الزور','الرقة','السويداء','درعا','القنيطرة'];
+ const governorate=String(req.body?.governorate||'').trim();
+ if(!allowed.includes(governorate))return res.status(400).json({error:'اختر محافظة سورية صحيحة'});
+ try{await userGovernorateSchemaReady;const r=await pool.query('UPDATE users SET governorate=$1 WHERE phone=$2 RETURNING governorate',[governorate,req.authPhone]);if(!r.rowCount)return res.status(404).json({error:'الحساب غير موجود'});res.json({success:true,governorate:r.rows[0].governorate,message:'تم حفظ المحافظة بنجاح'});}
+ catch(error){console.error('Profile Governorate Update Error:',error.message);res.status(500).json({error:'تعذر حفظ المحافظة حالياً'});}
 });
 
 app.post('/api/profile/account-type', requireSession, async (req, res) => {
@@ -2183,6 +2201,7 @@ app.post('/api/business/activate',requireSession,async(req,res)=>{
 
 // Reverse property requests: buyer requests, agency offers, acceptance and in-app notifications.
 const reverseRequestsSchemaReady = (async () => {
+  await userGovernorateSchemaReady;
   await pool.query(`
     CREATE TABLE IF NOT EXISTS reverse_property_requests (
       id BIGSERIAL PRIMARY KEY,
@@ -2252,13 +2271,13 @@ async function requirePersonalReverseAccount(req,res,next){
 app.post('/api/reverse-requests',requireSession,requirePersonalReverseAccount,async(req,res)=>{
  await reverseRequestsSchemaReady;
  const b=req.body||{},kind=String(b.request_kind||'شراء'),type=String(b.property_type||'').trim().slice(0,60);
- const city=String(b.city||'').trim().slice(0,100),areaName=String(b.area_name||'').trim().slice(0,120);
+ const governorate=String(b.governorate||'').trim(),city=String(b.city||'').trim().slice(0,100),areaName=String(b.area_name||'').trim().slice(0,120);
  const area=b.area_m2===''||b.area_m2==null?null:Number(b.area_m2);
  const rooms=b.rooms_count===''||b.rooms_count==null?null:Number(b.rooms_count);
  const budget=b.budget_max===''||b.budget_max==null?null:Number(b.budget_max);
  const currency=String(b.currency||'USD').slice(0,12),details=String(b.details||'').trim().slice(0,2000);
  const agricultural=type==='أرض زراعية',shop=type==='محل تجاري',rental=kind==='استئجار';
- if(!['شراء','استئجار'].includes(kind)||!type||!city||!Number.isFinite(budget)||budget<=0)return res.status(400).json({error:'حدد نوع الطلب والعقار والمدينة والميزانية بشكل صحيح'});
+ if(!['دمشق','ريف دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','الحسكة','دير الزور','الرقة','السويداء','درعا','القنيطرة'].includes(governorate)||!['شراء','استئجار'].includes(kind)||!type||!city||!Number.isFinite(budget)||budget<=0)return res.status(400).json({error:'حدد المحافظة ونوع الطلب والعقار والمدينة والميزانية بشكل صحيح'});
  if(!agricultural&&!shop&&!rental&&(!Number.isInteger(rooms)||rooms<1||rooms>100))return res.status(400).json({error:'حدد عدد الغرف المطلوبة'});
  if((agricultural||shop)&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'حدد المساحة المطلوبة بالمتر المربع'});
  if(!agricultural&&!shop&&!rental&&area!==null&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'المساحة غير صحيحة'});
@@ -2293,8 +2312,8 @@ app.put('/api/reverse-requests/:id',requireSession,requirePersonalReverseAccount
   if(!q.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الطلب غير موجود ضمن طلباتك'});}
   if(q.rows[0].status!=='open'||q.rows[0].accepted_offer_id){await client.query('ROLLBACK');return res.status(409).json({error:'لا يمكن تعديل طلب تم قبول أحد عروضه أو إغلاقه'});}
   const offices=await client.query("SELECT DISTINCT office_phone FROM reverse_property_offers WHERE request_id=$1 AND status='pending'",[id]);
-  await client.query("UPDATE reverse_property_requests SET request_kind=$1,property_type=$2,city=$3,area_name=$4,area_m2=$5,rooms_count=$6,budget_max=$7,currency=$8,details=$9,updated_at=NOW() WHERE id=$10",
-   [kind,type,city,areaName,area,rooms,budget,currency,details,id]);
+  await client.query("UPDATE reverse_property_requests SET request_kind=$1,property_type=$2,governorate=$3,city=$4,area_name=$5,area_m2=$6,rooms_count=$7,budget_max=$8,currency=$9,details=$10,updated_at=NOW() WHERE id=$11",
+   [kind,type,governorate,city,areaName,area,rooms,budget,currency,details,id]);
   if(offices.rowCount){
    await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id) SELECT unnest($1::text[]),'تعديل على طلب عقاري','قام صاحب الطلب بتعديل تفاصيل الطلب رقم #'||$2||'. تمت إعادة الطلب للمكاتب لمراجعة التفاصيل وتقديم عروض جديدة.','reverse_request_updated',$2",
     [offices.rows.map(x=>x.office_phone),id]);
@@ -2363,8 +2382,10 @@ app.post('/api/reverse-requests/:id/evaluate',requireSession,requirePersonalReve
 app.get('/api/reverse-requests/available',requireSession,requireBusinessAccount,async(req,res)=>{
  await reverseRequestsSchemaReady;
  try{
-  const r=await pool.query(`SELECT q.id,q.request_kind,q.property_type,q.city,q.area_name,q.area_m2,q.rooms_count,q.budget_max,q.currency,q.details,q.created_at
-   FROM reverse_property_requests q WHERE q.status='open' AND q.buyer_phone<>$1
+  const r=await pool.query(`SELECT q.id,q.request_kind,q.property_type,q.governorate,q.city,q.area_name,q.area_m2,q.rooms_count,q.budget_max,q.currency,q.details,q.created_at
+   FROM reverse_property_requests q
+   JOIN users office ON office.phone=$1 AND office.governorate=q.governorate
+   WHERE q.status='open' AND q.buyer_phone<>$1 AND office.governorate<>''
    AND NOT EXISTS(SELECT 1 FROM reverse_property_offers o WHERE o.request_id=q.id AND o.office_phone=$1)
    ORDER BY q.created_at DESC LIMIT 200`,[req.authPhone]);
   res.set('Cache-Control','no-store');res.json({success:true,requests:r.rows});
