@@ -399,6 +399,33 @@ app.use(async (req, res, next) => {
   }
 });
 
+
+const siteFeatureAdminSchemaReady = (async()=>{
+  await pool.query("ALTER TABLE site_feature_flags ADD COLUMN IF NOT EXISTS maintenance_message TEXT NOT NULL DEFAULT ''");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('ai_assistant','المساعد الذكي',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('agency_directory','دليل المكاتب العقارية',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('property_market','السوق العقاري',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('property_tools','مركز الأدوات العقارية',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('property_card','بطاقة العقار',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('property_compare','مقارنة العقارات',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('cladding_calculator','حاسبة الإكساء',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('shares_calculator','حاسبة الأسهم',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('property_checklist','قائمة فحص العقار',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('ad_writer','كاتب الإعلانات',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('whatsapp_offers','منسّق عروض الواتساب',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('contract_drafts','مسودات العقود',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('exchange_rates','سعر الصرف',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('contact_page','تواصل معنا',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('my_ads','إعلاناتكم',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('user_profile','الملف الشخصي',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('referrals','الإحالات والانتشار',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('reverse_requests','طلبات المنافسة والعروض',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('site_ads','إعلانات الصفحة الرئيسية',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('complaints','الشكاوى والمقترحات',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('image_uploads','رفع الصور',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+  await pool.query("INSERT INTO site_feature_flags(feature_key,label,enabled,maintenance_message) VALUES('user_accounts','حسابات المستخدمين',TRUE,'') ON CONFLICT(feature_key) DO NOTHING");
+})().catch(error=>{console.error('Site feature administration schema failed:',error.message);throw error;});
+
 // Enforce maintenance and service switches at the API boundary (admin and status endpoints remain reachable).
 app.use(async (req,res,next)=>{
   if(req.path.startsWith('/api/market')||req.path.startsWith('/api/admin/market')) {
@@ -1548,15 +1575,17 @@ app.post('/api/admin/banner', requireAdmin, async (req, res) => {
 
 app.get('/api/site/config', async (_req, res) => {
   try {
-    const [flags, maintenance] = await Promise.all([
-      pool.query('SELECT feature_key,enabled FROM site_feature_flags'),
+    await siteFeatureAdminSchemaReady;
+     const [flags, maintenance] = await Promise.all([
+      pool.query('SELECT feature_key,enabled,maintenance_message FROM site_feature_flags'),
       pool.query("SELECT setting_value FROM site_settings WHERE setting_key='maintenance'")
     ]);
     const featureFlags = {};
-    flags.rows.forEach(row => { featureFlags[row.feature_key] = row.enabled; });
+    const featureMessages = {};
+     flags.rows.forEach(row => { featureFlags[row.feature_key] = row.enabled; featureMessages[row.feature_key] = row.maintenance_message || ''; });
     const value = maintenance.rows[0]?.setting_value || {};
     res.set('Cache-Control','no-store');
-    res.json({success:true,features:featureFlags,maintenance:{enabled:value.enabled===true,message:value.message||''}});
+    res.json({success:true,features:featureFlags,featureMessages,maintenance:{enabled:value.enabled===true,message:value.message||''}});
   } catch (error) {
     console.error('Site Config Error:',error.message);
     res.status(503).json({error:'تعذر تحميل إعدادات الموقع'});
@@ -1871,16 +1900,19 @@ app.post('/api/admin/market/properties', requireAdmin, async (req,res) => {
 });
 
 app.get('/api/admin/features', requireAdmin, async (_req,res) => {
-  try {const r=await pool.query('SELECT feature_key,label,enabled,updated_at FROM site_feature_flags ORDER BY feature_key');res.json({success:true,features:r.rows});}
+  try {await siteFeatureAdminSchemaReady;const r=await pool.query('SELECT feature_key,label,enabled,maintenance_message,updated_at FROM site_feature_flags ORDER BY feature_key');res.json({success:true,features:r.rows});}
   catch(error){res.status(500).json({error:'تعذر تحميل إعدادات الخدمات'});}
 });
 app.post('/api/admin/features', requireAdmin, async (req,res) => {
-  const key=String(req.body?.feature_key||''), enabled=req.body?.enabled===true;
+  const key=String(req.body?.feature_key||'').trim(), enabled=req.body?.enabled===true, message=String(req.body?.maintenance_message||'').trim().slice(0,500);
+  if(!key)return res.status(400).json({error:'حدد الخدمة المطلوبة'});
+  if(!enabled&&!message)return res.status(400).json({error:'اكتب سبب أو رسالة الصيانة قبل إيقاف الخدمة'});
   try {
-    const r=await pool.query('UPDATE site_feature_flags SET enabled=$1,updated_at=now() WHERE feature_key=$2 RETURNING feature_key,enabled',[enabled,key]);
+    await siteFeatureAdminSchemaReady;
+    const r=await pool.query('UPDATE site_feature_flags SET enabled=$1,maintenance_message=$2,updated_at=now() WHERE feature_key=$3 RETURNING feature_key,label,enabled,maintenance_message',[enabled,message,key]);
     if(!r.rowCount)return res.status(404).json({error:'الخدمة غير موجودة'});
     res.json({success:true,feature:r.rows[0]});
-  } catch(error){res.status(500).json({error:'تعذر حفظ حالة الخدمة'});}
+  } catch(error){console.error('Admin Feature Save Error:',error.message);res.status(500).json({error:'تعذر حفظ إعدادات الخدمة'});}
 });
 
 app.get('/api/admin/complaints', requireAdmin, async (req,res) => {
@@ -2332,6 +2364,54 @@ app.post('/api/reverse-requests/:requestId/accept/:offerId',requireSession,requi
   await client.query('COMMIT');res.json({success:true,message:'تمت الموافقة على العرض وإشعار المكتب.',contact_phone:q.rows[0].buyer_phone});
  }catch(error){if(client)await client.query('ROLLBACK').catch(()=>{});console.error('Reverse Offer Accept Error:',error.message);res.status(500).json({error:'تعذر اعتماد العرض حالياً'});}
  finally{if(client)client.release();}
+});
+
+
+app.get('/api/admin/reverse-requests', requireAdmin, async (_req,res)=>{
+  await reverseRequestsSchemaReady;
+  try{
+    const r=await pool.query(`SELECT q.*,buyer.name AS buyer_name,buyer.phone AS buyer_phone,
+      COALESCE(json_agg(json_build_object(
+        'id',o.id,'office_phone',o.office_phone,'office_name',office.name,
+        'price',o.price,'currency',o.currency,'description',o.description,
+        'status',o.status,'created_at',o.created_at
+      ) ORDER BY o.created_at DESC) FILTER (WHERE o.id IS NOT NULL),'[]'::json) AS offers
+      FROM reverse_property_requests q
+      JOIN users buyer ON buyer.phone=q.buyer_phone
+      LEFT JOIN reverse_property_offers o ON o.request_id=q.id
+      LEFT JOIN users office ON office.phone=o.office_phone
+      GROUP BY q.id,buyer.name,buyer.phone
+      ORDER BY q.created_at DESC LIMIT 500`);
+    res.set('Cache-Control','no-store');res.json({success:true,requests:r.rows});
+  }catch(error){console.error('Admin Reverse Requests List Error:',error.message);res.status(500).json({error:'تعذر تحميل طلبات المنافسة'});}
+});
+app.post('/api/admin/reverse-requests/:id/action', requireAdmin, async(req,res)=>{
+  await reverseRequestsSchemaReady;
+  const id=Number(req.params.id),action=String(req.body?.action||''),offerId=Number(req.body?.offer_id);
+  if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'معرّف الطلب غير صالح'});
+  if(!['close_request','reject_offer'].includes(action))return res.status(400).json({error:'الإجراء الإداري غير معروف'});
+  let client;
+  try{
+    client=await pool.connect();await client.query('BEGIN');
+    const q=await client.query('SELECT id,status,buyer_phone FROM reverse_property_requests WHERE id=$1 FOR UPDATE',[id]);
+    if(!q.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الطلب غير موجود'});}
+    if(action==='close_request'){
+      if(q.rows[0].status==='closed'){await client.query('ROLLBACK');return res.status(409).json({error:'الطلب مغلق مسبقاً'});}
+      await client.query("UPDATE reverse_property_requests SET status='closed',updated_at=NOW() WHERE id=$1",[id]);
+      await client.query("UPDATE reverse_property_offers SET status='not_selected' WHERE request_id=$1 AND status='pending'",[id]);
+      await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id) VALUES($1,'تم إغلاق طلبك العقاري','تم إغلاق الطلب من إدارة المنصة. يمكنك التواصل مع الدعم عند الحاجة.','reverse_request_admin_closed',$2)",[q.rows[0].buyer_phone,id]);
+    }else{
+      if(!Number.isSafeInteger(offerId)||offerId<1){await client.query('ROLLBACK');return res.status(400).json({error:'حدد العرض المراد رفضه'});}
+      const o=await client.query("SELECT id,office_phone,status FROM reverse_property_offers WHERE id=$1 AND request_id=$2 FOR UPDATE",[offerId,id]);
+      if(!o.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'العرض غير موجود ضمن هذا الطلب'});}
+      if(o.rows[0].status!=='pending'){await client.query('ROLLBACK');return res.status(409).json({error:'لا يمكن رفض عرض تم حسمه مسبقاً'});}
+      await client.query("UPDATE reverse_property_offers SET status='not_selected' WHERE id=$1",[offerId]);
+      await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id) VALUES($1,'تحديث على عرض مكتبكم','تم رفض العرض إدارياً على الطلب رقم #'||$2,'reverse_offer_admin_rejected',$3)",[o.rows[0].office_phone,String(id),id]);
+    }
+    await client.query('COMMIT');
+    res.json({success:true,message:action==='close_request'?'تم إغلاق الطلب وإشعار صاحبه.':'تم رفض العرض وإشعار المكتب.'});
+  }catch(error){if(client)await client.query('ROLLBACK').catch(()=>{});console.error('Admin Reverse Request Action Error:',error.message);res.status(500).json({error:'تعذر تنفيذ الإجراء الإداري'});}
+  finally{if(client)client.release();}
 });
 
 app.get('/api/notifications',requireSession,async(req,res)=>{
