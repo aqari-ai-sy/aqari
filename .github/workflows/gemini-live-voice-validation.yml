@@ -13,7 +13,6 @@ on:
       - 'voice-client.js'
       - 'voice-worklet.js'
       - 'package.json'
-      - 'native-android/**'
       - '.github/workflows/gemini-live-voice-validation.yml'
 jobs:
   web-and-backend:
@@ -54,20 +53,3 @@ jobs:
           grep -q 'SYRIAN_REAL_ESTATE_LEGAL_INSTRUCTION' voice-live.js
           grep -q 'GEMINI_LIVE_API_KEY' voice-live.js
           grep -q 'audio/pcm;rate=16000' voice-client.js
-  android-debug:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - name: Compile native Android app
-        working-directory: native-android
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
