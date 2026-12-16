@@ -166,3 +166,235 @@ html[data-theme="light"] .live-voice-card{background:linear-gradient(160deg,#fff
 html[data-theme="light"] #liveVoiceTranscript{background:#fff!important;color:#514b40!important;border-color:#e5d9c5!important}
 html[data-theme="light"] .live-voice-voice-picker label{color:#625744!important}
 html[data-theme="light"] .live-voice-voice-picker select{background:#fff!important;color:#292720!important;border-color:#dfcfb1!important}
+
+
+/* LIGHT MODE — complete surface coverage across the whole Aqari interface */
+html[data-theme="light"]{
+ color-scheme:light!important;
+ --bg:#f5f3ee!important;--panel:#fffefa!important;--panel2:#f3efe7!important;
+ --line:#e5dfd3!important;--text:#292720!important;--muted:#756f64!important;
+ --gold:#a97832!important;--gold2:#80571f!important;
+}
+html[data-theme="light"] body,
+html[data-theme="light"] .app,
+html[data-theme="light"] main,
+html[data-theme="light"] .main,
+html[data-theme="light"] .content,
+html[data-theme="light"] .main-content{
+ background-color:#f5f3ee!important;color:#292720!important;
+}
+html[data-theme="light"] .sidebar,
+html[data-theme="light"] .topbar,
+html[data-theme="light"] .side-bottom,
+html[data-theme="light"] .sidebar-account-head,
+html[data-theme="light"] .nav-group-items,
+html[data-theme="light"] .chat-head,
+html[data-theme="light"] .chat-composer-wrap,
+html[data-theme="light"] .chat-composer,
+html[data-theme="light"] .chatbox,
+html[data-theme="light"] .chat-messages,
+html[data-theme="light"] .chat-side,
+html[data-theme="light"] .suggest,
+html[data-theme="light"] .sessions-dropdown,
+html[data-theme="light"] .session-item,
+html[data-theme="light"] .sessions-empty,
+html[data-theme="light"] .ad-showcase,
+html[data-theme="light"] .newyear-ticker,
+html[data-theme="light"] .ad-campaign,
+html[data-theme="light"] .support-card,
+html[data-theme="light"] .agency-search-wrap,
+html[data-theme="light"] .agency-card,
+html[data-theme="light"] .agency-state,
+html[data-theme="light"] .marketplace-shell,
+html[data-theme="light"] .marketplace-emblem,
+html[data-theme="light"] .hero,
+html[data-theme="light"] .panel,
+html[data-theme="light"] .card,
+html[data-theme="light"] .stat,
+html[data-theme="light"] .tool-card,
+html[data-theme="light"] .property,
+html[data-theme="light"] .market-property-card,
+html[data-theme="light"] .market-submit-panel,
+html[data-theme="light"] .result,
+html[data-theme="light"] .modal,
+html[data-theme="light"] .auth-modal,
+html[data-theme="light"] .site-maintenance-card,
+html[data-theme="light"] .aqari-popup-card,
+html[data-theme="light"] .aqari-download-prompt,
+html[data-theme="light"] .account-type-option,
+html[data-theme="light"] .account-delete-panel,
+html[data-theme="light"] .live-voice-card{
+ background-color:#fffefa!important;color:#292720!important;
+ border-color:#e5dfd3!important;
+ box-shadow:0 7px 24px rgba(66,52,30,.055)!important;
+}
+html[data-theme="light"] .topbar{
+ background:rgba(255,254,250,.96)!important;
+ border-bottom:1px solid #e5dfd3!important;
+ backdrop-filter:blur(16px)!important;-webkit-backdrop-filter:blur(16px)!important;
+}
+html[data-theme="light"] .sidebar{
+ background:linear-gradient(180deg,#fffefa 0%,#f7f3eb 100%)!important;
+ border-left:1px solid #e5dfd3!important;
+}
+html[data-theme="light"] .sidebar-account-head{
+ background:linear-gradient(135deg,#fffefa,#f4ecdd)!important;
+ border:1px solid #e4d7c0!important;color:#292720!important;
+}
+html[data-theme="light"] .hero,
+html[data-theme="light"] .marketplace-shell,
+html[data-theme="light"] .agency-hero{
+ background:linear-gradient(135deg,#f8f0e2 0%,#fffefa 58%,#f2eee6 100%)!important;
+ border-color:#e3d5bd!important;
+}
+html[data-theme="light"] .marketplace-emblem{
+ background:linear-gradient(145deg,#f8edda,#fffefa)!important;
+}
+html[data-theme="light"] .ad-showcase,
+html[data-theme="light"] .ad-campaign,
+html[data-theme="light"] .support-card,
+html[data-theme="light"] .agency-card{
+ background:linear-gradient(145deg,#fffefa,#f5f0e6)!important;
+ border-color:#e4d9c7!important;
+}
+html[data-theme="light"] .newyear-ticker{
+ background:linear-gradient(100deg,#fffefa,#f4ecdc)!important;
+ border-color:#e4d8c3!important;
+}
+html[data-theme="light"] .newyear-ticker-track,
+html[data-theme="light"] #siteAnnouncementTrack,
+html[data-theme="light"] .marketplace-kicker,
+html[data-theme="light"] .marketplace-status,
+html[data-theme="light"] .market-submit-summary{
+ color:#80571f!important;
+}
+html[data-theme="light"] .marketplace-status,
+html[data-theme="light"] .marketplace-feature{
+ background:#f8f1e5!important;border-color:#e4d8c3!important;
+}
+html[data-theme="light"] .marketplace-heading h1,
+html[data-theme="light"] .marketplace-feature b,
+html[data-theme="light"] .agency-hero h2,
+html[data-theme="light"] .hero h2,
+html[data-theme="light"] .section-head h3,
+html[data-theme="light"] .page-title,
+html[data-theme="light"] .ad-campaign h4,
+html[data-theme="light"] .market-property-body h3,
+html[data-theme="light"] .brand strong,
+html[data-theme="light"] .sidebar-account-copy b{
+ color:#292720!important;
+}
+html[data-theme="light"] .marketplace-heading p,
+html[data-theme="light"] .marketplace-feature small,
+html[data-theme="light"] .marketplace-footer,
+html[data-theme="light"] .agency-hero p,
+html[data-theme="light"] .hero p,
+html[data-theme="light"] .ad-campaign p,
+html[data-theme="light"] .agency-info h4,
+html[data-theme="light"] .agency-description,
+html[data-theme="light"] .market-property-meta,
+html[data-theme="light"] .muted,
+html[data-theme="light"] .sub{
+ color:#756f64!important;
+}
+html[data-theme="light"] .nav button,
+html[data-theme="light"] .nav-group-toggle,
+html[data-theme="light"] .nav-label{
+ color:#514c42!important;
+}
+html[data-theme="light"] .nav button.active,
+html[data-theme="light"] .nav button:hover{
+ background:#f1e6d3!important;color:#76501c!important;
+}
+html[data-theme="light"] .field input,
+html[data-theme="light"] .field textarea,
+html[data-theme="light"] .field select,
+html[data-theme="light"] .searchbar input,
+html[data-theme="light"] .chat-input input,
+html[data-theme="light"] .chat-composer,
+html[data-theme="light"] .chat-composer input,
+html[data-theme="light"] .agency-search-wrap input,
+html[data-theme="light"] .market-toolbar input,
+html[data-theme="light"] .market-toolbar select,
+html[data-theme="light"] .market-form input,
+html[data-theme="light"] .market-form select,
+html[data-theme="light"] .market-form textarea,
+html[data-theme="light"] .complaint-form-panel input,
+html[data-theme="light"] .complaint-form-panel select,
+html[data-theme="light"] .complaint-form-panel textarea,
+html[data-theme="light"] .account-delete-panel input:not([type=checkbox]){
+ background:#fff!important;color:#292720!important;
+ border:1px solid #ded7ca!important;
+}
+html[data-theme="light"] input::placeholder,
+html[data-theme="light"] textarea::placeholder{
+ color:#999184!important;opacity:1!important;
+}
+html[data-theme="light"] .msg.ai,
+html[data-theme="light"] .msg.ai code{
+ background:#fff!important;color:#292720!important;border-color:#e5dfd3!important;
+}
+html[data-theme="light"] .msg.user{
+ background:#f2e5ce!important;color:#392f20!important;border-color:#e2cfad!important;
+}
+html[data-theme="light"] .chat-new-btn,
+html[data-theme="light"] .composer-action,
+html[data-theme="light"] .voice-locked-controls button,
+html[data-theme="light"] .session-delete{
+ background:#f4efe6!important;color:#514735!important;border-color:#dfd5c4!important;
+}
+html[data-theme="light"] .session-item:hover{background:#f5efe4!important}
+html[data-theme="light"] .property-img,
+html[data-theme="light"] .market-property-card img{
+ background:#eee9df!important;
+}
+html[data-theme="light"] .agency-logo,
+html[data-theme="light"] .avatar,
+html[data-theme="light"] .tool-icon{
+ background:#f1e7d5!important;color:#80571f!important;
+}
+html[data-theme="light"] .tag,
+html[data-theme="light"] .result,
+html[data-theme="light"] .campaign-tag{
+ background:#f7efdf!important;color:#76501c!important;border-color:#e4d5b9!important;
+}
+html[data-theme="light"] .btn:not(.gold),
+html[data-theme="light"] .icon-btn{
+ background:#fffefa!important;color:#494438!important;border-color:#e2dbce!important;
+}
+html[data-theme="light"] .toast{
+ background:#fffefa!important;color:#51452f!important;border:1px solid #d9c8a9!important;
+}
+html[data-theme="light"] .modal-overlay{
+ background:rgba(42,36,27,.48)!important;
+}
+html[data-theme="light"] .overlay{
+ background:rgba(42,36,27,.42)!important;
+}
+html[data-theme="light"] .live-voice-card{
+ background:radial-gradient(ellipse at 50% 15%,#f4e8d1,transparent 48%),linear-gradient(155deg,#fffefa,#f1eadc)!important;
+ color:#292720!important;
+}
+html[data-theme="light"] #liveVoiceTranscript{
+ background:#fff!important;color:#514b40!important;border-color:#e5d9c5!important;
+}
+html[data-theme="light"] .live-voice-voice-picker select{
+ background:#fff!important;color:#292720!important;border-color:#dfcfb1!important;
+}
+html[data-theme="light"] .live-voice-voice-picker label{color:#625744!important}
+html[data-theme="light"] .aqari-popup-title{color:#80571f!important}
+html[data-theme="light"] .aqari-popup-message{color:#575247!important}
+html[data-theme="light"] .aqari-popup-close,
+html[data-theme="light"] .aqari-download-prompt .aqari-prompt-close{
+ background:#f3ecdf!important;color:#5a4a30!important;border-color:#dfcfb1!important;
+}
+html[data-theme="light"] .site-maintenance-card h2{color:#80571f!important}
+html[data-theme="light"] .account-type-option.selected{
+ background:linear-gradient(145deg,#f8eedb,#fffaf1)!important;border-color:#c9a66e!important;
+}
+html[data-theme="light"] .delete-confirm-row{color:#514b40!important}
+html[data-theme="light"] .market-submit-notice{color:#80571f!important}
+html[data-theme="light"] .market-property-price{color:#80571f!important}
+html[data-theme="light"] .campaign-action{background:#fbf6eb!important;color:#76501d!important;border-color:#ddc69e!important}
+html[data-theme="light"] .live-voice-launch{color:#80571f!important}
+html[data-theme="light"] .site-maintenance-overlay{background:rgba(245,243,238,.96)!important}
