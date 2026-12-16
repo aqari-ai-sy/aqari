@@ -1,7 +1,7 @@
 name: Aqari AI 2.0.0 Signed Native Releases
 on:
   push:
-    branches: [rebuild/v2.0.0-native-apps]
+    branches: [main, rebuild/v2.0.0-native-apps]
     paths:
       - 'native-android-v2/**'
       - 'admin-android-v2/**'
