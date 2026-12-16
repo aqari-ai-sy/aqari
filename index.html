@@ -500,6 +500,27 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
  #profile .profile-v5-account-type .account-type-option{min-height:95px}
 }
 </style>
+<style id="market-details-styles">
+.market-property-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.market-property-actions .btn{padding:8px 12px;min-height:36px;font-size:13px}
+.market-details-btn{border-color:var(--gold);color:var(--gold2)}
+.market-submit-panel{margin:12px 0 18px}
+.market-submit-summary{display:inline-flex;align-items:center;gap:7px;padding:8px 13px;border:1px solid var(--gold);border-radius:11px;background:rgba(190,150,75,.08);font-size:13px}
+.market-submit-summary::marker{content:""}
+.market-details-modal{position:fixed;inset:0;z-index:1000000;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px}
+.market-details-modal[hidden]{display:none}
+.market-details-dialog{width:min(760px,100%);max-height:90vh;overflow:auto;background:var(--panel,#17191c);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:18px;position:relative}
+.market-details-close{position:sticky;top:0;float:left;border:0;border-radius:50%;width:36px;height:36px;background:#333;color:white;font-size:25px;cursor:pointer;z-index:2}
+.market-details-content h2{margin:5px 42px 16px 0;color:var(--gold2)}
+.market-details-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:16px}
+.market-details-gallery img{width:100%;height:145px;object-fit:cover;border-radius:10px;cursor:zoom-in}
+.market-details-list{margin:0;display:grid;gap:8px}
+.market-details-list>div{display:grid;grid-template-columns:minmax(110px, .7fr) 1.5fr;gap:12px;padding:10px;border-bottom:1px solid var(--line)}
+.market-details-list dt{color:var(--muted);font-size:13px}.market-details-list dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.market-image-viewer{position:fixed;inset:0;z-index:1000001;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:16px}
+.market-image-viewer img{max-width:100%;max-height:100%;object-fit:contain}
+@media(max-width:520px){.market-details-dialog{padding:13px}.market-details-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.market-details-gallery img{height:125px}}
+</style>
 </head>
 <body>
 <div id="snow-container" aria-hidden="true"></div>
@@ -592,7 +613,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
     <button class="btn gold" type="button" id="marketSearchBtn">بحث</button>
    </div>
    <details class="panel market-submit-panel" id="marketSubmitPanel">
-    <summary class="market-submit-summary">＋ إضافة عقار إلى السوق</summary>
+    <summary class="market-submit-summary"><span aria-hidden="true">＋</span> إضافة عقار</summary>
     <p class="muted" style="line-height:1.9">إضافة العقارات متاحة للحسابات التجارية الموثّقة فقط. الإعلان يُرسل إلى الإدارة للمراجعة قبل ظهوره للزوار.</p>
     <form id="marketSubmitForm" class="market-form">
      <div class="form-grid">
@@ -985,23 +1006,34 @@ async function apiOnce(path,options={}){
 }
 function marketCard(p){
  const card=document.createElement('article');card.className='market-property-card';
- const images=Array.isArray(p.images)?p.images:[];
- if(images[0]){const img=document.createElement('img');img.src=images[0];img.alt=p.title;img.loading='lazy';card.append(img)}
+ const images=Array.isArray(p.images)?p.images.filter(x=>typeof x==='string'&&x):[];
+ if(images[0]){const img=document.createElement('img');img.src=images[0];img.alt=p.title||'صورة العقار';img.loading='lazy';img.className='market-property-cover';img.addEventListener('click',()=>openMarketDetails(p));img.style.cursor='pointer';card.append(img)}
  const body=document.createElement('div');body.className='market-property-body';
- const title=document.createElement('h3');title.textContent=p.title;
+ const title=document.createElement('h3');title.textContent=p.title||'عقار بدون عنوان';
  const meta=document.createElement('div');meta.className='market-property-meta';meta.textContent=[p.property_type,p.listing_type,p.city,p.address,p.area_m2?p.area_m2+' م²':''].filter(Boolean).join(' · ');
- const price=document.createElement('div');price.className='market-property-price';price.textContent=Number(p.price).toLocaleString('en-US')+' '+p.currency;
- const desc=document.createElement('p');desc.className='market-property-meta';desc.textContent=p.description||'لا يوجد وصف إضافي.';
+ const price=document.createElement('div');price.className='market-property-price';price.textContent=Number(p.price).toLocaleString('en-US')+' '+(p.currency||'');
  const specs=p.details&&typeof p.details==='object'?p.details:{};
- const specLine=[specs.floor?'الطابق '+specs.floor:'',specs.bedrooms_text?'عدد الغرف: '+specs.bedrooms_text:'',specs.finishing?'الإكساء: '+specs.finishing:'',specs.deed_type?'الطابو: '+specs.deed_type:''].filter(Boolean).join(' · ');
- const specsNode=document.createElement('div');specsNode.className='market-property-meta';specsNode.textContent=specLine;
- const actions=document.createElement('div');actions.className='market-property-actions';actions.style.display='flex';actions.style.gap='8px';actions.style.flexWrap='wrap';
+ const specLine=[p.floor?'الطابق '+p.floor:'',specs.bedrooms_text?'عدد الغرف: '+specs.bedrooms_text:'',p.finishing?'الإكساء: '+p.finishing:'',p.deed_type?'الطابو: '+p.deed_type:''].filter(Boolean).join(' · ');
+ const actions=document.createElement('div');actions.className='market-property-actions';
  const call=document.createElement('button');call.className='btn';call.type='button';call.textContent='اتصال';
  const whatsapp=document.createElement('button');whatsapp.className='btn gold';whatsapp.type='button';whatsapp.textContent='واتساب';
- call.onclick=async()=>{call.disabled=true;try{const d=await apiOnce('/api/market/properties/'+p.id+'/contact',{method:'POST',body:'{}'});const number=String(d.phone||d.whatsapp||'').replace(/[^\d+]/g,'');if(!number)throw new Error('رقم التواصل غير متاح');window.location.href='tel:'+number;}catch(e){alert(e.message)}finally{call.disabled=false}};
- whatsapp.onclick=async()=>{const tab=window.open('about:blank','_blank');whatsapp.disabled=true;try{const d=await apiOnce('/api/market/properties/'+p.id+'/contact',{method:'POST',body:'{}'});const number=String(d.phone||d.whatsapp||'').replace(/\D/g,'');if(!number)throw new Error('رقم الواتساب غير متاح');const location=[p.city,p.address].filter(Boolean).join(' - ');const specsText=[p.property_type,p.listing_type,location,p.area_m2?p.area_m2+' م²':'',specs.floor?'الطابق: '+specs.floor:'',specs.bedrooms_text?'عدد الغرف: '+specs.bedrooms_text:'',specs.finishing?'حالة الإكساء: '+specs.finishing:'',specs.deed_type?'الطابو: '+specs.deed_type:'','السعر: '+Number(p.price).toLocaleString('en-US')+' '+p.currency,p.description||''].filter(Boolean).join('\n');const message='مرحباً، كنت عم تصفح عقاري AI وشفت عقارك، وحابب استفسر عن التفاصيل التالية:\n\n'+p.title+'\n'+specsText;const url='https://wa.me/'+number+'?text='+encodeURIComponent(message);if(tab)tab.location.href=url;else window.location.href=url;}catch(e){if(tab)tab.close();alert(e.message)}finally{whatsapp.disabled=false}};
- actions.append(call,whatsapp);
- body.append(title,meta,price,desc);if(specLine)body.append(specsNode);body.append(actions);card.append(body);return card;
+ const details=document.createElement('button');details.className='btn market-details-btn';details.type='button';details.textContent='تفاصيل';details.onclick=()=>openMarketDetails(p);
+ call.onclick=async()=>{call.disabled=true;try{const d=await apiOnce('/api/market/properties/'+p.id+'/contact',{method:'POST',body:'{}'});const number=String(d.phone||d.whatsapp||'').replace(/[^\\d+]/g,'');if(!number)throw new Error('رقم التواصل غير متاح');window.location.href='tel:'+number;}catch(e){alert(e.message)}finally{call.disabled=false}};
+ whatsapp.onclick=async()=>{const tab=window.open('about:blank','_blank');whatsapp.disabled=true;try{const d=await apiOnce('/api/market/properties/'+p.id+'/contact',{method:'POST',body:'{}'});const number=String(d.phone||d.whatsapp||'').replace(/\\D/g,'');if(!number)throw new Error('رقم الواتساب غير متاح');const location=[p.city,p.address].filter(Boolean).join(' - ');const specsText=[p.property_type,p.listing_type,location,p.area_m2?p.area_m2+' م²':'',p.floor?'الطابق: '+p.floor:'',specs.bedrooms_text?'عدد الغرف: '+specs.bedrooms_text:'',p.finishing?'حالة الإكساء: '+p.finishing:'',p.deed_type?'الطابو: '+p.deed_type:'','السعر: '+Number(p.price).toLocaleString('en-US')+' '+p.currency,p.description||''].filter(Boolean).join('\\n');const message='مرحباً، كنت عم تصفح عقاري AI وشفت عقارك، وحابب استفسر عن التفاصيل التالية:\\n\\n'+p.title+'\\n'+specsText;const url='https://wa.me/'+number+'?text='+encodeURIComponent(message);if(tab)tab.location.href=url;else window.location.href=url;}catch(e){if(tab)tab.close();alert(e.message)}finally{whatsapp.disabled=false}};
+ actions.append(details,whatsapp,call);
+ body.append(title,meta,price);if(specLine){const specsNode=document.createElement('div');specsNode.className='market-property-meta';specsNode.textContent=specLine;body.append(specsNode)}body.append(actions);card.append(body);return card;
+}
+function openMarketDetails(p){
+ let modal=document.getElementById('marketDetailsModal');
+ if(!modal){modal=document.createElement('div');modal.id='marketDetailsModal';modal.className='market-details-modal';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-labelledby','marketDetailsTitle');modal.innerHTML='<div class="market-details-dialog"><button type="button" class="market-details-close" aria-label="إغلاق">×</button><div class="market-details-content"></div></div>';document.body.append(modal);modal.addEventListener('click',e=>{if(e.target===modal||e.target.closest('.market-details-close'))modal.hidden=true})}
+ const content=modal.querySelector('.market-details-content');content.replaceChildren();
+ const title=document.createElement('h2');title.id='marketDetailsTitle';title.textContent=p.title||'تفاصيل العقار';content.append(title);
+ const images=Array.isArray(p.images)?p.images.filter(x=>typeof x==='string'&&x):[];
+ if(images.length){const gallery=document.createElement('div');gallery.className='market-details-gallery';images.forEach((src,i)=>{const img=document.createElement('img');img.src=src;img.alt='صورة العقار '+(i+1);img.loading='lazy';img.addEventListener('click',()=>{const viewer=document.createElement('div');viewer.className='market-image-viewer';const full=document.createElement('img');full.src=src;full.alt=img.alt;viewer.append(full);viewer.addEventListener('click',()=>viewer.remove());document.body.append(viewer)});gallery.append(img)});content.append(gallery)}
+ const specs=p.details&&typeof p.details==='object'?p.details:{};
+ const rows=[['نوع العقار',p.property_type],['نوع العرض',p.listing_type],['المحافظة',p.governorate],['المدينة / المنطقة',p.city],['العنوان',p.address],['المساحة',p.area_m2?p.area_m2+' م²':''],['الطابق',p.floor],['عدد الغرف',specs.bedrooms_text],['حالة الإكساء',p.finishing],['نوع الطابو',p.deed_type],['السعر',Number(p.price).toLocaleString('en-US')+' '+(p.currency||'')],['التفاصيل الإضافية',p.description]];
+ const table=document.createElement('dl');table.className='market-details-list';rows.filter(x=>x[1]!==null&&x[1]!==undefined&&String(x[1]).trim()!=='').forEach(([label,value])=>{const wrap=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=String(value);wrap.append(dt,dd);table.append(wrap)});content.append(table);
+ modal.hidden=false;modal.querySelector('.market-details-close').focus();
 }
 async function loadMarketProperties(){
  const host=document.getElementById('marketPropertiesList');if(!host)return;host.textContent='جارٍ تحميل العروض العقارية...';
