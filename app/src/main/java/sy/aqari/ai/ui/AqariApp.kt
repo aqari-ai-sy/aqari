@@ -48,7 +48,8 @@ private enum class AppPage(val title: String, val icon: ImageVector) {
     TOOLS("الأدوات", Icons.Outlined.Calculate),
     PROFILE("حسابي", Icons.Outlined.Person),
     OFFICES("دليل المكاتب", Icons.Outlined.Business),
-    NOTIFICATIONS("الإشعارات", Icons.Outlined.Notifications)
+    NOTIFICATIONS("الإشعارات", Icons.Outlined.Notifications),
+    REVERSE("طلبات المنافسة", Icons.Outlined.Handshake)
 }
 
 private const val SUPPORT_PHONE = "963950509594"
@@ -126,6 +127,7 @@ fun AqariApp() {
                         AppPage.ADVISOR -> AdvisorPage(context)
                         AppPage.OFFICES -> OfficesPage(context)
                         AppPage.NOTIFICATIONS -> NotificationsPage(context)
+                        AppPage.REVERSE -> ReverseRequestsPage(context, role)
                     }
                     if (showSnow) SnowOverlay()
                 }
@@ -205,6 +207,7 @@ private fun HomePage(role: AccountRole, commercialActivated: Boolean, onOpen: (A
         item { HomeFeature("المستشار الذكي", "استشارات قانونية عقارية سورية.", Icons.Outlined.Chat) { onOpen(AppPage.ADVISOR) } }
         item { HomeFeature("دليل المكاتب", "تصفح المكاتب العقارية المعتمدة.", Icons.Outlined.Business) { onOpen(AppPage.OFFICES) } }
         item { HomeFeature("الإشعارات", "تابع العروض وتحديثات طلباتك.", Icons.Outlined.Notifications) { onOpen(AppPage.NOTIFICATIONS) } }
+        item { HomeFeature("طلبات المنافسة والعروض", "طلبات الأفراد وعروض المكاتب حسب المحافظة ونوع الحساب.", Icons.Outlined.Handshake) { onOpen(AppPage.REVERSE) } }
     }
 }
 
@@ -422,6 +425,14 @@ private fun ToolsPage(context: Context) {
     var rate by remember { mutableStateOf("150") }
     var total by remember { mutableStateOf("") }
     var exchange by remember { mutableStateOf("") }
+    var adArea by remember { mutableStateOf("") }
+    var adSpecs by remember { mutableStateOf("") }
+    var adPrice by remember { mutableStateOf("") }
+    var adResult by remember { mutableStateOf("") }
+    var contractType by remember { mutableStateOf("عقد بيع عقار") }
+    var contractDetails by remember { mutableStateOf("") }
+    var contractResult by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("مركز الأدوات العقارية", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
@@ -448,7 +459,127 @@ private fun ToolsPage(context: Context) {
                 }
             }
         }
-        item { Text("حاسبة الإكساء والأسهم وبطاقة العقار والمقارنات وقائمة الفحص ومسودات العقود وكاتب الإعلانات لم تُربط بعد بصيغها الأصلية.", color = AqariMuted, fontSize = 11.sp) }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("كاتب الإعلانات العقارية", color = AqariText, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(adArea, { adArea = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المنطقة") })
+                    OutlinedTextField(adSpecs, { adSpecs = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مواصفات العقار") }, minLines = 3)
+                    OutlinedTextField(adPrice, { adPrice = it }, modifier = Modifier.fillMaxWidth(), label = { Text("السعر (اختياري)") })
+                    Button(enabled = !busy && adArea.isNotBlank() && adSpecs.isNotBlank(), onClick = {
+                        scope.launch { busy = true; val r = AqariApi.generateAd(context, adArea, adSpecs, adPrice); adResult = if (r.has("_error")) r.optString("_error") else (r.optJSONArray("ads")?.let { a -> (0 until a.length()).joinToString("\n\n") { a.optString(it) } } ?: "لم تصل نسخ إعلانية"); busy = false }
+                    }) { Text(if (busy) "جار الإنشاء..." else "إنشاء 3 نسخ إعلانية") }
+                    if (adResult.isNotBlank()) Text(adResult, color = AqariMuted, fontSize = 12.sp, lineHeight = 20.sp)
+                }
+            }
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("مسودات العقود", color = AqariText, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(contractType, { contractType = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نوع العقد") })
+                    OutlinedTextField(contractDetails, { contractDetails = it }, modifier = Modifier.fillMaxWidth(), label = { Text("التفاصيل المتوفرة") }, minLines = 3)
+                    Button(enabled = !busy && contractType.isNotBlank(), onClick = {
+                        scope.launch { busy = true; val r = AqariApi.generateContract(context, contractType, contractDetails); contractResult = r.optString("contract", r.optString("_error", "تعذر إنشاء المسودة")); busy = false }
+                    }) { Text(if (busy) "جار إعداد المسودة..." else "إنشاء مسودة العقد") }
+                    if (contractResult.isNotBlank()) Text(contractResult, color = AqariMuted, fontSize = 12.sp, lineHeight = 20.sp)
+                    Text("المسودة استرشادية ويجب مراجعتها مع محامٍ سوري مختص قبل التوقيع.", color = AqariGold, fontSize = 10.sp)
+                }
+            }
+        }
+        item { Text("حاسبة الإكساء والأسهم وبطاقة العقار والمقارنات وقائمة الفحص لم تُربط بعد بصيغ الموقع الأصلية.", color = AqariMuted, fontSize = 11.sp) }
+    }
+}
+
+@Composable
+private fun ReverseRequestsPage(context: Context, role: AccountRole) {
+    val rows = remember { mutableStateListOf<JSONObject>() }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf("") }
+    var requestKind by remember { mutableStateOf("شراء") }
+    var propertyType by remember { mutableStateOf("شقة") }
+    var governorate by remember { mutableStateOf("حماة") }
+    var budget by remember { mutableStateOf("") }
+    var rooms by remember { mutableStateOf("2") }
+    var details by remember { mutableStateOf("") }
+    var offerPrice by remember { mutableStateOf("") }
+    var offerDescription by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    suspend fun reload() {
+        loading = true
+        rows.clear()
+        val r = if (role == AccountRole.PERSONAL) AqariApi.myReverseRequests(context) else AqariApi.availableReverseRequests(context)
+        val list = r.optJSONArray(if (role == AccountRole.PERSONAL) "requests" else "requests") ?: JSONArray()
+        for (i in 0 until list.length()) list.optJSONObject(i)?.let { rows.add(it) }
+        error = r.optString("_error")
+        loading = false
+    }
+    LaunchedEffect(role) { reload() }
+    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
+        item { Text("طلبات المنافسة والعروض", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
+        item { Text(if (role == AccountRole.PERSONAL) "انشر طلب شراء أو استئجار، وستصل الطلبات للمكاتب في محافظتك." else "تصفح طلبات الأفراد في محافظتك وقدّم عرضك المناسب.", color = AqariMuted, fontSize = 12.sp) }
+        if (role == AccountRole.PERSONAL) {
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
+                    Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("نشر طلب جديد", color = AqariText, fontWeight = FontWeight.Bold)
+                        OutlinedTextField(requestKind, { requestKind = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نوع الطلب: شراء أو استئجار") })
+                        OutlinedTextField(propertyType, { propertyType = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نوع العقار") })
+                        OutlinedTextField(governorate, { governorate = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المحافظة") })
+                        OutlinedTextField(budget, { budget = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الميزانية القصوى") })
+                        OutlinedTextField(rooms, { rooms = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عدد الغرف") })
+                        OutlinedTextField(details, { details = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل الطلب") }, minLines = 3)
+                        Button(enabled = budget.toDoubleOrNull() != null, modifier = Modifier.fillMaxWidth(), onClick = {
+                            scope.launch {
+                                val body = JSONObject().put("request_kind", requestKind).put("property_type", propertyType)
+                                    .put("governorate", governorate).put("budget_max", budget.toDoubleOrNull())
+                                    .put("rooms_count", rooms.toIntOrNull()).put("currency", "USD").put("details", details)
+                                val r = AqariApi.createReverseRequest(context, body)
+                                message = r.optString("message", r.optString("_error", "تعذر نشر الطلب"))
+                                if (r.optBoolean("success")) { budget = ""; details = ""; reload() }
+                            }
+                        }) { Text("نشر الطلب واستقبال العروض") }
+                    }
+                }
+            }
+        }
+        if (loading) item { Text("جار تحميل الطلبات...", color = AqariMuted) }
+        if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error) }
+        if (!loading && rows.isEmpty() && error.isBlank()) item { Text("لا توجد طلبات متاحة حالياً.", color = AqariMuted) }
+        items(rows.size) { i ->
+            val row = rows[i]
+            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text(row.optString("property_type") + " · " + row.optString("request_kind"), color = AqariText, fontWeight = FontWeight.Bold)
+                    Text(row.optString("governorate") + " · ميزانية " + row.optString("budget_max") + " " + row.optString("currency"), color = AqariGold, fontSize = 11.sp)
+                    Text(row.optString("details"), color = AqariMuted, fontSize = 12.sp)
+                    if (role == AccountRole.BUSINESS) {
+                        OutlinedTextField(offerPrice, { offerPrice = it }, modifier = Modifier.fillMaxWidth(), label = { Text("سعر عرضك") })
+                        OutlinedTextField(offerDescription, { offerDescription = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل العرض") })
+                        Button(enabled = offerPrice.toDoubleOrNull() != null, onClick = {
+                            scope.launch {
+                                val r = AqariApi.submitOffer(context, row.optLong("id"), offerPrice.toDoubleOrNull()!!, "USD", offerDescription)
+                                message = r.optString("message", r.optString("_error"))
+                                if (r.optBoolean("success")) { offerPrice = ""; offerDescription = ""; reload() }
+                            }
+                        }) { Text("إرسال العرض للمشتري") }
+                    } else {
+                        val offers = row.optJSONArray("offers") ?: JSONArray()
+                        for (j in 0 until offers.length()) {
+                            val offer = offers.optJSONObject(j) ?: continue
+                            Text("عرض من " + offer.optString("office_name") + " · " + offer.optString("price") + " " + offer.optString("currency"), color = AqariGold, fontSize = 11.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { scope.launch { message = AqariApi.acceptOffer(context, row.optLong("id"), offer.optLong("id")).optString("message", "تم إرسال الطلب") ; reload() } }) { Text("قبول العرض") }
+                                OutlinedButton(onClick = { scope.launch { message = AqariApi.rejectOffer(context, row.optLong("id"), offer.optLong("id")).optString("message", "تم إرسال الطلب"); reload() } }) { Text("رفض") }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (message.isNotBlank()) item { Text(message, color = AqariGold, fontSize = 12.sp) }
+        item { OutlinedButton(onClick = { scope.launch { reload() } }) { Text("تحديث الطلبات") } }
     }
 }
 
