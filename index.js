@@ -2266,7 +2266,7 @@ const reverseRequestsSchemaReady = (async () => {
 
 async function requireReverseAccount(req,res,next){
  try{
-  const r=await pool.query("SELECT account_type,is_business_account,business_subscription_expires_at FROM users WHERE phone=$1",[req.authPhone]);
+  const r=await pool.query("SELECT account_type,governorate,is_business_account,business_subscription_expires_at FROM users WHERE phone=$1",[req.authPhone]);
   const u=r.rows[0];if(!u)return res.status(404).json({error:'الحساب غير موجود'});
   if(!u.governorate)return res.status(400).json({error:'اختر محافظتك من الملف الشخصي أولاً حتى تظهر لك الطلبات المناسبة'});
   if(u.account_type==='business'&&!(u.is_business_account===true&&(!u.business_subscription_expires_at||new Date(u.business_subscription_expires_at).getTime()>Date.now())))
