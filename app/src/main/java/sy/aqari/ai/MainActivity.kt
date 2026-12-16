@@ -26,6 +26,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -46,8 +47,11 @@ import sy.aqari.ai.ui.theme.AqariGold
 import sy.aqari.ai.ui.theme.AqariTheme
 
 class MainActivity : ComponentActivity() {
+    private var notificationNavigationRequest by mutableIntStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent?.getBooleanExtra("open_notifications", false) == true) notificationNavigationRequest = 1
         PushNotifications.createChannel(this)
         setContent {
             AqariTheme {
@@ -73,10 +77,15 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    if (showSplash) AqariSplashScreen() else AqariApp()
+                    if (showSplash) AqariSplashScreen() else AqariApp(notificationNavigationRequest)
                 }
             }
         }
+    }
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra("open_notifications", false)) notificationNavigationRequest += 1
     }
 }
 
