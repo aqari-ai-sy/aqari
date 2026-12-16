@@ -1,0 +1,116 @@
+package sy.aqari.admin
+
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.*
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import java.io.IOException
+
+private const val ADMIN_EXTRA_API="https://aqari-backend-b6sk.onrender.com"
+private val AEG=Color(0xFFD7AD62)
+private val AEP=Color(0xFF171A1E)
+private val AEM=Color(0xFFAAA7A0)
+private val AEC=OkHttpClient()
+
+private suspend fun adminExtraApi(path:String,token:String,method:String="GET",body:JSONObject?=null):JSONObject=withContext(Dispatchers.IO){
+ val b=Request.Builder().url(ADMIN_EXTRA_API+path).header("Authorization","Bearer "+token)
+ when(method){"POST"->b.post((body?:JSONObject()).toString().toRequestBody("application/json; charset=utf-8".toMediaType()));"DELETE"->b.delete(); "PUT"->b.put((body?:JSONObject()).toString().toRequestBody("application/json; charset=utf-8".toMediaType()))}
+ AEC.newCall(b.build()).execute().use{r->val t=r.body?.string().orEmpty();val j=runCatching{JSONObject(t)}.getOrElse{JSONObject().put("error",t)};if(!r.isSuccessful)throw IOException(j.optString("error","تعذر تنفيذ الإجراء"));j}
+}
+private suspend fun adminExtraUpload(path:String,token:String,bytes:ByteArray):JSONObject=withContext(Dispatchers.IO){
+ val req=Request.Builder().url(ADMIN_EXTRA_API+path).header("Authorization","Bearer "+token).put(bytes.toRequestBody("application/vnd.android.package-archive".toMediaType())).build()
+ AEC.newCall(req).execute().use{r->val t=r.body?.string().orEmpty();val j=runCatching{JSONObject(t)}.getOrElse{JSONObject().put("error",t)};if(!r.isSuccessful)throw IOException(j.optString("error","فشل رفع ملف APK"));j}
+}
+private fun org.json.JSONArray?.adminObjects():List<JSONObject> = if(this==null) emptyList() else (0 until length()).mapNotNull{optJSONObject(it)}
+
+@Composable fun AdminAdvancedScreen(token:String){
+ val ctx=LocalContext.current;val scope=rememberCoroutineScope()
+ val sections=listOf("users" to "المستخدمون","business" to "الحسابات التجارية","codes" to "أكواد التفعيل","market" to "السوق العقاري","reverse" to "الطلبات والعروض","popups" to "النوافذ المنبثقة","features" to "التحكم بالخدمات","complaints" to "الشكاوى","stats" to "الإحصائيات","maintenance" to "الصيانة","audit" to "سجل العمليات","releases" to "الإصدارات")
+ var section by remember{mutableStateOf("users")};var rows by remember{mutableStateOf(listOf<JSONObject>())};var raw by remember{mutableStateOf(JSONObject())};var busy by remember{mutableStateOf(false)};var message by remember{mutableStateOf("")};var query by remember{mutableStateOf("")};var marketStatus by remember{mutableStateOf("pending")}
+ var codeDays by remember{mutableStateOf("30")};var codeUses by remember{mutableStateOf("1")};var codeValidity by remember{mutableStateOf("30")}
+ var maintenanceEnabled by remember{mutableStateOf(false)};var maintenanceMessage by remember{mutableStateOf("")}
+ var releaseVersion by remember{mutableStateOf("2.0.0")};var releaseTitle by remember{mutableStateOf("")};var releaseNotes by remember{mutableStateOf("")};var selectedReleaseId by remember{mutableIntStateOf(0)};var apkUri by remember{mutableStateOf<Uri?>(null)}
+ val apkPicker=rememberLauncherForActivityResult(ActivityResultContracts.GetContent()){apkUri=it}
+ fun refresh(){
+  busy=true;message=""
+  scope.launch{try{
+   val response=when(section){
+    "users"->adminExtraApi("/api/admin/users?q="+java.net.URLEncoder.encode(query,"UTF-8"),token)
+    "business"->adminExtraApi("/api/admin/business-accounts",token)
+    "codes"->adminExtraApi("/api/admin/business-codes",token)
+    "market"->adminExtraApi("/api/admin/market/properties?status="+marketStatus,token)
+    "reverse"->adminExtraApi("/api/admin/reverse-requests",token)
+    "popups"->adminExtraApi("/api/admin/popups",token)
+    "features"->adminExtraApi("/api/admin/features",token)
+    "complaints"->adminExtraApi("/api/admin/complaints",token)
+    "stats"->adminExtraApi("/api/admin/stats",token)
+    "maintenance"->adminExtraApi("/api/admin/maintenance",token)
+    "audit"->adminExtraApi("/api/admin/audit",token)
+    else->adminExtraApi("/api/admin/releases",token)
+   }
+   raw=response
+   rows=when(section){"users"->response.optJSONArray("users").adminObjects();"business"->response.optJSONArray("accounts").adminObjects();"codes"->response.optJSONArray("codes").adminObjects();"market"->response.optJSONArray("properties").adminObjects();"reverse"->response.optJSONArray("requests").adminObjects();"popups"->response.optJSONArray("popups").adminObjects();"features"->response.optJSONArray("features").adminObjects();"complaints"->response.optJSONArray("complaints").adminObjects();"audit"->response.optJSONArray("logs").adminObjects();"releases"->response.optJSONArray("releases").adminObjects();else->emptyList()}
+   if(section=="maintenance"){val m=response.optJSONObject("maintenance")?:JSONObject();maintenanceEnabled=m.optBoolean("enabled");maintenanceMessage=m.optString("message")}
+  }catch(e:Exception){message=e.message?:"تعذر تحميل البيانات"};busy=false}
+ }
+ LaunchedEffect(section,marketStatus){refresh()}
+ Column(Modifier.fillMaxSize().padding(horizontal=12.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+  Text("إدارة المنصة الشاملة · "+sections.first{it.first==section}.second,color=AEG,fontWeight=FontWeight.Bold,fontSize=18.sp)
+  Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){sections.forEach{(id,label)->Button(onClick={section=id},contentPadding=PaddingValues(horizontal=9.dp,vertical=7.dp),colors=ButtonDefaults.buttonColors(containerColor=if(section==id)AEG else AEP,contentColor=if(section==id)Color.Black else Color.White)){Text(label,fontSize=11.sp)}}}
+  if(section=="users")OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth(),label={Text("بحث بالاسم أو الهاتف")})
+  if(section=="market")Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf("pending","approved","rejected","hidden","sold","rented","all").forEach{v->TextButton(onClick={marketStatus=v}){Text(v,color=if(marketStatus==v)AEG else AEM)}}}
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Text("عدد السجلات: "+rows.size,color=AEM,fontSize=12.sp);TextButton(onClick={refresh},enabled=!busy){Text(if(busy)"تحميل…" else "تحديث",color=AEG)}}
+  if(message.isNotBlank())Text(message,color=if(message.startsWith("تم"))Color(0xFF8DD3A8) else Color(0xFFFFAAAA),fontSize=12.sp)
+  when(section){
+   "codes"->Column(verticalArrangement=Arrangement.spacedBy(7.dp)){
+    AdminExtraCard{Text("إنشاء كود تفعيل تجاري",color=AEG,fontWeight=FontWeight.Bold);AdminExtraField("مدة التفعيل بالأيام",codeDays){codeDays=it};AdminExtraField("عدد مرات الاستخدام",codeUses){codeUses=it};AdminExtraField("صلاحية الكود بالأيام",codeValidity){codeValidity=it};AdminExtraButton("إنشاء الكود ونسخه"){scope.launch{runCatching{adminExtraApi("/api/admin/business-codes",token,"POST",JSONObject().put("duration_days",codeDays.toInt()).put("max_uses",codeUses.toInt()).put("validity_days",codeValidity.toInt()))}.onSuccess{val code=it.optJSONObject("code")?.optString("code").orEmpty();val cm=ctx.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager;cm.setPrimaryClip(android.content.ClipData.newPlainText("كود تفعيل",code));message="تم إنشاء الكود ونسخه: "+code;refresh()}.onFailure{message=it.message?:"تعذر إنشاء الكود"}}}}
+   }
+   "stats"->AdminExtraCard{Text("الإحصائيات العامة",color=AEG,fontWeight=FontWeight.Bold);Text(raw.optJSONObject("stats")?.toString(2)?:raw.toString(2),color=Color.White,fontSize=11.sp)}
+   "maintenance"->AdminExtraCard{Text("وضع الصيانة",color=AEG,fontWeight=FontWeight.Bold);Row(verticalAlignment=Alignment.CenterVertically){Checkbox(maintenanceEnabled,{maintenanceEnabled=it});Text("تفعيل وضع الصيانة",color=Color.White)};AdminExtraField("رسالة الصيانة",maintenanceMessage,{maintenanceMessage=it},true);AdminExtraButton("حفظ إعدادات الصيانة"){scope.launch{runCatching{adminExtraApi("/api/admin/maintenance",token,"POST",JSONObject().put("enabled",maintenanceEnabled).put("message",maintenanceMessage))}.onSuccess{message=if(maintenanceEnabled)"تم تفعيل وضع الصيانة." else "تم إيقاف وضع الصيانة."}.onFailure{message=it.message?:"تعذر الحفظ"}}}}
+   "releases"->Column(verticalArrangement=Arrangement.spacedBy(8.dp)){AdminExtraCard{Text("إضافة إصدار جديد",color=AEG,fontWeight=FontWeight.Bold);AdminExtraField("رقم الإصدار",releaseVersion){releaseVersion=it};AdminExtraField("عنوان الإصدار",releaseTitle){releaseTitle=it};AdminExtraField("ملاحظات التحديث",releaseNotes,{releaseNotes=it},true);AdminExtraButton("حفظ الإصدار"){scope.launch{runCatching{adminExtraApi("/api/admin/releases",token,"POST",JSONObject().put("version",releaseVersion).put("title",releaseTitle).put("notes",releaseNotes).put("release_type","stable").put("published",true))}.onSuccess{selectedReleaseId=it.optJSONObject("release")?.optInt("id")?:0;message="تم حفظ الإصدار. يمكنك إرفاق APK الآن."}.onFailure{message=it.message?:"تعذر حفظ الإصدار"}}}};if(selectedReleaseId>0)AdminExtraCard{Text("ملف APK للإصدار #"+selectedReleaseId,color=AEG);OutlinedButton(onClick={apkPicker.launch("application/vnd.android.package-archive")},modifier=Modifier.fillMaxWidth()){Text(if(apkUri==null)"اختيار ملف APK" else "تم اختيار ملف APK",color=AEG)};AdminExtraButton("رفع ملف APK"){val uri=apkUri;if(uri==null)message="اختر ملف APK أولاً." else scope.launch{runCatching{val bytes=ctx.contentResolver.openInputStream(uri)?.use{it.readBytes()}?:error("تعذر قراءة الملف");if(bytes.size>100*1024*1024)error("الحد الأقصى 100 ميغابايت");adminExtraUpload("/api/admin/releases/"+selectedReleaseId+"/apk",token,bytes)}.onSuccess{message="تم رفع ملف APK بنجاح.";apkUri=null;refresh()}.onFailure{message=it.message?:"فشل رفع APK"}}}}}
+   "features"->Column(verticalArrangement=Arrangement.spacedBy(8.dp)){rows.forEach{f->var enabled by remember(f.optString("feature_key")){mutableStateOf(f.optBoolean("enabled"))};var note by remember(f.optString("feature_key")){mutableStateOf(f.optString("maintenance_message"))};AdminExtraCard{Text(f.optString("label"),color=AEG,fontWeight=FontWeight.Bold);Row(verticalAlignment=Alignment.CenterVertically){Checkbox(enabled,{enabled=it});Text(if(enabled)"الخدمة تعمل" else "الخدمة متوقفة",color=Color.White)};AdminExtraField("رسالة الصيانة",note,{note=it},true);AdminExtraButton("حفظ الخدمة"){scope.launch{runCatching{adminExtraApi("/api/admin/features",token,"POST",JSONObject().put("feature_key",f.optString("feature_key")).put("enabled",enabled).put("maintenance_message",note))}.onSuccess{message="تم حفظ الخدمة.";refresh()}.onFailure{message=it.message?:"تعذر الحفظ"}}}}}}
+   "complaints"->Column(verticalArrangement=Arrangement.spacedBy(8.dp)){rows.forEach{c->var reply by remember(c.optInt("id")){mutableStateOf(c.optString("admin_reply"))};var state by remember(c.optInt("id")){mutableStateOf(c.optString("status","new"))};AdminExtraCard{Text(c.optString("subject")+" · #"+c.optInt("id"),color=AEG,fontWeight=FontWeight.Bold);Text((c.optString("name")+" · "+c.optString("phone")+" · "+c.optString("category")),color=AEM,fontSize=11.sp);Text(c.optString("message"),color=Color.White);AdminExtraField("الرد الإداري",reply,{reply=it},true);AdminExtraField("الحالة (new / in_progress / resolved / closed)",state){state=it};AdminExtraButton("حفظ الحالة والرد"){scope.launch{runCatching{adminExtraApi("/api/admin/complaints/"+c.optInt("id"),token,"POST",JSONObject().put("status",state).put("admin_reply",reply))}.onSuccess{message="تم تحديث الشكوى.";refresh()}.onFailure{message=it.message?:"تعذر التحديث"}}}}}}
+   "reverse"->Column(verticalArrangement=Arrangement.spacedBy(8.dp)){rows.forEach{q->AdminExtraCard{Text("طلب #"+q.optInt("id")+" · "+q.optString("request_kind")+" · "+q.optString("property_type"),color=AEG,fontWeight=FontWeight.Bold);Text((q.optString("buyer_name")+" · "+q.optString("buyer_phone")+" · "+q.optString("governorate")+" · "+q.optString("status")),color=Color.White);Text(q.optString("details"),color=AEM);AdminExtraButton("تعليق الطلب"){scope.launch{runCatching{adminExtraApi("/api/admin/reverse-requests/"+q.optInt("id")+"/action",token,"POST",JSONObject().put("action","suspend_request"))}.onSuccess{message="تم تعليق الطلب.";refresh()}.onFailure{message=it.message?:"تعذر التنفيذ"}}};AdminExtraButton("إعادة تفعيل الطلب"){scope.launch{runCatching{adminExtraApi("/api/admin/reverse-requests/"+q.optInt("id")+"/action",token,"POST",JSONObject().put("action","activate_request"))}.onSuccess{message="تم تفعيل الطلب.";refresh()}.onFailure{message=it.message?:"تعذر التنفيذ"}}};AdminExtraButton("حذف الطلب نهائياً"){scope.launch{runCatching{adminExtraApi("/api/admin/reverse-requests/"+q.optInt("id")+"/action",token,"POST",JSONObject().put("action","delete_request"))}.onSuccess{message="تم حذف الطلب وعروضه.";refresh()}.onFailure{message=it.message?:"تعذر الحذف"}}};q.optJSONArray("offers").adminObjects().forEach{o->Text("عرض المكتب #"+o.optInt("id")+" · "+o.optString("office_name")+" · "+o.optString("office_phone"),color=AEG);Text(o.optString("price")+" "+o.optString("currency")+" · "+o.optString("status"),color=Color.White);OutlinedButton(onClick={scope.launch{runCatching{adminExtraApi("/api/admin/reverse-requests/"+q.optInt("id")+"/action",token,"POST",JSONObject().put("action","delete_offer").put("offer_id",o.optInt("id")))}.onSuccess{message="تم حذف العرض من الطرفين.";refresh()}.onFailure{message=it.message?:"تعذر حذف العرض"}}},modifier=Modifier.fillMaxWidth()){Text("حذف العرض من الطرفين",color=Color(0xFFE59B9B))}}}}}
+   else->Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+    rows.forEach{item->val id=item.optInt("id");val heading=when(section){"users"->(item.optString("name")+" · #"+id);"business"->(item.optString("name")+" · #"+id);"codes"->item.optString("code");"market"->(item.optString("title")+" · #"+id);"popups"->item.optString("title");"audit"->item.optString("action")+" · #"+id;else->"سجل #"+id}
+     val details=when(section){"users"->"الهاتف: "+item.optString("phone")+" · "+if(item.optBoolean("is_suspended"))"موقوف" else "نشط";"business"->"الهاتف: "+item.optString("phone")+" · "+if(item.optBoolean("is_suspended"))"موقوف" else "نشط";"codes"->"المدة: "+item.optInt("duration_days")+" يوم · الاستخدام: "+item.optInt("used_count")+"/"+item.optInt("max_uses");"market"->"الحالة: "+item.optString("status")+" · "+item.optString("price")+" "+item.optString("currency")+" · "+item.optString("governorate")+" / "+item.optString("city");"popups"->item.optString("message")+" · "+if(item.optBoolean("active"))"مفعلة" else "متوقفة";"audit"->item.optString("route")+" · HTTP "+item.optInt("status_code")+" · "+item.optString("admin_username");else->item.toString()}
+     AdminExtraCard{Text(heading,color=AEG,fontWeight=FontWeight.Bold);Text(details,color=Color.White,fontSize=12.sp)
+      when(section){
+       "users"->{AdminExtraButton(if(item.optBoolean("is_suspended"))"إلغاء إيقاف الحساب" else "إيقاف الحساب"){scope.launch{runCatching{adminExtraApi("/api/admin/users/"+id+"/status",token,"POST",JSONObject().put("suspended",!item.optBoolean("is_suspended")).put("reason","إجراء إداري من تطبيق الإدارة"))}.onSuccess{message="تم تحديث حالة الحساب.";refresh()}.onFailure{message=it.message?:"تعذر التحديث"}}};AdminExtraButton(if(item.optBoolean("is_business_account"))"إلغاء الصفة التجارية" else "تفعيل حساب تجاري"){scope.launch{runCatching{adminExtraApi("/api/admin/users/"+id+"/business",token,"POST",JSONObject().put("enabled",!item.optBoolean("is_business_account")))}.onSuccess{message="تم تحديث نوع الحساب.";refresh()}.onFailure{message=it.message?:"تعذر التحديث"}}}}
+       "business"->{AdminExtraButton(if(item.optBoolean("is_suspended"))"إلغاء الحظر / التعليق" else "حظر الحساب نهائياً"){scope.launch{runCatching{adminExtraApi("/api/admin/business-accounts/"+id+"/control",token,"POST",JSONObject().put("action",if(item.optBoolean("is_suspended"))"unblock" else "ban").put("reason","إجراء إداري"))}.onSuccess{message="تم تحديث الحساب التجاري.";refresh()}.onFailure{message=it.message?:"تعذر التنفيذ"}}};OutlinedButton(onClick={scope.launch{runCatching{adminExtraApi("/api/admin/business-accounts/"+id,token,"DELETE")}.onSuccess{message="تم حذف الحساب التجاري.";refresh()}.onFailure{message=it.message?:"تعذر الحذف"}}},modifier=Modifier.fillMaxWidth()){Text("حذف الحساب التجاري",color=Color(0xFFE59B9B))}}
+       "codes"->{AdminExtraButton(if(item.optBoolean("active"))"إيقاف الكود" else "تفعيل الكود"){scope.launch{runCatching{adminExtraApi("/api/admin/business-codes/"+id+"/status",token,"POST",JSONObject().put("active",!item.optBoolean("active")))}.onSuccess{refresh()}.onFailure{message=it.message?:"تعذر التنفيذ"}}};OutlinedButton(onClick={scope.launch{runCatching{adminExtraApi("/api/admin/business-codes/"+id,token,"DELETE")}.onSuccess{message="تم حذف الكود.";refresh()}.onFailure{message=it.message?:"تعذر الحذف"}}},modifier=Modifier.fillMaxWidth()){Text("حذف الكود",color=Color(0xFFE59B9B))}}
+       "market"->{val actions=listOf("approved" to "نشر","rejected" to "رفض","hidden" to "إخفاء","sold" to "تم البيع","rented" to "تم التأجير");actions.forEach{(v,label)->OutlinedButton(onClick={scope.launch{runCatching{adminExtraApi("/api/admin/market/properties",token,"POST",JSONObject().put("action","status").put("id",id).put("status",v))}.onSuccess{message="تم تحديث الإعلان.";refresh()}.onFailure{message=it.message?:"تعذر التحديث"}}},modifier=Modifier.fillMaxWidth()){Text(label,color=AEG)}};OutlinedButton(onClick={scope.launch{runCatching{adminExtraApi("/api/admin/market/properties",token,"POST",JSONObject().put("action","delete").put("id",id))}.onSuccess{message="تم حذف الإعلان.";refresh()}.onFailure{message=it.message?:"تعذر الحذف"}}},modifier=Modifier.fillMaxWidth()){Text("حذف نهائي",color=Color(0xFFE59B9B))}}
+       "popups"->{AdminExtraButton(if(item.optBoolean("active"))"إيقاف النافذة" else "تفعيل النافذة"){val patch=JSONObject(item.toString()).put("action","save").put("active",!item.optBoolean("active"));scope.launch{runCatching{adminExtraApi("/api/admin/popups",token,"POST",patch)}.onSuccess{message="تم تحديث النافذة.";refresh()}.onFailure{message=it.message?:"تعذر التنفيذ"}}};OutlinedButton(onClick={scope.launch{runCatching{adminExtraApi("/api/admin/popups",token,"POST",JSONObject().put("action","delete").put("id",id))}.onSuccess{message="تم حذف النافذة.";refresh()}.onFailure{message=it.message?:"تعذر الحذف"}}},modifier=Modifier.fillMaxWidth()){Text("حذف النافذة",color=Color(0xFFE59B9B))}}
+      }
+     }
+    }
+    if(rows.isEmpty())Text("لا توجد سجلات في هذا القسم.",color=AEM)
+   }
+  }
+ }
+}
+
+@Composable private fun AdminExtraCard(content:@Composable ColumnScope.()->Unit){Column(Modifier.fillMaxWidth().background(AEP,RoundedCornerShape(15.dp)).padding(13.dp),verticalArrangement=Arrangement.spacedBy(8.dp),content=content)}
+@Composable private fun AdminExtraField(label:String,value:String,onChange:(String)->Unit,multiline:Boolean=false){OutlinedTextField(value,onChange,label={Text(label)},modifier=Modifier.fillMaxWidth(),singleLine=!multiline,colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color.White,focusedBorderColor=AEG,unfocusedBorderColor=AEM,focusedLabelColor=AEG,unfocusedLabelColor=AEM))}
+@Composable private fun AdminExtraButton(label:String,onClick:()->Unit){Button(onClick=onClick,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=AEG,contentColor=Color.Black)){Text(label,fontWeight=FontWeight.Bold)}}
