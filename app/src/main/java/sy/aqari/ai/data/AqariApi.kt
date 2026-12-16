@@ -176,6 +176,15 @@ object AqariApi {
     suspend fun rejectOffer(context: Context, requestId: Long, offerId: Long): JSONObject =
         request(context, "/api/reverse-requests/$requestId/reject/$offerId", "POST", JSONObject(), true)
 
+    suspend fun resetPassword(context: Context, phone: String, verificationId: String, code: String, newPassword: String): JSONObject =
+        request(context, "/api/reset-password", "POST", JSONObject().put("phone", normalizePhone(phone)).put("verificationId", verificationId).put("code", code).put("newPassword", newPassword))
+    suspend fun updateName(context: Context, phone: String, password: String, newName: String): JSONObject =
+        request(context, "/api/update-name", "POST", JSONObject().put("phone", normalizePhone(phone)).put("password", password).put("newName", newName))
+    suspend fun saveAvatar(context: Context, dataUrl: String): JSONObject =
+        request(context, "/api/profile/avatar", "POST", JSONObject().put("avatar", dataUrl), true)
+    suspend fun referrals(context: Context): JSONObject =
+        request(context, "/api/referrals/me", authenticated = true)
+
     fun normalizePhone(value: String): String {
         var digits = value.filter { it.isDigit() }
         return when {
