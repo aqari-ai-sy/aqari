@@ -95,8 +95,7 @@ private fun org.json.JSONArray?.adminObjects():List<JSONObject> = if(this==null)
   }}
  ){
  Column(Modifier.fillMaxSize().padding(horizontal=12.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-  Text("إدارة المنصة الشاملة · "+sections.first{it.first==section}.second,color=AEG,fontWeight=FontWeight.Bold,fontSize=18.sp)
-  Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){sections.forEach{(id,label)->Button(onClick={section=id},contentPadding=PaddingValues(horizontal=9.dp,vertical=7.dp),colors=ButtonDefaults.buttonColors(containerColor=if(section==id)AEG else AEP,contentColor=if(section==id)Color.Black else Color.White)){Text(label,fontSize=11.sp)}}}
+  Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){IconButton(onClick={scope.launch{drawerState.open()}}){Text("☰",color=AEG,fontSize=24.sp)};Text("إدارة المنصة الشاملة · "+sections.first{it.first==section}.second,color=AEG,fontWeight=FontWeight.Bold,fontSize=18.sp)}
   if(section=="users")OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth(),label={Text("بحث بالاسم أو الهاتف")})
   if(section=="market")Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf("pending","approved","rejected","hidden","sold","rented","all").forEach{v->TextButton(onClick={marketStatus=v}){Text(v,color=if(marketStatus==v)AEG else AEM)}}}
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){Text("عدد السجلات: "+rows.size,color=AEM,fontSize=12.sp);TextButton(onClick={refresh()},enabled=!busy){Text(if(busy)"تحميل…" else "تحديث",color=AEG)}}
@@ -182,7 +181,7 @@ private fun org.json.JSONArray?.adminObjects():List<JSONObject> = if(this==null)
      if(filtered.isEmpty())Text("لا توجد سجلات مطابقة.",color=AEM)
     }
    else->Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
-    rows.forEach{item->val id=item.optInt("id");val heading=when(section){"users"->(item.optString("name")+" · #"+id);"business"->(item.optString("name")+" · #"+id);"codes"->item.optString("code");"market"->(item.optString("title")+" · #"+id);"popups"->item.optString("title");"audit"->item.optString("action")+" · #"+id;else->"سجل #"+id}
+    rows.forEach{item->val id=item.optInt("id");val heading=when(section){"users"->(item.optString("name")+" · #"+id);"business"->(item.optString("name")+" · #"+id);"codes"->item.optString("code");"market","market_completed"->(item.optString("title")+" · #"+id);"popups"->item.optString("title");"audit"->item.optString("action")+" · #"+id;else->"سجل #"+id}
      val details=when(section){"users"->"الهاتف: "+item.optString("phone")+" · "+if(item.optBoolean("is_suspended"))"موقوف" else "نشط";"business"->"الهاتف: "+item.optString("phone")+" · "+if(item.optBoolean("is_suspended"))"موقوف" else "نشط";"codes"->"المدة: "+item.optInt("duration_days")+" يوم · الاستخدام: "+item.optInt("used_count")+"/"+item.optInt("max_uses");"market","market_completed"->"الحالة: "+item.optString("status")+" · "+item.optString("price")+" "+item.optString("currency")+" · "+item.optString("governorate")+" / "+item.optString("city");"popups"->item.optString("message")+" · "+if(item.optBoolean("active"))"مفعلة" else "متوقفة";"audit"->item.optString("route")+" · HTTP "+item.optInt("status_code")+" · "+item.optString("admin_username");else->item.toString()}
      AdminExtraCard{Text(heading,color=AEG,fontWeight=FontWeight.Bold);Text(details,color=Color.White,fontSize=12.sp)
       when(section){
