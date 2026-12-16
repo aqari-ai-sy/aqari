@@ -1673,7 +1673,7 @@ app.post('/api/market/properties', requireSession, requireBusinessAccount, async
     const status=moderation.approved?'approved':'pending';
     clean.details={...clean.details,ai_moderation:{decision:status,reason:moderation.reason,checked_at:new Date().toISOString()}};
     const result=await pool.query(
-      'INSERT INTO market_properties(title,property_type,listing_type,governorate,city,address,area_m2,bedrooms,bathrooms,floor,finishing,deed_type,details,price,currency,description,contact_name,contact_phone,whatsapp,images,status,published_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,$15,$16,$17,$18,$19,$20::jsonb,$21,CASE WHEN $21=\'approved\' THEN now() ELSE NULL END) RETURNING id,status,created_at',
+      'INSERT INTO market_properties(title,property_type,listing_type,governorate,city,address,area_m2,bedrooms,bathrooms,floor,finishing,deed_type,details,price,currency,description,contact_name,contact_phone,whatsapp,images,status,published_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,$15,$16,$17,$18,$19,$20::jsonb,$21,CASE WHEN $21::text=\'approved\' THEN now() ELSE NULL END) RETURNING id,status,created_at',
       [clean.title,clean.property_type,clean.listing_type,clean.governorate,clean.city,clean.address,clean.area_m2,clean.bedrooms,clean.bathrooms,clean.floor,clean.finishing,clean.deed_type,JSON.stringify(clean.details),clean.price,clean.currency,clean.description,clean.contact_name||req.authPhone,clean.contact_phone,clean.whatsapp,JSON.stringify(clean.images),status]
     );
     const message=moderation.approved
