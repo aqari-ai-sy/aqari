@@ -1140,26 +1140,31 @@ function calcCladding(){const area=Number(document.getElementById('cladArea').va
 function calcShares(){const area=Number(document.getElementById('shareTotalArea').value),units=Number(document.getElementById('shareTotalUnits').value),value=Number(document.getElementById('shareInput').value),mode=document.getElementById('shareMode').value;if(area<=0||units<=0||value<=0){toast('أدخل جميع القيم بشكل صحيح');return}const one=area/units;const result=mode==='area'?(value/one).toFixed(4)+' سهم':(value*one).toFixed(2)+' م²';const r=document.getElementById('shareResult');r.style.display='block';r.textContent='مساحة السهم الواحد: '+one.toFixed(2)+' م² — النتيجة: '+result+' — النسبة: '+((mode==='area'?value:value*one)/area*100).toFixed(2)+'%'}
 function updateChecklistResult(){const items=[...document.querySelectorAll('.check-item')],done=items.filter(x=>x.checked).length,pct=items.length?Math.round(done/items.length*100):0;const r=document.getElementById('checkResult');r.style.display='block';r.textContent='أنجزت '+done+' من '+items.length+' ('+pct+'%). '+(pct===100?'اكتملت القائمة، مع ضرورة مراجعة المستندات رسمياً.':'ما زالت هناك نقاط تحتاج إلى تحقق.')}
 const savedFont=localStorage.getItem('aqari-font-size');if(savedFont)setFontSize(savedFont);loadLatestAppRelease();loadProfileAvatar();refreshProfileIdentity();const activeUser=getCurrentUser();if(activeUser&&activeUser.token)showUserProfile(activeUser.phone,activeUser.name,activeUser.token);else if(activeUser)localStorage.removeItem('aqari_user');checkBackend();loadAgencies();loadHomepageAds();
-loadSiteP const mobile=window.matchMedia('(max-width:650px)').matches;
- const maxFlakes=mobile?16:30;
+loadSitePopups();fetchLiraScopeRate();
+</script>
+
+<script id="aqari-seasonal-snow">
+(()=> {
+ const root=document.getElementById('snow-container');
+ if(!root) return;
+ let timer=null;
+ const mobile=window.matchMedia('(max-width:650px)').matches;
+ const maxFlakes=mobile?12:22;
  root.style.pointerEvents='none';
  function addFlake(){
    if(document.hidden || root.childElementCount>=maxFlakes) return;
    const flake=document.createElement('span');
    flake.className='snowflake';
    flake.textContent='❄';
-   const duration=8+Math.random()*6;
+   const duration=9+Math.random()*6;
    flake.style.left=(Math.random()*100)+'vw';
-   flake.style.fontSize=(mobile?20:24)+Math.random()*(mobile?12:16)+'px';
-   flake.style.opacity=(.78+Math.random()*.2).toFixed(2);
+   flake.style.fontSize=(mobile?17:20)+Math.random()*(mobile?8:10)+'px';
+   flake.style.opacity=(.55+Math.random()*.3).toFixed(2);
    flake.style.animationDuration=duration+'s';
-   flake.style.transform='translate3d(0,0,0) rotate('+(Math.random()*80-40)+'deg)';
    root.appendChild(flake);
    window.setTimeout(()=>flake.remove(),duration*1000+300);
- };
-   window.setTimeout(()=>flake.remove(),duration*1000+300);
  }
- function start(){if(timer===null)timer=window.setInterval(addFlake,mobile?850:480)}
+ function start(){if(timer===null)timer=window.setInterval(addFlake,mobile?1100:700)}
  function stop(){if(timer!==null){window.clearInterval(timer);timer=null}}
  document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
  start();
