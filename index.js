@@ -1791,8 +1791,8 @@ app.post('/api/admin/market/properties', requireAdmin, async (req,res) => {
       const status=String(b.status||'');
       if(!['pending','approved','rejected','hidden'].includes(status)) return res.status(400).json({error:'حالة العقار غير صحيحة'});
       const result=await pool.query(
-        "UPDATE market_properties SET status=$1::varchar,rejection_reason=$2,featured=$3,published_at=CASE WHEN $1::varchar='approved' THEN COALESCE(published_at,now()) ELSE published_at END,updated_at=now() WHERE id=$4 RETURNING id,status,featured",
-        [status,String(b.rejection_reason||'').slice(0,500),b.featured===true,id]
+        "UPDATE market_properties SET status=$1::varchar,rejection_reason=$2::text,featured=$3::boolean,published_at=CASE WHEN $4::boolean THEN COALESCE(published_at,now()) ELSE published_at END,updated_at=now() WHERE id=$5::bigint RETURNING id,status,featured",
+        [status,String(b.rejection_reason||'').slice(0,500),b.featured===true,status==='approved',id]
       );
       if(!result.rowCount) return res.status(404).json({error:'العقار غير موجود'});
       return res.json({success:true,property:result.rows[0]});
