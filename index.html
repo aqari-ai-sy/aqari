@@ -598,6 +598,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
      <button class="btn gold" type="button" onclick="showReversePanel('create')">＋ نشر طلب جديد</button>
      <button class="btn" type="button" onclick="showReversePanel('mine')">طلباتي والعروض</button>
      <button class="btn" type="button" onclick="showReversePanel('offices')">طلبات المكاتب</button>
+     <button class="btn" type="button" onclick="showReversePanel('notifications')">الإشعارات</button>
     </div>
     <div id="reverseCreatePanel" style="display:none;text-align:right;max-width:760px;margin:0 auto">
      <h2 style="color:var(--gold2)">تفاصيل طلبك</h2>
@@ -618,6 +619,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
     </div>
     <div id="reverseMinePanel" style="display:none;text-align:right"><h2 style="color:var(--gold2)">طلباتي والعروض المقدمة</h2><div id="reverseMineList">اضغط لعرض طلباتك.</div></div>
     <div id="reverseOfficesPanel" style="display:none;text-align:right"><h2 style="color:var(--gold2)">طلبات الشراء والاستئجار المتاحة للمكاتب</h2><p class="muted">هذا القسم متاح للحسابات التجارية المفعّلة فقط.</p><div id="reverseOfficeList">اضغط لعرض الطلبات المتاحة.</div></div>
+    <div id="reverseNotificationsPanel" style="display:none;text-align:right"><h2 style="color:var(--gold2)">إشعاراتك</h2><div id="reverseNotificationsList">جارٍ تحميل الإشعارات…</div></div>
     <div id="reverseDefaultPanel" style="text-align:center;padding:22px 8px">
      <div style="font-size:48px;color:#e9ca8d">🤝</div><h2>أنت تطلب… والمكاتب تتنافس</h2>
      <p>انشر طلبك مرة واحدة، واستقبل عروضاً من المكاتب التجارية المفعّلة، ثم قارن واختر العرض المناسب.</p>
@@ -1183,10 +1185,25 @@ async function applySiteConfiguration(){
 // Wake the free Render instance when the site opens, before the user records a message.
 fetch(BACKEND_URL+'/health',{cache:'no-store'}).catch(()=>{});applySiteConfiguration();trackAqariVisit('home');
 
+
+async function loadReverseNotifications(){
+ const target=document.getElementById('reverseNotificationsList');if(!target)return;target.textContent='جارٍ تحميل الإشعارات…';
+ try{
+  const data=await api('/api/notifications'),rows=data.notifications||[];
+  if(!rows.length){target.innerHTML='<p>لا توجد إشعارات حالياً.</p>';return;}
+  target.innerHTML=rows.map(n=>'<article style="padding:14px;margin:10px 0;border:1px solid var(--line);border-radius:12px;'+(n.read_at?'opacity:.72':'')+'"><b>'+escapeReverseHtml(n.title)+'</b><p>'+escapeReverseHtml(n.message)+'</p><small>'+escapeReverseHtml(new Date(n.created_at).toLocaleString('ar-SY'))+'</small>'+(n.read_at?'':'<p><button class="btn" type="button" onclick="markReverseNotificationRead('+Number(n.id)+')">تحديد كمقروء</button></p>')+'</article>').join('');
+ }catch(error){target.textContent=error.message||'تعذر تحميل الإشعارات';}
+}
+async function markReverseNotificationRead(id){
+ try{await api('/api/notifications/'+id+'/read',{method:'POST',body:JSON.stringify({})});loadReverseNotifications();}
+ catch(error){toast(error.message||'تعذر تحديث الإشعار');}
+}
+
 function showReversePanel(which){
- ['create','mine','offices','default'].forEach(k=>{const el=document.getElementById('reverse'+k[0].toUpperCase()+k.slice(1)+'Panel');if(el)el.style.display=k===which?'block':'none'});
+ ['create','mine','offices','notifications','default'].forEach(k=>{const el=document.getElementById('reverse'+k[0].toUpperCase()+k.slice(1)+'Panel');if(el)el.style.display=k===which?'block':'none'});
  if(which==='mine')loadMyReverseRequests();
  if(which==='offices')loadAvailableReverseRequests();
+ if(which==='notifications')loadReverseNotifications();
 }
 function escapeReverseHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function submitReverseRequest(event){
