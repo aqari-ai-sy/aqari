@@ -381,6 +381,19 @@ html[data-theme="light"] #profileAccountStatus{background:linear-gradient(105deg
 @media(max-width:390px){#profile .profile-identity-main{gap:10px;padding-left:12px;padding-right:12px}#profile .profile-avatar-column{flex-basis:70px}#profile #profileAvatar{width:66px!important;height:66px!important;min-width:66px}#profile .profile-identity-info{padding-top:40px}#profile .profile-avatar-choices>span{width:100%}}
 html[data-theme="light"] #profile .profile-identity-cover{background:radial-gradient(ellipse at 18% 110%,#e5bb7155,transparent 46%),linear-gradient(115deg,#69512e,#34302a 65%,#25282a)}
 </style>
+<style id="whatsapp-offers-separate-cards">
+#whatsappOffers .wao-output-cards{display:grid;gap:13px}
+#whatsappOffers .wao-offer-card{min-width:0;padding:14px;border:1px solid var(--line);border-radius:15px;background:var(--bg,var(--panel))}
+#whatsappOffers .wao-offer-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+#whatsappOffers .wao-offer-card-head b{font-size:12px;color:var(--gold2)}
+#whatsappOffers .wao-offer-card-head span{font-size:9px;color:var(--muted)}
+#whatsappOffers .wao-offer-text{display:block;width:100%;box-sizing:border-box;min-height:130px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--text);font:inherit;font-size:12px;line-height:2;direction:rtl;resize:vertical}
+#whatsappOffers .wao-single-copy-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+#whatsappOffers .wao-single-copy{min-height:40px;border-radius:11px!important}
+#whatsappOffers .wao-copy-state{font-size:10px;color:#62b886}
+#whatsappOffers .wao-empty-state{padding:30px 14px;text-align:center;border:1px dashed var(--line);border-radius:14px;color:var(--muted);font-size:11px;line-height:2}
+#whatsappOffers .wao-hidden-output{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+</style>
 </head>
 <body>
 <div id="snow-container" aria-hidden="true"></div>
@@ -534,12 +547,12 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
   <section class="page" id="whatsappOffers">
    <div class="eyebrow">AQARI AI · WHATSAPP OFFER ORGANIZER</div>
    <h1 class="page-title">منسّق عروض الواتساب</h1>
-   <p class="sub">الصق رسائل العروض كما وصلتك، وسنفصل كل عرض ونرتّبه بصيغة واضحة جاهزة للنسخ والإرسال على واتساب. راجع النص قبل نشره.</p>
+   <p class="sub">الصق محادثة واتساب كاملة؛ سيحذف المنسّق التواريخ وأسماء المرسلين، ويفصل كل رسالة إعلان في بطاقة مستقلة مع زر نسخ خاص بها.</p>
    <div class="wao-workspace">
     <div class="wao-intro"><div class="wao-intro-icon">▤</div><div><b>من الرسائل العشوائية إلى عروض مرتبة</b><span>المعالجة تتم داخل الصفحة دون إرسال رسائلك إلى خادم خارجي.</span></div><span class="wao-private">خصوصية محلية</span></div>
     <div class="wao-columns">
      <div class="wao-panel">
-      <div class="wao-panel-head"><span><b>١. الرسائل الواردة</b><small>الصق رسالة واحدة أو عدة عروض، واترك سطراً فارغاً بين كل عرض وآخر.</small></span><span class="wao-step">INPUT</span></div>
+      <div class="wao-panel-head"><span><b>١. الرسائل الواردة</b><small>يمكنك لصق الرسائل المتتابعة مباشرة حتى لو لم يوجد سطر فارغ بينها.</small></span><span class="wao-step">INPUT</span></div>
       <label class="wao-label" for="waoInput">نص عروض الواتساب</label>
       <textarea id="waoInput" class="wao-textarea" rows="12" maxlength="30000" placeholder="مثال:\nشقة للبيع في حماة – حيّ…\nالمساحة ١٢٠ م²، الطابق الثالث، كسوة جيدة. السعر…\n\nمنزل للبيع…\nالمساحة… السعر…"></textarea>
       <div class="wao-input-meta"><span id="waoCharCount">0 / 30000</span><button type="button" class="wao-link-btn" onclick="clearWhatsAppOffers()">مسح النص</button></div>
@@ -548,12 +561,12 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
       <div id="waoNotice" class="wao-notice" role="status" aria-live="polite"></div>
      </div>
      <div class="wao-panel wao-output-panel">
-      <div class="wao-panel-head"><span><b>٢. العروض المنسّقة</b><small>يمكنك تعديل النتيجة يدوياً قبل نسخها.</small></span><span class="wao-step">OUTPUT</span></div>
+      <div class="wao-panel-head"><span><b>٢. العروض المنفصلة</b><small>كل إعلان ببطاقة مستقلة وزر نسخ خاص فيه.</small></span><span class="wao-step">OUTPUT</span></div>
       <div class="wao-result-summary"><strong id="waoOfferCount">0</strong><span>عروض جاهزة</span><span class="wao-summary-dot">•</span><span id="waoResultState">بانتظار النص</span></div>
-      <label class="wao-label" for="waoOutput">النص النهائي الجاهز للواتساب</label>
-      <textarea id="waoOutput" class="wao-textarea wao-output-text" rows="15" placeholder="ستظهر العروض المرتبة هنا…" aria-label="العروض المنسقة" spellcheck="false"></textarea>
-      <div class="wao-output-actions"><button type="button" class="btn gold" id="waoCopyBtn" onclick="copyWhatsAppOffers()" disabled>نسخ العروض</button><button type="button" class="btn" onclick="clearWhatsAppOutput()">مسح النتيجة</button></div>
-      <p class="wao-footnote">الأداة تنظّم النص ولا تتحقق من صحة الأسعار أو المواصفات أو الملكية. تأكد من المعلومات قبل إرسال الإعلان.</p>
+      <div id="waoOutputCards" class="wao-output-cards" aria-live="polite"><div class="wao-empty-state">بعد التنسيق سيظهر كل إعلان هنا ضمن بطاقة مستقلة.</div></div>
+      <textarea id="waoOutput" class="wao-hidden-output" aria-hidden="true" tabindex="-1"></textarea>
+      <div class="wao-output-actions"><button type="button" class="btn" onclick="clearWhatsAppOutput()">مسح النتيجة</button></div>
+      <p class="wao-footnote">تم حذف تاريخ الرسالة واسم المرسل وإضافات واتساب من بداية الإعلان. راجع بيانات كل إعلان قبل نشره.</p>
      </div>
     </div>
    </div>
@@ -1103,33 +1116,62 @@ function stripAdHeading(value){return String(value||'').replace(/^\s*\*{0,2}\s*�
 let adText='';async function generateAd(){const type=document.getElementById('adType').value,area=document.getElementById('adArea').value.trim(),specs=[document.getElementById('adSize').value.trim(),document.getElementById('adFeatures').value.trim()].filter(Boolean).join('؛ '),price=document.getElementById('adPrice').value.trim();if(!area||!specs){toast('أدخل المنطقة ومواصفات العقار أولاً');return}const btn=document.querySelector('#adgen .btn.gold');btn.disabled=true;btn.textContent='جارٍ إنشاء الإعلان…';const r=document.getElementById('adResult');r.style.display='block';r.textContent='يتولى المساعد صياغة الإعلان…';try{const data=await api('/api/generate-ad',{method:'POST',body:JSON.stringify({area,specs:`نوع العقار: ${type}؛ ${specs}`,price})});const ads=Array.isArray(data.ads)?data.ads:[];if(!ads.length)throw new Error('لم تصل نصوص إعلانية');adText=ads.map(a=>stripAdHeading(a)).join('\n\n────────\n\n');r.replaceChildren();ads.forEach((raw,i)=>{const body=stripAdHeading(raw),card=document.createElement('div'),label=document.createElement('b'),text=document.createElement('p'),copy=document.createElement('button');card.className='ad-choice';card.style.cssText='padding:14px;margin:10px 0;border:1px solid var(--line);border-radius:14px;background:var(--panel)';label.textContent=['النسخة الأولى (رسمية احترافية)','النسخة الثانية (تسويقية جذابة)','النسخة الثالثة (مختصرة ومباشرة)'][i]||('النسخة '+(i+1));text.textContent=body;text.style.whiteSpace='pre-wrap';copy.className='btn gold';copy.type='button';copy.textContent='نسخ نص الإعلان فقط';copy.onclick=()=>{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(body).then(()=>toast('تم نسخ نص الإعلان فقط')).catch(()=>toast('تعذر النسخ؛ حدّد النص وانسخه'));else toast('حدّد نص الإعلان وانسخه يدوياً')};card.append(label,text,copy);r.append(card)});document.getElementById('copyAd').style.display='none'}catch(e){r.textContent='تعذر إنشاء الإعلان حالياً: '+e.message;document.getElementById('copyAd').style.display='none'}finally{btn.disabled=false;btn.textContent='إنشاء الإعلان ✨'}}
 
 // WhatsApp Offers Organizer — local-only formatting, no backend dependency.
+function cleanWhatsAppOfferText(raw){
+ return String(raw||'').replace(/\r/g,'').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').split('\n').map(line=>line.replace(/^[ \t]+|[ \t]+$/g,'')).filter((line,index,all)=>line||((all[index-1]||'')!=='' )).join('\n').trim();
+}
 function splitWhatsAppOfferBlocks(raw){
- const normalized=String(raw||'').replace(/\r/g,'').replace(/[\u200e\u200f\u202a-\u202e]/g,'').trim();
+ const normalized=String(raw||'').replace(/\r/g,'').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').trim();
  if(!normalized)return [];
- return normalized.split(/\n\s*\n+|\n\s*(?:[-_=*•·]{4,}|[━─]{3,})\s*\n/g).map(block=>block.split('\n').map(line=>line.replace(/[ \t]+$/,'').trim()).filter(Boolean).join('\n').trim()).filter(Boolean);
+ const header=/^\s*\[(?:[^\]\n]{4,45})\]\s*([^:\n]{1,90}):\s*/gm;
+ const matches=[...normalized.matchAll(header)];
+ let blocks=[];
+ if(matches.length){
+  for(let i=0;i<matches.length;i++){
+   const start=matches[i].index+matches[i][0].length;
+   const end=i+1<matches.length?matches[i+1].index:normalized.length;
+   const body=normalized.slice(start,end).trim();
+   if(body)blocks.push(body);
+  }
+ }else{
+  blocks=normalized.split(/\n\s*\n+|\n\s*(?:[-_=*•·]{4,}|[━─]{3,})\s*\n/g).map(x=>x.trim()).filter(Boolean);
+ }
+ return blocks.map(block=>{
+  let lines=block.split('\n').map(x=>x.trim()).filter(Boolean);
+  lines=lines.map(line=>line.replace(/^\[(?:[^\]]{4,45})\]\s*[^:]{1,90}:\s*/,'').replace(/^\d{1,2}[\/.-]\d{1,2}(?:[\/.-]\d{2,4})?,?\s+\d{1,2}:\d{2}\s+-\s*[^:]{1,90}:\s*/,'').trim()).filter(Boolean);
+  return lines.join('\n').trim();
+ }).filter(Boolean);
+}
+function escapeWhatsAppHtml(value){
+ return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 }
 function formatWhatsAppOffers(){
- const input=document.getElementById('waoInput'),output=document.getElementById('waoOutput'),notice=document.getElementById('waoNotice'),count=document.getElementById('waoOfferCount'),state=document.getElementById('waoResultState'),copy=document.getElementById('waoCopyBtn');
- if(!input||!output||!notice||!count||!state||!copy)return;
+ const input=document.getElementById('waoInput'),cards=document.getElementById('waoOutputCards'),hidden=document.getElementById('waoOutput'),notice=document.getElementById('waoNotice'),count=document.getElementById('waoOfferCount'),state=document.getElementById('waoResultState');
+ if(!input||!cards||!hidden||!notice||!count||!state)return;
  const blocks=splitWhatsAppOfferBlocks(input.value);
  if(!blocks.length){notice.textContent='الصق رسائل العروض أولاً حتى نتمكن من تنسيقها.';input.focus();return}
  const contact=(document.getElementById('waoContact')?.value||'').trim();
- const formatted=blocks.map((block,index)=>{
-  const body=block.replace(/\n{3,}/g,'\n\n').trim();
-  return '🏡 *عرض عقاري '+String(index+1)+'*\n'+body+(contact?'\n\n☎ للتواصل: '+contact:'');
- }).join('\n\n━━━━━━━━━━━━━━\n\n');
- output.value=formatted;count.textContent=String(blocks.length);state.textContent='تم التنسيق';copy.disabled=false;
- notice.textContent='تم فصل '+blocks.length+' '+(blocks.length===1?'عرض':'عروض')+' بنجاح. راجع النص النهائي قبل النسخ.';
+ const offers=blocks.map((block,index)=>'🏡 *عرض عقاري '+String(index+1)+'*\n'+block+(contact?'\n\n☎ للتواصل: '+contact:''));
+ cards.innerHTML=offers.map((offer,index)=>'<article class="wao-offer-card"><div class="wao-offer-card-head"><b>العرض '+(index+1)+'</b><span>إعلان مستقل</span></div><textarea class="wao-offer-text" id="waoOfferText-'+index+'" rows="'+Math.max(5,Math.min(14,offer.split('\n').length+2))+'" spellcheck="false" aria-label="نص العرض '+(index+1)+'">'+escapeWhatsAppHtml(offer)+'</textarea><div class="wao-single-copy-row"><button type="button" class="btn gold wao-single-copy" onclick="copyWhatsAppOffer('+index+')">نسخ هذا الإعلان <span>⧉</span></button><span id="waoCopyState-'+index+'" class="wao-copy-state" role="status"></span></div></article>').join('');
+ hidden.value=offers.join('\n\n━━━━━━━━━━━━━━\n\n');
+ count.textContent=String(offers.length);state.textContent='تم فصل الإعلانات';
+ notice.textContent='تم استخراج '+offers.length+' إعلانات منفصلة وتنظيف ترويسات واتساب. يمكنك تعديل أي إعلان ثم نسخ بطاقته وحدها.';
+}
+async function copyWhatsAppOffer(index){
+ const field=document.getElementById('waoOfferText-'+index),status=document.getElementById('waoCopyState-'+index),notice=document.getElementById('waoNotice');
+ if(!field||!field.value.trim())return;
+ try{
+  if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(field.value);
+  else{field.focus();field.select();if(!document.execCommand('copy'))throw new Error('copy unavailable')}
+  if(status)status.textContent='تم النسخ ✓';
+  if(notice)notice.textContent='تم نسخ الإعلان رقم '+(index+1)+' وحده.';
+  if(typeof toast==='function')toast('تم نسخ الإعلان رقم '+(index+1));
+ }catch(e){field.focus();field.select();if(status)status.textContent='حدّد النص وانسخه يدوياً';if(notice)notice.textContent='تعذر النسخ التلقائي؛ تم تحديد نص الإعلان.'}
 }
 async function copyWhatsAppOffers(){
- const output=document.getElementById('waoOutput'),notice=document.getElementById('waoNotice');
- if(!output||!output.value.trim()){if(notice)notice.textContent='لا توجد نتيجة لنسخها.';return}
- try{
-  if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(output.value)}
-  else{output.focus();output.select();const ok=document.execCommand('copy');if(!ok)throw new Error('copy unavailable')}
-  if(notice)notice.textContent='تم نسخ العروض. يمكنك لصقها مباشرة في واتساب.';
-  if(typeof toast==='function')toast('تم نسخ العروض المنسّقة');
- }catch(e){output.focus();output.select();if(notice)notice.textContent='تعذر النسخ التلقائي. تم تحديد النص؛ انسخه يدوياً.'}
+ const fields=[...document.querySelectorAll('#waoOutputCards .wao-offer-text')];
+ if(!fields.length)return;
+ const text=fields.map(x=>x.value).join('\n\n━━━━━━━━━━━━━━\n\n');
+ try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(text);else throw new Error('clipboard unavailable');const n=document.getElementById('waoNotice');if(n)n.textContent='تم نسخ جميع الإعلانات.'}catch(e){const first=fields[0];first.focus();first.select();const n=document.getElementById('waoNotice');if(n)n.textContent='النسخ الجماعي غير متاح هنا؛ استخدم زر النسخ الخاص بكل إعلان.'}
 }
 function clearWhatsAppOffers(){
  const input=document.getElementById('waoInput'),notice=document.getElementById('waoNotice');
