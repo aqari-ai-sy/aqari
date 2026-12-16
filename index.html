@@ -2107,7 +2107,7 @@ loadSitePopups();fetchLiraScopeRate();
   for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
    const x=(col+.5+(Math.random()-.5)*.7)*fireworksCanvasWidth/cols;
    const y=(row+.5+(Math.random()-.5)*.7)*fireworksCanvasHeight/rows;
-   const delay=(row*cols+col)*90+Math.random()*90;fireworksPendingBursts++;
+   const delay=(row*cols+col)*650+Math.random()*180;fireworksPendingBursts++;
    setTimeout(()=>{addFireworkBurst(x,y);fireworksPendingBursts=Math.max(0,fireworksPendingBursts-1);if(!fireworksRaf)fireworksRaf=requestAnimationFrame(animateFireworks)},delay);
   }
   if(!fireworksRaf)fireworksRaf=requestAnimationFrame(animateFireworks);
