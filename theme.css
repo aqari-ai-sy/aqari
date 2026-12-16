@@ -471,3 +471,12 @@ html[data-theme="light"] .chat-image-lightbox button{
 html[data-theme="light"] .remove-image-btn{
  background:#fffefa!important;color:#514b40!important;border-color:#d9d2c5!important;
 }
+
+
+/* Final seasonal overrides: transparent ticker in both themes */
+.newyear-ticker,#siteAnnouncementTicker{
+ background:transparent!important;
+ background-color:transparent!important;
+ background-image:none!important;
+ box-shadow:none!important;
+}
