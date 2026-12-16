@@ -2325,8 +2325,8 @@ const reverseRequestsSchemaReady = (async () => {
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
   await pool.query(`INSERT INTO notification_controls(notification_type,enabled) VALUES
-    ('general',TRUE),('reverse_new_offer',TRUE),('reverse_offer_accepted',TRUE),
-    ('reverse_offer_rejected',TRUE),('reverse_new_request',TRUE),('reverse_request_updated',TRUE),
+    ('general',TRUE),('reverse_offer_received',TRUE),('reverse_offer_accepted',TRUE),
+    ('reverse_offer_rejected',TRUE),('reverse_request_new',TRUE),('reverse_request_updated',TRUE),
     ('reverse_request_deleted',TRUE),('reverse_request_admin_closed',TRUE),
     ('reverse_offer_admin_rejected',TRUE),('admin_broadcast',TRUE),
     ('ad_approved',TRUE),('ad_rejected',TRUE)
@@ -2526,6 +2526,25 @@ app.post('/api/reverse-requests/:id/offers',requireSession,requireReverseAccount
    FROM reverse_property_requests WHERE id=$1`,[id,String(r.rows[0].id)]);
   res.status(201).json({success:true,offer:r.rows[0],message:'تم إرسال عرضك بنجاح، وتم إشعار صاحب الطلب.'});
  }catch(error){if(error.code==='23505')return res.status(409).json({error:'سبق أن قدمت عرضاً على هذا الطلب'});console.error('Reverse Offer Create Error:',error.message);res.status(500).json({error:'تعذر إرسال العرض حالياً'});}
+});
+
+app.post('/api/reverse-requests/:requestId/reject/:offerId',requireSession,requireReverseAccount,requireReverseAccountType('personal'),async(req,res)=>{
+ await reverseRequestsSchemaReady;
+ const requestId=Number(req.params.requestId),offerId=Number(req.params.offerId);
+ if(!Number.isSafeInteger(requestId)||!Number.isSafeInteger(offerId)||requestId<1||offerId<1)return res.status(400).json({error:'معرّف الطلب أو العرض غير صالح'});
+ let client;
+ try{
+  client=await pool.connect();await client.query('BEGIN');
+  const q=await client.query("SELECT id,status FROM reverse_property_requests WHERE id=$1 AND buyer_phone=$2 FOR UPDATE",[requestId,req.authPhone]);
+  if(!q.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الطلب غير موجود ضمن طلباتك'});}
+  if(q.rows[0].status!=='open'){await client.query('ROLLBACK');return res.status(409).json({error:'لا يمكن رفض عرض بعد حسم الطلب'});}
+  const o=await client.query("SELECT id,office_phone FROM reverse_property_offers WHERE id=$1 AND request_id=$2 AND status='pending' AND admin_suspended=FALSE FOR UPDATE",[offerId,requestId]);
+  if(!o.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'العرض غير متاح'});}
+  await client.query("UPDATE reverse_property_offers SET status='not_selected' WHERE id=$1",[offerId]);
+  await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id) VALUES($1,'لم يتم اختيار عرضكم','اختار صاحب الطلب عرضاً آخر أو رفض عرضكم على الطلب رقم #'||$2,'reverse_offer_rejected',$3)",[o.rows[0].office_phone,String(requestId),requestId]);
+  await client.query('COMMIT');res.json({success:true,message:'تم رفض العرض وإشعار المكتب.'});
+ }catch(error){if(client)await client.query('ROLLBACK').catch(()=>{});console.error('Reverse Offer Reject Error:',error.message);res.status(500).json({error:'تعذر رفض العرض حالياً'});}
+ finally{if(client)client.release();}
 });
 
 app.post('/api/reverse-requests/:requestId/accept/:offerId',requireSession,requireReverseAccount,requireReverseAccountType('personal'),async(req,res)=>{
