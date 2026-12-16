@@ -49,6 +49,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -630,6 +632,7 @@ private fun ToolsPage(context: Context) {
     var contractDetails by remember { mutableStateOf("") }
     var contractResult by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("مركز الأدوات العقارية", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
@@ -808,7 +811,10 @@ private fun ToolsPage(context: Context) {
                     Button(enabled = !busy && adArea.isNotBlank() && adSpecs.isNotBlank(), onClick = {
                         scope.launch { busy = true; val r = AqariApi.generateAd(context, adArea, adSpecs, adPrice); adResult = if (r.has("_error")) r.optString("_error") else (r.optJSONArray("ads")?.let { a -> (0 until a.length()).joinToString("\n\n") { a.optString(it) } } ?: "لم تصل نسخ إعلانية"); busy = false }
                     }) { Text(if (busy) "جار الإنشاء..." else "إنشاء 3 نسخ إعلانية") }
-                    if (adResult.isNotBlank()) Text(adResult, color = AqariMuted, fontSize = 12.sp, lineHeight = 20.sp)
+                    if (adResult.isNotBlank()) {
+                        Text(adResult, color = AqariMuted, fontSize = 12.sp, lineHeight = 20.sp)
+                        OutlinedButton(onClick = { clipboard.setText(AnnotatedString(adResult)) }, modifier = Modifier.fillMaxWidth()) { Text("نسخ النص الإعلاني") }
+                    }
                 }
             }
         }
@@ -821,7 +827,10 @@ private fun ToolsPage(context: Context) {
                     Button(enabled = !busy && contractType.isNotBlank(), onClick = {
                         scope.launch { busy = true; val r = AqariApi.generateContract(context, contractType, contractDetails); contractResult = r.optString("contract", r.optString("_error", "تعذر إنشاء المسودة")); busy = false }
                     }) { Text(if (busy) "جار إعداد المسودة..." else "إنشاء مسودة العقد") }
-                    if (contractResult.isNotBlank()) Text(contractResult, color = AqariMuted, fontSize = 12.sp, lineHeight = 20.sp)
+                    if (contractResult.isNotBlank()) {
+                        Text(contractResult, color = AqariMuted, fontSize = 12.sp, lineHeight = 20.sp)
+                        OutlinedButton(onClick = { clipboard.setText(AnnotatedString(contractResult)) }, modifier = Modifier.fillMaxWidth()) { Text("نسخ مسودة العقد") }
+                    }
                     Text("المسودة استرشادية ويجب مراجعتها مع محامٍ سوري مختص قبل التوقيع.", color = AqariGold, fontSize = 10.sp)
                 }
             }
