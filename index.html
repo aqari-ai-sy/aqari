@@ -281,7 +281,7 @@
       <div class="field"><label for="mpAddress">العنوان التفصيلي</label><input id="mpAddress" maxlength="500" placeholder="الشارع أو أقرب معلم"></div>
       <div class="field" data-market-field="area"><label for="mpArea">المساحة (م²)</label><input id="mpArea" type="number" min="1" step="0.01" placeholder="مثلاً 120"></div>
       <div class="field" data-market-field="floor"><label for="mpFloor">الطابق</label><input id="mpFloor" maxlength="40" placeholder="الأول / أرضي / أخير"></div>
-      <div class="field" data-market-field="rooms"><label for="mpRooms">عدد الغرف</label><input id="mpRooms" type="text" maxlength="100" pattern="[ء-ي\s]+" title="اكتب عدد الغرف بالأحرف العربية فقط" placeholder="مثلاً: ثلاث غرف"></div>
+      <div class="field" data-market-field="rooms"><label for="mpRooms">عدد الغرف</label><input id="mpRooms" type="text" maxlength="100" placeholder="مثلاً: 5 غرف وصالون أو خمس غرف وصالون"></div>
       <div class="field" data-market-field="finishing"><label for="mpFinishing">حالة الإكساء</label><input id="mpFinishing" type="text" maxlength="120" placeholder="اكتب حالة الإكساء بالتفصيل"></div>
       <div class="field" data-market-field="deed"><label for="mpDeedType">نوع الطابو</label><input id="mpDeedType" type="text" maxlength="120" placeholder="اكتب نوع الطابو أو وضع الملكية"></div>
       <div class="field"><label for="mpPrice">السعر *</label><input id="mpPrice" type="number" min="1" step="0.01" required placeholder="السعر المطلوب"></div>
@@ -411,6 +411,14 @@
    </div>
   </section>
   <section class="page" id="profile"><div class="eyebrow">YOUR ACCOUNT</div><h1 class="page-title">حسابي</h1><p class="sub">إدارة بيانات حسابك وتخصيص مظهر المنصة.</p><div class="panel" style="max-width:650px"><div style="display:flex;align-items:center;gap:15px;margin-bottom:22px"><div class="avatar" id="profileAvatar" style="width:68px;height:68px;font-size:25px;overflow:hidden">م</div><div><h3 id="profileDisplayName" style="margin:0 0 5px">ملفك الشخصي</h3><span class="muted" id="profileDisplayStatus">تصفح دون تسجيل الدخول</span><div style="margin-top:9px"><label class="btn" for="avatarUpload">اختيار صورة شخصية</label><input id="avatarUpload" type="file" accept="image/*" style="display:none" onchange="setAvatar(event)"></div></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin:-8px 0 20px"><button class="btn" onclick="chooseAvatar('م')">م</button><button class="btn" onclick="chooseAvatar('⌂')">⌂</button><button class="btn" onclick="chooseAvatar('⚖')">⚖</button><button class="btn" onclick="chooseAvatar('✦')">✦</button><button class="btn" onclick="chooseAvatar('🏡')">🏡</button></div><div id="profileAccountStatus" class="panel" style="margin:12px 0;padding:12px">لم تسجل الدخول بعد. <button class="btn gold" onclick="openAuthModal()">تسجيل الدخول / إنشاء حساب</button></div>
+<div class="panel" id="devicePerformancePanel" style="margin:12px 0;padding:16px">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3 style="font-size:14px;margin:0">أداء الجهاز والمؤثرات</h3><span id="devicePerformanceStatus" class="muted" role="status"></span></div>
+ <p class="muted" style="line-height:1.9;margin:8px 0 12px">غيّر اختيارك بأي وقت. الجهاز القوي يعرض تأثير الثلج بالوضعين الليلي والنهاري، والجهاز الضعيف يعطّل التأثير لتخفيف استهلاك الموارد.</p>
+ <div style="display:flex;gap:9px;flex-wrap:wrap">
+  <button type="button" class="btn" id="devicePerformanceStrong" onclick="setAqariDevicePerformance('strong')">جهازي قوي ✨</button>
+  <button type="button" class="btn" id="devicePerformanceWeak" onclick="setAqariDevicePerformance('weak')">جهازي ضعيف</button>
+ </div>
+</div>
 <div id="businessAccountPanel" class="panel account-settings-panel" style="margin:12px 0;padding:16px;display:none">
  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3 style="font-size:14px;margin:0">نوع الحساب والصلاحيات</h3><span id="businessAccountStatus" class="muted"></span></div>
  <div class="account-type-picker profile-account-picker" role="group" aria-label="تغيير نوع الحساب">
@@ -904,7 +912,18 @@ async function loadProfileAvatar(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadProfileAvatar()});
 window.addEventListener('focus',()=>loadProfileAvatar());
 setInterval(()=>{const user=getCurrentUser();if(user&&user.token)loadProfileAvatar()},30000);
+function renderDevicePerformanceSettings(){
+ let value='';try{value=localStorage.getItem('aqari-device-performance')||''}catch(e){}
+ const status=document.getElementById('devicePerformanceStatus');
+ const strong=document.getElementById('devicePerformanceStrong');
+ const weak=document.getElementById('devicePerformanceWeak');
+ if(status)status.textContent=value==='strong'?'المؤثرات مفعّلة':value==='weak'?'المؤثرات متوقفة':'لم يتم الاختيار بعد';
+ if(strong){strong.classList.toggle('gold',value==='strong');strong.setAttribute('aria-pressed',value==='strong'?'true':'false')}
+ if(weak){weak.classList.toggle('gold',value==='weak');weak.setAttribute('aria-pressed',value==='weak'?'true':'false')}
+}
+window.addEventListener('aqari-device-performance-change',renderDevicePerformanceSettings);
 function refreshProfileIdentity(){const user=getCurrentUser(),name=document.getElementById('profileDisplayName'),status=document.getElementById('profileDisplayStatus'),sideName=document.getElementById('sidebarUserName'),sideCaption=document.getElementById('sidebarUserCaption'),nameInput=document.getElementById('accountNewName');if(name)name.textContent=user?(user.name||user.phone||'حسابك'):'ملفك الشخصي';if(status)status.textContent=user?(user.accountType==='personal'?(user.isBusinessAccount?'حساب شخصي — التفعيل التجاري محفوظ':'حساب شخصي'):user.isBusinessAccount?'حساب تجاري مفعّل':'حساب تجاري غير مفعّل'):'تصفح دون تسجيل الدخول';if(sideName)sideName.textContent=user?(user.name||'حسابي'):'تسجيل الدخول';if(sideCaption)sideCaption.textContent=user?(user.phone||'حسابك الشخصي'):'اضغط لفتح حسابك';if(nameInput&&user&&document.activeElement!==nameInput)nameInput.value=user.name||'';toggleAccountPassword();renderBusinessAccountPanel()}
+renderDevicePerformanceSettings();
 let businessConversionPending=false;
 let businessActivationReason='طلب تفعيل الحساب التجاري';
 function businessSupportMessage(user){return 'مرحباً فريق دعم عقاري AI،\n\nأرغب بالحصول على كود تفعيل الحساب التجاري.\n\nاسم الحساب: '+(user?.name||'غير محدد')+'\nرقم الهاتف: '+(user?.phone||'غير محدد')+'\nالطلب: تفعيل الحساب التجاري لاستخدام '+businessActivationReason+'\n\nيرجى تزويدي بكود التفعيل. شكراً لكم.'}
@@ -1195,7 +1214,9 @@ loadSitePopups();fetchLiraScopeRate();
   try{localStorage.setItem(KEY,value)}catch(_){}
   document.getElementById('aqari-performance-overlay')?.remove();
   if(value==='strong')start();else stop();
+  window.dispatchEvent(new CustomEvent('aqari-device-performance-change',{detail:{value}}));
  }
+ window.setAqariDevicePerformance=function(value){if(value==='strong'||value==='weak')save(value)};
  function ask(){
   if(document.getElementById('aqari-performance-overlay'))return;
   const overlay=document.createElement('div');
