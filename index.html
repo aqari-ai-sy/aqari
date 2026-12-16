@@ -282,7 +282,7 @@
       <div class="field"><label for="mpAddress">العنوان التفصيلي</label><input id="mpAddress" maxlength="500" placeholder="الشارع أو أقرب معلم"></div>
       <div class="field" data-market-field="area"><label for="mpArea">المساحة (م²)</label><input id="mpArea" type="number" min="1" step="0.01" placeholder="مثلاً 120"></div>
       <div class="field" data-market-field="floor"><label for="mpFloor">الطابق</label><input id="mpFloor" maxlength="40" placeholder="الأول / أرضي / أخير"></div>
-      <div class="field" data-market-field="rooms"><label for="mpRooms">عدد الغرف</label><input id="mpRooms" type="text" maxlength="100" placeholder="اكتب عدد الغرف بالحروف، مثلاً: ثلاث غرف"></div>
+      <div class="field" data-market-field="rooms"><label for="mpRooms">عدد الغرف</label><input id="mpRooms" type="text" maxlength="100" pattern="[ء-ي\s]+" title="اكتب عدد الغرف بالأحرف العربية فقط" placeholder="مثلاً: ثلاث غرف"></div>
       <div class="field" data-market-field="finishing"><label for="mpFinishing">حالة الإكساء</label><input id="mpFinishing" type="text" maxlength="120" placeholder="اكتب حالة الإكساء بالتفصيل"></div>
       <div class="field" data-market-field="deed"><label for="mpDeedType">نوع الطابو</label><input id="mpDeedType" type="text" maxlength="120" placeholder="اكتب نوع الطابو أو وضع الملكية"></div>
       <div class="field"><label for="mpPrice">السعر *</label><input id="mpPrice" type="number" min="1" step="0.01" required placeholder="السعر المطلوب"></div>
