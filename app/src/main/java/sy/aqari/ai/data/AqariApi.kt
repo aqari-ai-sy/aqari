@@ -145,6 +145,18 @@ object AqariApi {
     suspend fun myProperties(context: Context): JSONObject = request(context, "/api/market/my-properties", authenticated = true)
     suspend fun publishProperty(context: Context, property: JSONObject): JSONObject =
         request(context, "/api/market/properties", "POST", property, true)
+    suspend fun myProperties(context: Context): JSONObject =
+        request(context, "/api/market/my-properties", authenticated = true)
+    suspend fun updateProperty(context: Context, id: Long, property: JSONObject): JSONObject =
+        request(context, "/api/market/properties/$id", "PUT", property, true)
+    suspend fun deleteProperty(context: Context, id: Long): JSONObject =
+        request(context, "/api/market/properties/$id", "DELETE", authenticated = true)
+    suspend fun updatePropertyStatus(context: Context, id: Long, status: String): JSONObject =
+        request(context, "/api/market/properties/$id/status", "POST", JSONObject().put("status", status), true)
+    suspend fun recordPropertyView(context: Context, id: Long): JSONObject =
+        request(context, "/api/market/properties/$id/view", "POST", JSONObject())
+    suspend fun contactProperty(context: Context, id: Long): JSONObject =
+        request(context, "/api/market/properties/$id/contact", "POST", JSONObject())
     suspend fun chat(context: Context, message: String, history: JSONArray = JSONArray()): JSONObject =
         request(context, "/api/chat", "POST", JSONObject().put("message", message).put("history", history), AqariApi.hasSession(context))
     suspend fun registerDeviceToken(context: Context, token: String): JSONObject =
@@ -157,8 +169,13 @@ object AqariApi {
     suspend fun markAllNotificationsRead(context: Context): JSONObject =
         request(context, "/api/notifications/read-all", "POST", JSONObject(), true)
     suspend fun exchangeRates(context: Context): JSONObject = request(context, "/api/get-rate")
-    suspend fun createComplaint(context: Context, name: String, phone: String, subject: String, message: String): JSONObject =
-        request(context, "/api/complaints", "POST", JSONObject().put("name", name).put("phone", normalizePhone(phone)).put("subject", subject).put("message", message))
+    suspend fun createComplaint(
+        context: Context, name: String, phone: String, subject: String, message: String,
+        category: String = "مقترح", email: String = "", attachmentDataUrl: String = ""
+    ): JSONObject = request(context, "/api/complaints", "POST", JSONObject()
+        .put("name", name).put("phone", normalizePhone(phone)).put("subject", subject)
+        .put("message", message).put("category", category).put("email", email)
+        .put("attachment_data_url", attachmentDataUrl))
 
     suspend fun generateAd(context: Context, area: String, specs: String, price: String): JSONObject =
         request(context, "/api/generate-ad", "POST", JSONObject().put("area", area).put("specs", specs).put("price", price))
@@ -188,6 +205,13 @@ object AqariApi {
         request(context, "/api/profile/avatar", "POST", JSONObject().put("avatar", dataUrl), true)
     suspend fun referrals(context: Context): JSONObject =
         request(context, "/api/referrals/me", authenticated = true)
+    suspend fun recordReferralShare(context: Context): JSONObject =
+        request(context, "/api/referrals/share", "POST", JSONObject(), true)
+    suspend fun deleteAccount(
+        context: Context, password: String, confirmOne: Boolean, confirmTwo: Boolean, phrase: String
+    ): JSONObject = request(context, "/api/profile/delete", "POST", JSONObject()
+        .put("password", password).put("confirmOne", confirmOne)
+        .put("confirmTwo", confirmTwo).put("phrase", phrase), true)
 
     fun normalizePhone(value: String): String {
         var digits = value.filter { it.isDigit() }
