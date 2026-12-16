@@ -187,6 +187,7 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
 <div id="complaintsSection" class="hidden"><div class="panel"><div class="top"><div><h2>الشكاوى والمقترحات</h2><p class="muted">رسائل الزوار مع حالة المعالجة والرد الإداري.</p></div><button class="secondary" id="refreshComplaintsBtn">تحديث</button></div><div id="complaintsNotice" class="notice"></div><div id="complaintsList" class="muted">جاري تحميل الرسائل...</div></div></div>
 <div id="statsSection" class="hidden"><div class="panel"><div class="top"><div><h2>الإحصائيات العامة</h2><p class="muted">أرقام فعلية من قاعدة البيانات. الزيارات تُسجّل من الواجهة بعد نشر التحديث.</p></div><button class="secondary" id="refreshStatsBtn">تحديث</button></div><div id="statsGrid" class="module-grid"></div></div></div>
 <div id="notificationsSection" class="hidden">
+ <div class="panel"><div class="top"><div><h2 style="margin:0">تنبيهات رفض الذكاء الاصطناعي لإعلانات السوق</h2><p class="muted">تظهر هنا الإعلانات التي رفضها الفحص الذكي. التنبيه للمراجعة فقط ولا يعني اعتماد قرار الرفض إدارياً.</p></div><button class="secondary" id="refreshAiRejectionsBtn">تحديث التنبيهات</button></div><div id="aiRejectionNotifications" class="muted" style="margin-top:12px">جاري تحميل التنبيهات...</div></div>
  <div class="panel"><h2>إرسال إشعار جديد</h2><p class="muted">اكتب عنوان الإشعار ونصه واختر المستلمين. سيظهر الإشعار في مركز إشعارات حساباتهم.</p>
   <div class="grid"><div class="full"><label for="notificationTitle">عنوان الإشعار</label><input id="notificationTitle" maxlength="160" placeholder="مثلاً: تحديث جديد في عقاري AI"></div>
    <div class="full"><label for="notificationMessage">نص الإشعار</label><textarea id="notificationMessage" maxlength="2000" placeholder="اكتب الرسالة التي تريد إرسالها..."></textarea></div>
@@ -410,6 +411,7 @@ async function renderMarketGroup(status,hostId,countId){
     catch(e){remove.disabled=false;remove.dataset.armed='';remove.textContent='حذف نهائي';notice('marketNotice',e.message,true)}
    });actions.push(remove);
    const card=adminCard(host,p.title+' · '+Number(p.price||0).toLocaleString('en-US')+' '+(p.currency||''),meta,actions);
+   card.dataset.marketPropertyId=String(p.id);
    if(status==='rejected'){const box=el('div','ai-rejection-reason');box.append(el('b','','سبب الرفض من الذكاء الاصطناعي'),document.createTextNode(reason||'لم يُسجّل سبب واضح؛ أعد الفحص لتحديث النتيجة.'));card.insertBefore(box,card.lastElementChild)}
    else if(status==='pending'){const box=el('div','ai-review-note','نتيجة الفحص: '+(reason||'لم يحسم الذكاء الاصطناعي القرار بعد.'));card.insertBefore(box,card.lastElementChild)}
   });
@@ -522,8 +524,8 @@ $('refreshReverseRequestsBtn').onclick=loadAdminReverseRequests;
 const notificationLabels={general:'الإشعارات العامة',reverse_offer_received:'وصول عرض جديد للمشتري',reverse_offer_accepted:'قبول عرض المكتب',reverse_offer_rejected:'رفض عرض المكتب',reverse_request_new:'طلب جديد ضمن محافظة المكتب',reverse_request_updated:'تعديل طلب عقاري',reverse_request_deleted:'حذف طلب عقاري',reverse_request_admin_closed:'إغلاق طلب من الإدارة',reverse_offer_admin_rejected:'رفض عرض من الإدارة',admin_broadcast:'السماح بإرسال إشعار جديد من الإدارة',ad_approved:'قبول الإعلان',ad_rejected:'رفض الإعلان'};
 let notificationSettings={};
 async function loadAdminNotifications(){
- const settingsHost=$('notificationSettings'),historyHost=$('notificationHistory');
- settingsHost.textContent='جاري تحميل الإعدادات...';historyHost.textContent='جاري تحميل السجل...';
+ const settingsHost=$('notificationSettings'),historyHost=$('notificationHistory'),aiHost=$('aiRejectionNotifications');
+ settingsHost.textContent='جاري تحميل الإعدادات...';historyHost.textContent='جاري تحميل السجل...';if(aiHost)aiHost.textContent='جاري تحميل التنبيهات...';
  try{
   const d=await call('/api/admin/notifications');notificationSettings={};(d.settings||[]).forEach(x=>notificationSettings[x.notification_type]=!!x.enabled);
   settingsHost.replaceChildren();
@@ -531,6 +533,24 @@ async function loadAdminNotifications(){
    const card=el('label','admin-check'),toggle=document.createElement('input');toggle.type='checkbox';toggle.checked=notificationSettings[key]!==false;toggle.dataset.notificationType=key;
    const copy=el('span','',label);card.append(toggle,copy);settingsHost.append(card);
   });
+  if(aiHost){
+   aiHost.replaceChildren();
+   if(!(d.aiRejections||[]).length) aiHost.textContent='لا توجد إعلانات مرفوضة من الذكاء الاصطناعي حالياً.';
+   else (d.aiRejections||[]).forEach(n=>{
+    const card=el('article','item'),top=el('div','itemtop'),info=el('div');
+    info.append(el('h3','',n.property_title+' · الإعلان #'+n.property_id),el('div','meta',(n.owner_name||'صاحب الإعلان غير معروف')+' · '+(n.owner_phone||'دون رقم')+' · '+new Date(n.rejected_at).toLocaleString('ar')));
+    top.append(info,el('span','status off','مرفوض آلياً'));
+    const reason=el('p','','سبب الرفض: '+(n.rejection_reason||'لم يُسجّل سبب.'));
+    const actions=el('div','actions'),open=adminButton('فتح الإعلان ومراجعته','primary',async()=>{
+     switchTab('market');
+     await loadMarket();
+     const target=document.querySelector('[data-market-property-id="'+Number(n.property_id)+'"]');
+     if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.add('highlight');}
+     else notice('marketNotice','الإعلان #'+n.property_id+' لم يعد ضمن قائمة الإعلانات المرفوضة؛ قد تكون حالته تغيّرت.');
+    });
+    actions.append(open);card.append(top,reason,actions);aiHost.append(card);
+   });
+  }
   historyHost.replaceChildren();
   if(!(d.recent||[]).length)historyHost.textContent='لا توجد إشعارات مسجلة بعد.';
   else d.recent.forEach(n=>{
@@ -539,8 +559,10 @@ async function loadAdminNotifications(){
    top.append(info,el('span','status'+(n.read_at?'':' off'),n.read_at?'مقروء':'غير مقروء'));
    card.append(top,el('p','',n.message||''));historyHost.append(card);
   });
- }catch(e){settingsHost.textContent=e.message;historyHost.textContent=e.message;notice('notificationsNotice',e.message,true)}
+ }catch(e){settingsHost.textContent=e.message;historyHost.textContent=e.message;if(aiHost)aiHost.textContent=e.message;notice('notificationsNotice',e.message,true)}
 }
+$('refreshAiRejectionsBtn').onclick=loadAdminNotifications;
+setInterval(()=>{if(!$('notificationsSection')?.classList.contains('hidden'))loadAdminNotifications()},15000);
 $('notificationAudience').addEventListener('change',()=> $('notificationPhoneWrap').classList.toggle('hidden',$('notificationAudience').value!=='specific'));
 $('saveNotificationSettingsBtn').onclick=async()=>{
  const btn=$('saveNotificationSettingsBtn');btn.disabled=true;
