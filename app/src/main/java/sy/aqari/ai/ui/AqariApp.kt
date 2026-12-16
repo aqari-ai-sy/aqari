@@ -21,6 +21,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -108,7 +109,7 @@ fun AqariApp() {
                             onPublish = { showPublishGate = true }
                         )
                         AppPage.PROFILE -> ProfilePage(
-                            role, commercialActivationConfirmed,
+                            role, commercialActivationConfirmed, darkMode,
                             onRoleChange = { role = it },
                             onThemeChange = { darkMode = it }
                         )
@@ -214,7 +215,7 @@ private fun MarketPage(role: AccountRole, commercialActivated: Boolean, onPublis
     LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text("السوق العقاري", color = AqariGold, fontSize = 25.sp, fontWeight = FontWeight.Bold) }
         item { Text("تصفح العقارات المنشورة وتعرّف على التفاصيل المتاحة.", color = AqariMuted, fontSize = 13.sp) }
-        item { HomeFeature("العقارات المنشورة", "تصفح الإعلانات العقارية المتاحة.", Icons.Outlined.Search) {} }
+        item {\n            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(18.dp)) {\n                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {\n                    Icon(Icons.Outlined.Search, null, tint = AqariGold)\n                    Spacer(Modifier.width(12.dp))\n                    Column { Text("العقارات المنشورة", color = AqariText, fontWeight = FontWeight.Bold); Text("سيتم تحميل الإعلانات من خدمة السوق بعد ربطها.", color = AqariMuted, fontSize = 11.sp) }\n                }\n            }\n        }
         item {
             Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -240,7 +241,7 @@ private fun MarketPage(role: AccountRole, commercialActivated: Boolean, onPublis
 }
 
 @Composable
-private fun ProfilePage(role: AccountRole, activated: Boolean, onRoleChange: (AccountRole) -> Unit, onThemeChange: (Boolean) -> Unit) {
+private fun ProfilePage(role: AccountRole, activated: Boolean, darkMode: Boolean, onRoleChange: (AccountRole) -> Unit, onThemeChange: (Boolean) -> Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text("حسابي", color = AqariGold, fontSize = 25.sp, fontWeight = FontWeight.Bold) }
         item {
@@ -265,8 +266,8 @@ private fun ProfilePage(role: AccountRole, activated: Boolean, onRoleChange: (Ac
                 Column(Modifier.padding(16.dp)) {
                     Text("المظهر", color = AqariText, fontWeight = FontWeight.Bold)
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("الوضع الليلي", color = AqariMuted, modifier = Modifier.weight(1f))
-                        Switch(checked = true, onCheckedChange = onThemeChange)
+                        Text(if (darkMode) "الوضع الليلي" else "الوضع النهاري", color = AqariMuted, modifier = Modifier.weight(1f))
+                        Switch(checked = darkMode, onCheckedChange = onThemeChange)
                     }
                 }
             }
