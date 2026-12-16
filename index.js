@@ -2294,12 +2294,12 @@ app.post('/api/reverse-requests',requireSession,requirePersonalReverseAccount,as
 app.put('/api/reverse-requests/:id',requireSession,requirePersonalReverseAccount,async(req,res)=>{
  await reverseRequestsSchemaReady;
  const id=Number(req.params.id),b=req.body||{},kind=String(b.request_kind||'شراء'),type=String(b.property_type||'').trim().slice(0,60);
- const city=String(b.city||'').trim().slice(0,100),areaName=String(b.area_name||'').trim().slice(0,120);
+ const governorate=String(b.governorate||'').trim(),city=String(b.city||'').trim().slice(0,100),areaName=String(b.area_name||'').trim().slice(0,120);
  const area=b.area_m2===''||b.area_m2==null?null:Number(b.area_m2),rooms=b.rooms_count===''||b.rooms_count==null?null:Number(b.rooms_count);
  const budget=b.budget_max===''||b.budget_max==null?null:Number(b.budget_max),currency=String(b.currency||'USD').slice(0,12),details=String(b.details||'').trim().slice(0,2000);
  const agricultural=type==='أرض زراعية',shop=type==='محل تجاري',rental=kind==='استئجار';
  if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'معرّف الطلب غير صالح'});
- if(!['شراء','استئجار'].includes(kind)||!type||!city||!Number.isFinite(budget)||budget<=0)return res.status(400).json({error:'حدد نوع الطلب والعقار والمدينة والميزانية بشكل صحيح'});
+ if(!['دمشق','ريف دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','الحسكة','دير الزور','الرقة','السويداء','درعا','القنيطرة'].includes(governorate)||!['شراء','استئجار'].includes(kind)||!type||!city||!Number.isFinite(budget)||budget<=0)return res.status(400).json({error:'حدد المحافظة ونوع الطلب والعقار والمدينة والميزانية بشكل صحيح'});
  if(!agricultural&&!shop&&!rental&&(!Number.isInteger(rooms)||rooms<1||rooms>100))return res.status(400).json({error:'حدد عدد الغرف المطلوبة'});
  if((agricultural||shop)&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'حدد المساحة المطلوبة بالمتر المربع'});
  if(!agricultural&&!shop&&!rental&&area!==null&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'المساحة غير صحيحة'});
