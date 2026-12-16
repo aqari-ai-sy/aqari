@@ -121,3 +121,5 @@ jobs:
           path: 'dist/Aqari AI Admin 2.0.0.apk'
           if-no-files-found: error
           retention-days: 30
+
+# Release pipeline refresh for the 2.0.0 signed build.
