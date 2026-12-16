@@ -213,7 +213,7 @@ private fun AdminApp(initialToken: String, initialRememberMe: Boolean, saveToken
                     }, { office, patch -> runTask { val merged=JSONObject(office.toString()); val keys=patch.keys(); while(keys.hasNext()){val k=keys.next();merged.put(k,patch.get(k))}; merged.put("action","save"); api("/api/admin/agencies","POST",token,merged); offices=api("/api/admin/agencies",token=token).optJSONArray("agencies").asObjects() } },
                     { id -> runTask { api("/api/admin/agencies","POST",token,JSONObject().put("action","delete").put("id",id)); offices=api("/api/admin/agencies",token=token).optJSONArray("agencies").asObjects(); message="تم حذف المكتب" } })
                     "referrals" -> ReferralsScreen(referrals, referralTotals, loading, { runTask { val r=api("/api/admin/referrals",token=token); referrals=r.optJSONArray("referrals").asObjects(); referralTotals=r.optJSONObject("totals") ?: JSONObject(); message="تم تحديث إحصائيات الإحالات" } })
-                    "advanced" -> AdminAdvancedScreen(token, advancedSection)
+                    "advanced" -> key(advancedSection) { AdminAdvancedScreen(token, advancedSection) }
                     else -> BannerScreen(banner, loading, { payload -> runTask { val r=api("/api/admin/banner","POST",token,payload); banner=r.optJSONObject("banner") ?: banner; message="تم حفظ الشريط ونشره" } }, { runTask { banner=api("/api/admin/banner",token=token).optJSONObject("banner") ?: JSONObject() } })
                 }
             }
