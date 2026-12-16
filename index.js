@@ -2244,6 +2244,35 @@ app.get('/api/reverse-requests/mine',requireSession,requirePersonalReverseAccoun
  }catch(error){console.error('Reverse My Requests Error:',error.message);res.status(500).json({error:'تعذر تحميل طلباتك'});}
 });
 
+app.post('/api/reverse-requests/:id/evaluate',requireSession,requirePersonalReverseAccount,async(req,res)=>{
+ await reverseRequestsSchemaReady;
+ const requestId=Number(req.params.id);
+ if(!Number.isSafeInteger(requestId)||requestId<1)return res.status(400).json({error:'معرّف الطلب غير صالح'});
+ try{
+  const requestResult=await pool.query(`SELECT id,request_kind,property_type,city,area_name,area_m2,rooms_count,budget_max,currency,details,status
+   FROM reverse_property_requests WHERE id=$1 AND buyer_phone=$2`,[requestId,req.authPhone]);
+  if(!requestResult.rowCount)return res.status(404).json({error:'الطلب غير موجود ضمن طلباتك'});
+  const request=requestResult.rows[0];
+  const offersResult=await pool.query(`SELECT o.id,o.price,o.currency,o.property_type,o.city,o.area_m2,o.description,o.created_at,u.name AS office_name
+   FROM reverse_property_offers o JOIN users u ON u.phone=o.office_phone
+   WHERE o.request_id=$1 ORDER BY o.created_at ASC`,[requestId]);
+  if(!offersResult.rowCount)return res.status(400).json({error:'لا توجد عروض لمفاضلتها حتى الآن'});
+  const comparisonInput={
+   request:{kind:request.request_kind,property_type:request.property_type,city:request.city,area:request.area_name,required_area_m2:request.area_m2,rooms:request.rooms_count,budget:request.budget_max,currency:request.currency,details:request.details},
+   offers:offersResult.rows.map(o=>({offer_id:o.id,office:o.office_name,price:o.price,currency:o.currency,property_type:o.property_type,city:o.city,area_m2:o.area_m2,description:o.description}))
+  };
+  const prompt=`أنت مستشار عقاري محايد يساعد مشترياً في سوريا على المفاضلة بين عروض مكاتب عقارية. حلّل البيانات التالية فقط ولا تخترع معلومات. قارن ملاءمة كل عرض لطلب المشتري، السعر مقارنة بالميزانية (لا تقارن أرقام عملات مختلفة وكأنها متساوية)، توافق نوع العقار والموقع والمساحة، اكتمال التفاصيل، والمخاطر أو المعلومات الناقصة. لا تعتبر الأرخص الأفضل تلقائياً. اكتب بالعربية الواضحة في أقسام: "أفضل عرض مبدئياً" مع رقم العرض واسم المكتب، "ترتيب العروض وأسباب الترتيب"، "نقاط تحتاج تحقق قبل الدفع أو التوقيع"، ثم "الخلاصة". إذا كانت البيانات غير كافية فقل ذلك صراحة ولا تصدر حكماً قاطعاً. هذه مفاضلة استرشادية وليست فحصاً قانونياً أو تثميناً ميدانياً، ولا تعتمد أي عرض نيابة عن المشتري. بيانات الطلب والعروض بصيغة JSON:\n${JSON.stringify(comparisonInput)}`;
+  const response=await generateChatContentRouted(MODEL_TEXT,MODEL_TEXT_FALLBACKS,prompt,{},'reverse_offer_comparison');
+  const evaluation=String(response.text||'').trim();
+  if(!evaluation)throw new Error('لم ينتج الذكاء الاصطناعي نتيجة مفاضلة');
+  res.set('Cache-Control','no-store');res.json({success:true,evaluation,offers_count:offersResult.rowCount});
+ }catch(error){
+  console.error('Reverse Offer Evaluation Error:',error.message);
+  if(error?.status||error?.statusCode||isRetryableGeminiError(error))return sendGeminiError(res,error,'تعذرت مفاضلة العروض حالياً.');
+  res.status(500).json({error:'تعذرت مفاضلة العروض حالياً.'});
+ }
+});
+
 app.get('/api/reverse-requests/available',requireSession,requireBusinessAccount,async(req,res)=>{
  await reverseRequestsSchemaReady;
  try{
