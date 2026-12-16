@@ -614,6 +614,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
     <div id="reverseCreatePanel" style="display:none;text-align:right;max-width:790px;margin:0 auto">
      <div style="margin-bottom:18px"><h2 style="color:var(--gold2);margin-bottom:6px">أنشئ طلبك العقاري</h2><p class="muted">أدخل المواصفات الأساسية، وستصل للمكاتب التجارية المفعّلة.</p></div>
      <form id="reverseRequestForm" onsubmit="submitReverseRequest(event)" class="market-form">
+      <input type="hidden" id="reverseEditingRequestId" value="">
       <div class="form-grid">
        <div class="field"><label for="rrKind">نوع الطلب</label><select id="rrKind" name="request_kind" required onchange="updateReverseRequestFields()"><option value="شراء">شراء</option><option value="استئجار">استئجار</option></select></div>
        <div class="field"><label for="rrType">نوع العقار</label><select id="rrType" name="property_type" required onchange="updateReverseRequestFields()"><option value="شقة سكنية">شقة سكنية</option><option value="منزل">منزل</option><option value="فيلا">فيلا</option><option value="محل تجاري">محل تجاري</option><option value="أرض زراعية">أرض زراعية</option><option value="أرض معدّة للبناء">أرض معدّة للبناء</option><option value="مكتب تجاري">مكتب تجاري</option></select></div>
@@ -1244,18 +1245,40 @@ async function submitReverseRequest(event){
  try{
   const fd=new FormData(form),body=Object.fromEntries(fd.entries());
   for(const k of ['area_m2','rooms_count'])if(body[k]==='')body[k]=null;
-  const result=await api('/api/reverse-requests',{method:'POST',body:JSON.stringify(body)});
-  toast(result.message||'تم نشر طلبك بنجاح');form.reset();updateReverseRequestFields();showReversePanel('mine');
+  const editingId=document.getElementById('reverseEditingRequestId')?.value||'';
+  const result=await api(editingId?('/api/reverse-requests/'+editingId):'/api/reverse-requests',{method:editingId?'PUT':'POST',body:JSON.stringify(body)});
+  toast(result.message||(editingId?'تم تعديل طلبك':'تم نشر طلبك بنجاح'));form.reset();
+  const editField=document.getElementById('reverseEditingRequestId');if(editField)editField.value='';
+  const submitButton=form.querySelector('button[type="submit"]');if(submitButton)submitButton.textContent='نشر الطلب واستقبال العروض';
+  updateReverseRequestFields();showReversePanel('mine');
  }catch(error){toast(error.message||'تعذر نشر الطلب');}finally{button.disabled=false;}
 }
 function reverseRequestCard(q,withOffers){
  const place=[q.city,q.area_name].filter(Boolean).join(' · ');
  const facts=[q.area_m2?('المساحة '+q.area_m2+' م²'):null,q.rooms_count?('عدد الغرف '+q.rooms_count):null,q.budget_max?('الميزانية '+q.budget_max+' '+(q.currency||'')):null].filter(Boolean).join(' · ');
- return '<article class="market-card" style="padding:18px;margin:12px 0;border:1px solid var(--line);border-radius:16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>'+escapeReverseHtml(q.request_kind+' · '+q.property_type)+'</h3><b style="color:var(--gold2)">'+escapeReverseHtml(q.status==='accepted'?'تم اختيار عرض':q.status==='open'?'مفتوح':'مغلق')+'</b></div><p>'+escapeReverseHtml(place)+'</p><p>'+escapeReverseHtml(facts)+'</p>'+(q.details?'<p>'+escapeReverseHtml(q.details)+'</p>':'')+(withOffers?'<div style="margin-top:12px">'+(q.offers||[]).map(o=>'<div style="padding:13px;margin:8px 0;border:1px solid var(--line);border-radius:12px"><b>'+escapeReverseHtml(o.office_name||'مكتب عقاري')+'</b><p>'+escapeReverseHtml(o.price)+' '+escapeReverseHtml(o.currency||'')+'</p><p>'+escapeReverseHtml(o.description)+'</p><b>'+escapeReverseHtml(o.status==='accepted'?'تمت الموافقة':o.status==='not_selected'?'لم يتم اختيار العرض':'بانتظار قرارك')+'</b>'+(q.status==='open'&&o.status==='pending'?'<p><button class="btn gold" type="button" onclick="acceptReverseOffer('+Number(q.id)+','+Number(o.id)+')">الموافقة على العرض</button></p>':'')+'</div>').join('')+'</div>':'')+'</article>';
+ const controls=withOffers&&q.status==='open'?'<div style="display:flex;gap:9px;flex-wrap:wrap;margin:12px 0"><button class="btn" type="button" onclick="beginEditReverseRequest('+Number(q.id)+')">✏️ تعديل الطلب</button><button class="btn" type="button" style="border-color:#b94a48;color:#e58b88" onclick="deleteMyReverseRequest('+Number(q.id)+')">🗑️ حذف الطلب</button></div>':'';
+ return '<article class="market-card" style="padding:18px;margin:12px 0;border:1px solid var(--line);border-radius:16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>'+escapeReverseHtml(q.request_kind+' · '+q.property_type)+'</h3><b style="color:var(--gold2)">'+escapeReverseHtml(q.status==='accepted'?'تم اختيار عرض':q.status==='open'?'مفتوح':'مغلق')+'</b></div><p>'+escapeReverseHtml(place)+'</p><p>'+escapeReverseHtml(facts)+'</p>'+(q.details?'<p>'+escapeReverseHtml(q.details)+'</p>':'')+controls+(withOffers?'<div style="margin-top:12px">'+(q.offers||[]).map(o=>'<div style="padding:13px;margin:8px 0;border:1px solid var(--line);border-radius:12px"><b>'+escapeReverseHtml(o.office_name||'مكتب عقاري')+'</b><p>'+escapeReverseHtml(o.price)+' '+escapeReverseHtml(o.currency||'')+'</p><p>'+escapeReverseHtml(o.description)+'</p><b>'+escapeReverseHtml(o.status==='accepted'?'تمت الموافقة':o.status==='not_selected'?'لم يتم اختيار العرض':'بانتظار قرارك')+'</b>'+(q.status==='open'&&o.status==='pending'?'<p><button class="btn gold" type="button" onclick="acceptReverseOffer('+Number(q.id)+','+Number(o.id)+')">الموافقة على العرض</button></p>':'')+'</div>').join('')+'</div>':'')+'</article>';
+}
+function beginEditReverseRequest(id){
+ const q=(window.aqariMyReverseRequests||[]).find(x=>Number(x.id)===Number(id));
+ if(!q||q.status!=='open'){toast('لا يمكن تعديل هذا الطلب بعد قبول عرض أو إغلاق الطلب');return;}
+ const form=document.getElementById('reverseRequestForm');if(!form)return;
+ const values={request_kind:q.request_kind,property_type:q.property_type,city:q.city,area_name:q.area_name,area_m2:q.area_m2,rooms_count:q.rooms_count,budget_max:q.budget_max,currency:q.currency,details:q.details};
+ Object.entries(values).forEach(([key,value])=>{const field=form.elements.namedItem(key);if(field)field.value=value??'';});
+ document.getElementById('reverseEditingRequestId').value=String(q.id);
+ const button=form.querySelector('button[type="submit"]');if(button)button.textContent='حفظ تعديلات الطلب';
+ showReversePanel('create');updateReverseRequestFields();form.scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function deleteMyReverseRequest(id){
+ const q=(window.aqariMyReverseRequests||[]).find(x=>Number(x.id)===Number(id));
+ if(!q||q.status!=='open'){toast('لا يمكن حذف طلب تم قبول عرض عليه أو إغلاقه');return;}
+ if(!confirm('هل أنت متأكد من حذف الطلب؟ سيتم سحب العروض المرتبطة به وإبلاغ المكاتب التي قدمت عروضاً.'))return;
+ try{const d=await api('/api/reverse-requests/'+id,{method:'DELETE'});toast(d.message||'تم حذف الطلب');loadMyReverseRequests();}
+ catch(error){toast(error.message||'تعذر حذف الطلب');}
 }
 async function loadMyReverseRequests(){
  if(isReverseBusinessAccount())return;const target=document.getElementById('reverseMineList');if(!target)return;target.textContent='جارٍ تحميل طلباتك…';
- try{const data=await api('/api/reverse-requests/mine'),rows=data.requests||[];target.innerHTML=rows.length?rows.map(q=>reverseRequestCard(q,true)+'<button class="btn gold" type="button" onclick="evaluateReverseOffers('+Number(q.id)+')">🤖 مفاضلة ذكية بين العروض</button><div id="reverseAiEvaluation-'+Number(q.id)+'" class="market-card" style="display:none;margin:12px 0;padding:16px;border:1px solid var(--line);border-radius:14px;white-space:pre-wrap"></div>').join(''):'<p>ما عندك طلبات منشورة حالياً.</p>';}
+ try{const data=await api('/api/reverse-requests/mine'),rows=data.requests||[];window.aqariMyReverseRequests=rows;target.innerHTML=rows.length?rows.map(q=>reverseRequestCard(q,true)+'<button class="btn gold" type="button" onclick="evaluateReverseOffers('+Number(q.id)+')">🤖 مفاضلة ذكية بين العروض</button><div id="reverseAiEvaluation-'+Number(q.id)+'" class="market-card" style="display:none;margin:12px 0;padding:16px;border:1px solid var(--line);border-radius:14px;white-space:pre-wrap"></div>').join(''):'<p>ما عندك طلبات منشورة حالياً.</p>';}
  catch(error){target.textContent=error.message||'تعذر تحميل الطلبات';}
 }
 async function loadAvailableReverseRequests(){
