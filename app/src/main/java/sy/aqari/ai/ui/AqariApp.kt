@@ -831,7 +831,7 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole) {
                         Text("نشر طلب جديد", color = AqariText, fontWeight = FontWeight.Bold)
                         OutlinedTextField(requestKind, { requestKind = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نوع الطلب: شراء أو استئجار") })
                         OutlinedTextField(propertyType, { propertyType = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نوع العقار") })
-                        OutlinedTextField(governorate, { governorate = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المحافظة") })
+                        GovernoratePicker(governorate, { governorate = it })
                         OutlinedTextField(budget, { budget = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الميزانية القصوى") })
                         OutlinedTextField(rooms, { rooms = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عدد الغرف") })
                         OutlinedTextField(details, { details = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل الطلب") }, minLines = 3)
