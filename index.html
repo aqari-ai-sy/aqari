@@ -193,6 +193,35 @@
 #profile>.profile-dashboard>button:last-child{justify-self:start}
 #profile>.profile-dashboard .field input,#profile>.profile-dashboard .field select{min-height:43px}
 @media(max-width:680px){#profile>.profile-dashboard{grid-template-columns:1fr;padding:0;gap:11px}#profile>.profile-dashboard>*{grid-column:1/-1!important}#profile>.profile-dashboard>div:first-child{padding:16px}#profile>.profile-dashboard>div:nth-child(2){align-items:flex-start;flex-direction:column}}
+
+/* Notification center and bell */
+.notification-bell-button{position:relative;display:grid;place-items:center;overflow:visible}
+.notification-bell-icon{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.notification-count-badge{position:absolute;top:-5px;right:-7px;min-width:19px;height:19px;padding:0 5px;display:grid;place-items:center;border:2px solid var(--bg,#101214);border-radius:20px;background:#c94b48;color:#fff;font-size:10px;font-weight:800;line-height:1;box-shadow:0 2px 8px #0005}
+.notification-center-panel{padding:clamp(14px,3vw,22px);border:1px solid var(--line);border-radius:20px;background:linear-gradient(155deg,var(--panel),var(--panel2));box-shadow:0 14px 36px #0002}
+.notification-center-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.notification-center-head>div{display:grid;gap:4px}
+.notification-center-kicker{font-size:10px;letter-spacing:1.4px;color:var(--gold2);font-weight:800}
+.notification-center-head strong{font-size:17px;color:var(--text)}
+.notification-center-head small{font-size:12px;color:var(--muted)}
+.notification-read-all{white-space:nowrap}
+.site-notifications-list{display:grid;gap:11px;margin-top:16px}
+.notification-item{position:relative;min-width:0;padding:15px 16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);transition:border-color .2s,transform .2s,background .2s}
+.notification-item.is-unread{border-color:color-mix(in srgb,var(--gold2) 48%,var(--line));background:linear-gradient(110deg,color-mix(in srgb,var(--gold2) 7%,var(--panel)),var(--panel) 58%)}
+.notification-item.is-unread:before{content:"";position:absolute;right:0;top:14px;bottom:14px;width:3px;border-radius:4px;background:var(--gold2)}
+.notification-item-head{display:flex;align-items:center;gap:11px;min-width:0}
+.notification-item-symbol{width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;border-radius:12px;background:color-mix(in srgb,var(--gold2) 13%,transparent);font-size:17px}
+.notification-item-title-wrap{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:1;min-width:0;flex-wrap:wrap}
+.notification-item-title{font-size:14px;color:var(--text);overflow-wrap:anywhere}
+.notification-item-state{flex:0 0 auto;padding:4px 9px;border-radius:30px;background:#b88a3518;color:var(--gold2);font-size:10px;font-weight:700}
+.notification-item.is-read .notification-item-state{background:var(--panel2);color:var(--muted)}
+.notification-item-message{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.85;margin:12px 0;color:var(--text);font-size:13px}
+.notification-item-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--line)}
+.notification-item-date{font-size:11px;color:var(--muted)}
+.notification-mark-read{border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--gold2);padding:7px 11px;font:inherit;font-size:11px;cursor:pointer}
+.notification-mark-read:disabled{opacity:.55;cursor:wait}
+@media(max-width:650px){.notification-center-panel{padding:13px;border-radius:16px}.notification-center-head{align-items:flex-start}.notification-read-all{font-size:11px;padding:8px 10px}.notification-item{padding:13px}.notification-item-symbol{width:35px;height:35px;flex-basis:35px}}
+
 </style>
 <style>.agency-hero{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:flex-end;min-height:205px;margin:18px 0 22px;padding:28px;border:1px solid #80643b;border-radius:24px;background:radial-gradient(ellipse at 16% 18%,#72542b55,transparent 40%),linear-gradient(120deg,#17191b,#0d0f11 55%,#302314);box-shadow:inset 0 1px #f4dfb744,0 18px 48px #0007}.agency-hero:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,transparent 20%,#0c0e10d9 78%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='620' height='220'%3E%3Cg fill='%23d7ad62' fill-opacity='.17'%3E%3Cpath d='M20 220V112h22V78h20v34h22v108zm80 0V65h24V28h20v37h25v155zm82 0V104h28V58h24v46h24v116zm92 0V48h30V10h22v38h30v172zm95 0V96h25V55h22v41h25v124z'/%3E%3C/g%3E%3C/svg%3E") bottom left/60% auto no-repeat}.agency-hero-copy{max-width:620px}.agency-hero-kicker{color:#d7ad62;font-size:10px;letter-spacing:2.5px;margin-bottom:12px}.agency-hero h2{font-family:Georgia,Tahoma,serif;font-size:clamp(24px,3vw,36px);font-weight:500;line-height:1.45;color:#f4e7cc;margin:0 0 8px}.agency-hero p{color:#b9ad99;font-size:12px;line-height:1.9;margin:0}.agency-search-wrap{border-color:#51432d;background:linear-gradient(145deg,#191b1d,#101214);border-radius:15px}.agency-count{color:#d7bd8d}.agency-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}.agency-card{position:relative;gap:18px;padding:20px;background:radial-gradient(ellipse at 100% 0%,#70552b1c,transparent 46%),linear-gradient(145deg,#1b1d1f,#101214 72%);border:1px solid #80643b88;border-radius:21px;box-shadow:0 12px 32px #0005,inset 0 1px #f3d69b16;transition:transform .25s,border-color .25s,box-shadow .25s}.agency-card:hover{border-color:#c49a56;transform:translateY(-4px);box-shadow:0 20px 42px #0008}.agency-card-top{align-items:center;gap:15px}.agency-logo{width:68px;height:68px;flex-basis:68px;border-radius:19px;background:linear-gradient(145deg,#47371f,#191714);border:1px solid #b58b4d88;color:#f0d49b;font-size:29px;box-shadow:0 8px 22px #0007}.agency-info h4{font-family:Georgia,Tahoma,serif;font-size:17px;color:#f4e8d0}.agency-region{color:#d9b979;font-size:11px}.agency-description{font-size:11px;line-height:1.95;color:#a9a49b}.agency-verified{color:#c8e2cf;background:#7db99112;border-color:#7db99144;padding:5px 10px}.agency-card-footer{padding-top:15px;border-color:#ffffff16}.agency-actions .btn{border-radius:11px;border-color:#75603d;background:#181a1c;color:#e7d3ad}.agency-actions .btn.gold{background:linear-gradient(135deg,#f0d49b,#b98743);color:#1a150d;border:0}#card .panel:first-of-type{background:linear-gradient(145deg,#1b1d1f,#101214);border-color:#51432d;box-shadow:0 15px 36px #0005}#cardPreview{border:1px solid #987342!important;border-radius:25px!important;overflow:hidden;background:linear-gradient(160deg,#17191b,#0b0c0e 65%)!important;box-shadow:0 22px 60px #0009}#cardPhoto{height:310px!important;position:relative;display:flex!important;align-items:flex-end!important;justify-content:space-between!important;padding:22px!important;background-image:linear-gradient(180deg,transparent 38%,#07090de8 100%),linear-gradient(135deg,#55452e,#151719);background-size:cover!important;background-position:center!important;color:#f0d49b}#cardPhoto:after{content:"عقاري AI  ·  مجموعة العقارات الراقية";font-size:10px;letter-spacing:1.8px;color:#f4dfb8;position:absolute;bottom:18px;right:22px}#cardPreview>div:last-child{padding:26px!important;background:radial-gradient(ellipse at 0 0,#9b74301c,transparent 55%)}#cardPreview .eyebrow{font-size:10px;letter-spacing:2px;color:#d7ad62;margin:0 0 12px}#cardPreview h3{font-family:Georgia,Tahoma,serif;font-size:27px!important;line-height:1.45;color:#f7edda}#cardPreview .muted{color:#aaa394;font-size:12px}#cardPreview .price{display:inline-flex;min-height:54px;margin:20px 0 16px;padding:10px 18px;border:1px solid #a98246;border-radius:14px;background:linear-gradient(115deg,#3c2e1a,#1a1712);color:#f0d49b;font-size:25px}#cardPreview .meta{display:flex;gap:10px;margin:0 0 18px}#cardPreview .meta span{padding:10px 14px;border:1px solid #51432d;border-radius:12px;background:#ffffff06;color:#e7d9bf;font-size:11px}#cardPreview #pDesc{padding:16px 0;border-top:1px solid #ffffff17;color:#c6beb0!important;font-size:12px;line-height:2}#cardPreview #pPhone{padding-top:16px!important;border-top:1px solid #b48a4c55!important;color:#f0d49b!important}#card .panel[style*="max-width:620px"]{max-width:760px!important;background:transparent;border:0;padding:0}@media(max-width:850px){.agency-list{grid-template-columns:1fr}.agency-hero{min-height:175px;padding:22px}#cardPhoto{height:240px!important}}</style>
 <link rel="stylesheet" href="./theme.css?v=20261216-lightfix2">
@@ -549,7 +578,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
   <button data-page="chat"><span class="ico">✧</span>المساعد الذكي</button>
     <button data-page="agencies"><span class="ico">▦</span>دليل المكاتب</button>
   <button data-page="reverseRequests"><span class="ico">🤝</span>اطلب… وخليهم يتنافسوا</button>
-  <button data-page="notifications"><span class="ico">♧</span>الإشعارات <span id="siteNotificationBadge" class="status off" style="display:none;margin-right:auto">0</span></button>
+  <button data-page="notifications"><span class="ico">🔔</span>الإشعارات <span id="siteNotificationBadge" class="status off" style="display:none;margin-right:auto">0</span></button>
   <button data-page="publish"><span class="ico">⌂</span>السوق العقاري</button>
   <button class="nav-group-toggle" type="button" id="toolsNavToggle" aria-expanded="false" aria-controls="toolsNavGroup"><span class="nav-group-title">كل الأدوات</span><span class="nav-group-chevron" aria-hidden="true">⌄</span></button>
   <div class="nav-group-items" id="toolsNavGroup" hidden>
@@ -577,7 +606,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
  
 </aside>
 <main class="main">
- <header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-menu" onclick="toggleSidebar()">☰</button><span class="crumb" id="crumb">الرئيسية / لوحة التحكم</span></div><div class="top-actions"><button class="icon-btn" id="topNotificationBell" type="button" onclick="go('notifications')" aria-label="الإشعارات" title="الإشعارات" style="position:relative">♧<span id="topNotificationBadge" style="display:none;position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:20px;background:var(--gold);color:#17130d;font-size:10px;font-weight:800;line-height:17px;text-align:center">0</span></button><button class="icon-btn" id="themeToggle" type="button" onclick="toggleAqariTheme()" aria-label="التبديل إلى الوضع النهاري" title="الوضع النهاري">☀️</button><span class="muted hide-mobile" id="connectionStatus">جارٍ فحص الاتصال…</span><button class="btn" id="loginBtn" onclick="openAuthModal()">تسجيل الدخول</button><span class="muted" id="userBadge" style="display:none"></span></div></header>
+ <header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-menu" onclick="toggleSidebar()">☰</button><span class="crumb" id="crumb">الرئيسية / لوحة التحكم</span></div><div class="top-actions"><button class="icon-btn notification-bell-button" id="topNotificationBell" type="button" onclick="go('notifications')" aria-label="الإشعارات" title="الإشعارات"><svg class="notification-bell-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="topNotificationBadge" class="notification-count-badge" style="display:none">0</span></button><button class="icon-btn" id="themeToggle" type="button" onclick="toggleAqariTheme()" aria-label="التبديل إلى الوضع النهاري" title="الوضع النهاري">☀️</button><span class="muted hide-mobile" id="connectionStatus">جارٍ فحص الاتصال…</span><button class="btn" id="loginBtn" onclick="openAuthModal()">تسجيل الدخول</button><span class="muted" id="userBadge" style="display:none"></span></div></header>
  <div class="newyear-ticker" id="siteAnnouncementTicker" role="region" aria-label="إعلان متحرك">
   <div class="newyear-ticker-track" id="siteAnnouncementTrack" aria-hidden="true">
    <span>🎅🎄 Happy New Year 2027 🎅🎄</span><span>🎅🎄 Happy New Year 2027 🎅🎄</span>
@@ -838,9 +867,9 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
   <section class="page" id="notifications">
    <div class="eyebrow">AQARI AI · NOTIFICATION CENTER</div><h1 class="page-title">مركز الإشعارات</h1>
    <p class="sub">كل التنبيهات والرسائل التي وصلتك من عقاري AI في مكان واحد.</p>
-   <div class="panel" style="padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel)">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><strong>إشعارات حسابك</strong><button class="btn" type="button" onclick="markAllNotificationsRead()">تحديد الكل كمقروء</button></div>
-    <div id="siteNotificationsList" style="margin-top:14px">جارٍ تحميل الإشعارات...</div>
+   <div class="notification-center-panel">
+    <div class="notification-center-head"><div><span class="notification-center-kicker">AQARI · ALERTS</span><strong>إشعارات حسابك</strong><small>آخر التنبيهات والتحديثات الخاصة بحسابك</small></div><button class="btn notification-read-all" type="button" onclick="markAllNotificationsRead()">تحديد الكل كمقروء</button></div>
+    <div id="siteNotificationsList" class="site-notifications-list" aria-live="polite">جارٍ تحميل الإشعارات...</div>
    </div>
   </section>
   <section class="page" id="profile">
@@ -1408,13 +1437,18 @@ async function loadUserNotifications(){
   host.replaceChildren();
   if(!rows.length){host.textContent='لا توجد إشعارات جديدة حالياً.';return;}
   rows.forEach(n=>{
-   const card=document.createElement('article');card.style.cssText='padding:14px;margin:10px 0;border:1px solid var(--line);border-radius:13px;background:var(--panel)';
-   const head=document.createElement('div');head.style.cssText='display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap';
-   const title=document.createElement('b');title.textContent=n.title||'إشعار من عقاري AI';const state=document.createElement('small');state.textContent=n.read_at?'مقروء':'جديد';state.style.color=n.read_at?'var(--muted)':'var(--gold2)';head.append(title,state);
-   const body=document.createElement('p');body.textContent=n.message||'';body.style.cssText='white-space:pre-wrap;line-height:1.8;margin:10px 0;color:var(--text)';
-   const date=document.createElement('small');date.textContent=new Date(n.created_at).toLocaleString('ar-SY');date.style.color='var(--muted)';card.append(head,body,date);
-   if(!n.read_at){const btn=document.createElement('button');btn.className='btn';btn.type='button';btn.textContent='تحديد كمقروء';btn.style.marginRight='8px';btn.onclick=async()=>{try{await api('/api/notifications/'+Number(n.id)+'/read',{method:'POST',body:JSON.stringify({})});await loadUserNotifications()}catch(e){toast(e.message)}};card.append(btn);}
-   host.append(card);
+   const card=document.createElement('article');card.className='notification-item'+(n.read_at?' is-read':' is-unread');
+   const head=document.createElement('div');head.className='notification-item-head';
+   const mark=document.createElement('span');mark.className='notification-item-symbol';mark.setAttribute('aria-hidden','true');mark.textContent='🔔';
+   const title=document.createElement('b');title.className='notification-item-title';title.textContent=n.title||'إشعار من عقاري AI';
+   const state=document.createElement('span');state.className='notification-item-state';state.textContent=n.read_at?'مقروء':'جديد';
+   const titleWrap=document.createElement('div');titleWrap.className='notification-item-title-wrap';titleWrap.append(title,state);head.append(mark,titleWrap);
+   const body=document.createElement('p');body.className='notification-item-message';body.textContent=n.message||'';
+   const foot=document.createElement('div');foot.className='notification-item-foot';
+   const date=document.createElement('time');date.className='notification-item-date';const created=new Date(n.created_at);date.dateTime=Number.isNaN(created.getTime())?'':created.toISOString();date.textContent=Number.isNaN(created.getTime())?'':created.toLocaleString('ar-SY');
+   foot.append(date);
+   if(!n.read_at){const btn=document.createElement('button');btn.className='notification-mark-read';btn.type='button';btn.textContent='تحديد كمقروء';btn.onclick=async()=>{btn.disabled=true;try{await api('/api/notifications/'+Number(n.id)+'/read',{method:'POST',body:JSON.stringify({})});await loadUserNotifications()}catch(e){btn.disabled=false;toast(e.message)}};foot.append(btn);}
+   card.append(head,body,foot);host.append(card);
   });
  }catch(e){host.textContent=e.message||'تعذر تحميل الإشعارات.'}
 }
