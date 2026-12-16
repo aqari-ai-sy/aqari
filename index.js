@@ -2324,10 +2324,12 @@ app.get('/api/reverse-requests/available',requireSession,requireBusinessAccount,
 app.get('/api/reverse-requests/my-offers',requireSession,requireBusinessAccount,async(req,res)=>{
  await reverseRequestsSchemaReady;
  try{
-  const r=await pool.query(`SELECT q.id,q.request_kind,q.property_type,q.city,q.area_name,q.area_m2,q.rooms_count,q.budget_max,q.currency,q.status AS request_status,
+  const r=await pool.query(`SELECT q.id,q.request_kind,q.property_type,q.governorate,q.city,q.area_name,q.area_m2,q.rooms_count,q.area_min,q.area_max,q.budget_min,q.budget_max,q.currency,q.payment_method,q.details,q.status AS request_status,q.accepted_offer_id,
+    buyer.name AS buyer_name,
     o.id AS offer_id,o.price,o.currency AS offer_currency,o.description AS offer_description,o.status AS offer_status,o.created_at AS offer_created_at,
     CASE WHEN o.status='accepted' THEN q.buyer_phone ELSE NULL END AS buyer_phone
    FROM reverse_property_offers o JOIN reverse_property_requests q ON q.id=o.request_id
+   LEFT JOIN users buyer ON buyer.phone=q.buyer_phone
    WHERE o.office_phone=$1 ORDER BY o.created_at DESC LIMIT 200`,[req.authPhone]);
   res.set('Cache-Control','no-store');res.json({success:true,offers:r.rows});
  }catch(error){console.error('Reverse Office Offers Error:',error.message);res.status(500).json({error:'تعذر تحميل عروض مكتبك'});}
