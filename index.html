@@ -301,6 +301,86 @@ html[data-theme="light"] #profileAccountStatus{background:linear-gradient(105deg
 #whatsappOffers .wao-footnote{margin:13px 0 0;color:var(--muted);font-size:10px;line-height:1.9}
 @media(max-width:760px){#whatsappOffers .wao-columns{grid-template-columns:1fr}#whatsappOffers .wao-panel{padding:17px}#whatsappOffers .wao-private{display:none}#whatsappOffers .wao-intro{padding:15px}#whatsappOffers .wao-output-text{min-height:250px}}
 </style>
+<style id="profile-experience-v4">
+#profile{max-width:1160px;margin:0 auto;padding:0 0 38px}
+#profile .profile-page-head{margin:0 0 24px}
+#profile .profile-kicker{display:inline-flex;align-items:center;gap:9px;color:var(--gold2);font-size:10px;font-weight:900;letter-spacing:1.2px}
+#profile .profile-kicker-mark{display:grid;place-items:center;width:29px;height:29px;border:1px solid #c49a5566;border-radius:9px;background:#c49a5518;font-size:17px}
+#profile .profile-page-head .page-title{margin:12px 0 6px;font-size:clamp(29px,4vw,40px);font-weight:950;letter-spacing:-.8px}
+#profile .profile-page-head .sub{max-width:700px;margin:0;line-height:2;color:var(--muted)}
+#profile .profile-dashboard.profile-v4{display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+#profile .profile-v4>*{min-width:0;box-sizing:border-box;margin:0}
+#profile .profile-identity-card{grid-column:1/-1;overflow:hidden;border:1px solid #c49a5566;border-radius:26px;background:var(--panel);box-shadow:0 18px 48px #00000016}
+#profile .profile-identity-cover{height:112px;display:flex;align-items:flex-start;justify-content:space-between;padding:19px 23px;background:radial-gradient(ellipse at 18% 110%,#e5bb7138,transparent 46%),radial-gradient(ellipse at 85% 0%,#f5dfb42a,transparent 38%),linear-gradient(115deg,#292216,#171a1c 65%,#101416);color:#e7c98f;font:800 9px Arial,sans-serif;letter-spacing:2px}
+#profile .profile-cover-symbol{font:normal 68px/1 Georgia,serif;color:#f0d8a51c;margin-top:-12px}
+#profile .profile-identity-main{display:flex;align-items:center;gap:23px;padding:0 28px 25px;margin-top:-47px;position:relative}
+#profile .profile-avatar-column{flex:0 0 116px;display:flex;align-items:center;flex-direction:column;gap:10px}
+#profile #profileAvatar{width:104px!important;height:104px!important;min-width:104px;border:4px solid var(--panel)!important;border-radius:30px!important;outline:2px solid #c49a55!important;background:linear-gradient(145deg,#f2d8a5,#a87837)!important;color:#21180b!important;font-size:34px!important;font-weight:900;box-shadow:0 10px 28px #0004!important}
+#profile .profile-upload-trigger{padding:8px 12px;border:1px solid #c49a5570;border-radius:10px;background:#c49a5518;color:var(--gold2);font-size:10px;font-weight:800;cursor:pointer}
+#profile .profile-identity-info{min-width:0;flex:1;padding-top:46px}
+#profile .profile-section-overline{color:var(--gold2);font-size:9px;font-weight:900;letter-spacing:1px}
+#profile #profileDisplayName{margin:6px 0!important;color:var(--text);font-size:clamp(21px,3vw,29px)!important;font-weight:950!important}
+#profile .profile-user-state{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:11px}
+#profile .profile-user-state:before{content:"";width:7px;height:7px;border-radius:50%;background:#72bd8e;box-shadow:0 0 9px #72bd8e66}
+#profile .profile-avatar-choices{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:15px}
+#profile .profile-avatar-choices>span{color:var(--muted);font-size:10px;margin-left:4px}
+#profile .profile-avatar-choices button{width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:11px;background:var(--bg);color:var(--gold2);font-size:17px;font-weight:800;cursor:pointer}
+#profile .profile-avatar-choices button:hover{border-color:var(--gold);background:#c49a5518}
+#profile .profile-account-card,#profile .profile-setting-card{padding:21px;border:1px solid var(--line);border-radius:21px;background:var(--panel);box-shadow:0 10px 28px #0000000c}
+#profile .profile-account-card{grid-column:1/-1;display:grid;grid-template-columns:minmax(190px,.7fr) minmax(0,1.3fr);align-items:center;gap:16px;background:linear-gradient(105deg,#c49a5519,var(--panel) 60%)}
+#profile .profile-card-heading{display:flex;align-items:center;gap:11px;min-width:0;margin-bottom:15px}
+#profile .profile-card-heading>div{display:grid;gap:4px;min-width:0}
+#profile .profile-card-heading b{font-size:13px;font-weight:900;color:var(--text)}
+#profile .profile-card-heading small{font-size:10px;line-height:1.7;color:var(--muted)}
+#profile .profile-card-icon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border:1px solid #c49a5545;border-radius:12px;background:#c49a5518;color:var(--gold2);font-size:18px;font-weight:900}
+#profile .profile-account-card .profile-card-heading{margin:0}
+#profile .profile-account-status-content{font-size:12px;line-height:2;color:var(--muted)}
+#profile .profile-account-status-content .btn{margin:5px;border-radius:11px}
+#profile .profile-settings-grid{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#profile .profile-setting-card p{font-size:11px;line-height:2;color:var(--muted);margin:0 0 15px}
+#profile .profile-choice-actions{display:flex;gap:9px;flex-wrap:wrap}
+#profile .profile-choice-actions .btn,#profile .profile-setting-card>.btn{min-height:41px;border-radius:11px}
+#profile .profile-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 13px;border:1px solid #c49a5540;border-radius:13px;background:#c49a550d;color:var(--text);font-size:11px;font-weight:800}
+#profile .profile-toggle-row input{width:20px;height:20px;accent-color:var(--gold2)}
+#profile .profile-inline-status{display:block;margin-top:9px;font-size:10px}
+#profile .profile-business-card{grid-column:1/-1}
+#profile .profile-business-card .account-type-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#profile .profile-business-card .account-type-option{min-height:104px;border:1px solid var(--line);border-radius:15px;background:var(--bg);color:var(--text)}
+#profile .profile-edit-card,#profile .profile-display-card{grid-column:span 6}
+#profile .profile-edit-card .field{margin:0 0 12px}
+#profile .profile-edit-card .field label,#profile .profile-danger-card .field label{display:block;margin:0 0 7px;color:var(--text);font-size:11px;font-weight:800}
+#profile .profile-edit-card input,#profile .profile-danger-card input[type=password],#profile .profile-danger-card input[type=text],#profile .profile-business-card input{width:100%;min-height:45px;box-sizing:border-box;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font:inherit;font-size:12px}
+#profile .profile-edit-card input:focus,#profile .profile-danger-card input:focus{outline:2px solid #c49a5545;border-color:var(--gold)}
+#profile .profile-edit-card .btn,#profile .profile-display-card .btn{margin-top:8px;border-radius:11px}
+#profile .profile-font-size-line{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:11px}
+#profile .profile-font-size-line strong{color:var(--gold2);font-size:19px}
+#profile .profile-display-card input[type=range]{width:100%;margin:20px 0 8px;accent-color:var(--gold2)}
+#profile .profile-range-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:10px}
+#profile .profile-danger-card{grid-column:1/-1;padding:22px;border:1px solid #a94e4e66;border-radius:21px;background:linear-gradient(110deg,#9b3d3d12,var(--panel) 65%)}
+#profile .profile-danger-card .profile-card-icon{border-color:#a94e4e55;background:#a94e4e14;color:#e38d8d}
+#profile .profile-danger-card .profile-card-heading b{color:#df9292}
+#profile .profile-danger-card>p{max-width:760px;color:var(--muted);font-size:11px;line-height:2}
+#profile .profile-danger-card .delete-confirm-row{display:flex;align-items:center;gap:9px;margin:9px 0;padding:11px 12px;border:1px solid #a94e4e2d;border-radius:11px;background:#a94e4e08;color:var(--text);font-size:11px}
+#profile .profile-danger-card input[type=checkbox]{width:17px;height:17px;accent-color:#d97878}
+#profile #deleteAccountButton{margin-top:12px;border:1px solid #a94e4e88;border-radius:11px;color:#e39a9a}
+#profile .profile-logout-button{grid-column:1/-1;justify-self:start;border:1px solid #a94e4e66;border-radius:11px;color:#e39a9a;background:#a94e4e0d}
+@media(max-width:760px){
+ #profile .profile-dashboard.profile-v4{gap:12px!important}
+ #profile .profile-identity-card,#profile .profile-account-card,#profile .profile-settings-grid,#profile .profile-business-card,#profile .profile-edit-card,#profile .profile-display-card,#profile .profile-danger-card{grid-column:1/-1}
+ #profile .profile-identity-cover{height:91px;padding:15px}
+ #profile .profile-identity-main{gap:14px;padding:0 16px 19px;margin-top:-39px}
+ #profile .profile-avatar-column{flex-basis:82px}
+ #profile #profileAvatar{width:76px!important;height:76px!important;min-width:76px;border-radius:23px!important;font-size:26px!important}
+ #profile .profile-identity-info{padding-top:42px}
+ #profile .profile-account-card{grid-template-columns:1fr;gap:9px;padding:17px}
+ #profile .profile-settings-grid{grid-template-columns:1fr}
+ #profile .profile-setting-card{padding:17px}
+ #profile .profile-avatar-choices{gap:5px}
+ #profile .profile-avatar-choices button{width:33px;height:33px}
+}
+@media(max-width:390px){#profile .profile-identity-main{gap:10px;padding-left:12px;padding-right:12px}#profile .profile-avatar-column{flex-basis:70px}#profile #profileAvatar{width:66px!important;height:66px!important;min-width:66px}#profile .profile-identity-info{padding-top:40px}#profile .profile-avatar-choices>span{width:100%}}
+html[data-theme="light"] #profile .profile-identity-cover{background:radial-gradient(ellipse at 18% 110%,#e5bb7155,transparent 46%),linear-gradient(115deg,#69512e,#34302a 65%,#25282a)}
+</style>
 </head>
 <body>
 <div id="snow-container" aria-hidden="true"></div>
@@ -481,55 +561,97 @@ html[data-theme="light"] #profileAccountStatus{background:linear-gradient(105deg
   <section class="page" id="contract"><div class="eyebrow">LEGAL DOCUMENT DRAFT</div><h1 class="page-title">منشئ مسودات العقود</h1><p class="sub">أنشئ مسودة استرشادية وفق البيانات التي تدخلها. لا تُعدّ بديلاً عن مراجعة محامٍ سوري مختص.</p><div class="panel" style="max-width:800px"><div class="form-grid"><div class="field"><label>نوع المسودة</label><select id="contractType"><option>عقد إيجار عقار</option><option>عقد بيع عقار</option><option>اتفاق وعد بالبيع</option><option>عقد استثمار عقاري</option><option>اتفاق تسوية عقارية</option></select></div><div class="field"><label>المدينة / المنطقة (اختياري)</label><input id="contractRegion" placeholder="مثلاً: دمشق - المزة"></div><div class="field" style="grid-column:1/-1"><label>التفاصيل والشروط المتفق عليها <span class="muted">(اختياري)</span></label><textarea id="contractDetails" placeholder="يمكنك تركها فارغة؛ سننشئ مسودة أولية تتضمن خانات فارغة لتعبئتها لاحقاً…" style="min-height:120px"></textarea><div class="muted" style="margin-top:6px">مو ضروري تكتب أي تفاصيل حتى تبدأ.</div></div></div><button class="btn gold" id="contractBtn" style="margin-top:14px" onclick="generateContract()">إنشاء مسودة العقد</button><div class="result" id="contractResult" style="white-space:pre-wrap"></div><button class="btn" id="copyContract" style="display:none;margin-top:10px" onclick="copyContractText()">نسخ المسودة</button><button class="btn gold" id="downloadContractPdf" style="display:none;margin:10px 0 0 8px" onclick="downloadContractPdf()">تحميل PDF</button></div></section>
   <section class="page" id="myads"><div class="eyebrow">YOUR LISTING</div><h1 class="page-title">إعلاناتكم</h1><p class="sub">اكتب تفاصيل إعلانك، سواء كان عن عقار أو مطعم أو متجر أو أي خدمة أو منتج.</p><div class="panel" style="max-width:760px"><div class="field"><label for="myAdDetails">تفاصيل الإعلان</label><textarea id="myAdDetails" placeholder="اكتب تفاصيل إعلانك كاملة هنا…" style="min-height:170px"></textarea></div><a class="btn gold" id="myAdWhatsAppBtn" href="https://wa.me/963950509594" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;margin-top:16px" onclick="return sendMyPropertyAd(event)">إرسال الإعلان عبر واتساب</a></div></section>
   <section class="page" id="contact"><div class="eyebrow">WE ARE HERE TO HELP</div><h1 class="page-title">تواصل معنا</h1><p class="sub">أرسل شكوى أو مقترحاً أو بلاغاً عن مشكلة؛ ستصل رسالتك مباشرة إلى لوحة إدارة عقاري AI.</p><div class="support-grid"><article class="support-card"><div class="support-icon">✉</div><div><h3>البريد الإلكتروني</h3><p>للاستفسارات والمقترحات والدعم الفني.</p><a class="support-contact" href="mailto:aqariaisy@gmail.com">aqariaisy@gmail.com ↗</a></div></article><article class="support-card"><div class="support-icon">☏</div><div><h3>واتساب الدعم</h3><p>للتواصل المباشر والمراسلة السريعة.</p><a class="btn gold" href="https://wa.me/963950509594" target="_blank" rel="noopener">راسل الدعم عبر واتساب ↗</a></div></article></div><p class="support-note">يسعدنا استقبال رسائلك، وسنتابعها من خلال فريق الإدارة.</p></section>
-<section class="page" id="complaints"><div class="eyebrow">AQARI AI · SUPPORT CENTER</div><h1 class="page-title">الشكاوى والمقترحات</h1><p class="sub">أرسل شكوى أو مقترحاً أو بلاغاً، ويمكنك إرفاق لقطة شاشة لتوضيح المشكلة. تصل رسالتك مباشرة إلى لوحة الإدارة.</p><div class="panel complaint-form-panel"><form id="complaintForm" class="form-grid"><div class="field"><label for="complaintName">الاسم</label><input id="complaintName" maxlength="120" autocomplete="name"></div><div class="field"><label for="complaintPhone">رقم الهاتف</label><input id="complaintPhone" type="tel" maxlength="40" autocomplete="tel"></div><div class="field"><label for="complaintEmail">البريد الإلكتروني</label><input id="complaintEmail" type="email" maxlength="180" autocomplete="email"></div><div class="field"><label for="complaintCategory">نوع الرسالة</label><select id="complaintCategory"><option>شكوى</option><option>مقترح</option><option>مشكلة تقنية</option><option>استفسار</option><option>بلاغ عن محتوى</option></select></div><div class="field full"><label for="complaintSubject">عنوان الرسالة *</label><input id="complaintSubject" required maxlength="180"></div><div class="field full"><label for="complaintMessage">التفاصيل *</label><textarea id="complaintMessage" required minlength="8" maxlength="5000" rows="5"></textarea></div><div class="field full"><label for="complaintScreenshot">إرفاق لقطة شاشة (اختياري)</label><input id="complaintScreenshot" type="file" accept="image/png,image/jpeg,image/webp"><div id="complaintScreenshotPreview" class="muted" style="margin-top:9px"></div><small class="muted">الصيغ المدعومة PNG وJPG وWEBP، والحد الأقصى 8 ميغابايت قبل الضغط.</small></div><div class="field full"><button class="btn gold" type="submit">إرسال الشكوى أو المقترح</button><div id="complaintNotice" class="muted" role="status" aria-live="polite"></div></div></form></div></section>
-
-  <section class="page" id="exchange"><div class="eyebrow">CURRENCY CONVERTER</div><h1 class="page-title">سعر الصرف</h1><p class="sub">تحديث تلقائي من مصدر سعر الصرف المرتبط بخادم عقاري AI، مع عرض أسعار السوق والمصرف المركزي.</p><div class="panel" style="max-width:760px"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px"><div><strong style="color:var(--gold2)">أسعار الدولار المباشرة</strong><div class="muted" id="rateStatus" style="margin-top:5px">جارٍ الاتصال بمصدر الأسعار…</div></div><button class="btn gold" onclick="fetchLiraScopeRate()">↻ تحديث السعر</button></div><div id="dollarRate" style="font-size:14px;line-height:1.9"><div class="muted">جارٍ تحميل الأسعار…</div></div><div class="divider" style="height:1px;background:var(--line);margin:18px 0"></div><h3 style="font-size:15px;margin:0 0 12px">حاسبة التحويل</h3><div class="form-grid"><div class="field"><label>المبلغ بالدولار ($)</label><input id="usdAmount" type="number" min="0" step="any" value="" oninput="convertCurrency()"></div><div class="field"><label>ما يعادله بالليرة السورية – حسب سعر المبيع</label><input id="sypAmount" type="text" readonly placeholder="بانتظار السعر المباشر"></div><div class="field"><label>المبلغ بالليرة السورية</label><input id="sypInput" type="number" min="0" step="any" placeholder="أدخل المبلغ" oninput="convertFromSyp()"></div><div class="field"><label>ما يعادله بالدولار ($) – حسب سعر المبيع</label><input id="usdOutput" type="text" readonly placeholder="بانتظار السعر المباشر"></div></div><div class="muted" style="margin-top:13px">الحاسبة تستخدم سعر مبيع الدولار في السوق عند توفره. الأسعار المعروضة من المصدر المرتبط بخادم المنصة.</div></div></section>
-  <section class="page" id="referral">
-   <div class="eyebrow">AQARI AI · INVITE & GROW</div><h1 class="page-title">شارك عقاري AI</h1>
-   <p class="sub">انسخ رابطك الخاص وشاركه مع أصدقائك. كل متصفح جديد يزور المنصة من رابطك يُسجّل كزيارة فريدة.</p>
-   <div class="panel" style="max-width:720px">
-    <div><strong style="color:var(--gold2)">رابط الدعوة الخاص بك</strong><div class="muted" style="margin-top:5px">الرابط مرتبط بحسابك، ولا يحتاج الزائر إلى تسجيل الدخول.</div></div>
-    <div id="referralLoginHint" class="muted" style="margin-top:16px">سجّل الدخول لإنشاء رابط الدعوة الخاص بك.</div>
-    <button id="referralGuestLogin" class="btn gold" type="button" onclick="openAuthModal('login')" hidden style="margin-top:12px">تسجيل الدخول للمتابعة</button>
-    <div id="referralControls" hidden style="margin-top:14px">
-     <div class="field"><label>رابطك الخاص</label><input id="referralLink" readonly dir="ltr" style="font-size:12px"></div>
-     <div style="display:flex;gap:9px;flex-wrap:wrap"><button class="btn gold" onclick="copyReferralLink()">نسخ الرابط ومشاركة</button><button class="btn" onclick="loadReferralInfo()">تحديث</button></div>
+<section class="page" id="complaints"><div class="eyebrow">AQARI AI · SUPPORT CENTER</div><h1 class="page-title">الشكاوى والمقترحات</h1><p class="sub">أرسل شكوى أو مقترحاً أو بلاغاً، ويمكنك إرفاق لقطة شاشة لتوضيح المشكلة. تصل رسالتك مباشرة إلى لوحة الإدارة.</p><div class="panel complaint-form-panel"><form id="complaintForm" class="form-grid"><div class="field"><label for="complaintName">الاسم</label><input id="complaintName" maxlength="120" autocomplete="name"></div><div class="field"><label for="complaintPhone">رقم الهاتف</label><input id="complaintPhone" type="tel" maxlength="40" autocomplete="tel"></div><div class="field"><label for="complaintEmail">البريد الإلكتروني</label><input id="complaintEmail" type="email" maxlength="180" autocomplete="email"></div><div clas<section class="page" id="profile">
+ <div class="profile-page-head">
+  <div class="profile-kicker"><span class="profile-kicker-mark">⌂</span> AQARI AI / IDENTITY CENTER</div>
+  <h1 class="page-title">مساحة حسابك</h1>
+  <p class="sub">تحكّم بهويتك وعضويتك وخصوصيتك وتجربة استخدام عقاري AI من مكان واحد.</p>
+ </div>
+ <div class="profile-dashboard profile-v4">
+  <section class="profile-identity-card" aria-label="الهوية الشخصية">
+   <div class="profile-identity-cover"><span>YOUR AQARI ID</span><span class="profile-cover-symbol">⌂</span></div>
+   <div class="profile-identity-main">
+    <div class="profile-avatar-column">
+     <div class="avatar" id="profileAvatar">م</div>
+     <label class="profile-upload-trigger" for="avatarUpload">تغيير الصورة</label>
+     <input id="avatarUpload" type="file" accept="image/*" style="display:none" onchange="setAvatar(event)">
+    </div>
+    <div class="profile-identity-info">
+     <span class="profile-section-overline">ملفك وهويتك</span>
+     <h2 id="profileDisplayName">ملفك الشخصي</h2>
+     <span class="profile-user-state" id="profileDisplayStatus">تصفح دون تسجيل الدخول</span>
+     <div class="profile-avatar-choices" role="group" aria-label="اختيار صورة رمزية">
+      <span>أو اختر رمزاً</span>
+      <button type="button" aria-label="حرف الميم" onclick="chooseAvatar('م')">م</button>
+      <button type="button" aria-label="رمز المنزل" onclick="chooseAvatar('⌂')">⌂</button>
+      <button type="button" aria-label="رمز الميزان" onclick="chooseAvatar('⚖')">⚖</button>
+      <button type="button" aria-label="رمز النجمة" onclick="chooseAvatar('✦')">✦</button>
+      <button type="button" aria-label="رمز المنزل" onclick="chooseAvatar('🏡')">🏡</button>
+     </div>
     </div>
    </div>
   </section>
-  <section class="page" id="privacy">
-   <div class="eyebrow">AQARI AI · PRIVACY</div><h1 class="page-title">سياسة الخصوصية</h1>
-   <p class="sub">آخر تحديث: 13 ديسمبر 2026</p>
-   <div class="panel legal-copy" style="max-width:900px;line-height:2">
-    <h3>1. ما المعلومات التي نجمعها؟</h3>
-    <p>قد نعالج المعلومات التي تقدمها عند إنشاء الحساب أو استخدام المنصة، ومنها الاسم ورقم الهاتف، وبيانات التحقق اللازمة لتأكيد الرقم. تُخزَّن كلمات المرور بصيغة مشفّرة تجزئياً (Hash)، ولا تُحفظ كنص ظاهر.</p>
-    <p>عند استخدام المساعد الذكي، تتم معالجة نصوص الرسائل وما تختار إرساله من صور أو تسجيلات صوتية لتقديم الرد. وإذا كنت مسجلاً، تُحفظ المحادثات المرتبطة بحسابك لتتمكن من الرجوع إليها وإدارتها من المنصة.</p>
-    <h3>2. بيانات الاستخدام والإحالات</h3>
-    <p>قد تستخدم المنصة التخزين المحلي في جهازك لحفظ حالة تسجيل الدخول وبعض التفضيلات ومعرّف متصفح عشوائياً لاحتساب الزيارات الفريدة في روابط «شارك واربح». يُحوَّل معرّف الإحالة إلى قيمة تجزئة قبل تخزينه في قاعدة البيانات. لا نطلب رقم IMEI ولا نستخدم عنوان IP لاحتساب زيارات الإحالة. وقد تعالج خدمات الاستضافة سجلات تقنية أساسية لأغراض التشغيل والأمان.</p>
-    <p>تستخدم المنصة أداة GoatCounter لقياس زيارات الموقع بصورة إحصائية. وقد تُعالَج بيانات تقنية بواسطة مزودي الاستضافة وقاعدة البيانات وخدمات التحقق ومزود خدمة الذكاء الاصطناعي بحسب الحاجة لتشغيل المزايا.</p>
-    <h3>3. لماذا نستخدم المعلومات؟</h3>
-    <ul><li>إنشاء الحساب والتحقق من رقم الهاتف وتأمين الوصول إليه.</li><li>تشغيل المساعد والأدوات وحفظ المحادثات للحسابات المسجلة.</li><li>تشغيل روابط الإحالة واحتساب الزيارات والمشاركات لأغراض المسابقة.</li><li>تحسين الأداء، منع إساءة الاستخدام، ومعالجة الأعطال وطلبات الدعم.</li></ul>
-    <h3>4. مشاركة المعلومات وحمايتها</h3>
-    <p>لا نبيع بياناتك الشخصية. قد تتم مشاركة الحد الأدنى اللازم مع مزودي الخدمات التقنية الذين يشغّلون المنصة، أو عندما يفرض القانون ذلك، أو لحماية حقوق المستخدمين والمنصة. نستخدم تدابير تقنية معقولة للحماية، لكن لا توجد وسيلة نقل أو تخزين إلكتروني مضمونة الأمان بشكل مطلق.</p>
-    <h3>5. الاحتفاظ والحذف وحقوقك</h3>
-    <p>نحتفظ بالمعلومات ما دامت لازمة لتقديم الخدمة والوفاء بالالتزامات التشغيلية والقانونية. يمكنك طلب تصحيح بيانات حسابك أو الاستفسار عن حذفها عبر قسم «تواصل معنا». قد نحتاج إلى التحقق من هويتك قبل تنفيذ الطلب، وقد تبقى بعض السجلات التي يلزم الاحتفاظ بها لأسباب أمنية أو قانونية.</p>
-    <h3>6. الأطفال والروابط الخارجية</h3>
-    <p>المنصة ليست موجهة للأطفال. وقد تتضمن روابط لخدمات خارجية؛ وتخضع زيارتك لها لسياسات تلك الخدمات، لا لهذه السياسة.</p>
-    <h3>7. التعديلات والتواصل</h3>
-    <p>قد نحدّث هذه السياسة عند تطوير المنصة، وسننشر النسخة المعدلة هنا مع تحديث تاريخها. للاستفسارات أو طلبات الخصوصية، استخدم قسم «تواصل معنا» داخل عقاري AI.</p>
-   </div>
+  <section class="profile-account-card" aria-label="حالة العضوية">
+   <div class="profile-card-heading"><span class="profile-card-icon">◈</span><div><b>حسابك وعضويتك</b><small>حالة الدخول والوصول إلى حسابك</small></div></div>
+   <div id="profileAccountStatus" class="profile-account-status-content">لم تسجل الدخول بعد. <button class="btn gold" onclick="openAuthModal()">تسجيل الدخول / إنشاء حساب</button></div>
   </section>
-  <section class="page" id="terms">
-   <div class="eyebrow">AQARI AI · TERMS OF USE</div><h1 class="page-title">سياسة الاستخدام والشروط</h1>
-   <p class="sub">آخر تحديث: 13 ديسمبر 2026</p>
-   <div class="panel legal-copy" style="max-width:900px;line-height:2">
-    <h3>1. الموافقة على الشروط</h3>
-    <p>باستخدامك منصة عقاري AI أو إنشاء حساب فيها، فإنك توافق على هذه الشروط وسياسة الخصوصية. إذا لم توافق عليها، يرجى التوقف عن استخدام المزايا التي تتطلب ذلك.</p>
-    <h3>2. طبيعة الخدمة وحدودها</h3>
-    <p>تقدم المنصة أدوات ومعلومات ومخرجات آلية للمساعدة في فهم المسائل العقارية والعقود والإجراءات. هذه المخرجات معلومات عامة وليست استشارة قانونية ملزمة أو تمثيلاً قانونياً، ولا تنشئ علاقة محامٍ وموكل. قد تخطئ أنظمة الذكاء الاصطناعي أو تقدم معلومات ناقصة أو غير محدثة؛ لذلك تحقّق من المستندات والوقائع والأنظمة السارية، واستعن بمحامٍ أو مختص مرخّص قبل التوقيع أو اتخاذ قرار مالي أو قانوني.</p>
-    <p>أسعار الصرف والحسابات والتقديرات والأدوات الإرشادية قد تتأخر أو تختلف عن السعر أو التكلفة الفعلية، ولا نضمن دقتها أو استمرار توفر مصادرها.</p>
-    <h3>3. الحساب ومسؤولية المستخدم</h3>
-    <p>أنت مسؤول عن صحة البيانات التي تقدمها، والمحافظة على سرية كلمة المرور ورمز التحقق، وعن جميع الأنشطة التي تتم من خلال حسابك. أبلغنا فوراً إذا اشتبهت بوصول غير مصرح به إلى حسابك.</p>
+  <div class="profile-settings-grid">
+   <section class="profile-setting-card" id="devicePerformancePanel">
+    <div class="profile-card-heading"><span class="profile-card-icon">✧</span><div><b>أداء الجهاز والمؤثرات</b><small>اختر الإعداد الأنسب لجهازك</small></div><span id="devicePerformanceStatus" class="muted" role="status"></span></div>
+    <p>الجهاز القوي يعرض تأثير الثلج بالوضعين الليلي والنهاري، والجهاز الضعيف يعطّل التأثير لتخفيف استهلاك الموارد.</p>
+    <div class="profile-choice-actions"><button type="button" class="btn" id="devicePerformanceStrong" onclick="setAqariDevicePerformance('strong')">جهازي قوي ✨</button><button type="button" class="btn" id="devicePerformanceWeak" onclick="setAqariDevicePerformance('weak')">جهازي ضعيف</button></div>
+   </section>
+   <section class="profile-setting-card" id="musicPreferencePanel">
+    <div class="profile-card-heading"><span class="profile-card-icon">♫</span><div><b>الموسيقى الخلفية</b><small>تحكّم بتشغيل موسيقى الموقع</small></div></div>
+    <p>فعّل الخيار لإيقاف الموسيقى الخلفية ومنع تشغيلها تلقائياً على هذا الجهاز.</p>
+    <label class="profile-toggle-row" for="disableBackgroundMusic"><span>عدم تشغيل الموسيقى نهائياً</span><input id="disableBackgroundMusic" type="checkbox" onchange="setAqariMusicDisabled(this.checked)"></label>
+    <span id="musicPreferenceStatus" class="muted profile-inline-status" role="status"></span>
+   </section>
+  </div>
+  <section id="businessAccountPanel" class="profile-setting-card profile-business-card" style="display:none">
+   <div class="profile-card-heading"><span class="profile-card-icon">▦</span><div><b>نوع الحساب والصلاحيات</b><small>إدارة العضوية الشخصية أو التجارية</small></div><span id="businessAccountStatus" class="muted"></span></div>
+   <div class="account-type-picker profile-account-picker" role="group" aria-label="تغيير نوع الحساب">
+    <button type="button" class="account-type-option" data-profile-account-type="personal" onclick="changeAccountType('personal')"><span class="account-type-symbol">♙</span><b>شخصي</b><small>استخدام فردي</small></button>
+    <button type="button" class="account-type-option" data-profile-account-type="business" onclick="changeAccountType('business')"><span class="account-type-symbol">▦</span><b>تجاري</b><small>ميزات المكاتب والإعلانات</small></button>
+   </div>
+   <p id="businessAccountDescription" class="muted" style="line-height:1.9;margin:10px 0"></p>
+   <div id="businessConversionActions" style="display:none"></div>
+   <div id="businessActivationForm" style="display:none;margin-top:12px">
+    <label for="businessActivationCode">كود تفعيل الحساب التجاري</label>
+    <input id="businessActivationCode" class="auth-input" type="text" maxlength="40" autocomplete="off" placeholder="أدخل كود التفعيل" dir="ltr" style="margin:8px 0">
+    <button id="businessActivateButton" class="btn gold" type="button" onclick="activateBusinessAccount()">تفعيل الحساب التجاري</button>
+    <a id="businessSupportLink" class="btn" href="https://wa.me/963950509594" target="_blank" rel="noopener noreferrer" style="display:inline-flex;margin:8px 0;text-decoration:none">تواصل مع الدعم عبر واتساب للحصول على الكود</a>
+   </div>
+   <div id="businessActivationNotice" class="muted" role="status" style="margin-top:10px"></div>
+  </section>
+  <section class="profile-setting-card profile-edit-card">
+   <div class="profile-card-heading"><span class="profile-card-icon">✎</span><div><b>بياناتك الشخصية</b><small>حدّث الاسم الظاهر في حسابك</small></div></div>
+   <div class="field"><label for="accountNewName">الاسم</label><input id="accountNewName" placeholder="اسمك الكامل" oninput="toggleAccountPassword()"></div>
+   <div id="accountPasswordWrap" class="field" style="display:none"><label for="accountPassword">كلمة المرور الحالية للتأكيد</label><input id="accountPassword" name="account-name-confirmation" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" placeholder="أدخل كلمة المرور الحالية"></div>
+   <p id="accountPasswordHint" class="muted">كلمة المرور مطلوبة فقط عند تغيير الاسم.</p>
+   <button type="button" class="btn gold" onclick="updateAccountName()">حفظ الاسم</button>
+  </section>
+  <section class="profile-setting-card profile-display-card">
+   <div class="profile-card-heading"><span class="profile-card-icon">Aa</span><div><b>تجربة العرض</b><small>اضبط حجم النص بما يناسبك</small></div></div>
+   <div class="profile-font-size-line"><span>حجم الخط الحالي</span><strong id="fontSizeValue">14px</strong></div>
+   <input id="fontSizeSlider" type="range" min="12" max="34" step="1" value="14" oninput="setFontSize(this.value)">
+   <div class="profile-range-labels"><span>12px</span><span>34px</span></div>
+   <p class="muted">يتغير حجم النص في المنصة كلها، وتُحفظ تفضيلات العرض على هذا الجهاز.</p>
+   <button type="button" class="btn gold" onclick="savePreferences()">حفظ تفضيلات العرض</button>
+  </section>
+  <section class="profile-danger-card account-delete-panel">
+   <div class="profile-card-heading"><span class="profile-card-icon">!</span><div><b>منطقة الإجراءات الحساسة</b><small>حذف الحساب نهائياً</small></div></div>
+   <p>هذا الإجراء نهائي، وسيحذف حسابك ومحادثاتك وبياناتك الشخصية المرتبطة به. لا يمكن التراجع عنه.</p>
+   <div class="field"><label for="deleteAccountPassword">كلمة المرور الحالية</label><input id="deleteAccountPassword" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور" oninput="updateDeleteAccountButton()"></div>
+   <label class="delete-confirm-row"><input type="checkbox" id="deleteConfirmOne" onchange="updateDeleteAccountButton()"> أفهم أن حذف الحساب نهائي.</label>
+   <label class="delete-confirm-row"><input type="checkbox" id="deleteConfirmTwo" onchange="updateDeleteAccountButton()"> أؤكد رغبتي بحذف الحساب وجميع بياناته الشخصية.</label>
+   <div class="field"><label for="deleteAccountPhrase">اكتب العبارة التالية حرفياً: حذف حسابي</label><input id="deleteAccountPhrase" type="text" autocomplete="off" placeholder="حذف حسابي" oninput="updateDeleteAccountButton()"></div>
+   <button class="btn" id="deleteAccountButton" type="button" disabled onclick="deleteMyAccount()">حذف الحساب نهائياً</button>
+   <div id="deleteAccountNotice" class="muted" role="status"></div>
+  </section>
+  <button class="profile-logout-button btn" id="logoutBtn" style="display:none" onclick="logout()">تسجيل الخروج</button>
+ </div>
+</section>إلى حسابك.</p>
     <h3>4. الاستخدام المقبول</h3>
     <ul><li>استخدم المنصة لأغراض مشروعة وبطريقة لا تضر بالآخرين أو تعطل الخدمة.</li><li>لا تحاول اختراق المنصة أو تجاوز ضوابطها أو استخراج بيانات مستخدمين آخرين.</li><li>لا تنشر محتوى احتيالياً أو مضللاً أو ينتهك حقوق الملكية أو الخصوصية.</li><li>لا تستخدم المنصة لإرسال برمجيات ضارة أو رسائل مزعجة أو لإساءة استخدام روابط الإحالة.</li></ul>
     <h3>5. المحتوى والإعلانات والعقارات</h3>
