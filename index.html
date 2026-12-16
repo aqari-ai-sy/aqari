@@ -32,16 +32,9 @@
 .snowflake{position:absolute;top:-42px;display:block;color:#fff;font-family:Arial,sans-serif;font-weight:700;line-height:1;text-shadow:none;will-change:transform;animation:site-particle-fall linear forwards;user-select:none}
 .snowflake.effect-rain{font-size:8px!important;filter:blur(.2px);text-shadow:0 0 5px #9bd8ff}.snowflake.effect-bubbles{filter:drop-shadow(0 0 3px #9beaff)}.snowflake.effect-stars{filter:drop-shadow(0 0 5px #ffe8a5)}
 @keyframes site-particle-fall{to{transform:translate3d(22px,105vh,0) rotate(260deg)}}
-#aqari-fireworks-layer{position:fixed;inset:0;z-index:80;overflow:hidden;pointer-events:none;contain:strict;visibility:hidden}
+#aqari-fireworks-layer{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:2147483000;overflow:hidden;pointer-events:none;contain:strict;visibility:hidden}
 #aqari-fireworks-layer.is-active{visibility:visible}
-.aqari-firework-rocket{position:absolute;width:3px;height:12px;border-radius:50%;background:linear-gradient(to top,transparent,#fff 55%,#ffe6a3);box-shadow:0 0 8px 2px #ffd166;transform:translate(-50%,-50%);animation:aqari-rocket-rise 620ms cubic-bezier(.2,.75,.3,1) forwards}
-@keyframes aqari-rocket-rise{0%{opacity:0;transform:translate(-50%,0) scale(.7)}12%{opacity:1}100%{opacity:1;transform:translate(-50%,-34vh) scale(.35)}}
-.aqari-firework-spark{position:absolute;width:5px;height:5px;border-radius:50%;pointer-events:none;box-shadow:0 0 8px 2px currentColor;animation:aqari-firework-burst 1450ms cubic-bezier(.12,.7,.2,1) forwards;will-change:transform,opacity}
-@keyframes aqari-firework-burst{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}75%{opacity:1}100%{transform:translate(calc(-50% + var(--fx)),calc(-50% + var(--fy))) scale(.08);opacity:0}}
-.aqari-firework-core{position:absolute;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 12px 5px currentColor;transform:translate(-50%,-50%);animation:aqari-firework-core 550ms ease-out forwards}
-@keyframes aqari-firework-core{0%{opacity:1;transform:translate(-50%,-50%) scale(.5)}100%{opacity:0;transform:translate(-50%,-50%) scale(3.5)}}
-.aqari-firework-spark{position:absolute;width:5px;height:5px;border-radius:50%;pointer-events:none;box-shadow:0 0 8px currentColor;animation:aqari-firework-burst 1050ms cubic-bezier(.12,.7,.2,1) forwards}
-@keyframes aqari-firework-burst{0%{transform:translate(0,0) scale(.4);opacity:1}100%{transform:translate(var(--fx),var(--fy)) scale(.05);opacity:0}}
+#aqari-fireworks-canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
 .aqari-fireworks-sound-prompt{position:fixed;z-index:99999;bottom:22px;left:50%;transform:translateX(-50%);border:1px solid rgba(244,217,158,.65);border-radius:999px;padding:12px 20px;background:rgba(18,18,18,.94);color:#f4d99e;font:700 14px inherit;box-shadow:0 8px 28px #0008;cursor:pointer;white-space:nowrap}
 .aqari-fireworks-sound-prompt:active{transform:translateX(-50%) scale(.97)}
 .aqari-fireworks-sound-prompt{position:fixed;z-index:99999;bottom:22px;left:50%;transform:translateX(-50%);border:1px solid rgba(244,217,158,.65);border-radius:999px;padding:12px 20px;background:rgba(18,18,18,.94);color:#f4d99e;font:700 14px inherit;box-shadow:0 8px 28px #0008;cursor:pointer;white-space:nowrap}
@@ -578,7 +571,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
 </head>
 <body>
 <div id="snow-container" aria-hidden="true"></div>
-<div id="aqari-fireworks-layer" aria-hidden="true"></div>
+<div id="aqari-fireworks-layer" aria-hidden="true"><canvas id="aqari-fireworks-canvas"></canvas></div>
 <div class="app">
 <aside class="sidebar" id="sidebar">
  <div class="sidebar-brand"><img src="./logo.jpg" alt="شعار عقاري AI"><div><strong>عقاري AI</strong><small>المستشار العقاري الذكي</small></div></div>
@@ -2060,30 +2053,59 @@ loadSitePopups();fetchLiraScopeRate();
   button.addEventListener('click',()=>playFireworkSound(),{once:true});
   document.body.appendChild(button);fireworksToast=button;
  }
- function addFireworkBurst(x,y){
-  if(!fireworksLayer)return;
-  const palette=['#ffd166','#ff6b6b','#7bdff2','#cdb4db','#ffffff','#ff9f1c'];
-  const color=palette[Math.floor(Math.random()*palette.length)];
-  const core=document.createElement('i');core.className='aqari-firework-core';core.style.left=x+'%';core.style.top=y+'%';core.style.color=color;fireworksLayer.appendChild(core);setTimeout(()=>core.remove(),650);
-  const count=58;
-  for(let n=0;n<count;n++){
-   const spark=document.createElement('i');spark.className='aqari-firework-spark';
-   const angle=(Math.PI*2*n/count)+(Math.random()*.055),distance=55+Math.random()*125;
-   spark.style.left=x+'%';spark.style.top=y+'%';spark.style.color=palette[n%palette.length];
-   spark.style.setProperty('--fx',Math.cos(angle)*distance+'px');spark.style.setProperty('--fy',Math.sin(angle)*distance+'px');
-   fireworksLayer.appendChild(spark);setTimeout(()=>spark.remove(),1550);
-  }
+ const fireworksCanvas=document.getElementById('aqari-fireworks-canvas');
+ const fireworksCtx=fireworksCanvas?.getContext('2d');
+ let fireworkParticles=[],fireworksFrame=0,fireworksRaf=0,fireworksCanvasWidth=0,fireworksCanvasHeight=0;
+ function resizeFireworksCanvas(){
+  if(!fireworksCanvas||!fireworksCtx)return;
+  const dpr=Math.min(2,window.devicePixelRatio||1),w=Math.max(1,window.innerWidth),h=Math.max(1,window.innerHeight);
+  fireworksCanvas.width=Math.round(w*dpr);fireworksCanvas.height=Math.round(h*dpr);
+  fireworksCanvas.style.width=w+'px';fireworksCanvas.style.height=h+'px';
+  fireworksCtx.setTransform(dpr,0,0,dpr,0,0);fireworksCanvasWidth=w;fireworksCanvasHeight=h;
  }
- function launchFireworks(options={}){
+ window.addEventListener('resize',resizeFireworksCanvas,{passive:true});resizeFireworksCanvas();
+ function addFireworkBurst(x,y){
+  if(!fireworksCtx)return;
+  const palette=['#ffd166','#ff6b6b','#7bdff2','#cdb4db','#ffffff','#ff9f1c','#8cffc1','#ff8de1'];
+  const color=palette[Math.floor(Math.random()*palette.length)];
+  const count=125+Math.floor(Math.random()*55),radius=Math.min(fireworksCanvasWidth,fireworksCanvasHeight)*(.18+Math.random()*.18);
+  for(let i=0;i<count;i++){
+   const angle=Math.PI*2*i/count+Math.random()*.035,speed=radius*(.45+Math.random()*.75)/26;
+   fireworkParticles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,gravity:.035+Math.random()*.025,drag:.985,life:75+Math.random()*45,maxLife:120,size:1.2+Math.random()*2.3,color,twinkle:Math.random()});
+  }
+  // Bright central flash makes each explosion visible even on a bright background.
+  fireworkParticles.push({x,y,vx:0,vy:0,gravity:0,drag:1,life:8,maxLife:8,size:10,color:'#ffffff',flash:true});
+ }
+ function animateFireworks(){
+  if(!fireworksCtx||!fireworksLayer.classList.contains('is-active')){fireworksRaf=0;return}
+  fireworksCtx.clearRect(0,0,fireworksCanvasWidth,fireworksCanvasHeight);
+  fireworkParticles=fireworkParticles.filter(p=>p.life>0);
+  for(const p of fireworkParticles){
+   p.x+=p.vx;p.y+=p.vy;p.vy+=p.gravity;p.vx*=p.drag;p.vy*=p.drag;p.life--;
+   const alpha=Math.max(0,p.life/p.maxLife);
+   fireworksCtx.globalAlpha=p.flash?alpha:alpha*(p.twinkle>.82&&p.life%7<3?.25:1);
+   fireworksCtx.fillStyle=p.color;fireworksCtx.shadowColor=p.color;fireworksCtx.shadowBlur=p.flash?30:12;
+   fireworksCtx.beginPath();fireworksCtx.arc(p.x,p.y,p.flash?p.size*alpha:p.size,0,Math.PI*2);fireworksCtx.fill();
+  }
+  fireworksCtx.globalAlpha=1;fireworksCtx.shadowBlur=0;
+  if(fireworkParticles.length){fireworksRaf=requestAnimationFrame(animateFireworks)}
+  else{fireworksCtx.clearRect(0,0,fireworksCanvasWidth,fireworksCanvasHeight);fireworksRaf=0;fireworksLayer.classList.remove('is-active')}
+ }
+ function queueFullScreenSalvo(){
+  if(!fireworksLayer||!fireworksCtx)return;
+  resizeFireworksCanvas();fireworksLayer.classList.add('is-active');
+  const cols=4,rows=3;
+  for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+   const x=(col+.5+(Math.random()-.5)*.55)*fireworksCanvasWidth/cols;
+   const y=(row+.5+(Math.random()-.5)*.5)*fireworksCanvasHeight/rows;
+   const delay=(row*cols+col)*115+Math.random()*100;
+   setTimeout(()=>addFireworkBurst(x,y),delay);
+  }
+  if(!fireworksRaf)fireworksRaf=requestAnimationFrame(animateFireworks);
+ }
+ function launchFireworks(){
   if(!fireworksLayer)return;
-  fireworksLayer.classList.add('is-active');
-  const positions=[{x:17,y:36},{x:75,y:28},{x:49,y:22},{x:31,y:54},{x:84,y:49},{x:60,y:43},{x:12,y:24},{x:91,y:32}];
-  positions.forEach((p,index)=>{
-   setTimeout(()=>{
-    const rocket=document.createElement('i');rocket.className='aqari-firework-rocket';rocket.style.left=p.x+'%';rocket.style.top='88%';fireworksLayer.appendChild(rocket);
-    setTimeout(()=>{rocket.remove();addFireworkBurst(p.x,p.y)},590);
-   },index*430);
-  });
+  queueFullScreenSalvo();
   fireworksAudioPending=true;fireworksAudioPlayed=false;playFireworkSound();
   if(fireworksAudioPending){
    const resumeAudio=()=>playFireworkSound();
@@ -2091,12 +2113,15 @@ loadSitePopups();fetchLiraScopeRate();
    window.addEventListener('keydown',resumeAudio,{once:true});
    setTimeout(()=>{if(fireworksAudioPending)showFireworksSoundPrompt()},900);
   }
-  setTimeout(()=>fireworksLayer.classList.remove('is-active'),positions.length*430+2600);
  }
  function stopFireworks(){
   if(fireworksTimer!==null){clearInterval(fireworksTimer);fireworksTimer=null}
-  if(fireworksLayer){fireworksLayer.replaceChildren();fireworksLayer.classList.remove('is-active')}
+  if(fireworksRaf)cancelAnimationFrame(fireworksRaf);
+  fireworksRaf=0;fireworkParticles=[];
+  if(fireworksCtx)fireworksCtx.clearRect(0,0,fireworksCanvasWidth,fireworksCanvasHeight);
+  if(fireworksLayer)fireworksLayer.classList.remove('is-active');
  }
+ function previewFireworks(){launchFireworks()}
  function shouldLaunchByMode(mode){
   try{
    if(mode==='once'){if(localStorage.getItem('aqari-fireworks-once-v1')==='1')return false;localStorage.setItem('aqari-fireworks-once-v1','1');return true}
