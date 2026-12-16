@@ -4,6 +4,7 @@ import android.content.Intent
 import sy.aqari.ai.BuildConfig
 import sy.aqari.ai.data.AqariApi
 import sy.aqari.ai.data.PushNotifications
+import sy.aqari.ai.data.LiveVoiceClient
 import org.json.JSONObject
 import org.json.JSONArray
 import kotlinx.coroutines.launch
@@ -436,6 +437,25 @@ private fun AdvisorPage(context: Context) {
     var imageData by remember { mutableStateOf("") }
     val contextForPicker = LocalContext.current
     val scope = rememberCoroutineScope()
+    var liveStatus by remember { mutableStateOf("المكالمة الصوتية المباشرة") }
+    var liveTranscript by remember { mutableStateOf("") }
+    var liveActive by remember { mutableStateOf(false) }
+    var liveMuted by remember { mutableStateOf(false) }
+    var selectedVoice by remember { mutableStateOf("Aoede") }
+    val liveClient = remember(context) {
+        LiveVoiceClient(context,
+            onStatus = { liveStatus = it },
+            onTranscript = { liveTranscript = it },
+            onError = { liveStatus = it; liveActive = false }
+        )
+    }
+    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) scope.launch {
+            runCatching { liveClient.start(selectedVoice); liveActive = true }
+                .onFailure { liveStatus = it.message ?: "تعذر بدء المكالمة" }
+        } else liveStatus = "لم يتم منح إذن الميكروفون."
+    }
+    DisposableEffect(liveClient) { onDispose { liveClient.stop() } }
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
             scope.launch {
@@ -460,6 +480,34 @@ private fun AdvisorPage(context: Context) {
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text("المستشار العقاري الذكي", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
         if (lines.isEmpty()) item { Text("مرحباً بك في عقاري AI. أنا مستشارك القانوني العقاري. كيف فيني ساعدك اليوم؟", color = AqariMuted) }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("مكالمة صوتية مباشرة", color = AqariGold, fontWeight = FontWeight.Bold)
+                    Text(liveStatus, color = AqariMuted, fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        OutlinedButton(onClick = {
+                            selectedVoice = when (selectedVoice) { "Aoede" -> "Leda"; "Leda" -> "Puck"; else -> "Aoede" }
+                        }) { Text(when (selectedVoice) { "Leda" -> "الصوت: ليدا – شاب"; "Puck" -> "الصوت: باك – مرح"; else -> "الصوت: أويدي – ناعم" }) }
+                        Button(onClick = {
+                            if (liveActive) {
+                                liveClient.stop()
+                                liveActive = false
+                            } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                                scope.launch {
+                                    runCatching { liveClient.start(selectedVoice); liveActive = true }
+                                        .onFailure { liveStatus = it.message ?: "تعذر بدء المكالمة" }
+                                }
+                            } else micPermission.launch(Manifest.permission.RECORD_AUDIO)
+                        }) { Text(if (liveActive) "إنهاء المكالمة" else "ابدأ المكالمة") }
+                    }
+                    if (liveActive) {
+                        OutlinedButton(onClick = { liveMuted = !liveMuted; liveClient.setMuted(liveMuted) }) { Text(if (liveMuted) "إلغاء كتم الميكروفون" else "كتم الميكروفون") }
+                    }
+                    if (liveTranscript.isNotBlank()) Text(liveTranscript, color = AqariText, fontSize = 12.sp, lineHeight = 19.sp)
+                }
+            }
+        }
         items(lines.size) { i ->
             val line = lines[i]
             Card(colors = CardDefaults.cardColors(containerColor = if (line.assistant) AqariSurface else AqariSurfaceAlt), shape = RoundedCornerShape(16.dp)) {
