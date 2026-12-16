@@ -1241,7 +1241,7 @@ function showReversePanel(which){
  if(which==='offices')loadAvailableReverseRequests();
  if(which==='offers')loadMyOfficeOffers();
  if(which==='notifications')loadReverseNotifications();
- if(which==='create')updateReverseRequestFields();
+ if(which==='create'){const governorate=document.getElementById('rrGovernorate'),user=getCurrentUser();if(governorate&&!governorate.value&&user?.governorate)governorate.value=user.governorate;updateReverseRequestFields();}
 }
 function escapeReverseHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function submitReverseRequest(event){
