@@ -2436,7 +2436,10 @@ app.post('/api/reverse-requests/:id/offers',requireSession,requireReverseAccount
   if(!q.rowCount)return res.status(404).json({error:'الطلب غير متاح أو لم يعد يستقبل عروضاً'});
   const r=await pool.query(`INSERT INTO reverse_property_offers(request_id,office_phone,price,currency,description)
    VALUES($1,$2,$3,$4,$5) RETURNING id,status,created_at`,[id,req.authPhone,price,currency,description]);
-  res.status(201).json({success:true,offer:r.rows[0],message:'تم إرسال عرضك بنجاح.'});
+  await pool.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id)
+   SELECT buyer_phone,'وصلك عرض جديد على طلبك العقاري','وصل عرض جديد على طلبك رقم #'||$2||'. افتح قسم طلبات المنافسة والعروض لمراجعته.','reverse_offer_received',$1
+   FROM reverse_property_requests WHERE id=$1`,[id,String(r.rows[0].id)]);
+  res.status(201).json({success:true,offer:r.rows[0],message:'تم إرسال عرضك بنجاح، وتم إشعار صاحب الطلب.'});
  }catch(error){if(error.code==='23505')return res.status(409).json({error:'سبق أن قدمت عرضاً على هذا الطلب'});console.error('Reverse Offer Create Error:',error.message);res.status(500).json({error:'تعذر إرسال العرض حالياً'});}
 });
 
