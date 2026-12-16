@@ -10,6 +10,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Configure Firebase for the user app
+        env:
+          FIREBASE_GOOGLE_SERVICES_BASE64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_BASE64 }}
+        run: |
+          set -euo pipefail
+          test -n "$FIREBASE_GOOGLE_SERVICES_BASE64" || {
+            echo "::error::FIREBASE_GOOGLE_SERVICES_BASE64 repository secret is missing"
+            exit 1
+          }
+          mkdir -p app
+          printf '%s' "$FIREBASE_GOOGLE_SERVICES_BASE64" | base64 --decode > app/google-services.json
+          python3 -m json.tool app/google-services.json > /dev/null
+          python3 - <<'PY'
+          import json
+          with open("app/google-services.json", encoding="utf-8") as f:
+              data = json.load(f)
+          package_names = {
+              client.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              for client in data.get("client", [])
+          }
+          if "sy.aqari.ai" not in package_names:
+              raise SystemExit("Firebase config does not contain Android package sy.aqari.ai")
+          PY
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
