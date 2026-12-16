@@ -299,6 +299,7 @@ const marketSchemaReady = (async () => {
       contact_name VARCHAR(120) NOT NULL DEFAULT '',
       contact_phone VARCHAR(40) NOT NULL DEFAULT '',
       whatsapp VARCHAR(40) NOT NULL DEFAULT '',
+      owner_phone TEXT NOT NULL DEFAULT '',
       images JSONB NOT NULL DEFAULT '[]'::jsonb,
       status VARCHAR(20) NOT NULL DEFAULT 'pending',
       featured BOOLEAN NOT NULL DEFAULT FALSE,
@@ -331,6 +332,7 @@ const marketSchemaReady = (async () => {
       ADD COLUMN IF NOT EXISTS contact_name VARCHAR(120) NOT NULL DEFAULT '',
       ADD COLUMN IF NOT EXISTS contact_phone VARCHAR(40) NOT NULL DEFAULT '',
       ADD COLUMN IF NOT EXISTS whatsapp VARCHAR(40) NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS owner_phone TEXT NOT NULL DEFAULT '',
       ADD COLUMN IF NOT EXISTS images JSONB NOT NULL DEFAULT '[]'::jsonb,
       ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'pending',
       ADD COLUMN IF NOT EXISTS featured BOOLEAN NOT NULL DEFAULT FALSE,
@@ -1584,10 +1586,10 @@ app.post('/api/metrics/visit', async (req,res) => {
 app.get('/api/market/properties', async (req,res) => {
   try {
     const q=String(req.query.q||'').trim().slice(0,100), type=String(req.query.type||'').slice(0,40);
-    const values=[]; let where="status='approved'";
+    const values=[]; let where="status IN ('approved','sold','rented')";
     if(q){values.push('%'+q+'%');const n=values.length;where+=' AND (title ILIKE $'+n+' OR governorate ILIKE $'+n+' OR city ILIKE $'+n+' OR address ILIKE $'+n+')';}
     if(type){values.push(type);where+=' AND property_type=$'+values.length;}
-    const result=await pool.query('SELECT id,title,property_type,listing_type,governorate,city,address,area_m2,bedrooms,bathrooms,floor,finishing,deed_type,details,price,currency,description,contact_name,images,featured,views_count,contact_count,created_at FROM market_properties WHERE '+where+' ORDER BY featured DESC,created_at DESC LIMIT 100',values);
+    const result=await pool.query('SELECT id,title,property_type,listing_type,governorate,city,address,area_m2,bedrooms,bathrooms,floor,finishing,deed_type,details,price,currency,description,contact_name,images,featured,views_count,contact_count,created_at,status FROM market_properties WHERE '+where+' ORDER BY featured DESC,created_at DESC LIMIT 100',values);
     res.set('Cache-Control','no-store');res.json({success:true,properties:result.rows});
   } catch(error) {
     console.error('Public Market List Error:',error.message);
@@ -1600,13 +1602,13 @@ async function moderateMarketProperty(clean) {
   if(clean.images.length>4) return review('عدد الصور أكبر من حد الفحص الآلي؛ يحتاج الإعلان إلى مراجعة إدارية.');
   for(const imageUrl of clean.images) {
     try {
-      const parsed=new URL(imageUrl);
-      if(parsed.protocol!=='https:' || !/^[a-z0-9-]+\.supabase\.co$/i.test(parsed.hostname) || !parsed.pathname.startsWith('/storage/v1/object/public/'))
-        return review('مصدر إحدى الصور غير قابل للفحص الآمن؛ يحتاج الإعلان إلى مراجعة إدارية.');
-      const image=await axios.get(imageUrl,{responseType:'arraybuffer',timeout:5000,maxRedirects:0,maxContentLength:4*1024*1024,headers:{Accept:'image/jpeg,image/png,image/webp'}});
-      const mime=String(image.headers['content-type']||'').split(';')[0].toLowerCase();
-      if(!['image/jpeg','image/png','image/webp'].includes(mime)) return review('تعذر التحقق من نوع إحدى الصور.');
-      imageParts.push({inlineData:{mimeType:mime,data:Buffer.from(image.data).toString('base64')}});
+      if(/^data:image\/(jpeg|png|webp);base64,/i.test(imageUrl)){
+        const m=imageUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/i);if(!m)return review('إحدى الصور غير صالحة.');
+        const bytes=Buffer.from(m[2],'base64');if(!bytes.length||bytes.length>4*1024*1024)return review('حجم إحدى الصور يتجاوز الحد المسموح.');imageParts.push({inlineData:{mimeType:m[1].toLowerCase(),data:bytes.toString('base64')}});
+      }else{
+        const parsed=new URL(imageUrl);if(parsed.protocol!=='https:'||!/^[a-z0-9-]+\.supabase\.co$/i.test(parsed.hostname)||!parsed.pathname.startsWith('/storage/v1/object/public/'))return review('مصدر إحدى الصور غير قابل للفحص الآمن؛ يحتاج الإعلان إلى مراجعة إدارية.');
+        const image=await axios.get(imageUrl,{responseType:'arraybuffer',timeout:5000,maxRedirects:0,maxContentLength:4*1024*1024,headers:{Accept:'image/jpeg,image/png,image/webp'}});const mime=String(image.headers['content-type']||'').split(';')[0].toLowerCase();if(!['image/jpeg','image/png','image/webp'].includes(mime))return review('تعذر التحقق من نوع إحدى الصور.');imageParts.push({inlineData:{mimeType:mime,data:Buffer.from(image.data).toString('base64')}});
+      }
     } catch(error) {
       console.warn('[Market Moderation] Image inspection unavailable:',error.message);
       return review('تعذر فحص إحدى الصور حالياً؛ بقي الإعلان بانتظار المراجعة.');
@@ -1664,7 +1666,7 @@ app.post('/api/market/properties', requireSession, requireBusinessAccount, async
     contact_name:String(b.contact_name||'').trim().slice(0,120),
     contact_phone:String(b.contact_phone||'').trim().slice(0,40),
     whatsapp:String(b.whatsapp||b.contact_phone||'').trim().slice(0,40),
-    images:Array.isArray(b.images)?b.images.filter(x=>typeof x==='string'&&/^https:\/\//i.test(x)).slice(0,8):[]
+    images:Array.isArray(b.images)?b.images.filter(x=>typeof x==='string'&&(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(x)||/^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\//i.test(x))).slice(0,8):[]
   };
   if(!clean.title||!clean.contact_phone||!Number.isFinite(clean.price)||clean.price<=0||!['بيع','إيجار'].includes(clean.listing_type)) return res.status(400).json({error:'عنوان الإعلان ورقم التواصل والسعر ونوع العرض مطلوبة'});
   if(['أرض زراعية','أرض معدّة للبناء'].includes(clean.property_type)&&clean.listing_type!=='بيع') return res.status(400).json({error:'الأراضي الزراعية وأراضي البناء متاحة للبيع فقط.'});
@@ -1673,8 +1675,8 @@ app.post('/api/market/properties', requireSession, requireBusinessAccount, async
     const status=moderation.approved?'approved':'pending';
     clean.details={...clean.details,ai_moderation:{decision:status,reason:moderation.reason,checked_at:new Date().toISOString()}};
     const result=await pool.query(
-      'INSERT INTO market_properties(title,property_type,listing_type,governorate,city,address,area_m2,bedrooms,bathrooms,floor,finishing,deed_type,details,price,currency,description,contact_name,contact_phone,whatsapp,images,status,published_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,$15,$16,$17,$18,$19,$20::jsonb,$21,CASE WHEN $21::text=\'approved\' THEN now() ELSE NULL END) RETURNING id,status,created_at',
-      [clean.title,clean.property_type,clean.listing_type,clean.governorate,clean.city,clean.address,clean.area_m2,clean.bedrooms,clean.bathrooms,clean.floor,clean.finishing,clean.deed_type,JSON.stringify(clean.details),clean.price,clean.currency,clean.description,clean.contact_name||req.authPhone,clean.contact_phone,clean.whatsapp,JSON.stringify(clean.images),status]
+      'INSERT INTO market_properties(title,property_type,listing_type,governorate,city,address,area_m2,bedrooms,bathrooms,floor,finishing,deed_type,details,price,currency,description,contact_name,contact_phone,whatsapp,images,status,published_at,owner_phone) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$14,$15,$16,$17,$18,$19,$20::jsonb,$21,CASE WHEN $21::text=\'approved\' THEN now() ELSE NULL END,$22) RETURNING id,status,created_at',
+      [clean.title,clean.property_type,clean.listing_type,clean.governorate,clean.city,clean.address,clean.area_m2,clean.bedrooms,clean.bathrooms,clean.floor,clean.finishing,clean.deed_type,JSON.stringify(clean.details),clean.price,clean.currency,clean.description,clean.contact_name||req.authPhone,clean.contact_phone,clean.whatsapp,JSON.stringify(clean.images),status,req.authPhone]
     );
     const message=moderation.approved
       ? 'وافق الفحص الذكي على إعلانك وتم نشره في السوق العقاري.'
@@ -1685,6 +1687,35 @@ app.post('/api/market/properties', requireSession, requireBusinessAccount, async
     res.status(500).json({error:'تعذر إرسال الإعلان حالياً'});
   }
 });
+app.get('/api/market/my-properties',requireSession,requireBusinessAccount,async(req,res)=>{
+ try{const r=await pool.query("SELECT id,title,property_type,listing_type,city,address,area_m2,floor,finishing,deed_type,details,price,currency,description,contact_phone,images,status,created_at,updated_at FROM market_properties WHERE owner_phone=$1 ORDER BY created_at DESC LIMIT 100",[req.authPhone]);res.set('Cache-Control','no-store');res.json({success:true,properties:r.rows});}
+ catch(error){console.error('Market My Listings Error:',error.message);res.status(500).json({error:'تعذر تحميل منشوراتك حالياً'});}
+});
+app.put('/api/market/properties/:id',requireSession,requireBusinessAccount,async(req,res)=>{
+ const id=Number(req.params.id),b=req.body||{};if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'معرّف الإعلان غير صالح'});
+ const title=String(b.title||'').trim().slice(0,180),type=String(b.property_type||'شقة سكنية').slice(0,40),listing=String(b.listing_type||'بيع'),price=Number(b.price),phone=String(b.contact_phone||'').trim().slice(0,40);
+ const images=Array.isArray(b.images)?b.images.filter(x=>typeof x==='string'&&(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(x)||/^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\//i.test(x))).slice(0,8):[];
+ if(!title||!phone||!Number.isFinite(price)||price<=0||!['بيع','إيجار'].includes(listing))return res.status(400).json({error:'العنوان والسعر ورقم التواصل ونوع العرض مطلوبة'});
+ if(['أرض زراعية','أرض معدّة للبناء'].includes(type)&&listing!=='بيع')return res.status(400).json({error:'الأراضي متاحة للبيع فقط.'});
+ try{
+  const own=await pool.query('SELECT id FROM market_properties WHERE id=$1 AND owner_phone=$2',[id,req.authPhone]);if(!own.rowCount)return res.status(404).json({error:'الإعلان غير موجود ضمن منشورات حسابك'});
+  const clean={title,property_type:type,listing_type:listing,city:String(b.city||'').trim().slice(0,100),address:String(b.address||'').trim().slice(0,500),area_m2:Number(b.area_m2)||null,floor:String(b.floor||'').trim().slice(0,40),finishing:String(b.finishing||'').trim().slice(0,80),deed_type:String(b.deed_type||'').trim().slice(0,80),details:b.details&&typeof b.details==='object'&&!Array.isArray(b.details)?b.details:{},price,currency:String(b.currency||'USD'),description:String(b.description||'').trim().slice(0,3000),contact_phone:phone,whatsapp:String(b.whatsapp||phone).trim().slice(0,40),images};
+  const moderation=await moderateMarketProperty(clean),status=moderation.approved?'approved':'pending';clean.details={...clean.details,ai_moderation:{decision:status,reason:moderation.reason,checked_at:new Date().toISOString()}};
+  const r=await pool.query("UPDATE market_properties SET title=$1,property_type=$2,listing_type=$3,city=$4,address=$5,area_m2=$6,floor=$7,finishing=$8,deed_type=$9,details=$10::jsonb,price=$11,currency=$12,description=$13,contact_phone=$14,whatsapp=$15,images=$16::jsonb,status=$17,published_at=CASE WHEN $17='approved' THEN NOW() ELSE NULL END,updated_at=NOW() WHERE id=$18 AND owner_phone=$19 RETURNING id,status,updated_at",[clean.title,clean.property_type,clean.listing_type,clean.city,clean.address,clean.area_m2,clean.floor,clean.finishing,clean.deed_type,JSON.stringify(clean.details),clean.price,clean.currency,clean.description,clean.contact_phone,clean.whatsapp,JSON.stringify(clean.images),status,id,req.authPhone]);
+  res.json({success:true,property:r.rows[0],message:moderation.approved?'تم حفظ التعديلات ونشر الإعلان.':'تم حفظ التعديلات، والإعلان بانتظار المراجعة.'});
+ }catch(error){console.error('Market Property Update Error:',error.message);res.status(500).json({error:'تعذر حفظ تعديلات الإعلان حالياً'});}
+});
+app.delete('/api/market/properties/:id',requireSession,requireBusinessAccount,async(req,res)=>{
+ const id=Number(req.params.id);if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'معرّف الإعلان غير صالح'});
+ try{const r=await pool.query('DELETE FROM market_properties WHERE id=$1 AND owner_phone=$2 RETURNING id',[id,req.authPhone]);if(!r.rowCount)return res.status(404).json({error:'الإعلان غير موجود ضمن منشورات حسابك'});res.json({success:true,deletedId:r.rows[0].id})}
+ catch(error){console.error('Market Property Delete Error:',error.message);res.status(500).json({error:'تعذر حذف الإعلان حالياً'});}
+});
+app.post('/api/market/properties/:id/status',requireSession,requireBusinessAccount,async(req,res)=>{
+ const id=Number(req.params.id),status=String(req.body?.status||'');if(!Number.isSafeInteger(id)||id<1||!['approved','sold','rented'].includes(status))return res.status(400).json({error:'حالة الإعلان غير صالحة'});
+ try{const r=await pool.query("UPDATE market_properties SET status=$1,published_at=CASE WHEN $1='approved' THEN NOW() ELSE published_at END,updated_at=NOW() WHERE id=$2 AND owner_phone=$3 AND ($1<>'rented' OR listing_type='إيجار') AND ($1<>'sold' OR listing_type='بيع') RETURNING id,status",[status,id,req.authPhone]);if(!r.rowCount)return res.status(404).json({error:'تعذر تحديث الحالة: تحقق من ملكية الإعلان ونوع العرض'});res.json({success:true,property:r.rows[0]})}
+ catch(error){console.error('Market Property Status Error:',error.message);res.status(500).json({error:'تعذر تحديث حالة الإعلان'});}
+});
+
 app.post('/api/market/properties/:id/view', async (req,res) => {
   const id=Number(req.params.id);
   if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'معرّف العقار غير صالح'});
