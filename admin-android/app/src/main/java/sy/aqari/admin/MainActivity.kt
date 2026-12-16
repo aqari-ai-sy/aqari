@@ -39,13 +39,14 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 
 private const val API = "https://aqari-backend-b6sk.onrender.com"
 private val Gold = Color(0xFFD7AD62)
 private val Background = Color(0xFF0B0C0E)
 private val Panel = Color(0xFF171A1E)
 private val Muted = Color(0xFFAAA7A0)
-private val client = OkHttpClient()
+private val client = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(35, TimeUnit.SECONDS).writeTimeout(35, TimeUnit.SECONDS).callTimeout(45, TimeUnit.SECONDS).build()
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,11 +73,12 @@ private suspend fun api(path: String, method: String = "GET", token: String = ""
     val builder = Request.Builder().url(API + path)
     if (token.isNotBlank()) builder.header("Authorization", "Bearer $token")
     if (method == "POST") builder.post((body ?: JSONObject()).toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
-    val response = client.newCall(builder.build()).execute()
-    val text = response.body?.string().orEmpty()
-    val json = try { JSONObject(text) } catch (_: Exception) { JSONObject().put("error", "استجابة غير مفهومة من الخادم") }
-    if (!response.isSuccessful) throw IOException(json.optString("error", "تعذر تنفيذ الطلب"))
-    json
+    client.newCall(builder.build()).execute().use { response ->
+        val text = response.body?.string().orEmpty()
+        val json = try { JSONObject(text) } catch (_: Exception) { JSONObject().put("error", "استجابة غير مفهومة من الخادم") }
+        if (!response.isSuccessful) throw IOException(json.optString("error", "تعذر تنفيذ الطلب"))
+        json
+    }
 }
 
 @Composable
