@@ -77,14 +77,15 @@ object AqariApi {
         path: String,
         method: String = "GET",
         body: JSONObject? = null,
-        authenticated: Boolean = false
+        authenticated: Boolean = false,
+        readTimeoutMs: Int = 25000
     ): JSONObject = withContext(Dispatchers.IO) {
         var connection: HttpURLConnection? = null
         try {
             connection = (URL(BASE_URL + path).openConnection() as HttpURLConnection).apply {
                 requestMethod = method
                 connectTimeout = 12000
-                readTimeout = 25000
+                readTimeout = readTimeoutMs
                 setRequestProperty("Accept", "application/json")
                 if (body != null) {
                     doOutput = true
@@ -157,7 +158,7 @@ object AqariApi {
     suspend fun contactProperty(context: Context, id: Long): JSONObject =
         request(context, "/api/market/properties/$id/contact", "POST", JSONObject())
     suspend fun chat(context: Context, message: String, history: JSONArray = JSONArray()): JSONObject =
-        request(context, "/api/chat", "POST", JSONObject().put("message", message).put("history", history), AqariApi.hasSession(context))
+        request(context, "/api/chat", "POST", JSONObject().put("message", message).put("history", history), AqariApi.hasSession(context), 90000)
     suspend fun chatMedia(
         context: Context, message: String, image: String = "", audio: String = "",
         audioMimeType: String = "audio/mp4", history: JSONArray = JSONArray()
@@ -168,7 +169,7 @@ object AqariApi {
             body.put("audio", audio)
             body.put("audioMimeType", audioMimeType)
         }
-        return request(context, "/api/chat", "POST", body, AqariApi.hasSession(context))
+        return request(context, "/api/chat", "POST", body, AqariApi.hasSession(context), 120000)
     }
     suspend fun registerDeviceToken(context: Context, token: String): JSONObject =
         request(context, "/api/notifications/device-token", "POST",
