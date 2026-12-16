@@ -587,7 +587,7 @@ private fun ToolsPage(context: Context) {
                     OutlinedTextField(rawOffers, { rawOffers = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الصق نص العروض") }, minLines = 4)
                     Button(onClick = {
                         val pieces = rawOffers.split(Regex("\\n\\s*(?=(?:عرض|العرض)\\s*\\d+|[-•])")).map { it.trim() }.filter { it.isNotBlank() }
-                        formattedOffers = if (pieces.isEmpty()) "أدخل نص العروض أولاً." else pieces.mapIndexed { index, value -> "العرض " + (index+1) + "\\n" + value }.joinToString("\\n\\n──────────\\n\\n")
+                        formattedOffers = if (pieces.isEmpty()) "أدخل نص العروض أولاً." else pieces.mapIndexed { index, value -> "العرض " + (index+1) + "\n" + value }.joinToString("\n\n──────────\n\n")
                     }) { Text("تنسيق وفصل العروض") }
                     if (formattedOffers.isNotBlank()) Text(formattedOffers, color = AqariMuted, fontSize = 11.sp)
                 }
