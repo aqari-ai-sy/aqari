@@ -169,7 +169,19 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
  <div id="marketNotice" class="notice" role="status" aria-live="polite"></div>
 </div>
 <div id="reverseRequestsSection" class="hidden">
- <div class="panel"><div class="top"><div><h2>طلبات المنافسة والعروض</h2><p class="muted">متابعة طلبات العملاء وعروض المكاتب، مع إظهار أرقام التواصل للإدارة فقط.</p></div><button class="secondary" id="refreshReverseRequestsBtn">تحديث القائمة</button></div><div id="reverseRequestsNotice" class="notice"></div><div id="reverseRequestsList" class="muted">جاري تحميل الطلبات...</div></div>
+ <div class="panel">
+  <div class="top"><div><h2>إدارة الطلبات والعروض</h2><p class="muted">فصل كامل بين طلبات المشترين وعروض المكاتب. الحذف نهائي من الطرفين، والتعليق يخفي العنصر مؤقتاً.</p></div><button class="secondary" id="refreshReverseRequestsBtn">تحديث القوائم</button></div>
+  <div class="actions"><button class="primary" id="reverseAdminRequestsTab">طلبات المشترين</button><button class="secondary" id="reverseAdminOffersTab">عروض المكاتب</button></div>
+  <div class="grid" style="margin-top:14px">
+   <div><label for="reverseAdminSearch">بحث بالاسم أو الهاتف أو رقم الطلب</label><input id="reverseAdminSearch" placeholder="اكتب كلمة البحث..."></div>
+   <div><label for="reverseAdminGovernorate">المحافظة</label><select id="reverseAdminGovernorate"><option value="">كل المحافظات</option><option value="دمشق">دمشق</option><option value="ريف دمشق">ريف دمشق</option><option value="حلب">حلب</option><option value="حمص">حمص</option><option value="حماة">حماة</option><option value="اللاذقية">اللاذقية</option><option value="طرطوس">طرطوس</option><option value="إدلب">إدلب</option><option value="الحسكة">الحسكة</option><option value="دير الزور">دير الزور</option><option value="الرقة">الرقة</option><option value="السويداء">السويداء</option><option value="درعا">درعا</option><option value="القنيطرة">القنيطرة</option></select></div>
+   <div><label for="reverseAdminStatus">الحالة</label><select id="reverseAdminStatus"><option value="">كل الحالات</option><option value="open">مفتوح</option><option value="accepted">تم قبول عرض</option><option value="closed">مغلق</option><option value="suspended">معلّق إدارياً</option><option value="pending">بانتظار الرد</option><option value="not_selected">مرفوض / غير مختار</option></select></div>
+   <div><label for="reverseAdminRole">نوع صاحب الطلب</label><select id="reverseAdminRole"><option value="">كل أنواع الحسابات</option><option value="personal">حساب شخصي</option><option value="business">حساب تجاري</option></select></div>
+  </div>
+  <div id="reverseRequestsNotice" class="notice"></div>
+  <div id="reverseRequestsList" class="muted" style="margin-top:14px">جاري تحميل الطلبات...</div>
+  <div id="reverseOffersList" class="muted hidden" style="margin-top:14px">جاري تحميل العروض...</div>
+ </div>
 </div>
 <div id="featuresSection" class="hidden"><div class="panel"><div class="top"><div><h2>التحكم بالخدمات</h2><p class="muted">تؤثر المفاتيح على واجهة الموقع وواجهات API المرتبطة بها.</p></div><button class="secondary" id="refreshFeaturesBtn">تحديث</button></div><div id="featuresList" class="module-grid">جاري تحميل الخدمات...</div><div id="featuresNotice" class="notice"></div></div></div>
 <div id="complaintsSection" class="hidden"><div class="panel"><div class="top"><div><h2>الشكاوى والمقترحات</h2><p class="muted">رسائل الزوار مع حالة المعالجة والرد الإداري.</p></div><button class="secondary" id="refreshComplaintsBtn">تحديث</button></div><div id="complaintsNotice" class="notice"></div><div id="complaintsList" class="muted">جاري تحميل الرسائل...</div></div></div>
@@ -462,48 +474,38 @@ async function loadFeatures(){
 }
 $('refreshFeaturesBtn').onclick=loadFeatures;
 
-async function loadAdminReverseRequests(){
- const host=$('reverseRequestsList');host.textContent='جاري تحميل الطلبات...';
- try{
-  const d=await call('/api/admin/reverse-requests');host.replaceChildren();
-  const rows=d.requests||[];
-  if(!rows.length){host.textContent='لا توجد طلبات حتى الآن.';return;}
-  rows.forEach(q=>{
-   const card=el('article','item'),head=el('div','itemtop'),info=el('div'),status=el('span','status'+(q.status==='closed'?' off':''),q.status==='open'?'مفتوح':q.status==='accepted'?'تم قبول عرض':'مغلق');
-   info.append(el('h3','',('طلب #'+q.id+' · '+q.request_kind+' · '+q.property_type)),el('div','meta','تاريخ النشر: '+new Date(q.created_at).toLocaleString('ar')+' · الحالة: '+status.textContent));
-   head.append(info,status);card.append(head);
-   const details=[
-    'صاحب الطلب: '+(q.buyer_name||'غير متوفر'),
-    'نوع حساب صاحب الطلب: '+(q.requester_type==='business'?'مكتب عقاري':'حساب شخصي'),
-    'رقم صاحب الطلب: '+(q.buyer_phone||'غير متوفر'),
-    'المحافظة: '+(q.governorate||'—')+' · المدينة: '+(q.city||'—')+' · المنطقة: '+(q.area_name||'—'),
-    'المساحة المطلوبة: '+(q.area_m2||'غير محددة')+' م² · الحد الأدنى: '+(q.area_min||'—')+' · الحد الأعلى: '+(q.area_max||'—')+' · الغرف: '+(q.rooms_count||'غير محدد'),
-    'الميزانية: '+(q.budget_min||'—')+' إلى '+(q.budget_max||'غير محددة')+' '+(q.currency||''),
-    'طريقة الدفع: '+(q.payment_method||'غير محددة'),
-    'التفاصيل: '+(q.details||'لا توجد تفاصيل إضافية'),
-    'معرّف العرض المقبول: '+(q.accepted_offer_id||'لا يوجد')
-   ];
-   details.forEach(t=>card.append(el('p','meta',t)));
-   if(q.buyer_phone){
-    const actions=el('div','actions'),tel=document.createElement('a'),wa=document.createElement('a');
-    tel.className='primary';tel.href='tel:'+q.buyer_phone;tel.textContent='اتصال بصاحب الطلب';tel.style.textDecoration='none';tel.style.padding='12px 16px';tel.style.borderRadius='11px';
-    wa.className='secondary';wa.href='https://wa.me/'+String(q.buyer_phone).replace(/[^0-9]/g,'');wa.target='_blank';wa.rel='noopener';wa.textContent='واتساب صاحب الطلب';wa.style.textDecoration='none';wa.style.padding='12px 16px';wa.style.borderRadius='11px';
-    actions.append(tel,wa);card.append(actions);
-   }
-   const offers=el('div','module-grid');
-   (q.offers||[]).forEach(o=>{
-    const oc=el('div','module-card');
-    oc.append(el('b','',o.office_name||'مقدم العرض'),el('p','meta','رقم مقدم العرض: '+(o.office_phone||'غير متوفر')),el('p','meta','العرض: '+o.price+' '+o.currency),el('p','meta','التفاصيل: '+(o.description||'—')),el('span','status'+(o.status==='accepted'?'':o.status==='pending'?' off':''),o.status==='accepted'?'العرض الموافق عليه':o.status==='not_selected'?'مرفوض / غير مختار':'بانتظار رد صاحب الطلب'));
-    if(o.office_phone){const row=el('div','actions'),callLink=document.createElement('a'),waLink=document.createElement('a');callLink.href='tel:'+o.office_phone;callLink.textContent='اتصال بالمكتب';waLink.href='https://wa.me/'+String(o.office_phone).replace(/[^0-9]/g,'');waLink.target='_blank';waLink.rel='noopener';waLink.textContent='واتساب المكتب';[callLink,waLink].forEach(x=>{x.className='secondary';x.style.cssText='text-decoration:none;padding:9px 12px;border-radius:9px'});row.append(callLink,waLink);oc.append(row);}
-    if(o.status==='pending'&&q.status!=='closed')oc.append(adminButton('رفض العرض','danger',async()=>{if(!confirm('تأكيد رفض هذا العرض إدارياً؟'))return;try{await call('/api/admin/reverse-requests/'+q.id+'/action',{method:'POST',body:JSON.stringify({action:'reject_offer',offer_id:o.id})});notice('reverseRequestsNotice','تم رفض العرض.');await loadAdminReverseRequests()}catch(e){notice('reverseRequestsNotice',e.message,true)}}));
-    offers.append(oc);
-   });
-   card.append(el('h3','','العروض المقدمة ('+(q.offers||[]).length+')'),offers);
-   if(q.status!=='closed')card.append(adminButton('إلغاء / إغلاق الطلب','danger',async()=>{if(!confirm('تأكيد إغلاق هذا الطلب؟ سيتم إيقاف استقبال العروض المعلقة.'))return;try{await call('/api/admin/reverse-requests/'+q.id+'/action',{method:'POST',body:JSON.stringify({action:'close_request'})});notice('reverseRequestsNotice','تم إغلاق الطلب.');await loadAdminReverseRequests()}catch(e){notice('reverseRequestsNotice',e.message,true)}}));
-   host.append(card);
-  });
- }catch(e){host.textContent=e.message}
+let reverseAdminData={requests:[]},reverseAdminView='requests';
+function reverseAdminAction(id,action,offerId){
+ const labels={delete_request:'حذف الطلب نهائياً مع جميع عروضه؟ لن يظهر لأي طرف بعد ذلك.',delete_offer:'حذف هذا العرض نهائياً من حساب المكتب ومن عروض المشتري؟',suspend_request:'تعليق الطلب وإخفاؤه عن المكاتب مؤقتاً؟',suspend_offer:'تعليق العرض وإخفاؤه عن المكتب والمشتري مؤقتاً؟',activate_request:'إعادة تفعيل الطلب ليظهر للمكاتب؟',activate_offer:'إعادة تفعيل العرض ليظهر للطرفين؟'};
+ if(!confirm(labels[action]||'تأكيد تنفيذ الإجراء؟'))return;
+ call('/api/admin/reverse-requests/'+id+'/action',{method:'POST',body:JSON.stringify({action,offer_id:offerId})}).then(d=>{notice('reverseRequestsNotice',d.message||'تم تنفيذ الإجراء.');return loadAdminReverseRequests()}).catch(e=>notice('reverseRequestsNotice',e.message,true));
 }
+function reverseAdminFilters(){return {term:String($('reverseAdminSearch').value||'').trim().toLowerCase(),gov:$('reverseAdminGovernorate').value,status:$('reverseAdminStatus').value,role:$('reverseAdminRole').value};}
+function renderAdminReverseLists(){
+ const {term,gov,status,role}=reverseAdminFilters(),requests=reverseAdminData.requests||[],reqHost=$('reverseRequestsList'),offerHost=$('reverseOffersList');reqHost.replaceChildren();offerHost.replaceChildren();
+ const requestRows=requests.filter(q=>{const hay=[q.id,q.buyer_name,q.buyer_phone,q.governorate,q.city,q.property_type].join(' ').toLowerCase();return (!term||hay.includes(term))&&(!gov||q.governorate===gov)&&(!role||q.requester_type===role)&&(!status||(status==='suspended'?q.admin_suspended:!['pending','not_selected'].includes(status)&&q.status===status));});
+ const offers=requests.flatMap(q=>(q.offers||[]).map(o=>({...o,request:q}))).filter(o=>{const q=o.request,hay=[o.id,q.id,o.office_name,o.office_phone,q.governorate,q.property_type].join(' ').toLowerCase();return (!term||hay.includes(term))&&(!gov||q.governorate===gov)&&(!role||q.requester_type===role)&&(!status||(status==='suspended'?o.admin_suspended:status==='pending'||status==='not_selected'?o.status===status:false));});
+ if(reverseAdminView==='requests'){
+  if(!requestRows.length){reqHost.textContent='لا توجد طلبات مطابقة للفلاتر.';return;}
+  requestRows.forEach(q=>{const card=el('article','item'),top=el('div','itemtop'),info=el('div'),s=!!q.admin_suspended,state=s?'معلّق إدارياً':q.status==='open'?'مفتوح':q.status==='accepted'?'تم قبول عرض':'مغلق';info.append(el('h3','','طلب مشتري #'+q.id+' · '+q.request_kind+' · '+q.property_type),el('div','meta','النشر: '+new Date(q.created_at).toLocaleString('ar')+' · '+state));top.append(info,el('span','status'+((s||q.status==='closed')?' off':''),state));card.append(top);
+   ['صاحب الطلب: '+(q.buyer_name||'—'),'نوع الحساب: '+(q.requester_type==='business'?'تجاري':'شخصي'),'رقم المشتري: '+(q.buyer_phone||'—'),'المحافظة: '+(q.governorate||'—')+' · المنطقة: '+(q.area_name||'—'),'نوع العقار: '+q.property_type+' · المساحة: '+(q.area_m2||'غير محددة')+' م² · الغرف: '+(q.rooms_count||'غير محدد'),'الميزانية: '+(q.budget_min||'—')+' إلى '+(q.budget_max||'غير محددة')+' '+(q.currency||''),'طريقة الدفع: '+(q.payment_method||'غير محددة'),'التفاصيل: '+(q.details||'لا توجد تفاصيل'),'العروض المرتبطة: '+(q.offers||[]).length].forEach(t=>card.append(el('p','meta',t)));
+   if(q.buyer_phone){const links=el('div','actions'),tel=document.createElement('a'),wa=document.createElement('a');tel.href='tel:'+q.buyer_phone;tel.textContent='اتصال بالمشتري';wa.href='https://wa.me/'+String(q.buyer_phone).replace(/[^0-9]/g,'');wa.target='_blank';wa.rel='noopener';wa.textContent='واتساب المشتري';[tel,wa].forEach(x=>{x.className='secondary';x.style.cssText='text-decoration:none;padding:9px 12px;border-radius:9px'});links.append(tel,wa);card.append(links);}
+   const actions=el('div','actions');actions.append(adminButton(s?'إعادة تفعيل الطلب':'تعليق الطلب','secondary',()=>reverseAdminAction(q.id,s?'activate_request':'suspend_request')));actions.append(adminButton('حذف الطلب نهائياً','danger',()=>reverseAdminAction(q.id,'delete_request')));card.append(actions);reqHost.append(card);
+  });
+ }else{
+  if(!offers.length){offerHost.textContent='لا توجد عروض مطابقة للفلاتر.';return;}
+  offers.forEach(o=>{const q=o.request,card=el('article','item'),top=el('div','itemtop'),info=el('div'),s=!!o.admin_suspended,state=s?'معلّق إدارياً':o.status==='accepted'?'مقبول':o.status==='not_selected'?'مرفوض / غير مختار':'بانتظار رد المشتري';info.append(el('h3','','عرض مكتب #'+o.id+' · على طلب المشتري #'+q.id),el('div','meta','تاريخ العرض: '+new Date(o.created_at).toLocaleString('ar')+' · '+state));top.append(info,el('span','status'+((s||o.status==='not_selected')?' off':''),state));card.append(top);
+   ['المكتب: '+(o.office_name||'—'),'رقم المكتب: '+(o.office_phone||'—'),'الطلب المرتبط: '+q.request_kind+' · '+q.property_type+' · '+(q.governorate||'—'),'السعر: '+o.price+' '+o.currency,'تفاصيل العرض: '+(o.description||'—')].forEach(t=>card.append(el('p','meta',t)));
+   const actions=el('div','actions');actions.append(adminButton(s?'إعادة تفعيل العرض':'تعليق العرض','secondary',()=>reverseAdminAction(q.id,s?'activate_offer':'suspend_offer',o.id)));actions.append(adminButton('حذف العرض نهائياً','danger',()=>reverseAdminAction(q.id,'delete_offer',o.id)));
+   if(o.status==='pending'&&!s)actions.append(adminButton('رفض العرض','danger',()=>{if(!confirm('تأكيد رفض العرض إدارياً؟'))return;call('/api/admin/reverse-requests/'+q.id+'/action',{method:'POST',body:JSON.stringify({action:'reject_offer',offer_id:o.id})}).then(d=>{notice('reverseRequestsNotice',d.message);return loadAdminReverseRequests()}).catch(e=>notice('reverseRequestsNotice',e.message,true))}));
+   card.append(actions);offerHost.append(card);
+  });
+ }
+}
+async function loadAdminReverseRequests(){$('reverseRequestsList').textContent='جاري تحميل طلبات المشترين...';$('reverseOffersList').textContent='جاري تحميل عروض المكاتب...';try{reverseAdminData=await call('/api/admin/reverse-requests');renderAdminReverseLists()}catch(e){$('reverseRequestsList').textContent=e.message;$('reverseOffersList').textContent=e.message}}
+function setReverseAdminView(view){reverseAdminView=view;$('reverseRequestsList').classList.toggle('hidden',view!=='requests');$('reverseOffersList').classList.toggle('hidden',view!=='offers');$('reverseAdminRequestsTab').className=view==='requests'?'primary':'secondary';$('reverseAdminOffersTab').className=view==='offers'?'primary':'secondary';renderAdminReverseLists()}
+$('reverseAdminRequestsTab').onclick=()=>setReverseAdminView('requests');$('reverseAdminOffersTab').onclick=()=>setReverseAdminView('offers');
+['reverseAdminSearch','reverseAdminGovernorate','reverseAdminStatus','reverseAdminRole'].forEach(id=>$(id).addEventListener(id==='reverseAdminSearch'?'input':'change',renderAdminReverseLists));
 $('refreshReverseRequestsBtn').onclick=loadAdminReverseRequests;
 async function loadComplaints(){const host=$('complaintsList');host.textContent='جاري تحميل الرسائل...';try{const d=await call('/api/admin/complaints');host.replaceChildren();if(!d.complaints.length){host.textContent='لا توجد شكاوى أو مقترحات حتى الآن.';return}d.complaints.forEach(c=>{const card=el('article','item'),top=el('div','itemtop'),copy=el('div');copy.append(el('h3','',c.subject+' · #'+c.id),el('div','meta',(c.name||'دون اسم')+' · '+(c.phone||c.email||'دون وسيلة تواصل')+' · '+c.category+' · '+new Date(c.created_at).toLocaleString('ar')),el('p','',c.message));top.append(copy);card.append(top);if(c.attachment_data_url){const shot=document.createElement('a');shot.href=c.attachment_data_url;shot.target='_blank';shot.rel='noopener';shot.textContent='فتح لقطة الشاشة المرفقة';shot.style.cssText='display:inline-block;margin:8px 0;color:var(--gold)';card.append(shot);const image=document.createElement('img');image.src=c.attachment_data_url;image.alt='لقطة الشاشة المرفقة بالشكوى';image.loading='lazy';image.style.cssText='display:block;max-width:min(100%,520px);max-height:320px;object-fit:contain;border:1px solid var(--line);border-radius:12px;margin:8px 0';card.append(image)}const status=document.createElement('select');[['new','جديدة'],['in_progress','قيد المعالجة'],['resolved','تمت المعالجة'],['closed','مغلقة']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;status.append(o)});status.value=c.status;const reply=document.createElement('textarea');reply.placeholder='الرد الإداري أو ملاحظات المتابعة';reply.value=c.admin_reply||'';reply.style.marginTop='10px';const save=adminButton('حفظ الحالة والرد','primary',async()=>{try{await call('/api/admin/complaints/'+c.id,{method:'POST',body:JSON.stringify({status:status.value,admin_reply:reply.value})});notice('complaintsNotice','تم حفظ تحديث الشكوى.');await loadComplaints()}catch(e){alert(e.message)}});card.append(status,reply,save);host.append(card)})}catch(e){host.textContent=e.message}}
 $('refreshComplaintsBtn').onclick=loadComplaints;
