@@ -2341,9 +2341,6 @@ const reverseRequestsSchemaReady = (async () => {
     ('reverse_offer_admin_rejected',TRUE),('admin_broadcast',TRUE),
     ('ad_approved',TRUE),('ad_rejected',TRUE)
     ON CONFLICT(notification_type) DO NOTHING`);
-  await pool.query("CREATE OR REPLACE FUNCTION aqari_notification_gate() RETURNS trigger LANGUAGE plpgsql AS 'DECLARE allowed BOOLEAN; BEGIN SELECT enabled INTO allowed FROM notification_controls WHERE notification_type=NEW.notification_type; IF allowed IS FALSE THEN RETURN NULL; END IF; RETURN NEW; END;'");
-  await pool.query('DROP TRIGGER IF EXISTS user_notifications_gate ON user_notifications');
-  await pool.query('CREATE TRIGGER user_notifications_gate BEFORE INSERT ON user_notifications FOR EACH ROW EXECUTE FUNCTION aqari_notification_gate()');
 })().catch(error => { console.error('Reverse requests schema initialization failed:', error.message); throw error; });
 
 async function requireReverseAccount(req,res,next){
