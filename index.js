@@ -1717,7 +1717,7 @@ app.post('/api/admin/music-upload',requireAdmin,async(req,res)=>{
    file_data BYTEA NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
   await pool.query('INSERT INTO admin_music_uploads(id,filename,mime_type,file_data) VALUES($1,$2,$3,$4)',[id,filename,mimeType,bytes]);
-  res.json({success:true,id,url:'/api/music/'+id,filename});
+  res.json({success:true,id,url:'https://aqari-backend-b6sk.onrender.com/api/music/'+id,filename});
  }catch(error){console.error('Admin Music Upload Error:',error.message);res.status(500).json({error:'تعذر رفع ملف الموسيقى وحفظه.'});}
 });
 app.get('/api/music/:id',async(req,res)=>{
