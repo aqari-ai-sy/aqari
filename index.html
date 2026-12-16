@@ -619,6 +619,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
      </form>
     </div>
     <div id="reverseMinePanel" style="display:none;text-align:right"><h2 style="color:var(--gold2)">طلباتي المنشورة</h2><div id="reverseMineList"></div></div>
+    <div id="reverseOfferFormPanel" class="market-card" style="display:none;max-width:760px;margin:18px auto;padding:22px;text-align:right;border:1px solid var(--line);border-radius:18px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="color:var(--gold2);margin:0">تجهيز عرض المكتب</h2><button class="btn" type="button" onclick="closeReverseOfferForm()">إلغاء</button></div><p class="muted">أدخل تفاصيل العرض ضمن هذه البطاقة، وسيصل للمشتري للمقارنة مع بقية العروض.</p><form id="reverseOfficeOfferForm" onsubmit="submitReverseOfficeOffer(event)"><input type="hidden" id="reverseOfferRequestId"><div class="form-grid"><div class="field"><label for="reverseOfferPrice">سعر العرض *</label><input id="reverseOfferPrice" type="number" min="1" step="0.01" required placeholder="أدخل السعر"></div><div class="field"><label for="reverseOfferCurrency">العملة *</label><select id="reverseOfferCurrency" required><option value="USD">دولار أمريكي</option><option value="SYP">ليرة سورية</option><option value="SYP_NEW">ليرة سورية جديدة</option></select></div><div class="field" style="grid-column:1/-1"><label for="reverseOfferDescription">تفاصيل العرض *</label><textarea id="reverseOfferDescription" rows="4" maxlength="1500" required placeholder="اشرح مواصفات العقار وموقعه وحالته وما يتضمنه العرض"></textarea></div></div><div style="display:flex;justify-content:flex-start;margin-top:16px"><button class="btn gold" id="reverseOfferSubmitBtn" type="submit">إرسال العرض للمشتري</button></div></form></div>
     <div id="reverseOfficesPanel" style="display:none;text-align:right"><h2 style="color:var(--gold2)">الطلبات المتاحة لمكتبك</h2><p class="muted">تظهر هنا طلبات الحسابات الشخصية المفتوحة لاستقبال العروض.</p><div id="reverseOfficeList"></div></div>
     <div id="reverseOffersPanel" style="display:none;text-align:right"><h2 style="color:var(--gold2)">الطلبات التي قدم مكتبك عروضاً عليها</h2><div id="reverseOffersList"></div></div>
     <div id="reverseNotificationsPanel" style="display:none;text-align:right"><h2 style="color:var(--gold2)">إشعاراتك</h2><div id="reverseNotificationsList"></div></div>
@@ -1236,13 +1237,27 @@ function reverseRequestCard(q,withOffers){
 }
 async function loadMyReverseRequests(){
  if(isReverseBusinessAccount())return;const target=document.getElementById('reverseMineList');if(!target)return;target.textContent='جارٍ تحميل طلباتك…';
- try{const data=await api('/api/reverse-requests/mine'),rows=data.requests||[];target.innerHTML=rows.length?rows.map(q=>reverseRequestCard(q,true)).join(''):'<p>ما عندك طلبات منشورة حالياً.</p>';}
+ try{const data=await api('/api/reverse-requests/mine'),rows=data.requests||[];target.innerHTML=rows.length?rows.map(q=>reverseRequestCard(q,true)+'<button class="btn gold" type="button" onclick="evaluateReverseOffers('+Number(q.id)+')">🤖 مفاضلة ذكية بين العروض</button><div id="reverseAiEvaluation-'+Number(q.id)+'" class="market-card" style="display:none;margin:12px 0;padding:16px;border:1px solid var(--line);border-radius:14px;white-space:pre-wrap"></div>').join(''):'<p>ما عندك طلبات منشورة حالياً.</p>';}
  catch(error){target.textContent=error.message||'تعذر تحميل الطلبات';}
 }
 async function loadAvailableReverseRequests(){
  if(!isReverseBusinessAccount())return;const target=document.getElementById('reverseOfficeList');if(!target)return;target.textContent='جارٍ تحميل الطلبات المتاحة…';
- try{const data=await api('/api/reverse-requests/available'),rows=data.requests||[];target.innerHTML=rows.length?rows.map(q=>reverseRequestCard(q,false)+'<button class="btn gold" type="button" onclick="sendReverseOffer('+Number(q.id)+')">تقديم عرض على الطلب</button>').join(''):'<p>لا توجد طلبات مفتوحة حالياً.</p>';}
+ try{const data=await api('/api/reverse-requests/available'),rows=data.requests||[];target.innerHTML=rows.length?rows.map(q=>reverseRequestCard(q,false)+'<button class="btn gold" type="button" onclick="openReverseOfferForm('+Number(q.id)+')">تقديم عرض على الطلب</button>').join(''):'<p>لا توجد طلبات مفتوحة حالياً.</p>';}
  catch(error){target.textContent=error.message||'تعذر تحميل الطلبات المتاحة. تأكد من تفعيل حسابك التجاري.';}
+}
+function openReverseOfferForm(requestId){
+ if(!isReverseBusinessAccount())return;
+ const panel=document.getElementById('reverseOfferFormPanel'),id=document.getElementById('reverseOfferRequestId'),form=document.getElementById('reverseOfficeOfferForm');
+ if(!panel||!id||!form)return;form.reset();id.value=String(requestId);panel.style.display='block';panel.scrollIntoView({behavior:'smooth',block:'center'});
+}
+function closeReverseOfferForm(){const panel=document.getElementById('reverseOfferFormPanel');if(panel)panel.style.display='none';}
+async function submitReverseOfficeOffer(event){
+ event.preventDefault();if(!isReverseBusinessAccount())return;
+ const form=event.currentTarget,button=document.getElementById('reverseOfferSubmitBtn'),requestId=Number(document.getElementById('reverseOfferRequestId')?.value),price=Number(document.getElementById('reverseOfferPrice')?.value),currency=document.getElementById('reverseOfferCurrency')?.value,description=document.getElementById('reverseOfferDescription')?.value.trim();
+ if(!requestId||!Number.isFinite(price)||price<=0||!description){toast('أكمل بيانات العرض بشكل صحيح');return;}
+ button.disabled=true;
+ try{const d=await api('/api/reverse-requests/'+requestId+'/offers',{method:'POST',body:JSON.stringify({price,currency,description})});toast(d.message||'تم إرسال العرض');form.reset();closeReverseOfferForm();loadAvailableReverseRequests();loadMyOfficeOffers();}
+ catch(error){toast(error.message||'تعذر إرسال العرض');}finally{button.disabled=false;}
 }
 async function loadMyOfficeOffers(){
  if(!isReverseBusinessAccount())return;const target=document.getElementById('reverseOffersList');if(!target)return;target.textContent='جارٍ تحميل عروض مكتبك…';
@@ -1250,15 +1265,15 @@ async function loadMyOfficeOffers(){
  catch(error){target.textContent=error.message||'تعذر تحميل عروض المكتب';}
 }
 async function acceptReverseOffer(requestId,offerId){
- if(isReverseBusinessAccount())return;if(!confirm('هل أنت متأكد من الموافقة على هذا العرض؟'))return;
+ if(isReverseBusinessAccount())return;if(!confirm('هل أنت متأكد من اعتماد هذا العرض؟'))return;
  try{const d=await api('/api/reverse-requests/'+requestId+'/accept/'+offerId,{method:'POST',body:JSON.stringify({})});toast(d.message||'تمت الموافقة');loadMyReverseRequests();}
  catch(error){toast(error.message||'تعذر اعتماد العرض');}
 }
-async function sendReverseOffer(requestId){
- if(!isReverseBusinessAccount())return;const raw=prompt('أدخل سعر العرض:');if(raw===null)return;const price=Number(raw);if(!Number.isFinite(price)||price<=0){toast('أدخل سعراً صحيحاً');return;}
- const currency=prompt('العملة (USD أو SYP أو SYP_NEW):','USD');if(currency===null)return;const description=prompt('تفاصيل العرض والعقار:','')||'';
- try{const d=await api('/api/reverse-requests/'+requestId+'/offers',{method:'POST',body:JSON.stringify({price,currency,description})});toast(d.message||'تم إرسال العرض');loadAvailableReverseRequests();loadMyOfficeOffers();}
- catch(error){toast(error.message||'تعذر إرسال العرض');}
+async function evaluateReverseOffers(requestId){
+ if(isReverseBusinessAccount())return;const box=document.getElementById('reverseAiEvaluation-'+requestId);if(!box)return;
+ box.style.display='block';box.textContent='🤖 يجري تحليل العروض ومقارنتها مع طلبك…';
+ try{const d=await api('/api/reverse-requests/'+requestId+'/evaluate',{method:'POST',body:JSON.stringify({})});box.textContent=d.evaluation||'لم تتوفر نتيجة للمفاضلة.';}
+ catch(error){box.textContent=error.message||'تعذر إجراء المفاضلة الذكية.';}
 }
 async function loadReverseNotifications(){
  const target=document.getElementById('reverseNotificationsList');if(!target)return;target.textContent='جارٍ تحميل الإشعارات…';
