@@ -125,7 +125,7 @@ class MainActivity:ComponentActivity(){
  }
 }
 private data class Dest(val title:String,val id:String)
-private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد الذكي","chat"),Dest("دليل المكاتب العقارية","agencies"),Dest("طلبات المشترين وعروض المكاتب","reverseRequests"),Dest("السوق العقاري","publish"),Dest("سعر الصرف","exchange"),Dest("كل الأدوات","tools"),Dest("الأدوات القانونية","legaltools"),Dest("بطاقة العقار","card"),Dest("مقارنة العقارات","compare"),Dest("حاسبة الإكساء التفصيلية","cladding"),Dest("حاسبة التكاليف","calculator"),Dest("حاسبة الأسهم العقارية","shares"),Dest("قائمة فحص العقار","checklist"),Dest("كاتب الإعلانات","adgen"),Dest("مسودات العقود","contract"),Dest("إعلاناتكم","myads"),Dest("منسّق عروض الواتساب","whatsappOffers"),Dest("الشكاوى والمقترحات","complaints"),Dest("شارك واربح","referral"),Dest("تحميل التطبيق","appdownload"),Dest("تواصل معنا","contact"),Dest("معلومات التطبيق","about"),Dest("سياسة الخصوصية","privacy"),Dest("سياسة الاستخدام","terms"),Dest("الملف الشخصي","profile"),Dest("الإشعارات","notifications"))
+private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد الذكي","chat"),Dest("دليل المكاتب العقارية","agencies"),Dest("طلبات المشترين وعروض المكاتب","reverseRequests"),Dest("السوق العقاري","publish"),Dest("سعر الصرف","exchange"),Dest("كل الأدوات","tools"),Dest("الأدوات القانونية","legaltools"),Dest("الشكاوى والمقترحات","complaints"),Dest("شارك واربح","referral"),Dest("تحميل التطبيق","appdownload"),Dest("تواصل معنا","contact"),Dest("معلومات التطبيق","about"),Dest("سياسة الخصوصية","privacy"),Dest("سياسة الاستخدام","terms"),Dest("الملف الشخصي","profile"),Dest("الإشعارات","notifications"))
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun AqariApp(){
  val appContext=LocalContext.current;val prefs=remember{appContext.getSharedPreferences("aqari_session",0)};var page by remember{mutableStateOf("splash")};var drawer by remember{mutableStateOf(false)};var authStart by remember{mutableStateOf("login")};var loggedIn by remember{mutableStateOf(prefs.getString("phone","").orEmpty().isNotBlank())};var unreadNotifications by remember{mutableIntStateOf(0)};var appFontSize by remember{mutableFloatStateOf(prefs.getFloat("font_size",14f))};var remoteMusicEnabled by remember{mutableStateOf(prefs.getBoolean("remote_music_enabled",true))};var remoteSnowEnabled by remember{mutableStateOf(prefs.getBoolean("remote_snow_enabled",true))}
@@ -176,7 +176,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  var ads by remember{mutableStateOf<List<JSONObject>>(emptyList())};var status by remember{mutableStateOf("جارٍ تحميل الإعلانات…")}
  LaunchedEffect(Unit){runCatching{apiGet("/api/ads").optJSONArray("ads").toObjects()}.onSuccess{ads=it;status=if(it.isEmpty())"لا توجد إعلانات منشورة حالياً" else ""}.onFailure{status="تعذر تحميل الإعلانات"}}
  LazyColumn(verticalArrangement=Arrangement.spacedBy(12.dp),contentPadding=PaddingValues(vertical=14.dp)){
-  item{Card(colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(20.dp)){Text("SMART REAL ESTATE LEGAL ADVISOR",color=Gold,fontSize=10.sp);Spacer(Modifier.height(10.dp));Text("قبل ما توقّع… خلّي عقاري AI يراجع معك الصورة كاملة.",color=Color.White,fontSize=23.sp,fontWeight=FontWeight.Bold);Text("مستشارك العقاري الذكي في مكان واحد",color=Muted,modifier=Modifier.padding(top=8.dp));OutlinedButton(onClick={open("legaltools")},modifier=Modifier.fillMaxWidth().padding(top=8.dp)){Text("استكشف الأدوات القانونية",color=Gold)};Button(onClick={open("chat")},colors=ButtonDefaults.buttonColors(containerColor=Gold),modifier=Modifier.fillMaxWidth().padding(top=10.dp)){Text("ابدأ المحادثة",color=Ink)}}}}
+  item{Card(colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(20.dp)){Text("SMART REAL ESTATE LEGAL ADVISOR",color=Gold,fontSize=10.sp);Spacer(Modifier.height(10.dp));Text("قبل ما توقّع… خلّي عقاري AI يراجع معك الصورة كاملة.",color=Color.White,fontSize=23.sp,fontWeight=FontWeight.Bold);Text("مستشارك العقاري الذكي في مكان واحد",color=Muted,modifier=Modifier.padding(top=8.dp));OutlinedButton(onClick={open("publish")},modifier=Modifier.fillMaxWidth().padding(top=8.dp)){Icon(Icons.Default.HomeWork,null,tint=Gold);Spacer(Modifier.width(7.dp));Text("السوق العقاري",color=Gold)};Button(onClick={open("chat")},colors=ButtonDefaults.buttonColors(containerColor=Gold),modifier=Modifier.fillMaxWidth().padding(top=10.dp)){Text("ابدأ المحادثة",color=Ink)}}}}
   item{Text("أحدث الإعلانات العقارية",color=Gold,fontSize=19.sp,fontWeight=FontWeight.Bold)}
   if(status.isNotBlank())item{Text(status,color=Muted)}
   items(ads){a->Card(colors=CardDefaults.cardColors(containerColor=Panel),modifier=Modifier.fillMaxWidth()){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){Text(a.optString("tag","إعلان عقاري"),color=Muted,fontSize=11.sp);Text(a.optString("title","إعلان عقاري"),color=Gold,fontSize=18.sp,fontWeight=FontWeight.Bold);Text(a.optString("description"),color=Color.White);val target=a.optString("target_url");if(target.isNotBlank()){Button(onClick={runCatching{ctx.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(target))) }},colors=ButtonDefaults.buttonColors(containerColor=Gold),modifier=Modifier.fillMaxWidth()){Text(a.optString("button_text").ifBlank{"عرض الإعلان"},color=Ink)}}}}}
@@ -184,13 +184,13 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  }
 }
 @Composable private fun ToolsHub(open:(String)->Unit){
- val toolIds=listOf("card","compare","cladding","calculator","shares","checklist","adgen","contract","exchange","whatsappOffers")
+ val toolIds=listOf("legaltools","cladding","calculator","shares","adgen","exchange")
  LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(vertical=14.dp)){item{Text("مركز الأدوات العقارية",color=Gold,fontSize=23.sp,fontWeight=FontWeight.Bold);Text("كل أدوات الموقع في مكان واحد",color=Muted)}
  items(toolIds){id->val d=nav.first{it.id==id};Card(Modifier.fillMaxWidth().clickable{open(id)},colors=CardDefaults.cardColors(containerColor=Panel)){Row(Modifier.padding(17.dp),verticalAlignment=Alignment.CenterVertically){Text(d.title,color=Color.White,fontWeight=FontWeight.SemiBold);Spacer(Modifier.weight(1f));Icon(Icons.Default.ChevronLeft,null,tint=Gold)}}}}
 }
 @Composable private fun LegalToolsHub(open:(String)->Unit){
- val ids=listOf("compare","checklist","contract")
- LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(vertical=14.dp)){item{Title("الأدوات العقارية القانونية");Text("اختر الأداة القانونية التي تحتاجها.",color=Muted)};items(ids){id->val d=nav.first{it.id==id};Card(Modifier.fillMaxWidth().clickable{open(id)},colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(16.dp)){Text(d.title,color=Gold,fontWeight=FontWeight.Bold);Text(when(id){"compare"->"قارن البيانات الأساسية بين خيارين عقاريين.";"checklist"->"تحقق من أهم النقاط قبل الشراء أو الاستئجار.";else->"أنشئ مسودة أولية قابلة للتعبئة والمراجعة."},color=Muted)}}}}
+ val ids=listOf("card","whatsappOffers","compare","checklist","contract")
+ LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(vertical=14.dp)){item{Title("الأدوات العقارية القانونية");Text("اختر الأداة القانونية التي تحتاجها.",color=Muted)};items(ids){id->val d=nav.first{it.id==id};Card(Modifier.fillMaxWidth().clickable{open(id)},colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(16.dp)){Text(d.title,color=Gold,fontWeight=FontWeight.Bold);Text(when(id){"card"->"أنشئ بطاقة عقارية مرتبة وجاهزة للمشاركة.";"whatsappOffers"->"الصق رسائل المكاتب وافصل كل عرض ببطاقة مستقلة.";"compare"->"قارن البيانات الأساسية بين خيارين عقاريين.";"checklist"->"تحقق من أهم النقاط قبل الشراء أو الاستئجار.";else->"أنشئ مسودة أولية قابلة للتعبئة والمراجعة."},color=Muted)}}}}
 }
 @Composable private fun AgencyScreen(openChat:()->Unit){
  val ctx=LocalContext.current
@@ -500,7 +500,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
 }
 @Composable private fun AboutScreen(open:(String)->Unit){
  val ctx=LocalContext.current
- val version=runCatching{ctx.packageManager.getPackageInfo(ctx.packageName,0).versionName}.getOrNull()?: "1.0.2"
+ val version="2.0.0"
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical=18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
   Title("معلومات التطبيق")
   Card(colors=CardDefaults.cardColors(containerColor=Panel),modifier=Modifier.fillMaxWidth()){
@@ -558,7 +558,11 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
       Text("نوع الحساب",color=Gold,fontWeight=FontWeight.Bold)
       Text(if(isBusinessAccount)"تجاري مفعّل" else if(accountType=="business")"تجاري غير مفعّل" else "شخصي",color=if(isBusinessAccount)Color(0xFF76C69A) else Gold,fontWeight=FontWeight.Bold)
      }
-     Text(if(isBusinessAccount)"الخصائص التجارية متاحة لحسابك." else if(accountType=="business")"يمكنك استخدام المنصة بشكل طبيعي. أدخل كود التفعيل لفتح الخصائص التجارية." else "يمكنك التحويل من حساب شخصي إلى تجاري مرة واحدة فقط، باستخدام كود تفعيل.",color=Muted,fontSize=12.sp)
+     Text(if(isBusinessAccount)"الخصائص التجارية متاحة لحسابك." else if(accountType=="business")"الحساب مضبوط على الوضع التجاري، لكن يلزم كود تفعيل للميزات التجارية." else "يمكنك التبديل بين واجهة الحساب الشخصي والتجاري. تفعيل الميزات التجارية يحتاج كود تفعيل.",color=Muted,fontSize=12.sp)
+     Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()){
+      OutlinedButton(onClick={if(accountType!="personal")scope.launch{busy=true;status=runCatching{val r=apiPostAuth("/api/profile/account-type",JSONObject().put("accountType","personal"),token);if(!r.optBoolean("success"))error(r.optString("error","تعذر التبديل"));accountType="personal";prefs.edit().putString("account_type","personal").apply();"تم التبديل إلى الحساب الشخصي."}.getOrElse{it.message?: "تعذر التبديل"};busy=false}},modifier=Modifier.weight(1f),enabled=!busy){Text("شخصي",color=if(accountType=="personal")Gold else Muted)}
+      OutlinedButton(onClick={if(accountType!="business")scope.launch{busy=true;status=runCatching{val r=apiPostAuth("/api/profile/account-type",JSONObject().put("accountType","business"),token);if(!r.optBoolean("success"))error(r.optString("error","يلزم تفعيل الحساب التجاري"));accountType="business";isBusinessAccount=r.optBoolean("isBusinessAccount",isBusinessAccount);prefs.edit().putString("account_type","business").putBoolean("is_business_account",isBusinessAccount).apply();"تم التبديل إلى واجهة الحساب التجاري."}.getOrElse{it.message?: "يلزم تفعيل الحساب التجاري"};busy=false}},modifier=Modifier.weight(1f),enabled=!busy){Text("تجاري",color=if(accountType=="business")Gold else Muted)}
+     }
      if(!isBusinessAccount&&accountType=="personal"&&!businessConversionUsed&&!conversionPending){
       OutlinedButton(onClick={conversionPending=true},modifier=Modifier.fillMaxWidth()){Text("التحويل إلى حساب تجاري",color=Gold)}
      }
@@ -596,7 +600,13 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
    TextButton(onClick={prefs.edit().clear().apply();phone="";name="";newName="";password="";avatar="";status="تم تسجيل الخروج";onLogout()}){Text("تسجيل الخروج",color=Gold)}
   }
   if(status.isNotBlank())Text(status,color=if(status.startsWith("تعذر"))Color(0xFFFF8A80) else Gold)
-  Divider(color=Muted);Text("تخصيصات العرض",color=Gold,fontWeight=FontWeight.Bold);Text("حجم الخط: ${size.toInt()} px",color=Color.White);Slider(size,{size=it;onFontSize(it)},valueRange=12f..34f,colors=SliderDefaults.colors(thumbColor=Gold,activeTrackColor=Gold));Text("يتغير حجم النص داخل التطبيق وتُحفظ القيمة تلقائياً.",color=Muted,fontSize=12.sp)
+  Divider(color=Muted);Text("تخصيصات العرض والأداء",color=Gold,fontWeight=FontWeight.Bold)
+  var deviceMode by remember{mutableStateOf(prefs.getString("device_mode","balanced")?:"balanced")}
+  Text("أداء الجهاز",color=Color.White,fontWeight=FontWeight.SemiBold)
+  Text("اختر إعداداً مناسباً لهاتفك، ويمكن تغييره بأي وقت.",color=Muted,fontSize=12.sp)
+  Row(horizontalArrangement=Arrangement.spacedBy(7.dp),modifier=Modifier.fillMaxWidth()){
+   listOf("low" to "جهاز ضعيف","balanced" to "متوازن","high" to "جهاز قوي").forEach{(v,label)->OutlinedButton(onClick={deviceMode=v;prefs.edit().putString("device_mode",v).apply()},modifier=Modifier.weight(1f)){Text(label,color=if(deviceMode==v)Gold else Muted,fontSize=10.sp)}}}
+  Text("حجم الخط: ${size.toInt()} px",color=Color.White);Slider(size,{size=it;onFontSize(it)},valueRange=12f..34f,colors=SliderDefaults.colors(thumbColor=Gold,activeTrackColor=Gold));Text("يتغير حجم النص داخل التطبيق وتُحفظ القيمة تلقائياً.",color=Muted,fontSize=12.sp)
  }
  }
 @Composable private fun PasswordField(label:String,value:String,onChange:(String)->Unit){
@@ -630,7 +640,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
     Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Gold,RoundedCornerShape(50)))
    }
    Spacer(Modifier.height(10.dp))
-   Text("الإصدار 1.0.4",color=Color.White,fontSize=12.sp,fontWeight=FontWeight.Medium)
+   Text("V2.0.0",color=Color.White,fontSize=12.sp,fontWeight=FontWeight.Bold)
   }
  }
 }
