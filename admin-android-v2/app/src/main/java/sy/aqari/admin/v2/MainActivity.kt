@@ -103,7 +103,7 @@ private fun AdminApp(initialToken: String, initialRememberMe: Boolean, saveToken
     var editOffice by remember { mutableStateOf<JSONObject?>(null) }
     val scope = rememberCoroutineScope()
     val appContext = LocalContext.current
-    LaunchedEffect(token) { if (token.isNotBlank()) { FirebaseMessaging.getInstance().token.addOnSuccessListener { AdminFcmTokenRegistrar.register(appContext, it) }; runCatching { val d=api("/api/admin/notifications",token=token); unreadNotifications=d.optJSONObject("totals")?.optInt("unread",0) ?: 0 } } else unreadNotifications=0 }
+    LaunchedEffect(token) { if (token.isNotBlank()) { runCatching { FirebaseMessaging.getInstance().token.addOnSuccessListener { AdminFcmTokenRegistrar.register(appContext, it) } }; runCatching { val d=api("/api/admin/notifications",token=token); unreadNotifications=d.optJSONObject("totals")?.optInt("unread",0) ?: 0 } } else unreadNotifications=0 }
 
     fun runTask(task: suspend () -> Unit) {
         scope.launch {
