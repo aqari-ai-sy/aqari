@@ -1,21 +1,107 @@
 package sy.aqari.ai
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import sy.aqari.ai.data.PushNotifications
 import sy.aqari.ai.ui.AqariApp
+import sy.aqari.ai.ui.theme.AqariGold
 import sy.aqari.ai.ui.theme.AqariTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        PushNotifications.createChannel(this)
         setContent {
             AqariTheme {
-                Surface(Modifier.fillMaxSize()) { AqariApp() }
+                var showSplash by remember { mutableStateOf(true) }
+                val permissionLauncher = rememberLauncherForActivityResult(
+                    ActivityResultContracts.RequestPermission()
+                ) { granted ->
+                    if (granted) PushNotifications.register(this@MainActivity)
+                }
+                LaunchedEffect(Unit) {
+                    delay(1800)
+                    showSplash = false
+                }
+                LaunchedEffect(showSplash) {
+                    if (!showSplash) {
+                        if (Build.VERSION.SDK_INT >= 33 &&
+                            ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                        ) {
+                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            PushNotifications.register(this@MainActivity)
+                        }
+                    }
+                }
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    if (showSplash) AqariSplashScreen() else AqariApp()
+                }
             }
+        }
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun AqariSplashScreen() {
+    val pulse = rememberInfiniteTransition(label = "aqari-splash")
+    val scale by pulse.animateFloat(
+        initialValue = 0.96f, targetValue = 1.04f,
+        animationSpec = infiniteRepeatable(tween(1100), RepeatMode.Reverse),
+        label = "logo-pulse"
+    )
+    Box(
+        Modifier.fillMaxSize().background(Color(0xFF090B10)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(
+                Modifier.size(112.dp).scale(scale).background(Color(0xFF1A1D24), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("ع", color = AqariGold, fontSize = 66.sp, fontWeight = FontWeight.Black)
+            }
+            Text("عقاري AI", color = AqariGold, fontSize = 30.sp, fontWeight = FontWeight.Black)
+            Text("المستشار العقاري الذكي", color = Color(0xFFCBC6B8), fontSize = 14.sp)
+            Text("الإصدار ${BuildConfig.VERSION_NAME}", color = Color(0xFF8C8D92), fontSize = 12.sp, modifier = Modifier.padding(top = 18.dp))
         }
     }
 }
