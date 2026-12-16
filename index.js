@@ -7,6 +7,7 @@ const bcrypt = require('bcryptjs');
 const axios = require('axios');
 const { Pool } = require('pg');
 const crypto = require('crypto');
+const firebaseAdmin = require('firebase-admin');
 const { SYRIAN_REAL_ESTATE_LEGAL_INSTRUCTION } = require('./assistant-instructions');
 require('dotenv').config();
 
@@ -264,6 +265,21 @@ const pool = new Pool({
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000,
 });
+
+let firebaseMessaging = null;
+try {
+  const serviceAccountJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if (serviceAccountJson) {
+    const serviceAccount = JSON.parse(serviceAccountJson);
+    if (!firebaseAdmin.apps.length) firebaseAdmin.initializeApp({ credential: firebaseAdmin.credential.cert(serviceAccount) });
+    firebaseMessaging = firebaseAdmin.messaging();
+    console.log('✅ Firebase Cloud Messaging sender initialized');
+  } else {
+    console.warn('⚠️ FCM sender is not configured: set FIREBASE_SERVICE_ACCOUNT_JSON in Render');
+  }
+} catch (error) {
+  console.error('❌ Firebase Admin initialization failed:', error.message);
+}
 
 const userGovernorateSchemaReady = pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS governorate VARCHAR(80) NOT NULL DEFAULT ''")
   .then(() => console.log('✅ User governorate storage ready'))
@@ -2341,6 +2357,21 @@ const reverseRequestsSchemaReady = (async () => {
     ('reverse_offer_admin_rejected',TRUE),('admin_broadcast',TRUE),
     ('ad_approved',TRUE),('ad_rejected',TRUE)
     ON CONFLICT(notification_type) DO NOTHING`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS aqari_device_tokens (
+    fcm_token TEXT PRIMARY KEY,
+    owner_phone TEXT NOT NULL REFERENCES users(phone) ON DELETE CASCADE,
+    platform VARCHAR(20) NOT NULL DEFAULT 'android',
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS aqari_admin_device_tokens (
+    fcm_token TEXT PRIMARY KEY,
+    platform VARCHAR(20) NOT NULL DEFAULT 'android',
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await pool.query("ALTER TABLE user_notifications ADD COLUMN IF NOT EXISTS push_sent_at TIMESTAMPTZ");
+  await pool.query("ALTER TABLE user_notifications ADD COLUMN IF NOT EXISTS push_attempts INTEGER NOT NULL DEFAULT 0");
+  await pool.query("UPDATE user_notifications SET push_sent_at=NOW() WHERE push_sent_at IS NULL AND created_at < NOW() - INTERVAL '2 minutes'");
+
 })().catch(error => { console.error('Reverse requests schema initialization failed:', error.message); throw error; });
 
 async function requireReverseAccount(req,res,next){
@@ -2637,6 +2668,32 @@ app.post('/api/admin/reverse-requests/:id/action', requireAdmin, async(req,res)=
   finally{if(client)client.release();}
 });
 
+app.post('/api/notifications/device-token',requireSession,async(req,res)=>{
+ await reverseRequestsSchemaReady;
+ const token=String(req.body?.token||'').trim();
+ const platform=String(req.body?.platform||'android').slice(0,20);
+ if(token.length<40||token.length>4096)return res.status(400).json({error:'رمز جهاز الإشعارات غير صالح'});
+ try{
+  await pool.query(`INSERT INTO aqari_device_tokens(fcm_token,owner_phone,platform,updated_at)
+   VALUES($1,$2,$3,NOW()) ON CONFLICT(fcm_token) DO UPDATE SET owner_phone=EXCLUDED.owner_phone,platform=EXCLUDED.platform,updated_at=NOW()`,
+   [token,req.authPhone,platform]);
+  res.json({success:true,registered:true});
+ }catch(error){console.error('FCM User Token Registration Error:',error.message);res.status(500).json({error:'تعذر تسجيل جهاز الإشعارات'});}
+});
+
+app.post('/api/admin/notifications/device-token',requireAdmin,async(req,res)=>{
+ await reverseRequestsSchemaReady;
+ const token=String(req.body?.token||'').trim();
+ const platform=String(req.body?.platform||'android').slice(0,20);
+ if(token.length<40||token.length>4096)return res.status(400).json({error:'رمز جهاز الإشعارات غير صالح'});
+ try{
+  await pool.query(`INSERT INTO aqari_admin_device_tokens(fcm_token,platform,updated_at)
+   VALUES($1,$2,NOW()) ON CONFLICT(fcm_token) DO UPDATE SET platform=EXCLUDED.platform,updated_at=NOW()`,
+   [token,platform]);
+  res.json({success:true,registered:true});
+ }catch(error){console.error('FCM Admin Token Registration Error:',error.message);res.status(500).json({error:'تعذر تسجيل جهاز الإدارة'});}
+});
+
 app.get('/api/notifications',requireSession,async(req,res)=>{
  await reverseRequestsSchemaReady;
  try{const r=await pool.query('SELECT id,title,message,notification_type,related_id,read_at,created_at FROM user_notifications WHERE recipient_phone=$1 ORDER BY created_at DESC LIMIT 100',[req.authPhone]);res.set('Cache-Control','no-store');res.json({success:true,notifications:r.rows});}
@@ -2654,6 +2711,53 @@ app.post('/api/notifications/:id/read',requireSession,async(req,res)=>{
  catch(error){res.status(500).json({error:'تعذر تحديث الإشعار'});}
 });
 
+
+async function sendFcmTokens(tokens, title, body, data) {
+ if(!firebaseMessaging||!tokens.length)return;
+ for(let i=0;i<tokens.length;i+=500){
+  const batch=tokens.slice(i,i+500);
+  const result=await firebaseMessaging.sendEachForMulticast({
+   tokens:batch,
+   notification:{title:String(title||'عقاري AI').slice(0,160),body:String(body||'').slice(0,1800)},
+   data:Object.fromEntries(Object.entries(data||{}).map(([k,v])=>[k,String(v)]))
+  });
+  const invalid=[];
+  result.responses.forEach((item,index)=>{
+   if(!item.success&&['messaging/invalid-registration-token','messaging/registration-token-not-registered'].includes(item.error?.code))invalid.push(batch[index]);
+  });
+  if(invalid.length)await pool.query('DELETE FROM aqari_device_tokens WHERE fcm_token=ANY($1::text[])',[invalid]).catch(()=>{});
+  if(invalid.length)await pool.query('DELETE FROM aqari_admin_device_tokens WHERE fcm_token=ANY($1::text[])',[invalid]).catch(()=>{});
+ }
+}
+
+let pushFlushRunning=false;
+async function flushPendingPushNotifications(){
+ if(!firebaseMessaging||pushFlushRunning)return;
+ pushFlushRunning=true;
+ try{
+  await reverseRequestsSchemaReady;
+  const pending=await pool.query(`WITH batch AS (
+    SELECT id FROM user_notifications
+    WHERE push_sent_at IS NULL AND push_attempts<5
+    ORDER BY id LIMIT 100 FOR UPDATE SKIP LOCKED
+   )
+   UPDATE user_notifications n SET push_attempts=n.push_attempts+1
+   FROM batch WHERE n.id=batch.id
+   RETURNING n.id,n.recipient_phone,n.title,n.message,n.notification_type`);
+  for(const item of pending.rows){
+   try{
+    const users=await pool.query('SELECT fcm_token FROM aqari_device_tokens WHERE owner_phone=$1',[item.recipient_phone]);
+    const admins=await pool.query('SELECT fcm_token FROM aqari_admin_device_tokens');
+    await sendFcmTokens(users.rows.map(x=>x.fcm_token),item.title,item.message,{notification_id:item.id,type:item.notification_type});
+    await sendFcmTokens(admins.rows.map(x=>x.fcm_token),'إشعار جديد في عقاري AI',item.title+': '+item.message,{notification_id:item.id,type:item.notification_type});
+    await pool.query('UPDATE user_notifications SET push_sent_at=NOW() WHERE id=$1',[item.id]);
+   }catch(error){console.error('FCM Delivery Error:',item.id,error.message);}
+  }
+ }catch(error){console.error('FCM Queue Error:',error.message);}
+ finally{pushFlushRunning=false;}
+}
+setInterval(flushPendingPushNotifications,5000);
+setTimeout(flushPendingPushNotifications,15000);
 
 const PORT = process.env.PORT || 3000;
 const httpServer = http.createServer(app);
