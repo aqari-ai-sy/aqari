@@ -544,6 +544,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
   <button data-page="chat"><span class="ico">✧</span>المساعد الذكي</button>
     <button data-page="agencies"><span class="ico">▦</span>دليل المكاتب</button>
   <button data-page="reverseRequests"><span class="ico">🤝</span>اطلب… وخليهم يتنافسوا</button>
+  <button data-page="notifications"><span class="ico">♧</span>الإشعارات <span id="siteNotificationBadge" class="status off" style="display:none;margin-right:auto">0</span></button>
   <button data-page="publish"><span class="ico">⌂</span>السوق العقاري</button>
   <button class="nav-group-toggle" type="button" id="toolsNavToggle" aria-expanded="false" aria-controls="toolsNavGroup"><span class="nav-group-title">كل الأدوات</span><span class="nav-group-chevron" aria-hidden="true">⌄</span></button>
   <div class="nav-group-items" id="toolsNavGroup" hidden>
@@ -796,6 +797,14 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
     <p>للاستفسارات أو الشكاوى، استخدم قسم «تواصل معنا» داخل المنصة.</p>
    </div>
   </section>
+  <section class="page" id="notifications">
+   <div class="eyebrow">AQARI AI · NOTIFICATION CENTER</div><h1 class="page-title">مركز الإشعارات</h1>
+   <p class="sub">كل التنبيهات والرسائل التي وصلتك من عقاري AI في مكان واحد.</p>
+   <div class="panel" style="padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><strong>إشعارات حسابك</strong><button class="btn" type="button" onclick="markAllNotificationsRead()">تحديد الكل كمقروء</button></div>
+    <div id="siteNotificationsList" style="margin-top:14px">جارٍ تحميل الإشعارات...</div>
+   </div>
+  </section>
   <section class="page" id="profile">
  <div class="profile-page-head profile-rebuild-head">
   <div class="profile-kicker"><span class="profile-kicker-mark">✦</span> AQARI AI · PERSONAL SPACE</div>
@@ -1007,7 +1016,7 @@ async function loadLatestAppRelease(){
   notesNode.textContent=release.notes||release.title||'';
  }catch(error){console.info('لا يوجد إصدار APK أحدث منشور؛ سيبقى رابط النسخة الحالية متاحاً.',error.message)}
 }
-const titles={privacy:'سياسة الخصوصية',terms:'سياسة الاستخدام',referral:'شارك واربح',home:'الرئيسية / لوحة التحكم',chat:'المساعد الذكي',agencies:'دليل المكاتب العقارية',reverseRequests:'اطلب… وخليهم يتنافسوا',publish:'السوق العقاري',legaltools:'الأدوات العقارية القانونية',tools:'مركز الأدوات',card:'بطاقة العقار',compare:'مقارنة العقارات',calculator:'حاسبة التكاليف',cladding:'حاسبة الإكساء',shares:'حاسبة الأسهم',checklist:'قائمة الفحص',adgen:'كاتب الإعلانات',whatsappOffers:'منسّق عروض الواتساب',exchange:'سعر الصرف',profile:'تفضيلات العرض',contract:'مسودات العقود',myads:'إعلاناتكم',contact:'تواصل معنا',appdownload:'تحميل التطبيق عقاري AI'};
+const titles={notifications:'مركز الإشعارات',privacy:'سياسة الخصوصية',terms:'سياسة الاستخدام',referral:'شارك واربح',home:'الرئيسية / لوحة التحكم',chat:'المساعد الذكي',agencies:'دليل المكاتب العقارية',reverseRequests:'اطلب… وخليهم يتنافسوا',publish:'السوق العقاري',legaltools:'الأدوات العقارية القانونية',tools:'مركز الأدوات',card:'بطاقة العقار',compare:'مقارنة العقارات',calculator:'حاسبة التكاليف',cladding:'حاسبة الإكساء',shares:'حاسبة الأسهم',checklist:'قائمة الفحص',adgen:'كاتب الإعلانات',whatsappOffers:'منسّق عروض الواتساب',exchange:'سعر الصرف',profile:'تفضيلات العرض',contract:'مسودات العقود',myads:'إعلاناتكم',contact:'تواصل معنا',appdownload:'تحميل التطبيق عقاري AI'};
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const api=async(path,options={})=>{
  const user=(()=>{try{return JSON.parse(localStorage.getItem('aqari_user')||'null')}catch{return null}})();
@@ -1346,6 +1355,28 @@ async function evaluateReverseOffers(requestId){
  try{const d=await api('/api/reverse-requests/'+requestId+'/evaluate',{method:'POST',body:JSON.stringify({})});box.textContent=d.evaluation||'لم تتوفر نتيجة للمفاضلة.';}
  catch(error){box.textContent=error.message||'تعذر إجراء المفاضلة الذكية.';}
 }
+async function loadUserNotifications(){
+ const host=document.getElementById('siteNotificationsList');if(!host)return;
+ if(!getCurrentUser()?.token){host.textContent='سجّل الدخول لعرض إشعارات حسابك.';const badge=document.getElementById('siteNotificationBadge');if(badge)badge.style.display='none';return;}
+ host.textContent='جارٍ تحميل الإشعارات…';
+ try{
+  const d=await api('/api/notifications'),rows=d.notifications||[],unread=rows.filter(n=>!n.read_at).length;
+  const badge=document.getElementById('siteNotificationBadge');if(badge){badge.textContent=unread>99?'99+':String(unread);badge.style.display=unread?'inline-block':'none';}
+  host.replaceChildren();
+  if(!rows.length){host.textContent='لا توجد إشعارات جديدة حالياً.';return;}
+  rows.forEach(n=>{
+   const card=document.createElement('article');card.style.cssText='padding:14px;margin:10px 0;border:1px solid var(--line);border-radius:13px;background:var(--panel)';
+   const head=document.createElement('div');head.style.cssText='display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap';
+   const title=document.createElement('b');title.textContent=n.title||'إشعار من عقاري AI';const state=document.createElement('small');state.textContent=n.read_at?'مقروء':'جديد';state.style.color=n.read_at?'var(--muted)':'var(--gold2)';head.append(title,state);
+   const body=document.createElement('p');body.textContent=n.message||'';body.style.cssText='white-space:pre-wrap;line-height:1.8;margin:10px 0;color:var(--text)';
+   const date=document.createElement('small');date.textContent=new Date(n.created_at).toLocaleString('ar-SY');date.style.color='var(--muted)';card.append(head,body,date);
+   if(!n.read_at){const btn=document.createElement('button');btn.className='btn';btn.type='button';btn.textContent='تحديد كمقروء';btn.style.marginRight='8px';btn.onclick=async()=>{try{await api('/api/notifications/'+Number(n.id)+'/read',{method:'POST',body:JSON.stringify({})});await loadUserNotifications()}catch(e){toast(e.message)}};card.append(btn);}
+   host.append(card);
+  });
+ }catch(e){host.textContent=e.message||'تعذر تحميل الإشعارات.'}
+}
+async function markAllNotificationsRead(){try{await api('/api/notifications/read-all',{method:'POST',body:JSON.stringify({})});await loadUserNotifications();toast('تم تحديد الإشعارات كمقروءة')}catch(e){toast(e.message)}}
+
 async function loadReverseNotifications(){
  const target=document.getElementById('reverseNotificationsList');if(!target)return;target.textContent='جارٍ تحميل الإشعارات…';
  try{const data=await api('/api/notifications'),rows=data.notifications||[];target.innerHTML=rows.length?rows.map(n=>'<article style="padding:14px;margin:10px 0;border:1px solid var(--line);border-radius:12px"><b>'+escapeReverseHtml(n.title)+'</b><p>'+escapeReverseHtml(n.message)+'</p><small>'+escapeReverseHtml(new Date(n.created_at).toLocaleString('ar-SY'))+'</small>'+(n.read_at?'':'<p><button class="btn" type="button" onclick="markReverseNotificationRead('+Number(n.id)+')">تحديد كمقروء</button></p>')+'</article>').join(''):'<p>لا توجد إشعارات حالياً.</p>';}
@@ -1356,7 +1387,7 @@ async function markReverseNotificationRead(id){
  catch(error){toast(error.message||'تعذر تحديث الإشعار');}
 }
 
-function go(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.getElementById('crumb').textContent='عقاري AI / '+(titles[id]||id);document.getElementById('sidebar').classList.remove('open');document.body.classList.remove('sidebar-open');window.scrollTo(0,0);trackAqariVisit(id);if(id==='exchange')fetchLiraScopeRate();if(id==='agencies')loadAgencies();if(id==='reverseRequests')showReversePanel('default');if(id==='publish'){loadMarketProperties();loadMyMarketListings();}if(id==='referral')loadReferralInfo();if(typeof maybeShowSitePopup==='function')maybeShowSitePopup(id)}
+function go(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.getElementById('crumb').textContent='عقاري AI / '+(titles[id]||id);document.getElementById('sidebar').classList.remove('open');document.body.classList.remove('sidebar-open');window.scrollTo(0,0);trackAqariVisit(id);if(id==='exchange')fetchLiraScopeRate();if(id==='agencies')loadAgencies();if(id==='reverseRequests')showReversePanel('default');if(id==='notifications')loadUserNotifications();if(id==='publish'){loadMarketProperties();loadMyMarketListings();}if(id==='referral')loadReferralInfo();if(typeof maybeShowSitePopup==='function')maybeShowSitePopup(id)}
 document.querySelectorAll('.nav button[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 const toolsNavToggle=document.getElementById('toolsNavToggle'),toolsNavGroup=document.getElementById('toolsNavGroup');if(toolsNavToggle&&toolsNavGroup){toolsNavToggle.addEventListener('click',()=>{const expanded=toolsNavToggle.getAttribute('aria-expanded')==='true';toolsNavToggle.setAttribute('aria-expanded',String(!expanded));toolsNavGroup.hidden=expanded;});}
 function setSidebarOpen(open){const side=document.getElementById('sidebar');if(!side)return;side.classList.toggle('open',!!open);document.body.classList.toggle('sidebar-open',!!open)}
