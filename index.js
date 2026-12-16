@@ -2154,6 +2154,9 @@ const reverseRequestsSchemaReady = (async () => {
       property_type VARCHAR(60) NOT NULL,
       governorate VARCHAR(80) NOT NULL DEFAULT '',
       city VARCHAR(100) NOT NULL DEFAULT '',
+      area_name VARCHAR(120) NOT NULL DEFAULT '',
+      area_m2 NUMERIC(12,2),
+      rooms_count INTEGER,
       area_min NUMERIC(12,2),
       area_max NUMERIC(12,2),
       budget_min NUMERIC(18,2),
@@ -2167,6 +2170,9 @@ const reverseRequestsSchemaReady = (async () => {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
+  await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS area_name VARCHAR(120) NOT NULL DEFAULT ''");
+  await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS area_m2 NUMERIC(12,2)");
+  await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS rooms_count INTEGER");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS reverse_property_offers (
       id BIGSERIAL PRIMARY KEY,
@@ -2199,107 +2205,112 @@ const reverseRequestsSchemaReady = (async () => {
   await pool.query('CREATE INDEX IF NOT EXISTS reverse_requests_open_idx ON reverse_property_requests(status,created_at DESC)');
   await pool.query('CREATE INDEX IF NOT EXISTS reverse_offers_request_idx ON reverse_property_offers(request_id,created_at DESC)');
   await pool.query('CREATE INDEX IF NOT EXISTS user_notifications_recipient_idx ON user_notifications(recipient_phone,created_at DESC)');
-  console.log('✅ Reverse property requests and notifications schema ready');
-})().catch(error => { console.error('❌ Reverse requests schema initialization failed:', error.message); throw error; });
+})().catch(error => { console.error('Reverse requests schema initialization failed:', error.message); throw error; });
 
-app.post('/api/reverse-requests', requireSession, async (req,res) => {
-  await reverseRequestsSchemaReady;
-  const b=req.body||{};
-  const kind=String(b.request_kind||'شراء');
-  const type=String(b.property_type||'').trim().slice(0,60);
-  const governorate=String(b.governorate||'').trim().slice(0,80);
-  const city=String(b.city||'').trim().slice(0,100);
-  const areaMin=b.area_min===''||b.area_min==null?null:Number(b.area_min);
-  const areaMax=b.area_max===''||b.area_max==null?null:Number(b.area_max);
-  const budgetMin=b.budget_min===''||b.budget_min==null?null:Number(b.budget_min);
-  const budgetMax=b.budget_max===''||b.budget_max==null?null:Number(b.budget_max);
-  const currency=String(b.currency||'USD').slice(0,12);
-  const payment=String(b.payment_method||'').trim().slice(0,80);
-  const details=String(b.details||'').trim().slice(0,2000);
-  if(!['شراء','استئجار'].includes(kind)||!type||!governorate||!city)return res.status(400).json({error:'حدد نوع الطلب ونوع العقار والمحافظة والمنطقة'});
-  if([areaMin,areaMax,budgetMin,budgetMax].some(v=>v!==null&&(!Number.isFinite(v)||v<0)))return res.status(400).json({error:'تأكد من صحة المساحة والميزانية'});
-  if(areaMin!==null&&areaMax!==null&&areaMin>areaMax)return res.status(400).json({error:'الحد الأدنى للمساحة أكبر من الحد الأعلى'});
-  if(budgetMin!==null&&budgetMax!==null&&budgetMin>budgetMax)return res.status(400).json({error:'الحد الأدنى للميزانية أكبر من الحد الأعلى'});
-  try{
-    const r=await pool.query(`INSERT INTO reverse_property_requests(buyer_phone,request_kind,property_type,governorate,city,area_min,area_max,budget_min,budget_max,currency,payment_method,details)
-      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id,status,created_at`,
-      [req.authPhone,kind,type,governorate,city,areaMin,areaMax,budgetMin,budgetMax,currency,payment,details]);
-    res.status(201).json({success:true,request:r.rows[0],message:'تم نشر طلبك، وستتمكن المكاتب التجارية المفعّلة من تقديم عروضها.'});
-  }catch(error){console.error('Reverse Request Create Error:',error.message);res.status(500).json({error:'تعذر نشر الطلب حالياً'});}
+async function requirePersonalReverseAccount(req,res,next){
+ try{const r=await pool.query("SELECT account_type FROM users WHERE phone=$1",[req.authPhone]);if(!r.rowCount||r.rows[0].account_type==='business')return res.status(403).json({error:'نشر الطلبات متاح للحسابات الشخصية فقط'});return next();}
+ catch(error){console.error('Reverse personal account gate:',error.message);return res.status(500).json({error:'تعذر التحقق من نوع الحساب'});}
+}
+
+app.post('/api/reverse-requests',requireSession,requirePersonalReverseAccount,async(req,res)=>{
+ await reverseRequestsSchemaReady;
+ const b=req.body||{},kind=String(b.request_kind||'شراء'),type=String(b.property_type||'').trim().slice(0,60);
+ const city=String(b.city||'').trim().slice(0,100),areaName=String(b.area_name||'').trim().slice(0,120);
+ const area=b.area_m2===''||b.area_m2==null?null:Number(b.area_m2);
+ const rooms=b.rooms_count===''||b.rooms_count==null?null:Number(b.rooms_count);
+ const budget=b.budget_max===''||b.budget_max==null?null:Number(b.budget_max);
+ const currency=String(b.currency||'USD').slice(0,12),details=String(b.details||'').trim().slice(0,2000);
+ const agricultural=type==='أرض زراعية',shop=type==='محل تجاري',rental=kind==='استئجار';
+ if(!['شراء','استئجار'].includes(kind)||!type||!city||!Number.isFinite(budget)||budget<=0)return res.status(400).json({error:'حدد نوع الطلب والعقار والمدينة والميزانية بشكل صحيح'});
+ if(!agricultural&&!shop&&!rental&&(!Number.isInteger(rooms)||rooms<1||rooms>100))return res.status(400).json({error:'حدد عدد الغرف المطلوبة'});
+ if((agricultural||shop)&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'حدد المساحة المطلوبة بالمتر المربع'});
+ if(!agricultural&&!shop&&!rental&&area!==null&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'المساحة غير صحيحة'});
+ if(agricultural&&!details)return res.status(400).json({error:'اكتب وصف الأرض الزراعية والمواصفات المطلوبة'});
+ if([area,rooms].some(v=>v!==null&&!Number.isFinite(v)))return res.status(400).json({error:'تحقق من المساحة وعدد الغرف'});
+ try{
+  const r=await pool.query(`INSERT INTO reverse_property_requests(buyer_phone,request_kind,property_type,city,area_name,area_m2,rooms_count,budget_max,currency,details)
+   VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id,status,created_at`,
+   [req.authPhone,kind,type,city,areaName,area,rooms,budget,currency,details]);
+  res.status(201).json({success:true,request:r.rows[0],message:'تم نشر طلبك بنجاح، وستتمكن المكاتب التجارية المفعّلة من تقديم عروضها.'});
+ }catch(error){console.error('Reverse Request Create Error:',error.message);res.status(500).json({error:'تعذر نشر الطلب حالياً'});}
 });
 
-app.get('/api/reverse-requests/mine',requireSession,async(req,res)=>{
-  await reverseRequestsSchemaReady;
-  try{
-    const r=await pool.query(`SELECT q.*,COALESCE((SELECT json_agg(json_build_object('id',o.id,'office_name',u.name,'price',o.price,'currency',o.currency,'property_type',o.property_type,'governorate',o.governorate,'city',o.city,'area_m2',o.area_m2,'description',o.description,'status',o.status,'created_at',o.created_at) ORDER BY o.created_at DESC) FROM reverse_property_offers o JOIN users u ON u.phone=o.office_phone WHERE o.request_id=q.id),'[]'::json) AS offers
-      FROM reverse_property_requests q WHERE q.buyer_phone=$1 ORDER BY q.created_at DESC LIMIT 100`,[req.authPhone]);
-    res.set('Cache-Control','no-store');res.json({success:true,requests:r.rows});
-  }catch(error){console.error('Reverse My Requests Error:',error.message);res.status(500).json({error:'تعذر تحميل طلباتك'});}
+app.get('/api/reverse-requests/mine',requireSession,requirePersonalReverseAccount,async(req,res)=>{
+ await reverseRequestsSchemaReady;
+ try{
+  const r=await pool.query(`SELECT q.*,COALESCE((SELECT json_agg(json_build_object('id',o.id,'office_name',u.name,'price',o.price,'currency',o.currency,'description',o.description,'status',o.status,'created_at',o.created_at) ORDER BY o.created_at DESC) FROM reverse_property_offers o JOIN users u ON u.phone=o.office_phone WHERE o.request_id=q.id),'[]'::json) AS offers
+   FROM reverse_property_requests q WHERE q.buyer_phone=$1 ORDER BY q.created_at DESC LIMIT 100`,[req.authPhone]);
+  res.set('Cache-Control','no-store');res.json({success:true,requests:r.rows});
+ }catch(error){console.error('Reverse My Requests Error:',error.message);res.status(500).json({error:'تعذر تحميل طلباتك'});}
 });
 
 app.get('/api/reverse-requests/available',requireSession,requireBusinessAccount,async(req,res)=>{
-  await reverseRequestsSchemaReady;
-  try{
-    const r=await pool.query(`SELECT q.id,q.request_kind,q.property_type,q.governorate,q.city,q.area_min,q.area_max,q.budget_min,q.budget_max,q.currency,q.payment_method,q.details,q.created_at
-      FROM reverse_property_requests q WHERE q.status='open' AND q.buyer_phone<>$1
-      AND NOT EXISTS(SELECT 1 FROM reverse_property_offers o WHERE o.request_id=q.id AND o.office_phone=$1)
-      ORDER BY q.created_at DESC LIMIT 200`,[req.authPhone]);
-    res.set('Cache-Control','no-store');res.json({success:true,requests:r.rows});
-  }catch(error){console.error('Reverse Available Requests Error:',error.message);res.status(500).json({error:'تعذر تحميل الطلبات المتاحة'});}
+ await reverseRequestsSchemaReady;
+ try{
+  const r=await pool.query(`SELECT q.id,q.request_kind,q.property_type,q.city,q.area_name,q.area_m2,q.rooms_count,q.budget_max,q.currency,q.details,q.created_at
+   FROM reverse_property_requests q WHERE q.status='open' AND q.buyer_phone<>$1
+   AND NOT EXISTS(SELECT 1 FROM reverse_property_offers o WHERE o.request_id=q.id AND o.office_phone=$1)
+   ORDER BY q.created_at DESC LIMIT 200`,[req.authPhone]);
+  res.set('Cache-Control','no-store');res.json({success:true,requests:r.rows});
+ }catch(error){console.error('Reverse Available Requests Error:',error.message);res.status(500).json({error:'تعذر تحميل الطلبات المتاحة'});}
+});
+
+app.get('/api/reverse-requests/my-offers',requireSession,requireBusinessAccount,async(req,res)=>{
+ await reverseRequestsSchemaReady;
+ try{
+  const r=await pool.query(`SELECT q.id,q.request_kind,q.property_type,q.city,q.area_name,q.area_m2,q.rooms_count,q.budget_max,q.currency,q.status AS request_status,
+    o.id AS offer_id,o.price,o.currency AS offer_currency,o.description AS offer_description,o.status AS offer_status,o.created_at AS offer_created_at
+   FROM reverse_property_offers o JOIN reverse_property_requests q ON q.id=o.request_id
+   WHERE o.office_phone=$1 ORDER BY o.created_at DESC LIMIT 200`,[req.authPhone]);
+  res.set('Cache-Control','no-store');res.json({success:true,offers:r.rows});
+ }catch(error){console.error('Reverse Office Offers Error:',error.message);res.status(500).json({error:'تعذر تحميل عروض مكتبك'});}
 });
 
 app.post('/api/reverse-requests/:id/offers',requireSession,requireBusinessAccount,async(req,res)=>{
-  await reverseRequestsSchemaReady;
-  const id=Number(req.params.id),b=req.body||{},price=Number(b.price);
-  if(!Number.isSafeInteger(id)||id<1||!Number.isFinite(price)||price<=0)return res.status(400).json({error:'حدد الطلب وسعراً صحيحاً للعرض'});
-  const currency=String(b.currency||'USD').slice(0,12),type=String(b.property_type||'').trim().slice(0,60);
-  const governorate=String(b.governorate||'').trim().slice(0,80),city=String(b.city||'').trim().slice(0,100);
-  const area=b.area_m2===''||b.area_m2==null?null:Number(b.area_m2);
-  const description=String(b.description||'').trim().slice(0,1500);
-  if(area!==null&&(!Number.isFinite(area)||area<0))return res.status(400).json({error:'المساحة غير صحيحة'});
-  try{
-    const q=await pool.query("SELECT id FROM reverse_property_requests WHERE id=$1 AND status='open' AND buyer_phone<>$2",[id,req.authPhone]);
-    if(!q.rowCount)return res.status(404).json({error:'الطلب غير متاح أو لم يعد يستقبل عروضاً'});
-    const r=await pool.query(`INSERT INTO reverse_property_offers(request_id,office_phone,price,currency,property_type,governorate,city,area_m2,description)
-      VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id,status,created_at`,
-      [id,req.authPhone,price,currency,type,governorate,city,area,description]);
-    res.status(201).json({success:true,offer:r.rows[0],message:'تم إرسال عرضك إلى صاحب الطلب.'});
-  }catch(error){if(error.code==='23505')return res.status(409).json({error:'سبق أن قدم مكتبكم عرضاً على هذا الطلب'});console.error('Reverse Offer Create Error:',error.message);res.status(500).json({error:'تعذر إرسال العرض حالياً'});}
+ await reverseRequestsSchemaReady;
+ const id=Number(req.params.id),b=req.body||{},price=Number(b.price);
+ if(!Number.isSafeInteger(id)||id<1||!Number.isFinite(price)||price<=0)return res.status(400).json({error:'حدد الطلب وسعراً صحيحاً للعرض'});
+ const currency=String(b.currency||'USD').slice(0,12),description=String(b.description||'').trim().slice(0,1500);
+ try{
+  const q=await pool.query("SELECT id FROM reverse_property_requests WHERE id=$1 AND status='open' AND buyer_phone<>$2",[id,req.authPhone]);
+  if(!q.rowCount)return res.status(404).json({error:'الطلب غير متاح أو لم يعد يستقبل عروضاً'});
+  const r=await pool.query(`INSERT INTO reverse_property_offers(request_id,office_phone,price,currency,description)
+   VALUES($1,$2,$3,$4,$5) RETURNING id,status,created_at`,[id,req.authPhone,price,currency,description]);
+  res.status(201).json({success:true,offer:r.rows[0],message:'تم إرسال عرض مكتبك بنجاح.'});
+ }catch(error){if(error.code==='23505')return res.status(409).json({error:'سبق أن قدم مكتبكم عرضاً على هذا الطلب'});console.error('Reverse Offer Create Error:',error.message);res.status(500).json({error:'تعذر إرسال العرض حالياً'});}
 });
 
-app.post('/api/reverse-requests/:requestId/accept/:offerId',requireSession,async(req,res)=>{
-  await reverseRequestsSchemaReady;
-  const requestId=Number(req.params.requestId),offerId=Number(req.params.offerId);
-  if(!Number.isSafeInteger(requestId)||!Number.isSafeInteger(offerId)||requestId<1||offerId<1)return res.status(400).json({error:'معرّف الطلب أو العرض غير صالح'});
-  let client;
-  try{
-    client=await pool.connect();await client.query('BEGIN');
-    const q=await client.query("SELECT id,status FROM reverse_property_requests WHERE id=$1 AND buyer_phone=$2 FOR UPDATE",[requestId,req.authPhone]);
-    if(!q.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الطلب غير موجود ضمن طلباتك'});}
-    if(q.rows[0].status!=='open'){await client.query('ROLLBACK');return res.status(409).json({error:'تم حسم هذا الطلب مسبقاً'});}
-    const o=await client.query("SELECT o.id,o.office_phone,o.price,o.currency,u.name AS office_name FROM reverse_property_offers o JOIN users u ON u.phone=o.office_phone WHERE o.id=$1 AND o.request_id=$2 AND o.status='pending' FOR UPDATE OF o",[offerId,requestId]);
-    if(!o.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'العرض غير متاح'});}
-    await client.query("UPDATE reverse_property_requests SET status='accepted',accepted_offer_id=$1,updated_at=NOW() WHERE id=$2",[offerId,requestId]);
-    await client.query("UPDATE reverse_property_offers SET status=CASE WHEN id=$1 THEN 'accepted' ELSE 'not_selected' END WHERE request_id=$2",[offerId,requestId]);
-    await client.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id)
-      VALUES($1,$2,$3,'reverse_offer_accepted',$4)`,
-      [o.rows[0].office_phone,'تمت الموافقة على عرضكم','وافق المشتري على عرضكم. يمكنكم الآن متابعة التواصل معه عبر المنصة.',requestId]);
-    await client.query('COMMIT');
-    res.json({success:true,message:'تمت الموافقة على العرض وإشعار المكتب.'});
-  }catch(error){if(client)await client.query('ROLLBACK').catch(()=>{});console.error('Reverse Offer Accept Error:',error.message);res.status(500).json({error:'تعذر اعتماد العرض حالياً'});}
-  finally{if(client)client.release();}
+app.post('/api/reverse-requests/:requestId/accept/:offerId',requireSession,requirePersonalReverseAccount,async(req,res)=>{
+ await reverseRequestsSchemaReady;
+ const requestId=Number(req.params.requestId),offerId=Number(req.params.offerId);
+ if(!Number.isSafeInteger(requestId)||!Number.isSafeInteger(offerId)||requestId<1||offerId<1)return res.status(400).json({error:'معرّف الطلب أو العرض غير صالح'});
+ let client;
+ try{
+  client=await pool.connect();await client.query('BEGIN');
+  const q=await client.query("SELECT id,status FROM reverse_property_requests WHERE id=$1 AND buyer_phone=$2 FOR UPDATE",[requestId,req.authPhone]);
+  if(!q.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الطلب غير موجود ضمن طلباتك'});}
+  if(q.rows[0].status!=='open'){await client.query('ROLLBACK');return res.status(409).json({error:'تم حسم هذا الطلب مسبقاً'});}
+  const o=await client.query("SELECT o.id,o.office_phone FROM reverse_property_offers o WHERE o.id=$1 AND o.request_id=$2 AND o.status='pending' FOR UPDATE",[offerId,requestId]);
+  if(!o.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'العرض غير متاح'});}
+  await client.query("UPDATE reverse_property_requests SET status='accepted',accepted_offer_id=$1,updated_at=NOW() WHERE id=$2",[offerId,requestId]);
+  await client.query("UPDATE reverse_property_offers SET status=CASE WHEN id=$1 THEN 'accepted' ELSE 'not_selected' END WHERE request_id=$2",[offerId,requestId]);
+  await client.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id)
+   VALUES($1,'تمت الموافقة على عرضكم','وافق المشتري على عرضكم. يمكنكم الآن متابعة التواصل معه عبر المنصة.','reverse_offer_accepted',$2)`,[o.rows[0].office_phone,requestId]);
+  await client.query('COMMIT');res.json({success:true,message:'تمت الموافقة على العرض وإشعار المكتب.'});
+ }catch(error){if(client)await client.query('ROLLBACK').catch(()=>{});console.error('Reverse Offer Accept Error:',error.message);res.status(500).json({error:'تعذر اعتماد العرض حالياً'});}
+ finally{if(client)client.release();}
 });
 
 app.get('/api/notifications',requireSession,async(req,res)=>{
-  await reverseRequestsSchemaReady;
-  try{const r=await pool.query('SELECT id,title,message,notification_type,related_id,read_at,created_at FROM user_notifications WHERE recipient_phone=$1 ORDER BY created_at DESC LIMIT 100',[req.authPhone]);res.set('Cache-Control','no-store');res.json({success:true,notifications:r.rows});}
-  catch(error){console.error('Notifications List Error:',error.message);res.status(500).json({error:'تعذر تحميل الإشعارات'});}
+ await reverseRequestsSchemaReady;
+ try{const r=await pool.query('SELECT id,title,message,notification_type,related_id,read_at,created_at FROM user_notifications WHERE recipient_phone=$1 ORDER BY created_at DESC LIMIT 100',[req.authPhone]);res.set('Cache-Control','no-store');res.json({success:true,notifications:r.rows});}
+ catch(error){console.error('Notifications List Error:',error.message);res.status(500).json({error:'تعذر تحميل الإشعارات'});}
 });
 app.post('/api/notifications/:id/read',requireSession,async(req,res)=>{
-  await reverseRequestsSchemaReady;
-  const id=Number(req.params.id);if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'معرّف الإشعار غير صالح'});
-  try{const r=await pool.query('UPDATE user_notifications SET read_at=COALESCE(read_at,NOW()) WHERE id=$1 AND recipient_phone=$2 RETURNING id',[id,req.authPhone]);if(!r.rowCount)return res.status(404).json({error:'الإشعار غير موجود'});res.json({success:true});}
-  catch(error){res.status(500).json({error:'تعذر تحديث الإشعار'});}
+ await reverseRequestsSchemaReady;const id=Number(req.params.id);
+ if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'معرّف الإشعار غير صالح'});
+ try{const r=await pool.query('UPDATE user_notifications SET read_at=COALESCE(read_at,NOW()) WHERE id=$1 AND recipient_phone=$2 RETURNING id',[id,req.authPhone]);if(!r.rowCount)return res.status(404).json({error:'الإشعار غير موجود'});res.json({success:true});}
+ catch(error){res.status(500).json({error:'تعذر تحديث الإشعار'});}
 });
 
 
