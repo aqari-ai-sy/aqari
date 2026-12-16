@@ -2066,39 +2066,48 @@ loadSitePopups();fetchLiraScopeRate();
  window.addEventListener('resize',resizeFireworksCanvas,{passive:true});resizeFireworksCanvas();
  function addFireworkBurst(x,y){
   if(!fireworksCtx)return;
-  const palette=['#ffd166','#ff6b6b','#7bdff2','#cdb4db','#ffffff','#ff9f1c','#8cffc1','#ff8de1'];
+  const palette=['#ffd166','#ff595e','#4cc9f0','#c77dff','#fff3b0','#ff9f1c','#80ed99','#ff70a6'];
   const color=palette[Math.floor(Math.random()*palette.length)];
-  const count=125+Math.floor(Math.random()*55),radius=Math.min(fireworksCanvasWidth,fireworksCanvasHeight)*(.18+Math.random()*.18);
+  const count=190+Math.floor(Math.random()*100),radius=Math.min(fireworksCanvasWidth,fireworksCanvasHeight)*(.23+Math.random()*.24);
   for(let i=0;i<count;i++){
-   const angle=Math.PI*2*i/count+Math.random()*.035,speed=radius*(.45+Math.random()*.75)/26;
-   fireworkParticles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,gravity:.035+Math.random()*.025,drag:.985,life:75+Math.random()*45,maxLife:120,size:1.2+Math.random()*2.3,color,twinkle:Math.random()});
+   const angle=Math.PI*2*i/count+(Math.random()-.5)*.045;
+   const speed=(radius*(.55+Math.random()*.8))/34;
+   const vx=Math.cos(angle)*speed,vy=Math.sin(angle)*speed;
+   fireworkParticles.push({x,y,px:x,py:y,vx,vy,gravity:.018+Math.random()*.018,drag:.991,life:95+Math.random()*55,maxLife:150,size:.8+Math.random()*1.65,color:Math.random()<.17?'#fff8d8':color,twinkle:Math.random(),trail:true});
   }
-  // Bright central flash makes each explosion visible even on a bright background.
-  fireworkParticles.push({x,y,vx:0,vy:0,gravity:0,drag:1,life:8,maxLife:8,size:10,color:'#ffffff',flash:true});
+  for(let i=0;i<34;i++){
+   const angle=Math.random()*Math.PI*2,speed=1.2+Math.random()*4.2;
+   fireworkParticles.push({x,y,px:x,py:y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,gravity:.065,drag:.985,life:35+Math.random()*40,maxLife:75,size:.6+Math.random(),color:'#fff4cc',twinkle:Math.random(),trail:true});
+  }
+  fireworkParticles.push({x,y,px:x,py:y,vx:0,vy:0,gravity:0,drag:1,life:10,maxLife:10,size:18,color:'#ffffff',flash:true});
  }
  function animateFireworks(){
   if(!fireworksCtx||!fireworksLayer.classList.contains('is-active')){fireworksRaf=0;return}
   fireworksCtx.clearRect(0,0,fireworksCanvasWidth,fireworksCanvasHeight);
+  fireworksCtx.globalCompositeOperation='lighter';
   fireworkParticles=fireworkParticles.filter(p=>p.life>0);
   for(const p of fireworkParticles){
-   p.x+=p.vx;p.y+=p.vy;p.vy+=p.gravity;p.vx*=p.drag;p.vy*=p.drag;p.life--;
+   p.px=p.x;p.py=p.y;p.x+=p.vx;p.y+=p.vy;p.vy+=p.gravity;p.vx*=p.drag;p.vy*=p.drag;p.life--;
    const alpha=Math.max(0,p.life/p.maxLife);
-   fireworksCtx.globalAlpha=p.flash?alpha:alpha*(p.twinkle>.82&&p.life%7<3?.25:1);
-   fireworksCtx.fillStyle=p.color;fireworksCtx.shadowColor=p.color;fireworksCtx.shadowBlur=p.flash?30:12;
-   fireworksCtx.beginPath();fireworksCtx.arc(p.x,p.y,p.flash?p.size*alpha:p.size,0,Math.PI*2);fireworksCtx.fill();
+   fireworksCtx.globalAlpha=p.flash?alpha:alpha*(p.twinkle>.86&&p.life%9<3?.2:1);
+   fireworksCtx.strokeStyle=p.color;fireworksCtx.fillStyle=p.color;fireworksCtx.shadowColor=p.color;fireworksCtx.shadowBlur=p.flash?42:15;
+   if(p.flash){fireworksCtx.beginPath();fireworksCtx.arc(p.x,p.y,p.size*alpha,0,Math.PI*2);fireworksCtx.fill()}
+   else{
+    fireworksCtx.lineWidth=p.size;fireworksCtx.lineCap='round';fireworksCtx.beginPath();fireworksCtx.moveTo(p.px,p.py);fireworksCtx.lineTo(p.x-p.vx*2.8,p.y-p.vy*2.8);fireworksCtx.stroke();
+   }
   }
-  fireworksCtx.globalAlpha=1;fireworksCtx.shadowBlur=0;
+  fireworksCtx.globalAlpha=1;fireworksCtx.shadowBlur=0;fireworksCtx.globalCompositeOperation='source-over';
   if(fireworkParticles.length||fireworksPendingBursts>0){fireworksRaf=requestAnimationFrame(animateFireworks)}
   else{fireworksCtx.clearRect(0,0,fireworksCanvasWidth,fireworksCanvasHeight);fireworksRaf=0;fireworksLayer.classList.remove('is-active')}
  }
  function queueFullScreenSalvo(){
   if(!fireworksLayer||!fireworksCtx)return;
   resizeFireworksCanvas();fireworksLayer.classList.add('is-active');
-  const cols=4,rows=3;
+  const cols=5,rows=4;
   for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
-   const x=(col+.5+(Math.random()-.5)*.55)*fireworksCanvasWidth/cols;
-   const y=(row+.5+(Math.random()-.5)*.5)*fireworksCanvasHeight/rows;
-   const delay=(row*cols+col)*115+Math.random()*100;fireworksPendingBursts++;
+   const x=(col+.5+(Math.random()-.5)*.7)*fireworksCanvasWidth/cols;
+   const y=(row+.5+(Math.random()-.5)*.7)*fireworksCanvasHeight/rows;
+   const delay=(row*cols+col)*90+Math.random()*90;fireworksPendingBursts++;
    setTimeout(()=>{addFireworkBurst(x,y);fireworksPendingBursts=Math.max(0,fireworksPendingBursts-1);if(!fireworksRaf)fireworksRaf=requestAnimationFrame(animateFireworks)},delay);
   }
   if(!fireworksRaf)fireworksRaf=requestAnimationFrame(animateFireworks);
