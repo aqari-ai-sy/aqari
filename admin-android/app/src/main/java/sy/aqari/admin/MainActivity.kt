@@ -81,6 +81,7 @@ private suspend fun api(path: String, method: String = "GET", token: String = ""
 @Composable
 private fun AdminApp(initialToken: String, initialRememberMe: Boolean, saveToken: (String, Boolean)->Unit, clearToken: ()->Unit) {
     var token by remember { mutableStateOf(initialToken) }
+    var unreadNotifications by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
     var username by remember { mutableStateOf("") }
@@ -96,7 +97,7 @@ private fun AdminApp(initialToken: String, initialRememberMe: Boolean, saveToken
     var editOffice by remember { mutableStateOf<JSONObject?>(null) }
     val scope = rememberCoroutineScope()
     val appContext = LocalContext.current
-    LaunchedEffect(token) { if (token.isNotBlank()) FirebaseMessaging.getInstance().token.addOnSuccessListener { AdminFcmTokenRegistrar.register(appContext, it) } }
+    LaunchedEffect(token) { if (token.isNotBlank()) { FirebaseMessaging.getInstance().token.addOnSuccessListener { AdminFcmTokenRegistrar.register(appContext, it) }; runCatching { val d=api("/api/admin/notifications",token=token); unreadNotifications=d.optJSONObject("totals")?.optInt("unread",0) ?: 0 } } else unreadNotifications=0 }
 
     fun runTask(task: suspend () -> Unit) {
         scope.launch {
@@ -164,7 +165,7 @@ private fun AdminApp(initialToken: String, initialRememberMe: Boolean, saveToken
             Column(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxWidth().background(Panel).padding(18.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column { Text("عقاري AI", color = Gold, fontWeight = FontWeight.Bold, fontSize = 19.sp); Text("مركز الإدارة", color = Muted, fontSize = 12.sp) }
-                    TextButton(onClick = { logout() }) { Text("خروج", color = Gold) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { TextButton(onClick = { tab="advanced" }) { Text("♧"+if(unreadNotifications>0) " "+(if(unreadNotifications>99) "99+" else unreadNotifications.toString()) else "", color=Gold) }; TextButton(onClick = { logout() }) { Text("خروج", color = Gold) } }
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     TabButton("الإعلانات", tab == "ads", Modifier.weight(1f)) { tab = "ads"; editAd = null }
@@ -190,7 +191,7 @@ private fun AdminApp(initialToken: String, initialRememberMe: Boolean, saveToken
                     }, { office, patch -> runTask { val merged=JSONObject(office.toString()); val keys=patch.keys(); while(keys.hasNext()){val k=keys.next();merged.put(k,patch.get(k))}; merged.put("action","save"); api("/api/admin/agencies","POST",token,merged); offices=api("/api/admin/agencies",token=token).optJSONArray("agencies").asObjects() } },
                     { id -> runTask { api("/api/admin/agencies","POST",token,JSONObject().put("action","delete").put("id",id)); offices=api("/api/admin/agencies",token=token).optJSONArray("agencies").asObjects(); message="تم حذف المكتب" } })
                     "referrals" -> ReferralsScreen(referrals, referralTotals, loading, { runTask { val r=api("/api/admin/referrals",token=token); referrals=r.optJSONArray("referrals").asObjects(); referralTotals=r.optJSONObject("totals") ?: JSONObject(); message="تم تحديث إحصائيات الإحالات" } })
-                    "advanced" -> AdminAdvancedScreen(token)
+                    "advanced" -> AdminAdvancedScreen(token, "notifications")
                     else -> BannerScreen(banner, loading, { payload -> runTask { val r=api("/api/admin/banner","POST",token,payload); banner=r.optJSONObject("banner") ?: banner; message="تم حفظ الشريط ونشره" } }, { runTask { banner=api("/api/admin/banner",token=token).optJSONObject("banner") ?: JSONObject() } })
                 }
             }
