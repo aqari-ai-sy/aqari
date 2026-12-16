@@ -1787,6 +1787,12 @@ app.get('/api/admin/market/properties', requireAdmin, async (req,res) => {
 app.post('/api/admin/market/properties', requireAdmin, async (req,res) => {
   const b=req.body||{}, id=Number(b.id)||0, action=String(b.action||'status');
   try {
+    if(!Number.isSafeInteger(id)||id<1) return res.status(400).json({error:'معرّف العقار غير صالح'});
+    if(action==='delete') {
+      const result=await pool.query('DELETE FROM market_properties WHERE id=$1::bigint RETURNING id',[id]);
+      if(!result.rowCount) return res.status(404).json({error:'العقار غير موجود أو سبق حذفه'});
+      return res.json({success:true,deleted_id:result.rows[0].id});
+    }
     if(action==='status') {
       const status=String(b.status||'');
       if(!['pending','approved','rejected','hidden'].includes(status)) return res.status(400).json({error:'حالة العقار غير صحيحة'});
