@@ -354,7 +354,7 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                             FilterChip(selected = listingType == "بيع", onClick = { listingType = "بيع" }, label = { Text("بيع") })
                             FilterChip(selected = listingType == "إيجار", onClick = { listingType = "إيجار" }, label = { Text("إيجار") })
                         }
-                        OutlinedTextField(governorate, { governorate = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المحافظة") })
+                        GovernoratePicker(governorate, { governorate = it }, "المحافظة")
                         OutlinedTextField(city, { city = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المدينة") })
                         OutlinedTextField(address, { address = it }, modifier = Modifier.fillMaxWidth(), label = { Text("العنوان التفصيلي") })
                         OutlinedTextField(areaM2, { areaM2 = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المساحة بالمتر المربع") })
@@ -1034,7 +1034,7 @@ private fun ProfilePage(
                             OutlinedTextField(registerName, { registerName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الاسم الكامل") })
                             OutlinedTextField(registerPhone, { registerPhone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم الهاتف") })
                             OutlinedTextField(registerPassword, { registerPassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("كلمة المرور") }, visualTransformation = PasswordVisualTransformation())
-                            OutlinedTextField(registerGovernorate, { registerGovernorate = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المحافظة السورية") })
+                            GovernoratePicker(registerGovernorate, { registerGovernorate = it })
                             Button(enabled = !loading && registerPhone.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = {
                                 scope.launch {
                                     loading = true
@@ -1099,7 +1099,7 @@ private fun ProfilePage(
                 Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(18.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("المحافظة", color = AqariText, fontWeight = FontWeight.Bold)
-                        OutlinedTextField(governorate, { governorate = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المحافظة السورية") })
+                        GovernoratePicker(governorate, { governorate = it })
                         Button(onClick = { scope.launch { val r = AqariApi.saveGovernorate(context, governorate); error = r.optString("message", r.optString("_error")) } }) { Text("حفظ المحافظة") }
                     }
                 }
@@ -1348,6 +1348,22 @@ private fun SupportPage(context: Context) {
             }) { Text(if (busy) "جار الإرسال..." else "إرسال الرسالة") }
         }
         if (result.isNotBlank()) item { Text(result, color = AqariGold) }
+    }
+}
+
+@Composable
+private fun GovernoratePicker(value: String, onChange: (String) -> Unit, label: String = "المحافظة السورية") {
+    var expanded by remember { mutableStateOf(false) }
+    val governorates = listOf("دمشق", "ريف دمشق", "حلب", "حمص", "حماة", "اللاذقية", "طرطوس", "إدلب", "الحسكة", "دير الزور", "الرقة", "السويداء", "درعا", "القنيطرة")
+    Box {
+        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("$label: " + value.ifBlank { "اختر المحافظة" }, modifier = Modifier.fillMaxWidth())
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            governorates.forEach { item ->
+                DropdownMenuItem(text = { Text(item) }, onClick = { onChange(item); expanded = false })
+            }
+        }
     }
 }
 
