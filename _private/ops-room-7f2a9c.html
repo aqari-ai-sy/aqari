@@ -355,11 +355,11 @@ async function renderMarketGroup(status,hostId,countId){
    const meta='#'+p.id+' · '+p.property_type+' · '+p.listing_type+' · '+[p.governorate,p.city].filter(Boolean).join(' / ')+' · '+(p.contact_phone||'دون رقم')+' · '+(labels[p.status]||p.status)+' · مشاهدات '+(p.views_count||0)+' · تواصل '+(p.contact_count||0);
    const actions=[];
    if(status==='pending'){
-    actions.push(adminButton('فحص بالذكاء الاصطناعي','primary',btn=>runMarketModeration(p,btn)));
+    const checkButton=adminButton('فحص بالذكاء الاصطناعي','primary',()=>runMarketModeration(p,checkButton));actions.push(checkButton);
     actions.push(adminButton('نشر بقرار إداري','secondary',()=>{if(confirm('هل راجعت الإعلان وتريد نشره دون انتظار قرار الذكاء الاصطناعي؟'))updateProperty(p,{status:'approved'})}));
     actions.push(adminButton('رفض إدارياً','danger',()=>{const why=prompt('اكتب سبب الرفض الإداري:');if(why!==null&&why.trim())updateProperty(p,{status:'rejected',rejection_reason:why.trim()})}));
    }else if(status==='rejected'){
-    actions.push(adminButton('إعادة الفحص ومحاولة النشر','primary',btn=>runMarketModeration(p,btn)));
+    const retryButton=adminButton('إعادة الفحص ومحاولة النشر','primary',()=>runMarketModeration(p,retryButton));actions.push(retryButton);
     actions.push(adminButton('إعادة النشر بقرار إداري','secondary',()=>{if(confirm('سيتم نشر الإعلان مباشرةً دون إعادة فحص الذكاء الاصطناعي. هل راجعت الإعلان وتؤكد؟'))updateProperty(p,{status:'approved'})}));
    }else if(status==='approved'){
     actions.push(adminButton('إخفاء الإعلان','secondary',()=>updateProperty(p,{status:'hidden'})));
