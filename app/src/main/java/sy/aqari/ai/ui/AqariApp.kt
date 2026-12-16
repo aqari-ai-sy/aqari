@@ -670,7 +670,12 @@ private fun ToolsPage(context: Context) {
                     Button(onClick = {
                         val a = claddingArea.toDoubleOrNull()
                         val b = claddingBase.toDoubleOrNull()
-                        claddingOutput = if (a != null && b != null && a > 0 && b > 0) "تكلفة المتر: $" + (b * claddingLevel).toInt() + " · الإجمالي: $" + (a * b * claddingLevel).toInt() else "أدخل مساحة وتكلفة صحيحتين."
+                        claddingOutput = if (a != null && b != null && a > 0 && b > 0) {
+                            val perMeter = b * claddingLevel
+                            val totalCost = a * perMeter
+                            "تكلفة المتر التقديرية: $" + String.format(java.util.Locale.US, "%,.0f", perMeter) +
+                                " · الإجمالي: $" + String.format(java.util.Locale.US, "%,.0f", totalCost)
+                        } else "أدخل مساحة وتكلفة صحيحتين."
                     }) { Text("احسب التكلفة") }
                     if (claddingOutput.isNotBlank()) Text(claddingOutput, color = AqariGold, fontSize = 12.sp)
                 }
@@ -698,8 +703,12 @@ private fun ToolsPage(context: Context) {
                         val v = inputValue.toDoubleOrNull()
                         sharesOutput = if (a != null && u != null && v != null && a > 0 && u > 0 && v > 0) {
                             val one = a / u
-                            val answer = if (inputMode == "area") (v / one).toString() + " سهم" else (v * one).toString() + " م²"
-                            "مساحة السهم الواحد: " + one + " م² · النتيجة: " + answer
+                            val answer = if (inputMode == "area") String.format(java.util.Locale.US, "%.4f سهم", v / one)
+                                else String.format(java.util.Locale.US, "%.2f م²", v * one)
+                            val percent = if (inputMode == "area") v / a * 100 else (v * one) / a * 100
+                            "مساحة السهم الواحد: " + String.format(java.util.Locale.US, "%.2f", one) +
+                                " م² · النتيجة: " + answer + " · النسبة: " +
+                                String.format(java.util.Locale.US, "%.2f", percent) + "%"
                         } else "أدخل جميع القيم بشكل صحيح."
                     }) { Text("احسب") }
                     if (sharesOutput.isNotBlank()) Text(sharesOutput, color = AqariGold, fontSize = 12.sp)
@@ -707,23 +716,36 @@ private fun ToolsPage(context: Context) {
             }
         }
         item {
+            var firstName by remember { mutableStateOf("") }
             var firstPrice by remember { mutableStateOf("") }
             var firstArea by remember { mutableStateOf("") }
+            var secondName by remember { mutableStateOf("") }
             var secondPrice by remember { mutableStateOf("") }
             var secondArea by remember { mutableStateOf("") }
             var comparison by remember { mutableStateOf("") }
             Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("مقارنة عقارين", color = AqariText, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(firstName, { firstName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("اسم العقار الأول") })
                     OutlinedTextField(firstPrice, { firstPrice = it }, modifier = Modifier.fillMaxWidth(), label = { Text("سعر العقار الأول") })
                     OutlinedTextField(firstArea, { firstArea = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مساحة العقار الأول") })
+                    OutlinedTextField(secondName, { secondName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("اسم العقار الثاني") })
                     OutlinedTextField(secondPrice, { secondPrice = it }, modifier = Modifier.fillMaxWidth(), label = { Text("سعر العقار الثاني") })
                     OutlinedTextField(secondArea, { secondArea = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مساحة العقار الثاني") })
                     Button(onClick = {
                         val p1 = firstPrice.toDoubleOrNull(); val a1 = firstArea.toDoubleOrNull()
                         val p2 = secondPrice.toDoubleOrNull(); val a2 = secondArea.toDoubleOrNull()
                         comparison = if (p1 != null && a1 != null && p2 != null && a2 != null && p1 > 0 && a1 > 0 && p2 > 0 && a2 > 0) {
-                            "العقار الأول: " + (p1/a1).toInt() + " $/م² · العقار الثاني: " + (p2/a2).toInt() + " $/م². لا تعتمد على السعر وحده؛ تحقق من الموقع والحالة القانونية وجودة البناء."
+                            val perMeterOne = p1 / a1
+                            val perMeterTwo = p2 / a2
+                            val nameOne = firstName.ifBlank { "الخيار الأول" }
+                            val nameTwo = secondName.ifBlank { "الخيار الثاني" }
+                            val best = if (perMeterOne <= perMeterTwo) nameOne else nameTwo
+                            nameOne + ": " + String.format(java.util.Locale.US, "%,.0f", perMeterOne) +
+                                " $/م² · " + nameTwo + ": " +
+                                String.format(java.util.Locale.US, "%,.0f", perMeterTwo) +
+                                " $/م² · الأقل قيمة لكل متر: " + best +
+                                ". لا تعتمد على السعر وحده؛ قارن الموقع والحالة القانونية وجودة البناء."
                         } else "أدخل السعر والمساحة بشكل صحيح."
                     }) { Text("قارن البيانات") }
                     if (comparison.isNotBlank()) Text(comparison, color = AqariGold, fontSize = 12.sp)
