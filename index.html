@@ -31,14 +31,14 @@
 #snow-container{position:fixed;inset:0;overflow:hidden;pointer-events:none!important;z-index:30;contain:strict}
 .snowflake{position:absolute;top:-24px;color:#fff;line-height:1;text-shadow:0 0 8px #fff9;will-change:transform;animation:snow-fall linear forwards}
 @keyframes snow-fall{to{transform:translate3d(18px,105vh,0) rotate(220deg)}}
-@media(prefers-reduced-motion:reduce){#snow-container{display:none}.snowflake{animation:none}}
+@media(prefers-reduced-motion:reduce){#snow-container{display:block;pointer-events:none!important}.snowflake{animation:none}}
 .ad-showcase{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 20px;margin:18px 0 24px;border:1px solid #66502f;border-radius:17px;background:linear-gradient(110deg,#211b12,#17191b 70%);position:relative;overflow:hidden}
 .ad-showcase:before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:linear-gradient(#f0d49b,#a97832)}
 .ad-showcase-copy{min-width:0}.ad-showcase-kicker{font-size:10px;color:var(--gold);margin-bottom:6px}.ad-showcase h3{font-size:15px;margin:0 0 5px}.ad-showcase p{font-size:11px;line-height:1.8;color:var(--muted);margin:0}
 .ad-showcase .btn{flex:0 0 auto;white-space:nowrap}
 @media(max-width:650px){.ad-showcase{align-items:flex-start;flex-direction:column;gap:12px}.ad-showcase .btn{width:100%;text-align:center}}
 /* New Year announcement ticker */
-.newyear-ticker{margin:16px 30px 0;border:1px solid #70552f;border-radius:14px;overflow:hidden;background:linear-gradient(100deg,#251b11,#171b1c 55%,#242016);box-shadow:0 8px 28px #0003}
+.newyear-ticker{margin:16px 30px 0;border:1px solid #70552f;border-radius:14px;overflow:hidden;background:transparent!important;box-shadow:none}
 .newyear-ticker-track{display:flex;width:max-content;align-items:center;gap:34px;padding:12px 24px;white-space:nowrap;animation:newyear-scroll 20s linear infinite;color:#f4d99e;font-weight:700;font-size:14px}
 .newyear-ticker-track span{display:inline-flex;align-items:center;gap:10px}
 .newyear-ticker:hover .newyear-ticker-track{animation-play-state:paused}
@@ -1149,7 +1149,9 @@ loadSitePopups();fetchLiraScopeRate();
  const root=document.getElementById('snow-container');
  if(!root || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
  let timer=null;
- const maxFlakes=24;
+ const mobile=window.matchMedia('(max-width:650px)').matches;
+ const maxFlakes=mobile?12:24;
+ root.style.pointerEvents='none';
  function addFlake(){
    if(document.hidden || root.childElementCount>=maxFlakes) return;
    const flake=document.createElement('span');
@@ -1162,7 +1164,7 @@ loadSitePopups();fetchLiraScopeRate();
    root.appendChild(flake);
    window.setTimeout(()=>flake.remove(),duration*1000+300);
  }
- function start(){if(timer===null)timer=window.setInterval(addFlake,480)}
+ function start(){if(timer===null)timer=window.setInterval(addFlake,mobile?850:480)}
  function stop(){if(timer!==null){window.clearInterval(timer);timer=null}}
  document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
  start();
@@ -1182,7 +1184,7 @@ loadSitePopups();fetchLiraScopeRate();
   for(let i=0;i<2;i++){const span=document.createElement('span');span.textContent=message;track.appendChild(span)}
   track.style.animationDuration=Math.max(5,Math.min(120,Number(banner.speed_seconds)||20))+'s';
   track.style.color=/^#[0-9a-f]{6}$/i.test(banner.text_color||'')?banner.text_color:'#f4d99e';
-  ticker.style.background=(banner.background_color==='transparent'||/^#[0-9a-f]{6}$/i.test(banner.background_color||''))?banner.background_color:'#251b11';
+  ticker.style.background='transparent';
   ticker.setAttribute('aria-label','إعلان متحرك: '+message);
  }catch(error){console.warn('تعذر تحميل إعدادات الشريط المتحرك:',error)}
 })();
