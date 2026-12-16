@@ -1,0 +1,27 @@
+package sy.aqari.ai
+
+import android.content.Context
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+
+object AqariFcmTokenRegistrar {
+    private const val API = "https://aqari-backend-b6sk.onrender.com"
+    private val client = OkHttpClient()
+
+    fun register(context: Context, fcmToken: String) {
+        val auth = context.getSharedPreferences("aqari_session", 0).getString("token", "").orEmpty()
+        if (auth.isBlank() || fcmToken.isBlank()) return
+        Thread {
+            runCatching {
+                val body = JSONObject().put("token", fcmToken).put("platform", "android")
+                    .toString().toRequestBody("application/json; charset=utf-8".toMediaType())
+                val request = Request.Builder().url("$API/api/notifications/device-token")
+                    .header("Authorization", "Bearer $auth").post(body).build()
+                client.newCall(request).execute().use { }
+            }
+        }.start()
+    }
+}
