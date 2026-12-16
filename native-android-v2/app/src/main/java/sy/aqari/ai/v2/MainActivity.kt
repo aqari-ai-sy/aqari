@@ -79,9 +79,11 @@ import org.json.JSONObject
 import com.google.firebase.messaging.FirebaseMessaging
 import org.json.JSONArray
 import java.net.URLEncoder
+import java.util.concurrent.TimeUnit
 
 internal val Ink=Color(0xFF0B0C0E); internal val Panel=Color(0xFF17191D); internal val Gold=Color(0xFFD7AD62); internal val Muted=Color(0xFF9A9DA5)
 private const val API="https://aqari-backend-b6sk.onrender.com"
+private val AQARI_HTTP=OkHttpClient.Builder().connectTimeout(35,TimeUnit.SECONDS).readTimeout(120,TimeUnit.SECONDS).writeTimeout(60,TimeUnit.SECONDS).callTimeout(150,TimeUnit.SECONDS).retryOnConnectionFailure(true).build()
 
 @Composable
 private fun LinkifiedMessage(message: String) {
@@ -784,7 +786,7 @@ private fun savePropertyCardImage(context:android.content.Context,title:String,a
  }.onFailure{Toast.makeText(context,"فشل حفظ الصورة: ${it.message}",Toast.LENGTH_LONG).show()}
 }
 private fun copyText(ctx:android.content.Context,s:String){val cm=ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager;cm.setPrimaryClip(android.content.ClipData.newPlainText("عقاري AI",s))}
-private suspend fun apiPost(path:String,data:JSONObject):JSONObject=withContext(Dispatchers.IO){val body=data.toString().toRequestBody("application/json".toMediaType());val req=Request.Builder().url(API+path).post(body).build();OkHttpClient().newCall(req).execute().use{r->val t=r.body?.string().orEmpty();val o=runCatching{JSONObject(t)}.getOrElse{JSONObject().put("raw",t)};if(!r.isSuccessful)error(o.optString("error","HTTP ${r.code}"));o}}
-internal suspend fun apiPostAuth(path:String,data:JSONObject,token:String):JSONObject=withContext(Dispatchers.IO){val body=data.toString().toRequestBody("application/json".toMediaType());val req=Request.Builder().url(API+path).header("Authorization","Bearer "+token).post(body).build();OkHttpClient().newCall(req).execute().use{r->val t=r.body?.string().orEmpty();val o=runCatching{JSONObject(t)}.getOrElse{JSONObject().put("raw",t)};if(!r.isSuccessful)error(o.optString("error","HTTP ${r.code}"));o}}
-internal suspend fun apiGetAuth(path:String,token:String):JSONObject=withContext(Dispatchers.IO){val req=Request.Builder().url(API+path).header("Authorization","Bearer "+token).get().build();OkHttpClient().newCall(req).execute().use{r->val t=r.body?.string().orEmpty();val o=runCatching{JSONObject(t)}.getOrElse{JSONObject().put("error",t)};if(!r.isSuccessful)error(o.optString("error","HTTP ${r.code}"));o}}
-private suspend fun apiGet(path:String):JSONObject=withContext(Dispatchers.IO){val req=Request.Builder().url(API+path).get().build();OkHttpClient().newCall(req).execute().use{r->val t=r.body?.string().orEmpty();if(!r.isSuccessful)error("HTTP ${r.code}: $t");JSONObject(t)}}
+private suspend fun apiPost(path:String,data:JSONObject):JSONObject=withContext(Dispatchers.IO){val body=data.toString().toRequestBody("application/json".toMediaType());val req=Request.Builder().url(API+path).post(body).build();AQARI_HTTP.newCall(req).execute().use{r->val t=r.body?.string().orEmpty();val o=runCatching{JSONObject(t)}.getOrElse{JSONObject().put("raw",t)};if(!r.isSuccessful)error(o.optString("error","HTTP ${r.code}"));o}}
+internal suspend fun apiPostAuth(path:String,data:JSONObject,token:String):JSONObject=withContext(Dispatchers.IO){val body=data.toString().toRequestBody("application/json".toMediaType());val req=Request.Builder().url(API+path).header("Authorization","Bearer "+token).post(body).build();AQARI_HTTP.newCall(req).execute().use{r->val t=r.body?.string().orEmpty();val o=runCatching{JSONObject(t)}.getOrElse{JSONObject().put("raw",t)};if(!r.isSuccessful)error(o.optString("error","HTTP ${r.code}"));o}}
+internal suspend fun apiGetAuth(path:String,token:String):JSONObject=withContext(Dispatchers.IO){val req=Request.Builder().url(API+path).header("Authorization","Bearer "+token).get().build();AQARI_HTTP.newCall(req).execute().use{r->val t=r.body?.string().orEmpty();val o=runCatching{JSONObject(t)}.getOrElse{JSONObject().put("error",t)};if(!r.isSuccessful)error(o.optString("error","HTTP ${r.code}"));o}}
+private suspend fun apiGet(path:String):JSONObject=withContext(Dispatchers.IO){val req=Request.Builder().url(API+path).get().build();AQARI_HTTP.newCall(req).execute().use{r->val t=r.body?.string().orEmpty();if(!r.isSuccessful)error("HTTP ${r.code}: $t");JSONObject(t)}}
