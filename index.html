@@ -608,18 +608,17 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
      <button class="btn gold" id="reverseCreateBtn" type="button" onclick="showReversePanel('create')">＋ نشر طلب جديد</button>
      <button class="btn" id="reverseMineBtn" type="button" onclick="showReversePanel('mine')">طلباتي</button>
      <button class="btn" id="reverseOfficesBtn" type="button" onclick="showReversePanel('offices')">الطلبات المتاحة</button>
-     <button class="btn" id="reverseOffersBtn" type="button" onclick="showReversePanel('offers')">العروض التي قدمها مكتبي</button>
+     <button class="btn" id="reverseOffersBtn" type="button" onclick="showReversePanel('offers')">العروض التي قدمتها</button>
      <button class="btn" type="button" onclick="showReversePanel('notifications')">الإشعارات</button>
     </div>
     <div id="reverseCreatePanel" style="display:none;text-align:right;max-width:790px;margin:0 auto">
-     <div style="margin-bottom:18px"><h2 style="color:var(--gold2);margin-bottom:6px">أنشئ طلبك العقاري</h2><p class="muted">أدخل المواصفات الأساسية، وستصل للمكاتب التجارية المفعّلة.</p></div>
+     <div style="margin-bottom:18px"><h2 style="color:var(--gold2);margin-bottom:6px">أنشئ طلبك العقاري</h2><p class="muted">أدخل المواصفات الأساسية، وسيصل طلبك تلقائياً للطرف الآخر في المحافظة نفسها.</p></div>
      <form id="reverseRequestForm" onsubmit="submitReverseRequest(event)" class="market-form">
       <input type="hidden" id="reverseEditingRequestId" value="">
       <div class="form-grid">
        <div class="field"><label for="rrKind">نوع الطلب</label><select id="rrKind" name="request_kind" required onchange="updateReverseRequestFields()"><option value="شراء">شراء</option><option value="استئجار">استئجار</option></select></div>
        <div class="field"><label for="rrType">نوع العقار</label><select id="rrType" name="property_type" required onchange="updateReverseRequestFields()"><option value="شقة سكنية">شقة سكنية</option><option value="منزل">منزل</option><option value="فيلا">فيلا</option><option value="محل تجاري">محل تجاري</option><option value="أرض زراعية">أرض زراعية</option><option value="أرض معدّة للبناء">أرض معدّة للبناء</option><option value="مكتب تجاري">مكتب تجاري</option></select></div>
        <div class="field"><label for="rrGovernorate">المحافظة المطلوبة</label><select id="rrGovernorate" name="governorate" required><option value="">اختر المحافظة</option><option value="دمشق">دمشق</option><option value="ريف دمشق">ريف دمشق</option><option value="حلب">حلب</option><option value="حمص">حمص</option><option value="حماة">حماة</option><option value="اللاذقية">اللاذقية</option><option value="طرطوس">طرطوس</option><option value="إدلب">إدلب</option><option value="الحسكة">الحسكة</option><option value="دير الزور">دير الزور</option><option value="الرقة">الرقة</option><option value="السويداء">السويداء</option><option value="درعا">درعا</option><option value="القنيطرة">القنيطرة</option></select></div>
-       <div class="field"><label for="rrCity">المدينة</label><input id="rrCity" name="city" required maxlength="100" placeholder="اكتب المدينة"></div>
        <div class="field"><label for="rrAreaName">المنطقة</label><input id="rrAreaName" name="area_name" maxlength="120" placeholder="اكتب المنطقة أو الحي"></div>
        <div class="field" id="rrAreaField"><label for="rrArea">المساحة المطلوبة (م²)</label><input id="rrArea" name="area_m2" type="number" min="1" step="0.01" placeholder="المساحة بالمتر المربع"></div>
        <div class="field" id="rrRoomsField"><label for="rrRooms">عدد الغرف</label><input id="rrRooms" name="rooms_count" type="number" min="1" max="100" step="1" placeholder="عدد الغرف"></div>
@@ -632,10 +631,10 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
     </div>
     <div id="reverseMinePanel" style="display:none;text-align:right"><h2 style="color:var(--gold2)">طلباتي المنشورة</h2><div id="reverseMineList"></div></div>
     <div id="reverseOfferFormPanel" class="market-card" style="display:none;max-width:760px;margin:18px auto;padding:22px;text-align:right;border:1px solid var(--line);border-radius:18px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="color:var(--gold2);margin:0">تجهيز عرض المكتب</h2><button class="btn" type="button" onclick="closeReverseOfferForm()">إلغاء</button></div><p class="muted">أدخل تفاصيل العرض ضمن هذه البطاقة، وسيصل للمشتري للمقارنة مع بقية العروض.</p><form id="reverseOfficeOfferForm" onsubmit="submitReverseOfficeOffer(event)"><input type="hidden" id="reverseOfferRequestId"><div class="form-grid"><div class="field"><label for="reverseOfferPrice">سعر العرض *</label><input id="reverseOfferPrice" type="number" min="1" step="0.01" required placeholder="أدخل السعر"></div><div class="field"><label for="reverseOfferCurrency">العملة *</label><select id="reverseOfferCurrency" required><option value="USD">دولار أمريكي</option><option value="SYP">ليرة سورية</option><option value="SYP_NEW">ليرة سورية جديدة</option></select></div><div class="field" style="grid-column:1/-1"><label for="reverseOfferDescription">تفاصيل العرض *</label><textarea id="reverseOfferDescription" rows="4" maxlength="1500" required placeholder="اشرح مواصفات العقار وموقعه وحالته وما يتضمنه العرض"></textarea></div></div><div style="display:flex;justify-content:flex-start;margin-top:16px"><button class="btn gold" id="reverseOfferSubmitBtn" type="submit">إرسال العرض للمشتري</button></div></form></div>
-    <div id="reverseOfficesPanel" style="display:none;text-align:right"><h2 style="color:var(--gold2)">الطلبات المتاحة لمكتبك</h2><p class="muted">تظهر هنا طلبات الحسابات الشخصية المفتوحة لاستقبال العروض.</p><div id="reverseOfficeList"></div></div>
-    <div id="reverseOffersPanel" style="display:none;text-align:right"><h2 style="color:var(--gold2)">الطلبات التي قدم مكتبك عروضاً عليها</h2><div id="reverseOffersList"></div></div>
+    <div id="reverseOfficesPanel" style="display:none;text-align:right"><h2 style="color:var(--gold2)">الطلبات المتاحة في محافظتك</h2><p class="muted">تظهر هنا الطلبات المفتوحة للطرف الآخر في محافظتك، سواء نشرها مشتري أو مكتب عقاري.</p><div id="reverseOfficeList"></div></div>
+    <div id="reverseOffersPanel" style="display:none;text-align:right"><h2 style="color:var(--gold2)">الطلبات التي قدمت عروضاً عليها</h2><div id="reverseOffersList"></div></div>
     <div id="reverseNotificationsPanel" style="display:none;text-align:right"><h2 style="color:var(--gold2)">إشعاراتك</h2><div id="reverseNotificationsList"></div></div>
-    <div id="reverseDefaultPanel" style="text-align:center;padding:28px 10px"><div style="font-size:48px;color:#e9ca8d">🤝</div><h2>طلبك يوصل للمكاتب المناسبة</h2><p>الحساب الشخصي ينشر طلبه ويتابع عروضه، والحساب التجاري يتصفح الطلبات ويرسل عروضه ويتابعها.</p><p style="color:var(--gold2);font-weight:700">بيانات التواصل لا تظهر قبل موافقتك على عرض المكتب.</p></div>
+    <div id="reverseDefaultPanel" style="text-align:center;padding:28px 10px"><div style="font-size:48px;color:#e9ca8d">🤝</div><h2>طلبك يوصل للمكاتب المناسبة</h2><p>الحساب الشخصي أو التجاري يستطيع نشر طلب ومتابعة عروضه، كما يستطيع الرد على طلبات الطرف الآخر في المحافظة نفسها.</p><p style="color:var(--gold2);font-weight:700">بيانات التواصل لا تظهر قبل موافقتك على عرض المكتب.</p></div>
    </div>
   </section>
   <section class="page" id="publish">
@@ -1211,15 +1210,10 @@ fetch(BACKEND_URL+'/health',{cache:'no-store'}).catch(()=>{});applySiteConfigura
 
 function isReverseBusinessAccount(){const u=getCurrentUser()||{};return u.accountType==='business';}
 function configureReverseRole(){
- const business=isReverseBusinessAccount();
  const create=document.getElementById('reverseCreateBtn'),mine=document.getElementById('reverseMineBtn'),offices=document.getElementById('reverseOfficesBtn'),offers=document.getElementById('reverseOffersBtn'),createPanel=document.getElementById('reverseCreatePanel');
- if(create)create.hidden=business;
- if(mine)mine.hidden=business;
- if(createPanel){createPanel.hidden=business;if(business)createPanel.style.display='none';}
- if(offices)offices.hidden=!business;
- if(offers)offers.hidden=!business;
- const actions=document.getElementById('reverseRoleActions');
- if(actions)actions.style.display='flex';
+ [create,mine,offices,offers].forEach(el=>{if(el)el.hidden=false;});
+ if(createPanel)createPanel.hidden=false;
+ const actions=document.getElementById('reverseRoleActions');if(actions)actions.style.display='flex';
 }
 function updateReverseRequestFields(){
  const kind=document.getElementById('rrKind')?.value||'شراء',type=document.getElementById('rrType')?.value||'';
@@ -1234,8 +1228,6 @@ function updateReverseRequestFields(){
 }
 function showReversePanel(which){
  configureReverseRole();
- const business=isReverseBusinessAccount();
- if((business&&(which==='create'||which==='mine'))||(!business&&(which==='offices'||which==='offers'))){toast('هذا القسم غير متاح لنوع حسابك');which='default';}
  ['create','mine','offices','offers','notifications','default'].forEach(k=>{const el=document.getElementById('reverse'+k[0].toUpperCase()+k.slice(1)+'Panel');if(el)el.style.display=k===which?'block':'none';});
  if(which==='mine')loadMyReverseRequests();
  if(which==='offices')loadAvailableReverseRequests();
@@ -1245,10 +1237,10 @@ function showReversePanel(which){
 }
 function escapeReverseHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function submitReverseRequest(event){
- event.preventDefault();if(isReverseBusinessAccount()){toast('الحساب التجاري لا يمكنه نشر طلب شراء أو استئجار');return;}
+ event.preventDefault();
  const form=event.currentTarget,button=form.querySelector('button[type="submit"]');button.disabled=true;
  try{
-  const fd=new FormData(form),body=Object.fromEntries(fd.entries());
+  const fd=new FormData(form),body=Object.fromEntries(fd.entries());body.city=body.governorate||'';
   for(const k of ['area_m2','rooms_count'])if(body[k]==='')body[k]=null;
   const editingId=document.getElementById('reverseEditingRequestId')?.value||'';
   const result=await api(editingId?('/api/reverse-requests/'+editingId):'/api/reverse-requests',{method:editingId?'PUT':'POST',body:JSON.stringify(body)});
@@ -1259,7 +1251,7 @@ async function submitReverseRequest(event){
  }catch(error){toast(error.message||'تعذر نشر الطلب');}finally{button.disabled=false;}
 }
 function reverseRequestCard(q,withOffers){
- const place=[q.governorate,q.city,q.area_name].filter(Boolean).join(' · ');
+ const place=[q.governorate,q.area_name].filter(Boolean).join(' · ');
  const facts=[q.area_m2?('المساحة '+q.area_m2+' م²'):null,q.rooms_count?('عدد الغرف '+q.rooms_count):null,q.budget_max?('الميزانية '+q.budget_max+' '+(q.currency||'')):null].filter(Boolean).join(' · ');
  const controls=withOffers&&q.status==='open'?'<div style="display:flex;gap:9px;flex-wrap:wrap;margin:12px 0"><button class="btn" type="button" onclick="beginEditReverseRequest('+Number(q.id)+')">✏️ تعديل الطلب</button><button class="btn" type="button" style="border-color:#b94a48;color:#e58b88" onclick="deleteMyReverseRequest('+Number(q.id)+')">🗑️ حذف الطلب</button></div>':'';
  return '<article class="market-card" style="padding:18px;margin:12px 0;border:1px solid var(--line);border-radius:16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>'+escapeReverseHtml(q.request_kind+' · '+q.property_type)+'</h3><b style="color:var(--gold2)">'+escapeReverseHtml(q.status==='accepted'?'تم اختيار عرض':q.status==='open'?'مفتوح':'مغلق')+'</b></div><p>'+escapeReverseHtml(place)+'</p><p>'+escapeReverseHtml(facts)+'</p>'+(q.details?'<p>'+escapeReverseHtml(q.details)+'</p>':'')+controls+(withOffers?'<div style="margin-top:12px">'+(q.offers||[]).map(o=>'<div style="padding:13px;margin:8px 0;border:1px solid var(--line);border-radius:12px"><b>'+escapeReverseHtml(o.office_name||'مكتب عقاري')+'</b><p>'+escapeReverseHtml(o.price)+' '+escapeReverseHtml(o.currency||'')+'</p><p>'+escapeReverseHtml(o.description)+'</p><b>'+escapeReverseHtml(o.status==='accepted'?'تمت الموافقة':o.status==='not_selected'?'لم يتم اختيار العرض':'بانتظار قرارك')+'</b>'+(q.status==='open'&&o.status==='pending'?'<p><button class="btn gold" type="button" onclick="acceptReverseOffer('+Number(q.id)+','+Number(o.id)+')">الموافقة على العرض</button></p>':'')+'</div>').join('')+'</div>':'')+'</article>';
@@ -1268,7 +1260,7 @@ function beginEditReverseRequest(id){
  const q=(window.aqariMyReverseRequests||[]).find(x=>Number(x.id)===Number(id));
  if(!q||q.status!=='open'){toast('لا يمكن تعديل هذا الطلب بعد قبول عرض أو إغلاق الطلب');return;}
  const form=document.getElementById('reverseRequestForm');if(!form)return;
- const values={request_kind:q.request_kind,property_type:q.property_type,governorate:q.governorate,city:q.city,area_name:q.area_name,area_m2:q.area_m2,rooms_count:q.rooms_count,budget_max:q.budget_max,currency:q.currency,details:q.details};
+ const values={request_kind:q.request_kind,property_type:q.property_type,governorate:q.governorate,area_name:q.area_name,area_m2:q.area_m2,rooms_count:q.rooms_count,budget_max:q.budget_max,currency:q.currency,details:q.details};
  Object.entries(values).forEach(([key,value])=>{const field=form.elements.namedItem(key);if(field)field.value=value??'';});
  document.getElementById('reverseEditingRequestId').value=String(q.id);
  const button=form.querySelector('button[type="submit"]');if(button)button.textContent='حفظ تعديلات الطلب';
@@ -1282,23 +1274,22 @@ async function deleteMyReverseRequest(id){
  catch(error){toast(error.message||'تعذر حذف الطلب');}
 }
 async function loadMyReverseRequests(){
- if(isReverseBusinessAccount())return;const target=document.getElementById('reverseMineList');if(!target)return;target.textContent='جارٍ تحميل طلباتك…';
+ const target=document.getElementById('reverseMineList');if(!target)return;target.textContent='جارٍ تحميل طلباتك…';
  try{const data=await api('/api/reverse-requests/mine'),rows=data.requests||[];window.aqariMyReverseRequests=rows;target.innerHTML=rows.length?rows.map(q=>reverseRequestCard(q,true)+'<button class="btn gold" type="button" onclick="evaluateReverseOffers('+Number(q.id)+')">🤖 مفاضلة ذكية بين العروض</button><div id="reverseAiEvaluation-'+Number(q.id)+'" class="market-card" style="display:none;margin:12px 0;padding:16px;border:1px solid var(--line);border-radius:14px;white-space:pre-wrap"></div>').join(''):'<p>ما عندك طلبات منشورة حالياً.</p>';}
  catch(error){target.textContent=error.message||'تعذر تحميل الطلبات';}
 }
 async function loadAvailableReverseRequests(){
- if(!isReverseBusinessAccount())return;const target=document.getElementById('reverseOfficeList');if(!target)return;target.textContent='جارٍ تحميل الطلبات المتاحة…';
+ const target=document.getElementById('reverseOfficeList');if(!target)return;target.textContent='جارٍ تحميل الطلبات المتاحة…';
  try{const data=await api('/api/reverse-requests/available'),rows=data.requests||[];target.innerHTML=rows.length?rows.map(q=>reverseRequestCard(q,false)+'<button class="btn gold" type="button" onclick="openReverseOfferForm('+Number(q.id)+')">تقديم عرض على الطلب</button>').join(''):'<p>لا توجد طلبات مفتوحة حالياً.</p>';}
  catch(error){target.textContent=error.message||'تعذر تحميل الطلبات المتاحة. تأكد من تفعيل حسابك التجاري.';}
 }
 function openReverseOfferForm(requestId){
- if(!isReverseBusinessAccount())return;
  const panel=document.getElementById('reverseOfferFormPanel'),id=document.getElementById('reverseOfferRequestId'),form=document.getElementById('reverseOfficeOfferForm');
  if(!panel||!id||!form)return;form.reset();id.value=String(requestId);panel.style.display='block';panel.scrollIntoView({behavior:'smooth',block:'center'});
 }
 function closeReverseOfferForm(){const panel=document.getElementById('reverseOfferFormPanel');if(panel)panel.style.display='none';}
 async function submitReverseOfficeOffer(event){
- event.preventDefault();if(!isReverseBusinessAccount())return;
+ event.preventDefault();
  const form=event.currentTarget,button=document.getElementById('reverseOfferSubmitBtn'),requestId=Number(document.getElementById('reverseOfferRequestId')?.value),price=Number(document.getElementById('reverseOfferPrice')?.value),currency=document.getElementById('reverseOfferCurrency')?.value,description=document.getElementById('reverseOfferDescription')?.value.trim();
  if(!requestId||!Number.isFinite(price)||price<=0||!description){toast('أكمل بيانات العرض بشكل صحيح');return;}
  button.disabled=true;
@@ -1309,7 +1300,7 @@ function acceptedBuyerWhatsAppLink(o){
  const phone=String(o.buyer_phone||'').replace(/[^0-9]/g,'');
  const lines=[
   'مرحباً '+(o.buyer_name||''),
-  'معك مكتب عقاري من منصة عقاري AI.',
+  'معك الطرف الذي وافق على طلبك عبر منصة عقاري AI.',
   'وصلتنا موافقتك على عرض مكتبنا بخصوص طلبك العقاري رقم #'+o.id+'.',
   '',
   'تفاصيل طلبك:',
@@ -1344,7 +1335,7 @@ async function acceptReverseOffer(requestId,offerId){
  catch(error){toast(error.message||'تعذر اعتماد العرض');}
 }
 async function evaluateReverseOffers(requestId){
- if(isReverseBusinessAccount())return;const box=document.getElementById('reverseAiEvaluation-'+requestId);if(!box)return;
+ const box=document.getElementById('reverseAiEvaluation-'+requestId);if(!box)return;
  box.style.display='block';box.textContent='🤖 يجري تحليل العروض ومقارنتها مع طلبك…';
  try{const d=await api('/api/reverse-requests/'+requestId+'/evaluate',{method:'POST',body:JSON.stringify({})});box.textContent=d.evaluation||'لم تتوفر نتيجة للمفاضلة.';}
  catch(error){box.textContent=error.message||'تعذر إجراء المفاضلة الذكية.';}
