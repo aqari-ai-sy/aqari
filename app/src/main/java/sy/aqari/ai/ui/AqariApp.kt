@@ -873,7 +873,34 @@ private fun ProfilePage(
     var error by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var profile by remember { mutableStateOf<JSONObject?>(null) }
+    var avatarBusy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) scope.launch {
+            avatarBusy = true
+            val dataUrl = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { stream ->
+                        val bitmap = BitmapFactory.decodeStream(stream)
+                        val factor = minOf(1f, 1000f / maxOf(bitmap.width, bitmap.height))
+                        val scaled = if (factor < 1f) Bitmap.createScaledBitmap(bitmap, (bitmap.width * factor).toInt(), (bitmap.height * factor).toInt(), true) else bitmap
+                        val output = ByteArrayOutputStream()
+                        scaled.compress(Bitmap.CompressFormat.JPEG, 76, output)
+                        "data:image/jpeg;base64," + Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+                    }.orEmpty()
+                }.getOrDefault("")
+            }
+            if (dataUrl.isNotBlank()) {
+                val saved = AqariApi.saveAvatar(context, dataUrl)
+                error = saved.optString("message", saved.optString("_error", "تعذر حفظ الصورة الشخصية"))
+                if (saved.optBoolean("success")) {
+                    val refreshed = AqariApi.profile(context)
+                    if (refreshed.optBoolean("success")) profile = refreshed
+                }
+            } else error = "تعذر قراءة الصورة المحددة."
+            avatarBusy = false
+        }
+    }
     LaunchedEffect(Unit) {
         if (AqariApi.hasSession(context)) {
             val r = AqariApi.profile(context)
@@ -947,8 +974,17 @@ private fun ProfilePage(
         } else {
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(18.dp)) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(profile?.optString("name").orEmpty(), color = AqariText, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text(profile?.optString("phone").orEmpty(), color = AqariMuted)
+                        Text(if (activated) "عضوية تجارية مفعّلة" else "نوع الحساب: " + if (role == AccountRole.PERSONAL) "شخصي" else "تجاري غير مفعّل", color = AqariGold, fontSize = 12.sp)
+                        Button(enabled = !avatarBusy, onClick = { avatarPicker.launch("image/*") }) {
+                            Text(if (avatarBusy) "جار حفظ الصورة..." else if (profile?.optString("avatarData").orEmpty().isNotBlank()) "تغيير الصورة الشخصية" else "اختيار صورة شخصية")
+                        }
+                    }
+                }
+            }
+
                         Text(profile?.optString("phone").orEmpty(), color = AqariMuted)
                         Text(if (activated) "عضوية تجارية مفعّلة" else "نوع الحساب: " + if (role == AccountRole.PERSONAL) "شخصي" else "تجاري غير مفعّل", color = AqariGold, fontSize = 12.sp)
                     }
