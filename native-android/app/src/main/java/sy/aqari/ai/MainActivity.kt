@@ -229,14 +229,15 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
   item{Button(onClick={open("tools")},colors=ButtonDefaults.buttonColors(containerColor=Gold),modifier=Modifier.fillMaxWidth()){Text("استعراض كل الأدوات",color=Ink)}}
  }
 }
+private fun nativeToolTitle(id:String)=when(id){"legaltools"->"الأدوات القانونية";"cladding"->"حاسبة الإكساء التفصيلية";"calculator"->"حاسبة التكاليف";"shares"->"حاسبة الأسهم العقارية";"adgen"->"كاتب الإعلانات";"exchange"->"سعر الصرف";"card"->"بطاقة العقار";"whatsappOffers"->"منسق عروض الواتساب";"compare"->"مقارنة العقارات";"checklist"->"قائمة فحص العقار";"contract"->"مسودات العقود";else->id}
 @Composable private fun ToolsHub(open:(String)->Unit){
  val toolIds=listOf("legaltools","cladding","calculator","shares","adgen","exchange")
  LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(vertical=14.dp)){item{Text("مركز الأدوات العقارية",color=Gold,fontSize=23.sp,fontWeight=FontWeight.Bold);Text("كل أدوات الموقع في مكان واحد",color=Muted)}
- items(toolIds){id->val d=nav.first{it.id==id};Card(Modifier.fillMaxWidth().clickable{open(id)},colors=CardDefaults.cardColors(containerColor=Panel)){Row(Modifier.padding(17.dp),verticalAlignment=Alignment.CenterVertically){Text(d.title,color=Color.White,fontWeight=FontWeight.SemiBold);Spacer(Modifier.weight(1f));Icon(Icons.Default.ChevronLeft,null,tint=Gold)}}}}
+ items(toolIds){id->Card(Modifier.fillMaxWidth().clickable{open(id)},colors=CardDefaults.cardColors(containerColor=Panel)){Row(Modifier.padding(17.dp),verticalAlignment=Alignment.CenterVertically){Text(nativeToolTitle(id),color=Color.White,fontWeight=FontWeight.SemiBold);Spacer(Modifier.weight(1f));Icon(Icons.Default.ChevronLeft,null,tint=Gold)}}}}
 }
 @Composable private fun LegalToolsHub(open:(String)->Unit){
  val ids=listOf("card","whatsappOffers","compare","checklist","contract")
- LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(vertical=14.dp)){item{Title("الأدوات العقارية القانونية");Text("اختر الأداة القانونية التي تحتاجها.",color=Muted)};items(ids){id->val d=nav.first{it.id==id};Card(Modifier.fillMaxWidth().clickable{open(id)},colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(16.dp)){Text(d.title,color=Gold,fontWeight=FontWeight.Bold);Text(when(id){"card"->"أنشئ بطاقة عقارية مرتبة وجاهزة للمشاركة.";"whatsappOffers"->"الصق رسائل المكاتب وافصل كل عرض ببطاقة مستقلة.";"compare"->"قارن البيانات الأساسية بين خيارين عقاريين.";"checklist"->"تحقق من أهم النقاط قبل الشراء أو الاستئجار.";else->"أنشئ مسودة أولية قابلة للتعبئة والمراجعة."},color=Muted)}}}}
+ LazyColumn(verticalArrangement=Arrangement.spacedBy(10.dp),contentPadding=PaddingValues(vertical=14.dp)){item{Title("الأدوات العقارية القانونية");Text("اختر الأداة القانونية التي تحتاجها.",color=Muted)};items(ids){id->Card(Modifier.fillMaxWidth().clickable{open(id)},colors=CardDefaults.cardColors(containerColor=Panel)){Column(Modifier.padding(16.dp)){Text(nativeToolTitle(id),color=Gold,fontWeight=FontWeight.Bold);Text(when(id){"card"->"أنشئ بطاقة عقارية مرتبة وجاهزة للمشاركة.";"whatsappOffers"->"الصق رسائل المكاتب وافصل كل عرض ببطاقة مستقلة.";"compare"->"قارن البيانات الأساسية بين خيارين عقاريين.";"checklist"->"تحقق من أهم النقاط قبل الشراء أو الاستئجار.";else->"أنشئ مسودة أولية قابلة للتعبئة والمراجعة."},color=Muted)}}}}
 }
 @Composable private fun AgencyScreen(openChat:()->Unit){
  val ctx=LocalContext.current
