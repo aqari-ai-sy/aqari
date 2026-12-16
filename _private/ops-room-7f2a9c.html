@@ -157,7 +157,15 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
  <section class="panel"><div class="top"><h2 style="margin:0">الإعلانات المنشورة</h2><span class="status" id="marketApprovedCount">0</span></div><div id="marketApprovedList" class="muted" style="margin-top:12px">جاري التحميل...</div></section>
  <section class="panel"><div class="top"><h2 style="margin:0">الإعلانات المعلّقة</h2><span class="status off" id="marketPendingCount">0</span></div><p class="muted">إعلانات لم يحسم الذكاء الاصطناعي قرارها أو تحتاج إلى مراجعة إدارية.</p><div id="marketPendingList" class="muted">جاري التحميل...</div></section>
  <section class="panel"><div class="top"><h2 style="margin:0">الإعلانات المرفوضة تلقائياً من الذكاء الاصطناعي</h2><span class="status off" id="marketRejectedCount">0</span></div><p class="muted">سبب الرفض ظاهر داخل كل إعلان، مع إمكانية إعادة الفحص أو إعادة النشر بقرار إداري.</p><div id="marketRejectedList" class="muted">جاري التحميل...</div></section>
- <details class="panel"><summary style="cursor:pointer;color:var(--gold)">حالات أخرى: مخفية أو مباعة أو مؤجرة</summary><div class="top" style="margin-top:14px"><select id="marketOtherFilter"><option value="hidden">المخفية</option><option value="sold">تم بيعها</option><option value="rented">تم تأجيرها</option></select><button class="secondary" id="refreshMarketOtherBtn">تحديث</button></div><div id="marketOtherList" class="muted" style="margin-top:12px">اختر الحالة لعرض الإعلانات.</div></details>
+ <section class="panel" id="marketCompletedSection">
+  <div class="top"><div><h2 style="margin:0">العقارات المنجزة</h2><p class="muted">عقارات انتهى عرضها بعد إتمام البيع أو التأجير. تبقى محفوظة في السجل ولا تظهر في السوق العام.</p></div><button class="secondary" id="refreshCompletedBtn">تحديث</button></div>
+  <div class="top" style="margin-top:12px"><h3 style="margin:0">العقارات المباعة</h3><span class="status" id="marketSoldCount">0</span></div>
+  <div id="marketSoldList" class="muted" style="margin-top:10px">جاري تحميل العقارات المباعة...</div>
+  <div class="divider" style="margin:18px 0"></div>
+  <div class="top"><h3 style="margin:0">العقارات المؤجّرة</h3><span class="status" id="marketRentedCount">0</span></div>
+  <div id="marketRentedList" class="muted" style="margin-top:10px">جاري تحميل العقارات المؤجرة...</div>
+ </section>
+ <details class="panel"><summary style="cursor:pointer;color:var(--gold)">الإعلانات المخفية</summary><div class="top" style="margin-top:14px"><select id="marketOtherFilter"><option value="hidden">المخفية</option></select><button class="secondary" id="refreshMarketOtherBtn">تحديث</button></div><div id="marketOtherList" class="muted" style="margin-top:12px">اختر الحالة لعرض الإعلانات.</div></details>
  <div id="marketNotice" class="notice" role="status" aria-live="polite"></div>
 </div>
 <div id="featuresSection" class="hidden"><div class="panel"><div class="top"><div><h2>التحكم بالخدمات</h2><p class="muted">تؤثر المفاتيح على واجهة الموقع وواجهات API المرتبطة بها.</p></div><button class="secondary" id="refreshFeaturesBtn">تحديث</button></div><div id="featuresList" class="module-grid">جاري تحميل الخدمات...</div><div id="featuresNotice" class="notice"></div></div></div>
@@ -384,7 +392,9 @@ async function loadMarket(){
  await Promise.all([
   renderMarketGroup('approved','marketApprovedList','marketApprovedCount'),
   renderMarketGroup('pending','marketPendingList','marketPendingCount'),
-  renderMarketGroup('rejected','marketRejectedList','marketRejectedCount')
+  renderMarketGroup('rejected','marketRejectedList','marketRejectedCount'),
+  renderMarketGroup('sold','marketSoldList','marketSoldCount'),
+  renderMarketGroup('rented','marketRentedList','marketRentedCount')
  ]);
  if($('marketOtherFilter')?.value)loadMarketOther();
 }
@@ -424,7 +434,7 @@ async function updateProperty(p,patch){
   notice('marketNotice','فشل تحديث الإعلان: '+e.message,true);
  }
 }
-$('refreshMarketBtn').onclick=loadMarket;$('marketOtherFilter').onchange=loadMarketOther;$('refreshMarketOtherBtn').onclick=loadMarketOther;
+$('refreshMarketBtn').onclick=loadMarket;$('refreshCompletedBtn').onclick=loadMarket;$('marketOtherFilter').onchange=loadMarketOther;$('refreshMarketOtherBtn').onclick=loadMarketOther;
 async function loadFeatures(){const host=$('featuresList');host.textContent='جاري التحميل...';try{const d=await call('/api/admin/features');host.replaceChildren();d.features.forEach(f=>{const label=el('label','admin-check'),input=document.createElement('input');input.type='checkbox';input.checked=f.enabled;input.onchange=async()=>{input.disabled=true;try{await call('/api/admin/features',{method:'POST',body:JSON.stringify({feature_key:f.feature_key,enabled:input.checked})});notice('featuresNotice','تم تحديث الخدمة.');}catch(e){input.checked=!input.checked;notice('featuresNotice',e.message,true)}finally{input.disabled=false}};label.append(input,el('span','',f.label));host.append(label)})}catch(e){host.textContent=e.message}}
 $('refreshFeaturesBtn').onclick=loadFeatures;
 async function loadComplaints(){const host=$('complaintsList');host.textContent='جاري تحميل الرسائل...';try{const d=await call('/api/admin/complaints');host.replaceChildren();if(!d.complaints.length){host.textContent='لا توجد شكاوى أو مقترحات حتى الآن.';return}d.complaints.forEach(c=>{const card=el('article','item'),top=el('div','itemtop'),copy=el('div');copy.append(el('h3','',c.subject+' · #'+c.id),el('div','meta',(c.name||'دون اسم')+' · '+(c.phone||c.email||'دون وسيلة تواصل')+' · '+c.category+' · '+new Date(c.created_at).toLocaleString('ar')),el('p','',c.message));top.append(copy);card.append(top);if(c.attachment_data_url){const shot=document.createElement('a');shot.href=c.attachment_data_url;shot.target='_blank';shot.rel='noopener';shot.textContent='فتح لقطة الشاشة المرفقة';shot.style.cssText='display:inline-block;margin:8px 0;color:var(--gold)';card.append(shot);const image=document.createElement('img');image.src=c.attachment_data_url;image.alt='لقطة الشاشة المرفقة بالشكوى';image.loading='lazy';image.style.cssText='display:block;max-width:min(100%,520px);max-height:320px;object-fit:contain;border:1px solid var(--line);border-radius:12px;margin:8px 0';card.append(image)}const status=document.createElement('select');[['new','جديدة'],['in_progress','قيد المعالجة'],['resolved','تمت المعالجة'],['closed','مغلقة']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;status.append(o)});status.value=c.status;const reply=document.createElement('textarea');reply.placeholder='الرد الإداري أو ملاحظات المتابعة';reply.value=c.admin_reply||'';reply.style.marginTop='10px';const save=adminButton('حفظ الحالة والرد','primary',async()=>{try{await call('/api/admin/complaints/'+c.id,{method:'POST',body:JSON.stringify({status:status.value,admin_reply:reply.value})});notice('complaintsNotice','تم حفظ تحديث الشكوى.');await loadComplaints()}catch(e){alert(e.message)}});card.append(status,reply,save);host.append(card)})}catch(e){host.textContent=e.message}}
