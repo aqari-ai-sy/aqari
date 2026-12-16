@@ -1210,10 +1210,15 @@ fetch(BACKEND_URL+'/health',{cache:'no-store'}).catch(()=>{});applySiteConfigura
 
 function isReverseBusinessAccount(){const u=getCurrentUser()||{};return u.accountType==='business';}
 function configureReverseRole(){
- const create=document.getElementById('reverseCreateBtn'),mine=document.getElementById('reverseMineBtn'),offices=document.getElementById('reverseOfficesBtn'),offers=document.getElementById('reverseOffersBtn'),createPanel=document.getElementById('reverseCreatePanel');
- [create,mine,offices,offers].forEach(el=>{if(el)el.hidden=false;});
- if(createPanel)createPanel.hidden=false;
+ const business=isReverseBusinessAccount();
+ const create=document.getElementById('reverseCreateBtn'),mine=document.getElementById('reverseMineBtn'),offices=document.getElementById('reverseOfficesBtn'),offers=document.getElementById('reverseOffersBtn');
+ if(create)create.hidden=false;
+ if(mine)mine.hidden=false;
+ if(offices)offices.hidden=!business;
+ if(offers)offers.hidden=!business;
  const actions=document.getElementById('reverseRoleActions');if(actions)actions.style.display='flex';
+ const activePanel=['create','mine','offices','offers'].find(k=>document.getElementById('reverse'+k[0].toUpperCase()+k.slice(1)+'Panel')?.style.display==='block');
+ if(!business&&['offices','offers'].includes(activePanel))showReversePanel('mine');
 }
 function updateReverseRequestFields(){
  const kind=document.getElementById('rrKind')?.value||'شراء',type=document.getElementById('rrType')?.value||'';
