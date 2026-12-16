@@ -533,7 +533,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
   <button class="active" data-page="home"><span class="ico">◈</span>الرئيسية</button>
   <button data-page="chat"><span class="ico">✧</span>المساعد الذكي</button>
     <button data-page="agencies"><span class="ico">▦</span>دليل المكاتب</button>
-  <button data-page="reverseRequests"><span class="ico">🤝</span>اطلب… وخليهم يتنافسوا <span class="soon-label">قريباً</span></button>
+  <button data-page="reverseRequests"><span class="ico">🤝</span>اطلب… وخليهم يتنافسوا</button>
   <button data-page="publish"><span class="ico">⌂</span>السوق العقاري</button>
   <button class="nav-group-toggle" type="button" id="toolsNavToggle" aria-expanded="false" aria-controls="toolsNavGroup"><span class="nav-group-title">كل الأدوات</span><span class="nav-group-chevron" aria-hidden="true">⌄</span></button>
   <div class="nav-group-items" id="toolsNavGroup" hidden>
@@ -591,18 +591,38 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
   <section class="page" id="reverseRequests">
    <div class="eyebrow">AQARI AI · REVERSE PROPERTY REQUESTS</div>
    <h1 class="page-title">اطلب… وخليهم يتنافسوا</h1>
-   <p class="sub">اطلب العقار بالمواصفات التي تناسبك، واترك للمكاتب العقارية المفعّلة فرصة تقديم أفضل عروضها. القسم قيد التجهيز وسيُتاح قريباً.</p>
-   <div class="marketplace-shell" style="min-height:0;max-width:900px;margin:8px auto;padding:34px 28px">
-    <div class="marketplace-topline"><span class="marketplace-kicker">AQARI AI · COMING SOON</span><span class="marketplace-status"><i></i> قيد التجهيز</span></div>
-    <div class="marketplace-emblem" style="margin-top:42px" aria-hidden="true"><span style="font-size:54px;color:#e9ca8d">🤝</span></div>
-    <div class="marketplace-heading"><span class="marketplace-overline">قريباً على عقاري AI</span><h1>أنت تطلب… والمكاتب تتنافس</h1><p>انشر طلبك وحدد المنطقة والمساحة والميزانية وطريقة الدفع. ستتمكن المكاتب العقارية ذات الحسابات التجارية المفعّلة من تقديم عروض مناسبة، وأنت تختار العرض الأفضل.</p></div>
-    <div class="marketplace-divider"><span></span><b>كيف ستعمل الخدمة؟</b><span></span></div>
-    <div class="marketplace-features">
-     <div class="marketplace-feature"><span class="marketplace-feature-icon">⌂</span><b>انشر طلبك</b><small>حدد مواصفات العقار والميزانية والمنطقة المطلوبة.</small></div>
-     <div class="marketplace-feature"><span class="marketplace-feature-icon">▦</span><b>استقبل العروض</b><small>المكاتب التجارية المفعّلة تقدم عروضها على طلبك.</small></div>
-     <div class="marketplace-feature"><span class="marketplace-feature-icon">✓</span><b>قارن واختر</b><small>قارن المواصفات والأسعار واختر العرض الأنسب لك.</small></div>
+   <p class="sub">انشر طلب شراء أو استئجار، واستقبل عروض المكاتب العقارية ذات الحسابات التجارية المفعّلة. بيانات التواصل تبقى محمية حتى تختار عرضاً وتوافق عليه.</p>
+   <div class="marketplace-shell" style="min-height:0;max-width:1050px;margin:8px auto;padding:26px 22px">
+    <div class="marketplace-topline"><span class="marketplace-kicker">AQARI AI · REQUEST & COMPETE</span><span class="marketplace-status"><i></i> الخدمة متاحة</span></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:20px 0">
+     <button class="btn gold" type="button" onclick="showReversePanel('create')">＋ نشر طلب جديد</button>
+     <button class="btn" type="button" onclick="showReversePanel('mine')">طلباتي والعروض</button>
+     <button class="btn" type="button" onclick="showReversePanel('offices')">طلبات المكاتب</button>
     </div>
-    <p style="margin:22px 0 0;color:#d7ad62;font-size:13px;font-weight:700">بيانات التواصل تبقى مخفية حتى توافق على التواصل.</p>
+    <div id="reverseCreatePanel" style="display:none;text-align:right;max-width:760px;margin:0 auto">
+     <h2 style="color:var(--gold2)">تفاصيل طلبك</h2>
+     <form id="reverseRequestForm" onsubmit="submitReverseRequest(event)" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px">
+      <label>نوع الطلب<select name="request_kind" required><option value="شراء">شراء</option><option value="استئجار">استئجار</option></select></label>
+      <label>نوع العقار<input name="property_type" required maxlength="60" placeholder="شقة، منزل، محل…"></label>
+      <label>المحافظة<input name="governorate" required maxlength="80" placeholder="مثلاً: حماة"></label>
+      <label>المنطقة / المدينة<input name="city" required maxlength="100" placeholder="المنطقة المطلوبة"></label>
+      <label>المساحة من (م²)<input name="area_min" type="number" min="0" step="0.01"></label>
+      <label>المساحة إلى (م²)<input name="area_max" type="number" min="0" step="0.01"></label>
+      <label>الميزانية من<input name="budget_min" type="number" min="0" step="0.01"></label>
+      <label>الميزانية إلى<input name="budget_max" type="number" min="0" step="0.01"></label>
+      <label>العملة<select name="currency"><option value="USD">دولار أمريكي</option><option value="SYP">ليرة سورية</option><option value="SYP_NEW">ليرة سورية جديدة</option></select></label>
+      <label>طريقة الدفع<input name="payment_method" maxlength="80" placeholder="نقداً، دفعات…"></label>
+      <label style="grid-column:1/-1">تفاصيل إضافية<textarea name="details" maxlength="2000" rows="3" placeholder="المواصفات والشروط التي تهمك"></textarea></label>
+      <button class="btn gold" type="submit">نشر الطلب واستقبال العروض</button>
+     </form>
+    </div>
+    <div id="reverseMinePanel" style="display:none;text-align:right"><h2 style="color:var(--gold2)">طلباتي والعروض المقدمة</h2><div id="reverseMineList">اضغط لعرض طلباتك.</div></div>
+    <div id="reverseOfficesPanel" style="display:none;text-align:right"><h2 style="color:var(--gold2)">طلبات الشراء والاستئجار المتاحة للمكاتب</h2><p class="muted">هذا القسم متاح للحسابات التجارية المفعّلة فقط.</p><div id="reverseOfficeList">اضغط لعرض الطلبات المتاحة.</div></div>
+    <div id="reverseDefaultPanel" style="text-align:center;padding:22px 8px">
+     <div style="font-size:48px;color:#e9ca8d">🤝</div><h2>أنت تطلب… والمكاتب تتنافس</h2>
+     <p>انشر طلبك مرة واحدة، واستقبل عروضاً من المكاتب التجارية المفعّلة، ثم قارن واختر العرض المناسب.</p>
+     <p style="color:var(--gold2);font-weight:700">لن تظهر بيانات التواصل للمكتب إلا بعد موافقتك على عرضه.</p>
+    </div>
    </div>
   </section>
   <section class="page" id="publish">
@@ -1162,7 +1182,54 @@ async function applySiteConfiguration(){
 
 // Wake the free Render instance when the site opens, before the user records a message.
 fetch(BACKEND_URL+'/health',{cache:'no-store'}).catch(()=>{});applySiteConfiguration();trackAqariVisit('home');
-function go(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.getElementById('crumb').textContent='عقاري AI / '+(titles[id]||id);document.getElementById('sidebar').classList.remove('open');document.body.classList.remove('sidebar-open');window.scrollTo(0,0);trackAqariVisit(id);if(id==='exchange')fetchLiraScopeRate();if(id==='agencies')loadAgencies();if(id==='publish'){loadMarketProperties();loadMyMarketListings();}if(id==='referral')loadReferralInfo();if(typeof maybeShowSitePopup==='function')maybeShowSitePopup(id)}
+
+function showReversePanel(which){
+ ['create','mine','offices','default'].forEach(k=>{const el=document.getElementById('reverse'+k[0].toUpperCase()+k.slice(1)+'Panel');if(el)el.style.display=k===which?'block':'none'});
+ if(which==='mine')loadMyReverseRequests();
+ if(which==='offices')loadAvailableReverseRequests();
+}
+function escapeReverseHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function submitReverseRequest(event){
+ event.preventDefault();const form=event.currentTarget,button=form.querySelector('button[type="submit"]');button.disabled=true;
+ try{
+  const fd=new FormData(form),body=Object.fromEntries(fd.entries());
+  for(const k of ['area_min','area_max','budget_min','budget_max'])if(body[k]==='')body[k]=null;
+  const result=await api('/api/reverse-requests',{method:'POST',body:JSON.stringify(body)});
+  toast(result.message||'تم نشر طلبك بنجاح');form.reset();showReversePanel('mine');
+ }catch(error){toast(error.message||'تعذر نشر الطلب')}finally{button.disabled=false;}
+}
+async function loadMyReverseRequests(){
+ const target=document.getElementById('reverseMineList');if(!target)return;target.textContent='جارٍ تحميل طلباتك…';
+ try{
+  const data=await api('/api/reverse-requests/mine');const rows=data.requests||[];
+  if(!rows.length){target.innerHTML='<p>ما عندك طلبات منشورة حالياً. انشر طلبك ليبدأ استقبال العروض.</p>';return;}
+  target.innerHTML=rows.map(q=>'<article class="market-card" style="padding:16px;margin:12px 0;border:1px solid var(--line);border-radius:14px"><h3>'+escapeReverseHtml(q.request_kind+' '+q.property_type)+'</h3><p>'+escapeReverseHtml(q.governorate+' · '+q.city)+' · '+escapeReverseHtml(q.status==='open'?'يستقبل العروض':q.status==='accepted'?'تم اختيار عرض':'مغلق')+'</p><p>الميزانية: '+escapeReverseHtml(q.budget_min??'—')+' – '+escapeReverseHtml(q.budget_max??'—')+' '+escapeReverseHtml(q.currency)+'</p><div>'+(q.offers||[]).map(o=>'<div style="padding:12px;margin:8px 0;border:1px solid var(--line);border-radius:10px"><b>'+escapeReverseHtml(o.office_name||'مكتب عقاري')+'</b><p>'+escapeReverseHtml(o.price)+' '+escapeReverseHtml(o.currency)+' · '+escapeReverseHtml(o.city||o.governorate||'')+'</p><p>'+escapeReverseHtml(o.description)+'</p><b>'+escapeReverseHtml(o.status==='accepted'?'تمت الموافقة':o.status==='not_selected'?'لم يتم اختيار العرض':'بانتظار قرارك')+'</b>'+(q.status==='open'&&o.status==='pending'?'<p><button class="btn gold" type="button" onclick="acceptReverseOffer('+Number(q.id)+','+Number(o.id)+')">الموافقة على العرض</button></p>':'')+'</div>').join('')+'</div></article>').join('');
+ }catch(error){target.textContent=error.message||'تعذر تحميل الطلبات';}
+}
+async function acceptReverseOffer(requestId,offerId){
+ if(!confirm('هل أنت متأكد من الموافقة على هذا العرض؟ بعد الموافقة سيصل إشعار للمكتب وتُحسم حالة الطلب.'))return;
+ try{const d=await api('/api/reverse-requests/'+requestId+'/accept/'+offerId,{method:'POST',body:JSON.stringify({})});toast(d.message||'تمت الموافقة');loadMyReverseRequests();}
+ catch(error){toast(error.message||'تعذر اعتماد العرض');}
+}
+async function loadAvailableReverseRequests(){
+ const target=document.getElementById('reverseOfficeList');if(!target)return;target.textContent='جارٍ تحميل الطلبات المتاحة…';
+ try{
+  const data=await api('/api/reverse-requests/available');const rows=data.requests||[];
+  if(!rows.length){target.innerHTML='<p>لا توجد طلبات مفتوحة حالياً.</p>';return;}
+  target.innerHTML=rows.map(q=>'<article style="padding:16px;margin:12px 0;border:1px solid var(--line);border-radius:14px"><h3>'+escapeReverseHtml(q.request_kind+' '+q.property_type)+'</h3><p>'+escapeReverseHtml(q.governorate+' · '+q.city)+'</p><p>المساحة: '+escapeReverseHtml(q.area_min??'—')+' – '+escapeReverseHtml(q.area_max??'—')+' م²</p><p>الميزانية: '+escapeReverseHtml(q.budget_min??'—')+' – '+escapeReverseHtml(q.budget_max??'—')+' '+escapeReverseHtml(q.currency)+'</p><p>'+escapeReverseHtml(q.details)+'</p><button class="btn gold" type="button" onclick="sendReverseOffer('+Number(q.id)+')">تقديم عرض</button></article>').join('');
+ }catch(error){target.textContent=error.message||'تعذر تحميل الطلبات. تأكد من تفعيل حسابك التجاري.';}
+}
+async function sendReverseOffer(requestId){
+ const raw=prompt('أدخل سعر العرض:');if(raw===null)return;const price=Number(raw);
+ if(!Number.isFinite(price)||price<=0){toast('أدخل سعراً صحيحاً');return;}
+ const currency=prompt('العملة (USD أو SYP أو SYP_NEW):','USD');if(currency===null)return;
+ const city=prompt('المدينة / المنطقة التي يقع فيها العقار:','')||'';
+ const description=prompt('تفاصيل العرض والعقار:','')||'';
+ try{const d=await api('/api/reverse-requests/'+requestId+'/offers',{method:'POST',body:JSON.stringify({price,currency,city,description})});toast(d.message||'تم إرسال العرض');loadAvailableReverseRequests();}
+ catch(error){toast(error.message||'تعذر إرسال العرض');}
+}
+
+function go(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.getElementById('crumb').textContent='عقاري AI / '+(titles[id]||id);document.getElementById('sidebar').classList.remove('open');document.body.classList.remove('sidebar-open');window.scrollTo(0,0);trackAqariVisit(id);if(id==='exchange')fetchLiraScopeRate();if(id==='agencies')loadAgencies();if(id==='reverseRequests')showReversePanel('default');if(id==='publish'){loadMarketProperties();loadMyMarketListings();}if(id==='referral')loadReferralInfo();if(typeof maybeShowSitePopup==='function')maybeShowSitePopup(id)}
 document.querySelectorAll('.nav button[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 const toolsNavToggle=document.getElementById('toolsNavToggle'),toolsNavGroup=document.getElementById('toolsNavGroup');if(toolsNavToggle&&toolsNavGroup){toolsNavToggle.addEventListener('click',()=>{const expanded=toolsNavToggle.getAttribute('aria-expanded')==='true';toolsNavToggle.setAttribute('aria-expanded',String(!expanded));toolsNavGroup.hidden=expanded;});}
 function setSidebarOpen(open){const side=document.getElementById('sidebar');if(!side)return;side.classList.toggle('open',!!open);document.body.classList.toggle('sidebar-open',!!open)}
