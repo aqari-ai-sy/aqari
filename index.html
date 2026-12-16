@@ -32,8 +32,18 @@
 .snowflake{position:absolute;top:-42px;display:block;color:#fff;font-family:Arial,sans-serif;font-weight:700;line-height:1;text-shadow:none;will-change:transform;animation:site-particle-fall linear forwards;user-select:none}
 .snowflake.effect-rain{font-size:8px!important;filter:blur(.2px);text-shadow:0 0 5px #9bd8ff}.snowflake.effect-bubbles{filter:drop-shadow(0 0 3px #9beaff)}.snowflake.effect-stars{filter:drop-shadow(0 0 5px #ffe8a5)}
 @keyframes site-particle-fall{to{transform:translate3d(22px,105vh,0) rotate(260deg)}}
+#aqari-fireworks-layer{position:fixed;inset:0;z-index:80;overflow:hidden;pointer-events:none;contain:strict;visibility:hidden}
+#aqari-fireworks-layer.is-active{visibility:visible}
+.aqari-firework-rocket{position:absolute;width:3px;height:12px;border-radius:50%;background:linear-gradient(to top,transparent,#fff 55%,#ffe6a3);box-shadow:0 0 8px 2px #ffd166;transform:translate(-50%,-50%);animation:aqari-rocket-rise 620ms cubic-bezier(.2,.75,.3,1) forwards}
+@keyframes aqari-rocket-rise{0%{opacity:0;transform:translate(-50%,0) scale(.7)}12%{opacity:1}100%{opacity:1;transform:translate(-50%,-34vh) scale(.35)}}
+.aqari-firework-spark{position:absolute;width:5px;height:5px;border-radius:50%;pointer-events:none;box-shadow:0 0 8px 2px currentColor;animation:aqari-firework-burst 1450ms cubic-bezier(.12,.7,.2,1) forwards;will-change:transform,opacity}
+@keyframes aqari-firework-burst{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}75%{opacity:1}100%{transform:translate(calc(-50% + var(--fx)),calc(-50% + var(--fy))) scale(.08);opacity:0}}
+.aqari-firework-core{position:absolute;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 12px 5px currentColor;transform:translate(-50%,-50%);animation:aqari-firework-core 550ms ease-out forwards}
+@keyframes aqari-firework-core{0%{opacity:1;transform:translate(-50%,-50%) scale(.5)}100%{opacity:0;transform:translate(-50%,-50%) scale(3.5)}}
 .aqari-firework-spark{position:absolute;width:5px;height:5px;border-radius:50%;pointer-events:none;box-shadow:0 0 8px currentColor;animation:aqari-firework-burst 1050ms cubic-bezier(.12,.7,.2,1) forwards}
 @keyframes aqari-firework-burst{0%{transform:translate(0,0) scale(.4);opacity:1}100%{transform:translate(var(--fx),var(--fy)) scale(.05);opacity:0}}
+.aqari-fireworks-sound-prompt{position:fixed;z-index:99999;bottom:22px;left:50%;transform:translateX(-50%);border:1px solid rgba(244,217,158,.65);border-radius:999px;padding:12px 20px;background:rgba(18,18,18,.94);color:#f4d99e;font:700 14px inherit;box-shadow:0 8px 28px #0008;cursor:pointer;white-space:nowrap}
+.aqari-fireworks-sound-prompt:active{transform:translateX(-50%) scale(.97)}
 .aqari-fireworks-sound-prompt{position:fixed;z-index:99999;bottom:22px;left:50%;transform:translateX(-50%);border:1px solid rgba(244,217,158,.65);border-radius:999px;padding:12px 20px;background:rgba(18,18,18,.94);color:#f4d99e;font:700 14px inherit;box-shadow:0 8px 28px #0008;cursor:pointer;white-space:nowrap}
 .aqari-fireworks-sound-prompt:active{transform:translateX(-50%) scale(.97)}
 .ad-showcase{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 20px;margin:18px 0 24px;border:1px solid #66502f;border-radius:17px;background:linear-gradient(110deg,#211b12,#17191b 70%);position:relative;overflow:hidden}
@@ -568,6 +578,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
 </head>
 <body>
 <div id="snow-container" aria-hidden="true"></div>
+<div id="aqari-fireworks-layer" aria-hidden="true"></div>
 <div class="app">
 <aside class="sidebar" id="sidebar">
  <div class="sidebar-brand"><img src="./logo.jpg" alt="شعار عقاري AI"><div><strong>عقاري AI</strong><small>المستشار العقاري الذكي</small></div></div>
@@ -2029,12 +2040,13 @@ loadSitePopups();fetchLiraScopeRate();
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(remoteReady&&config.snowEnabled&&localPerformance!=='weak')start();});
  window.addEventListener('aqari-site-effects-updated',e=>apply(e.detail));
  const FIREWORKS_AUDIO_URL="https://cdn.creativeclaw.co/u/27df214d/audio/585681a9-c7d7-42e4-857c-5d1d6e5f4fed.mp3";
+ const fireworksLayer=document.getElementById('aqari-fireworks-layer');
  let fireworksAudio=null,fireworksAudioPlayed=false,fireworksAudioPending=false,fireworksAudioAttempting=false,fireworksToast=null;
+ let fireworksTimer=null,fireworksConfigSignature='',lastFireworksEnabled=false;
  function playFireworkSound(){
   if(fireworksAudioPlayed||fireworksAudioAttempting||!fireworksAudioPending)return;
   if(!fireworksAudio){fireworksAudio=new Audio(FIREWORKS_AUDIO_URL);fireworksAudio.preload='auto';fireworksAudio.volume=1}
-  fireworksAudioAttempting=true;
-  fireworksAudio.currentTime=0;
+  fireworksAudioAttempting=true;fireworksAudio.currentTime=0;
   const attempt=fireworksAudio.play();
   if(attempt&&typeof attempt.then==='function'){
    attempt.then(()=>{fireworksAudioPlayed=true;fireworksAudioPending=false;fireworksAudioAttempting=false;if(fireworksToast)fireworksToast.remove();fireworksToast=null})
@@ -2045,50 +2057,85 @@ loadSitePopups();fetchLiraScopeRate();
   if(fireworksAudioPlayed||fireworksToast||!document.body)return;
   const button=document.createElement('button');button.type='button';button.className='aqari-fireworks-sound-prompt';
   button.textContent='🔊 اضغط لتشغيل صوت الألعاب النارية';
-  button.addEventListener('click',()=>{playFireworkSound()},{once:true});
+  button.addEventListener('click',()=>playFireworkSound(),{once:true});
   document.body.appendChild(button);fireworksToast=button;
  }
- function launchFireworks(){
-  const key='aqari-fireworks-shown-this-visit';
-  try{if(sessionStorage.getItem(key)==='1')return;sessionStorage.setItem(key,'1')}catch(_){}
-  root.classList.add('is-enabled');
-  const bursts=[{x:22,y:30},{x:72,y:24},{x:49,y:43},{x:82,y:48},{x:30,y:52}];
-  bursts.forEach((point,index)=>setTimeout(()=>{
-   for(let n=0;n<34;n++){
-    const spark=document.createElement('i');spark.className='aqari-firework-spark';
-    const angle=(Math.PI*2*n/34)+(Math.random()*.12),distance=42+Math.random()*105;
-    spark.style.left=point.x+'vw';spark.style.top=point.y+'vh';
-    spark.style.color=['#ffd166','#ff6b6b','#7bdff2','#cdb4db','#ffffff'][n%5];
-    spark.style.setProperty('--fx',Math.cos(angle)*distance+'px');spark.style.setProperty('--fy',Math.sin(angle)*distance+'px');
-    root.appendChild(spark);setTimeout(()=>spark.remove(),1400);
-   }
-  },index*420));
-  fireworksAudioPending=true;
-  playFireworkSound();
+ function addFireworkBurst(x,y){
+  if(!fireworksLayer)return;
+  const palette=['#ffd166','#ff6b6b','#7bdff2','#cdb4db','#ffffff','#ff9f1c'];
+  const color=palette[Math.floor(Math.random()*palette.length)];
+  const core=document.createElement('i');core.className='aqari-firework-core';core.style.left=x+'%';core.style.top=y+'%';core.style.color=color;fireworksLayer.appendChild(core);setTimeout(()=>core.remove(),650);
+  const count=58;
+  for(let n=0;n<count;n++){
+   const spark=document.createElement('i');spark.className='aqari-firework-spark';
+   const angle=(Math.PI*2*n/count)+(Math.random()*.055),distance=55+Math.random()*125;
+   spark.style.left=x+'%';spark.style.top=y+'%';spark.style.color=palette[n%palette.length];
+   spark.style.setProperty('--fx',Math.cos(angle)*distance+'px');spark.style.setProperty('--fy',Math.sin(angle)*distance+'px');
+   fireworksLayer.appendChild(spark);setTimeout(()=>spark.remove(),1550);
+  }
+ }
+ function launchFireworks(options={}){
+  if(!fireworksLayer)return;
+  fireworksLayer.classList.add('is-active');
+  const positions=[{x:17,y:36},{x:75,y:28},{x:49,y:22},{x:31,y:54},{x:84,y:49},{x:60,y:43},{x:12,y:24},{x:91,y:32}];
+  positions.forEach((p,index)=>{
+   setTimeout(()=>{
+    const rocket=document.createElement('i');rocket.className='aqari-firework-rocket';rocket.style.left=p.x+'%';rocket.style.top='88%';fireworksLayer.appendChild(rocket);
+    setTimeout(()=>{rocket.remove();addFireworkBurst(p.x,p.y)},590);
+   },index*430);
+  });
+  fireworksAudioPending=true;fireworksAudioPlayed=false;playFireworkSound();
   if(fireworksAudioPending){
    const resumeAudio=()=>playFireworkSound();
    window.addEventListener('pointerdown',resumeAudio,{once:true,passive:true});
    window.addEventListener('keydown',resumeAudio,{once:true});
    setTimeout(()=>{if(fireworksAudioPending)showFireworksSoundPrompt()},900);
   }
+  setTimeout(()=>{if(!fireworksTimer)fireworksLayer.classList.remove('is-active')},positions.length*430+2600);
  }
- let lastFireworksEnabled=null,configPollTimer=null,configRequestBusy=false;
+ function stopFireworks(){
+  if(fireworksTimer!==null){clearInterval(fireworksTimer);fireworksTimer=null}
+  if(fireworksLayer){fireworksLayer.replaceChildren();fireworksLayer.classList.remove('is-active')}
+ }
+ function shouldLaunchByMode(mode){
+  try{
+   if(mode==='once'){if(localStorage.getItem('aqari-fireworks-once-v1')==='1')return false;localStorage.setItem('aqari-fireworks-once-v1','1');return true}
+   if(mode==='visit'){if(sessionStorage.getItem('aqari-fireworks-visit-v1')==='1')return false;sessionStorage.setItem('aqari-fireworks-visit-v1','1');return true}
+  }catch(_){}
+  return true;
+ }
+ function syncFireworks(next){
+  if(!next)return;
+  const enabled=next.fireworksEnabled===true,mode=['once','visit','repeat'].includes(next.fireworksRepeatMode)?next.fireworksRepeatMode:'visit';
+  const interval=Math.max(15,Math.min(300,Number(next.fireworksIntervalSeconds)||60));
+  const signature=[enabled,mode,interval].join('|');
+  if(signature===fireworksConfigSignature)return;
+  fireworksConfigSignature=signature;
+  stopFireworks();
+  lastFireworksEnabled=enabled;
+  if(!enabled)return;
+  if(mode==='repeat'){
+   launchFireworks();
+   fireworksTimer=window.setInterval(()=>{if(!document.hidden)launchFireworks()},interval*1000);
+  }else if(shouldLaunchByMode(mode)){launchFireworks()}
+ }
+ function previewFireworks(){launchFireworks()}
+ let configPollTimer=null,configRequestBusy=false;
  async function refreshSiteEffects(){
   if(configRequestBusy)return;configRequestBusy=true;
   try{
    const response=await fetch('https://aqari-backend-b6sk.onrender.com/api/site/config',{cache:'no-store'});
    if(!response.ok)throw new Error('site config '+response.status);
    const data=await response.json();if(!data?.appEffects)return;
-   apply(data.appEffects);
-   const enabled=data.appEffects.fireworksEnabled===true;
-   if(enabled&&lastFireworksEnabled!==true)launchFireworks();
-   lastFireworksEnabled=enabled;
+   apply(data.appEffects);syncFireworks(data.appEffects);
   }catch(error){console.warn('تعذر تحديث إعدادات تأثيرات الموقع:',error)}
   finally{configRequestBusy=false}
  }
  const loadSiteConfig=()=>{refreshSiteEffects();if(configPollTimer===null)configPollTimer=window.setInterval(refreshSiteEffects,3000)};
  loadSiteConfig();
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSiteEffects()});
+ if(new URLSearchParams(location.search).get('aqariFireworksPreview')==='1'){previewFireworks();history.replaceState(null,'',location.pathname+location.hash)}
+
 })();
 </script>
 <script id="aqari-announcement-loader">
