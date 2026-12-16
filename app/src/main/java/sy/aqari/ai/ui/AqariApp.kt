@@ -215,7 +215,15 @@ private fun MarketPage(role: AccountRole, commercialActivated: Boolean, onPublis
     LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text("السوق العقاري", color = AqariGold, fontSize = 25.sp, fontWeight = FontWeight.Bold) }
         item { Text("تصفح العقارات المنشورة وتعرّف على التفاصيل المتاحة.", color = AqariMuted, fontSize = 13.sp) }
-        item {\n            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(18.dp)) {\n                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {\n                    Icon(Icons.Outlined.Search, null, tint = AqariGold)\n                    Spacer(Modifier.width(12.dp))\n                    Column { Text("العقارات المنشورة", color = AqariText, fontWeight = FontWeight.Bold); Text("سيتم تحميل الإعلانات من خدمة السوق بعد ربطها.", color = AqariMuted, fontSize = 11.sp) }\n                }\n            }\n        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(18.dp)) {
+                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Search, null, tint = AqariGold)
+                    Spacer(Modifier.width(12.dp))
+                    Column { Text("العقارات المنشورة", color = AqariText, fontWeight = FontWeight.Bold); Text("سيتم تحميل الإعلانات من خدمة السوق بعد ربطها.", color = AqariMuted, fontSize = 11.sp) }
+                }
+            }
+        }
         item {
             Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
