@@ -23,6 +23,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
+import com.google.firebase.messaging.FirebaseMessaging
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -48,6 +50,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences("admin_session", MODE_PRIVATE)
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 9002)
         val rememberMe = prefs.getBoolean("remember_me", true)
         setContent { MaterialTheme(colorScheme = darkColorScheme(primary = Gold, background = Background, surface = Panel)) {
             AdminApp(
@@ -92,6 +95,8 @@ private fun AdminApp(initialToken: String, initialRememberMe: Boolean, saveToken
     var editAd by remember { mutableStateOf<JSONObject?>(null) }
     var editOffice by remember { mutableStateOf<JSONObject?>(null) }
     val scope = rememberCoroutineScope()
+    val appContext = LocalContext.current
+    LaunchedEffect(token) { if (token.isNotBlank()) FirebaseMessaging.getInstance().token.addOnSuccessListener { AdminFcmTokenRegistrar.register(appContext, it) } }
 
     fun runTask(task: suspend () -> Unit) {
         scope.launch {
