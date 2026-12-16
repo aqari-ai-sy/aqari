@@ -150,7 +150,7 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
             ) { padding ->
                 Box(Modifier.fillMaxSize().padding(padding)) {
                     when (page) {
-                        AppPage.HOME -> HomePage(role, commercialActivationConfirmed, homeAds) { page = it }
+                        AppPage.HOME -> HomePage(context, role, commercialActivationConfirmed, homeAds) { page = it }
                         AppPage.MARKET -> MarketPage(
                             context = context,
                             role = role,
@@ -230,7 +230,7 @@ private fun SnowOverlay() {
 }
 
 @Composable
-private fun HomePage(role: AccountRole, commercialActivated: Boolean, ads: List<JSONObject>, onOpen: (AppPage) -> Unit) {
+private fun HomePage(context: Context, role: AccountRole, commercialActivated: Boolean, ads: List<JSONObject>, onOpen: (AppPage) -> Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(vertical = 18.dp)) {
         item {
             Card(colors = CardDefaults.cardColors(containerColor = AqariSurfaceAlt), shape = RoundedCornerShape(24.dp)) {
@@ -252,7 +252,7 @@ private fun HomePage(role: AccountRole, commercialActivated: Boolean, ads: List<
                         Text(ad.optString("description"), color = AqariMuted, fontSize = 12.sp)
                         val target = ad.optString("target_url")
                         if (target.startsWith("https://") || target.startsWith("http://")) {
-                            TextButton(onClick = { /* external ad navigation is handled by the app shell */ }) { Text(ad.optString("button_text").ifBlank { "التفاصيل" }, color = AqariGold) }
+                            TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target))) }) { Text(ad.optString("button_text").ifBlank { "التفاصيل" }, color = AqariGold) }
                         }
                     }
                 }
