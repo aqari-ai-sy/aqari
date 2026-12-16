@@ -1944,7 +1944,7 @@ app.get('/api/admin/market/properties', requireAdmin, async (req,res) => {
     const allowed=['all','pending','approved','rejected','hidden','sold','rented'];
     if(!allowed.includes(status))return res.status(400).json({error:'حالة فلترة غير صحيحة'});
     const result=await pool.query(
-      "SELECT * FROM market_properties WHERE ($1::varchar='all' OR status=$1::varchar) ORDER BY created_at DESC LIMIT 300",[status]
+      "SELECT id,title,status,price,currency,governorate,city,created_at FROM market_properties WHERE ($1::varchar='all' OR status=$1::varchar) ORDER BY created_at DESC LIMIT 300",[status]
     );
     res.json({success:true,properties:result.rows});
   } catch(error){console.error('Admin Market List Error:',error.message);res.status(500).json({error:'تعذر جلب العقارات'});}
