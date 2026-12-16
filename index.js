@@ -69,6 +69,7 @@ async function requireSession(req, res, next) {
     const payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
     if (!payload.phone || !payload.exp || payload.exp < Date.now()) return res.status(401).json({ error: 'انتهت الجلسة، سجّل الدخول مجدداً' });
     await accountSuspensionSchemaReady;
+    await userGovernorateSchemaReady;
     await pool.query('UPDATE users SET is_suspended=FALSE,suspension_reason=NULL,suspended_at=NULL,suspended_until=NULL WHERE phone=$1 AND is_suspended=TRUE AND suspended_until IS NOT NULL AND suspended_until<=NOW()', [payload.phone]);
     const account = await pool.query('SELECT id,name,phone,is_suspended,suspended_at,suspended_until,suspension_reason FROM users WHERE phone=$1', [payload.phone]);
     if (!account.rowCount) return res.status(401).json({ error: 'الحساب غير موجود' });
@@ -740,9 +741,8 @@ app.post('/api/register', async (req, res) => {
   if (!name || !name.trim()) return res.status(400).json({ error: 'الاسم مطلوب' });
   if (!['personal','business'].includes(accountType)) return res.status(400).json({ error: 'نوع الحساب غير صالح' });
   if (!syrianGovernorates.includes(governorate)) return res.status(400).json({ error: 'اختر المحافظة من قائمة المحافظات السورية' });
-  await userGovernorateSchemaReady;
-
   try {
+    await userGovernorateSchemaReady;
     const registrationFlag = await pool.query("SELECT enabled FROM site_feature_flags WHERE feature_key='user_accounts'");
     if (registrationFlag.rowCount && !registrationFlag.rows[0].enabled) return res.status(503).json({ error: 'إنشاء الحسابات متوقف مؤقتاً من إدارة المنصة.' });
     if (!await verifyOtpChallenge(verificationId, phone, 'register', code)) return res.status(400).json({ error: 'رمز التحقق غير صحيح أو منتهي الصلاحية' });
