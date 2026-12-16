@@ -519,7 +519,7 @@ function setReverseAdminView(view){reverseAdminView=view;$('reverseRequestsList'
 $('reverseAdminRequestsTab').onclick=()=>setReverseAdminView('requests');$('reverseAdminOffersTab').onclick=()=>setReverseAdminView('offers');
 ['reverseAdminSearch','reverseAdminGovernorate','reverseAdminStatus','reverseAdminRole'].forEach(id=>$(id).addEventListener(id==='reverseAdminSearch'?'input':'change',renderAdminReverseLists));
 $('refreshReverseRequestsBtn').onclick=loadAdminReverseRequests;
-const notificationLabels={general:'الإشعارات العامة',reverse_new_offer:'وصول عرض جديد للمشتري',reverse_offer_accepted:'قبول عرض المكتب',reverse_offer_rejected:'رفض عرض المكتب',reverse_new_request:'طلب جديد ضمن محافظة المكتب',reverse_request_updated:'تعديل طلب عقاري',reverse_request_deleted:'حذف طلب عقاري',reverse_request_admin_closed:'إغلاق طلب من الإدارة',reverse_offer_admin_rejected:'رفض عرض من الإدارة',admin_broadcast:'السماح بإرسال إشعار جديد من الإدارة',ad_approved:'قبول الإعلان',ad_rejected:'رفض الإعلان'};
+const notificationLabels={general:'الإشعارات العامة',reverse_offer_received:'وصول عرض جديد للمشتري',reverse_offer_accepted:'قبول عرض المكتب',reverse_offer_rejected:'رفض عرض المكتب',reverse_request_new:'طلب جديد ضمن محافظة المكتب',reverse_request_updated:'تعديل طلب عقاري',reverse_request_deleted:'حذف طلب عقاري',reverse_request_admin_closed:'إغلاق طلب من الإدارة',reverse_offer_admin_rejected:'رفض عرض من الإدارة',admin_broadcast:'السماح بإرسال إشعار جديد من الإدارة',ad_approved:'قبول الإعلان',ad_rejected:'رفض الإعلان'};
 let notificationSettings={};
 async function loadAdminNotifications(){
  const settingsHost=$('notificationSettings'),historyHost=$('notificationHistory');
