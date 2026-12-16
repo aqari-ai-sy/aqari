@@ -1184,14 +1184,17 @@ async function applySiteConfiguration(){
 fetch(BACKEND_URL+'/health',{cache:'no-store'}).catch(()=>{});applySiteConfiguration();trackAqariVisit('home');
 
 
-function isReverseBusinessAccount(){const u=getCurrentUser()||{};return u.accountType==='business'&&u.isBusinessAccount===true;}
+function isReverseBusinessAccount(){const u=getCurrentUser()||{};return u.accountType==='business';}
 function configureReverseRole(){
  const business=isReverseBusinessAccount();
- const create=document.getElementById('reverseCreateBtn'),mine=document.getElementById('reverseMineBtn'),offices=document.getElementById('reverseOfficesBtn'),offers=document.getElementById('reverseOffersBtn');
- if(create)create.style.display=business?'none':'';
- if(mine)mine.style.display=business?'none':'';
- if(offices)offices.style.display=business?'':'none';
- if(offers)offers.style.display=business?'':'none';
+ const create=document.getElementById('reverseCreateBtn'),mine=document.getElementById('reverseMineBtn'),offices=document.getElementById('reverseOfficesBtn'),offers=document.getElementById('reverseOffersBtn'),createPanel=document.getElementById('reverseCreatePanel');
+ if(create)create.hidden=business;
+ if(mine)mine.hidden=business;
+ if(createPanel&&business){createPanel.style.display='none';createPanel.hidden=true;}
+ if(offices)offices.hidden=!business;
+ if(offers)offers.hidden=!business;
+ const actions=document.getElementById('reverseRoleActions');
+ if(actions)actions.style.display='flex';
 }
 function updateReverseRequestFields(){
  const kind=document.getElementById('rrKind')?.value||'شراء',type=document.getElementById('rrType')?.value||'';
@@ -1522,7 +1525,7 @@ async function loadProfileAvatar(){
   try{
    const remote=await api('/api/profile/get',{method:'POST',body:JSON.stringify({phone:user.phone})});
    const remoteName=String(remote.name||'').trim();
-   user.accountType=remote.accountType||user.accountType||'personal';user.isBusinessAccount=remote.isBusinessAccount===true;user.businessConversionUsed=remote.businessConversionUsed===true;user.businessSubscriptionExpiresAt=remote.businessSubscriptionExpiresAt||null;localStorage.setItem('aqari_user',JSON.stringify(user));refreshProfileIdentity();
+   user.accountType=remote.accountType||user.accountType||'personal';user.isBusinessAccount=remote.isBusinessAccount===true;user.businessConversionUsed=remote.businessConversionUsed===true;user.businessSubscriptionExpiresAt=remote.businessSubscriptionExpiresAt||null;localStorage.setItem('aqari_user',JSON.stringify(user));refreshProfileIdentity();configureReverseRole();
    if(remoteName&&remoteName!==user.name){
     user.name=remoteName;
     localStorage.setItem('aqari_user',JSON.stringify(user));
@@ -1794,7 +1797,7 @@ const micControl=document.getElementById('micBtn');if(micControl){micControl.add
 function calcCladding(){const area=Number(document.getElementById('cladArea').value),level=Number(document.getElementById('cladLevel').value),base=Number(document.getElementById('cladBase').value);if(area<=0||base<=0){toast('أدخل مساحة وتكلفة صحيحتين');return}const total=area*base*level;const r=document.getElementById('cladResult');r.style.display='block';r.textContent='تكلفة المتر التقديرية: $'+(base*level).toLocaleString()+' — الإجمالي: $'+total.toLocaleString()}
 function calcShares(){const area=Number(document.getElementById('shareTotalArea').value),units=Number(document.getElementById('shareTotalUnits').value),value=Number(document.getElementById('shareInput').value),mode=document.getElementById('shareMode').value;if(area<=0||units<=0||value<=0){toast('أدخل جميع القيم بشكل صحيح');return}const one=area/units;const result=mode==='area'?(value/one).toFixed(4)+' سهم':(value*one).toFixed(2)+' م²';const r=document.getElementById('shareResult');r.style.display='block';r.textContent='مساحة السهم الواحد: '+one.toFixed(2)+' م² — النتيجة: '+result+' — النسبة: '+((mode==='area'?value:value*one)/area*100).toFixed(2)+'%'}
 function updateChecklistResult(){const items=[...document.querySelectorAll('.check-item')],done=items.filter(x=>x.checked).length,pct=items.length?Math.round(done/items.length*100):0;const r=document.getElementById('checkResult');r.style.display='block';r.textContent='أنجزت '+done+' من '+items.length+' ('+pct+'%). '+(pct===100?'اكتملت القائمة، مع ضرورة مراجعة المستندات رسمياً.':'ما زالت هناك نقاط تحتاج إلى تحقق.')}
-const savedFont=localStorage.getItem('aqari-font-size');if(savedFont)setFontSize(savedFont);loadLatestAppRelease();loadProfileAvatar();refreshProfileIdentity();const activeUser=getCurrentUser();if(activeUser&&activeUser.token)showUserProfile(activeUser.phone,activeUser.name,activeUser.token);else if(activeUser)localStorage.removeItem('aqari_user');checkBackend();loadAgencies();loadHomepageAds();
+const savedFont=localStorage.getItem('aqari-font-size');if(savedFont)setFontSize(savedFont);loadLatestAppRelease();loadProfileAvatar();refreshProfileIdentity();configureReverseRole();const activeUser=getCurrentUser();if(activeUser&&activeUser.token)showUserProfile(activeUser.phone,activeUser.name,activeUser.token);else if(activeUser)localStorage.removeItem('aqari_user');checkBackend();loadAgencies();loadHomepageAds();
 loadSitePopups();fetchLiraScopeRate();
 </script>
 
