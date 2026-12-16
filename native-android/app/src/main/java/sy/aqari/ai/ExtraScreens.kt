@@ -56,8 +56,71 @@ private fun JSONArray?.extraObjects():List<JSONObject> = if(this==null) emptyLis
  var area by remember{mutableStateOf("")};var rate by remember{mutableStateOf("")};var reserve by remember{mutableStateOf("10")};var result by remember{mutableStateOf("")}
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){ExtraTitle("حاسبة التكاليف");Text("احسب تكلفة الإكساء بحسب المساحة وسعر المتر ونسبة الاحتياط.",color=EM);ExtraField("المساحة بالمتر المربع",area){area=it};ExtraField("تكلفة المتر الواحد بالدولار",rate){rate=it};ExtraField("نسبة الاحتياط %",reserve){reserve=it};ExtraButton("احسب التكلفة"){val a=area.toDoubleOrNull()?:0.0;val r=rate.toDoubleOrNull()?:-1.0;val e=reserve.toDoubleOrNull()?:-1.0;result=if(a<=0||r<0||e<0)"تحقق من القيم المدخلة." else{val base=a*r;val extra=base*e/100;"التكلفة الأساسية: $"+String.format("%,.2f",base)+"\nالاحتياط: $"+String.format("%,.2f",extra)+"\nالإجمالي: $"+String.format("%,.2f",base+extra)}};ExtraCard{Text(result,color=Color.White);Text("النتيجة تقديرية وتعتمد على القيم التي أدخلتها.",color=EM,fontSize=12.sp)}}
 }
-private fun splitExtraOffers(raw:String):List<String>{val clean=raw.replace(Regex("(?m)^\\s*\\[[^\\]]+\\]\\s*"),"").trim();val blocks=clean.split(Regex("\\n\\s*\\n+")).map{it.trim()}.filter{it.length>=12};if(blocks.size>1)return blocks;val out=mutableListOf<String>();var current=mutableListOf<String>();val start=Regex("^(?:🏠|🏡|شقة|منزل|فيلا|محل|أرض|مكتب|عقار|للبيع|للإيجار)",RegexOption.IGNORE_CASE);clean.lines().map{it.trim()}.filter{it.isNotBlank()}.forEach{line->if(start.containsMatchIn(line)&&current.isNotEmpty()){out.add(current.joinToString("\n"));current=mutableListOf()};current.add(line)};if(current.isNotEmpty())out.add(current.joinToString("\n"));return out.filter{it.length>=12}}
-@Composable fun WhatsAppOffersScreenNative(){val ctx=LocalContext.current;var input by remember{mutableStateOf("")};var contact by remember{mutableStateOf("")};var offers by remember{mutableStateOf(listOf<String>())};var status by remember{mutableStateOf("")};Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){ExtraTitle("منسّق عروض الواتساب");Text("الصق المحادثة؛ تتم المعالجة محلياً على الجهاز دون إرسال النص إلى خادم خارجي.",color=EM);ExtraField("رسائل واتساب",input,true){input=it};ExtraField("رقم التواصل الذي تريد إضافته (اختياري)",contact){contact=it};ExtraButton("تنسيق وفصل العروض"){offers=splitExtraOffers(input).mapIndexed{i,x->"🏡 عرض عقاري "+(i+1)+"\n"+x+if(contact.isBlank())"" else "\n\n☎ للتواصل: "+contact};status=if(offers.isEmpty())"الصق رسائل العروض أولاً." else "تم فصل "+offers.size+" عروض."};if(status.isNotBlank())Text(status,color=EG);offers.forEachIndexed{i,x->ExtraCard{Text("العرض "+(i+1),color=EG,fontWeight=FontWeight.Bold);Text(x,color=Color.White);OutlinedButton(onClick={val cm=ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager;cm.setPrimaryClip(ClipData.newPlainText("عرض عقاري",x));Toast.makeText(ctx,"تم نسخ العرض",Toast.LENGTH_SHORT).show()},modifier=Modifier.fillMaxWidth()){Text("نسخ هذا الإعلان",color=EG)}}};if(offers.isNotEmpty())OutlinedButton(onClick={val cm=ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager;cm.setPrimaryClip(ClipData.newPlainText("العروض",offers.joinToString("\n\n━━━━━━━━━━━━━━\n\n")))},modifier=Modifier.fillMaxWidth()){Text("نسخ جميع العروض",color=EG)}}}
+private data class ParsedWhatsAppOffer(val sender:String,val body:String)
+private fun splitExtraOffers(raw:String):List<ParsedWhatsAppOffer>{
+ val normalized=raw.replace("\r","").replace(Regex("[\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]"),"").trim()
+ if(normalized.isBlank())return emptyList()
+ val bracketHeader=Regex("^\\s*\\[(?:[^\\]\\n]{4,60})\\]\\s*([^:\\n]{1,90}):\\s*(.*)$")
+ val androidHeader=Regex("^\\s*\\d{1,2}[/.\\-]\\d{1,2}(?:[/.\\-]\\d{2,4})?,?\\s+\\d{1,2}:\\d{2}(?::\\d{2})?\\s*(?:[AP]M|صباحاً|مساءً|ص|م)?\\s*-\\s*([^:\\n]{1,90}):\\s*(.*)$",RegexOption.IGNORE_CASE)
+ val parsed=mutableListOf<ParsedWhatsAppOffer>()
+ var sender="";var current=mutableListOf<String>();var foundHeaders=false
+ fun flush(){val body=current.joinToString("\\n").trim();if(body.length>=8)parsed.add(ParsedWhatsAppOffer(sender.trim(),body));current=mutableListOf()}
+ normalized.lines().forEach{line->
+  val match=bracketHeader.find(line)?:androidHeader.find(line)
+  if(match!=null){foundHeaders=true;if(current.isNotEmpty())flush();sender=match.groupValues[1].trim();val first=match.groupValues[2].trim();if(first.isNotBlank())current.add(first)}
+  else if(foundHeaders){if(line.isNotBlank())current.add(line.trim())}
+ }
+ if(foundHeaders){flush();return parsed}
+ val blocks=normalized.split(Regex("\\n\\s*\\n+|\\n\\s*(?:[-_=*•·]{4,}|[━─]{3,})\\s*\\n")).map{it.trim()}.filter{it.length>=8}
+ if(blocks.size>1)return blocks.map{ParsedWhatsAppOffer("",it)}
+ val lines=normalized.lines().map{it.trim()}.filter{it.isNotBlank()}
+ val start=Regex("^(?:🏠|🏡|🏢|شقة|منزل|فيلا|محل|أرض|مكتب|عقار|للبيع|للإيجار|مطلوب|فرصة عقارية|عرض عقاري)",RegexOption.IGNORE_CASE)
+ val split=mutableListOf<String>();var part=mutableListOf<String>()
+ lines.forEach{line->if(start.containsMatchIn(line)&&part.isNotEmpty()){split.add(part.joinToString("\\n"));part=mutableListOf()};part.add(line)}
+ if(part.isNotEmpty())split.add(part.joinToString("\\n"))
+ return split.map{ParsedWhatsAppOffer("",it)}.filter{it.body.length>=8}
+}
+@Composable fun WhatsAppOffersScreenNative(){
+ val ctx=LocalContext.current
+ var input by remember{mutableStateOf("")};var contact by remember{mutableStateOf("")}
+ var offers by remember{mutableStateOf(listOf<ParsedWhatsAppOffer>())};var status by remember{mutableStateOf("")}
+ fun copyText(label:String,text:String){val cm=ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager;cm.setPrimaryClip(ClipData.newPlainText(label,text));Toast.makeText(ctx,"تم النسخ",Toast.LENGTH_SHORT).show()}
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+  Card(shape=RoundedCornerShape(22.dp),modifier=Modifier.fillMaxWidth().border(1.dp,EG.copy(alpha=.55f),RoundedCornerShape(22.dp)),colors=CardDefaults.cardColors(containerColor=EP)){
+   Column(Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF302719),EP,Color(0xFF101215)))).padding(18.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
+    Text("أداة ذكية · معالجة على جهازك",color=EG,fontSize=10.sp,fontWeight=FontWeight.Bold)
+    Text("منسّق عروض الواتساب",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
+    Text("الصق محادثة واتساب كاملة، وسنفصل كل رسالة إعلان في بطاقة مستقلة مع اسم المرسل وزر نسخ خاص بها.",color=EM,fontSize=12.sp,lineHeight=19.sp)
+    Text("🔒 لا يتم إرسال النص إلى الخادم",color=Color(0xFF83C99A),fontSize=11.sp)
+   }
+  }
+  ExtraCard{
+   Text("١ · الرسائل الواردة",color=EG,fontWeight=FontWeight.Bold)
+   ExtraField("الصق رسائل واتساب هنا",input,true){input=it}
+   Text("يدعم تصدير واتساب بالتاريخ والوقت، والرسائل المتتابعة دون أسطر فارغة.",color=EM,fontSize=11.sp)
+   ExtraField("رقم تواصل إضافي (اختياري)",contact){contact=it}
+   ExtraButton("تنسيق وفصل العروض"){
+    offers=splitExtraOffers(input).map{it.copy(body=it.body+(if(contact.isBlank())"" else "\\n\\n☎ للتواصل: "+contact.trim()))}
+    status=if(offers.isEmpty())"ما قدرت أتعرف على عروض. تأكد أنك نسخت الرسائل كاملة." else "تم فصل ${offers.size} عروض بشكل مستقل."
+   }
+   OutlinedButton(onClick={input="";offers=emptyList();status="تم مسح النص والنتائج."},modifier=Modifier.fillMaxWidth()){Text("مسح الكل",color=EG)}
+  }
+  if(status.isNotBlank())Text(status,color=EG,fontWeight=FontWeight.SemiBold)
+  if(offers.isNotEmpty()){
+   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text("٢ · العروض المنسّقة",color=Color.White,fontWeight=FontWeight.Bold,fontSize=17.sp);Spacer(Modifier.weight(1f));Text("${offers.size} عروض",color=EG,fontSize=12.sp)}
+   offers.forEachIndexed{i,offer->
+    ExtraCard{
+     Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text("العرض ${i+1}",color=EG,fontWeight=FontWeight.Bold,fontSize=16.sp);Spacer(Modifier.weight(1f));Text("إعلان مستقل",color=Color(0xFF83C99A),fontSize=10.sp)}
+     if(offer.sender.isNotBlank())Text("المرسل: ${offer.sender}",color=EM,fontSize=12.sp)
+     var edited by remember(i,offer.body){mutableStateOf("🏡 *عرض عقاري ${i+1}*\\n"+offer.body)}
+     OutlinedTextField(value=edited,onValueChange={edited=it},modifier=Modifier.fillMaxWidth(),minLines=4,colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Color.White,unfocusedTextColor=Color.White,focusedBorderColor=EG,unfocusedBorderColor=EM))
+     Button(onClick={copyText("عرض عقاري ${i+1}",edited)},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=EG,contentColor=Color(0xFF17130D))){Text("نسخ هذا العرض فقط  ⧉",fontWeight=FontWeight.Bold)}
+    }
+   }
+   OutlinedButton(onClick={copyText("كل العروض",offers.mapIndexed{i,o->"🏡 *عرض عقاري ${i+1}*\\n"+o.body}.joinToString("\\n\\n━━━━━━━━━━━━━━\\n\\n"))},modifier=Modifier.fillMaxWidth()){Text("نسخ جميع العروض",color=EG)}
+  }
+ }
+}
 
 @Composable fun ComplaintScreenNative(){val prefs=LocalContext.current.getSharedPreferences("aqari_session",0);var name by remember{mutableStateOf(prefs.getString("name","").orEmpty())};var phone by remember{mutableStateOf(prefs.getString("phone","").orEmpty())};var email by remember{mutableStateOf("")};var category by remember{mutableStateOf("شكوى")};var subject by remember{mutableStateOf("")};var message by remember{mutableStateOf("")};var status by remember{mutableStateOf("")};var busy by remember{mutableStateOf(false)};val scope=rememberCoroutineScope();Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical=14.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){ExtraTitle("الشكاوى والمقترحات");Text("تصل رسالتك مباشرة إلى إدارة المنصة.",color=EM);ExtraField("الاسم",name){name=it};ExtraField("رقم الهاتف",phone){phone=it};ExtraField("البريد الإلكتروني",email){email=it};var expanded by remember{mutableStateOf(false)};Box{OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth()){Text(category,color=EG)};DropdownMenu(expanded,{expanded=false}){listOf("شكوى","مقترح","مشكلة تقنية","استفسار","بلاغ عن محتوى").forEach{DropdownMenuItem(text={Text(it)},onClick={category=it;expanded=false})}}};ExtraField("عنوان الرسالة",subject){subject=it};ExtraField("التفاصيل (8 أحرف على الأقل)",message,true){message=it};ExtraButton(if(busy)"جارٍ الإرسال…" else "إرسال الرسالة",!busy){if(subject.isBlank()||message.trim().length<8)status="اكتب عنواناً ورسالة لا تقل عن 8 أحرف." else{busy=true;scope.launch{status=runCatching{extraApi("/api/complaints","POST",body=JSONObject().put("name",name).put("phone",phone).put("email",email).put("category",category).put("subject",subject).put("message",message)).optString("message","تم استلام رسالتك.")}.getOrElse{it.message?:"تعذر الإرسال"};if(status.contains("تم")){subject="";message=""};busy=false}}};if(status.isNotBlank())Text(status,color=EG)}}
 
