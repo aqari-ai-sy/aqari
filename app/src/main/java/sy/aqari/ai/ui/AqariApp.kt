@@ -885,6 +885,8 @@ private fun ProfilePage(
                     }
                 }
             }
+            item { OutlinedButton(onClick = { AqariApi.clearSession(context); profile = null; onAuthStateChanged("personal", false); onRoleChange(AccountRole.PERSONAL) }, modifier = Modifier.fillMaxWidth()) { Text("تسجيل الخروج") } }
+        }
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(18.dp)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -895,8 +897,6 @@ private fun ProfilePage(
                     }
                 }
             }
-            item { OutlinedButton(onClick = { AqariApi.clearSession(context); profile = null; onAuthStateChanged("personal", false); onRoleChange(AccountRole.PERSONAL) }, modifier = Modifier.fillMaxWidth()) { Text("تسجيل الخروج") } }
-        }
         if (error.isNotBlank()) item { Text(error, color = AqariGold, fontSize = 12.sp) }
     }
 }
