@@ -38,7 +38,7 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
 <section id="adminBox" class="hidden">
 <button class="secondary sidebar-toggle" id="sidebarToggle" type="button" aria-label="فتح القائمة الجانبية" aria-expanded="false" aria-controls="adminSidebar"><span aria-hidden="true">☰</span></button><div class="panel top"><div><h2 style="margin:0">مركز إدارة عقاري AI</h2><div class="muted">إدارة الإعلانات ودليل المكاتب من مكان واحد.</div></div><button class="secondary" id="logoutBtn">تسجيل الخروج</button></div><div class="admin-layout"><aside class="admin-sidebar" id="adminSidebar"><div class="admin-sidebar-title">أقسام الإدارة</div><nav class="tabs" aria-label="أقسام لوحة الإدارة">
 <button class="tab active" id="tabAds">إعلانات الصفحة الرئيسية</button><button class="tab" id="tabOffices">دليل المكاتب العقارية</button><button class="tab" id="tabBanner">الشريط المتحرك</button><button class="tab" id="tabPopups">النوافذ المنبثقة</button><button class="tab" id="tabReferrals">الإحالات والانتشار</button>
-<button class="tab" id="tabUsers">المستخدمون والحسابات</button><button class="tab" id="tabNotifications">مركز الإشعارات</button><button class="tab" id="tabBusinessAccounts">الحسابات التجارية</button><button class="tab" id="tabMarket">إعلانات السوق</button><button class="tab" id="tabReverseRequests">طلبات المنافسة والعروض</button><button class="tab" id="tabFeatures">التحكم بالخدمات</button><button class="tab" id="tabComplaints">الشكاوى والمقترحات</button><button class="tab" id="tabStats">الإحصائيات العامة</button><button class="tab" id="tabMaintenance">وضع الصيانة</button><button class="tab" id="tabAudit">سجل العمليات</button><button class="tab" id="tabReleases">الإصدارات والتحديثات</button>
+<button class="tab" id="tabUsers">المستخدمون والحسابات</button><button class="tab" id="tabNotifications">مركز الإشعارات</button><button class="tab" id="tabBusinessAccounts">الحسابات التجارية</button><button class="tab" id="tabMarket">إعلانات السوق</button><button class="tab" id="tabReverseRequests">طلبات المنافسة والعروض</button><button class="tab" id="tabExtras">الإضافات</button><button class="tab" id="tabFeatures">التحكم بالخدمات</button><button class="tab" id="tabComplaints">الشكاوى والمقترحات</button><button class="tab" id="tabStats">الإحصائيات العامة</button><button class="tab" id="tabMaintenance">وضع الصيانة</button><button class="tab" id="tabAudit">سجل العمليات</button><button class="tab" id="tabReleases">الإصدارات والتحديثات</button>
 </nav></aside><button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="إغلاق القائمة"></button><div class="admin-content">
 <div id="adsSection">
 <div class="panel">
@@ -183,6 +183,29 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
   <div id="reverseOffersList" class="muted hidden" style="margin-top:14px">جاري تحميل العروض...</div>
  </div>
 </div>
+
+<div id="extrasSection" class="hidden">
+ <div class="panel"><div class="top"><div><h2>التحكم بتساقط الثلج</h2><p class="muted">تُطبّق الإعدادات على زوار الموقع بعد الحفظ.</p></div><span id="snowState" class="status">مفعّل</span></div>
+  <div class="grid"><div class="full"><label class="admin-check"><input id="snowEnabled" type="checkbox" checked> تفعيل تساقط الثلج</label></div>
+   <div><label for="snowSpeed">سرعة السقوط (بالثواني)</label><input id="snowSpeed" type="number" min="5" max="30" value="12"></div>
+   <div><label for="snowDensity">الكثافة (عدد الرقائق)</label><input id="snowDensity" type="number" min="5" max="60" value="22"></div>
+   <div><label for="snowShape">شكل الثلج</label><select id="snowShape"><option value="❄">❄ نجمة ثلجية</option><option value="❅">❅ بلورة دقيقة</option><option value="❆">❆ بلورة مزخرفة</option><option value="✻">✻ شكل ناعم</option><option value="✼">✼ شكل دائري</option></select></div>
+  </div>
+ </div>
+ <div class="panel"><div class="top"><div><h2>التحكم بالموسيقى</h2><p class="muted">إدارة الموسيقى وآلية التشغيل وزر التحكم.</p></div><span id="musicState" class="status">مفعّلة</span></div>
+  <div class="grid"><div class="full"><label class="admin-check"><input id="musicEnabled" type="checkbox" checked> تفعيل الموسيقى على الموقع</label></div>
+   <div><label for="musicMode">آلية التشغيل</label><select id="musicMode"><option value="auto">تلقائي عند فتح الموقع (قد يمنع المتصفح التشغيل حتى أول تفاعل)</option><option value="interaction">بعد أول لمسة أو نقرة</option><option value="manual">يدوي فقط من زر التشغيل</option></select></div>
+   <div><label for="musicVolume">مستوى الصوت (%)</label><input id="musicVolume" type="number" min="0" max="100" value="32"></div>
+   <div class="full"><label class="admin-check"><input id="musicButtonEnabled" type="checkbox" checked> إظهار زر تشغيل / إيقاف الموسيقى للزوار</label></div>
+  </div>
+  <div style="height:1px;background:#343a40;margin:18px 0"></div><h2>إضافة موسيقى جديدة</h2>
+  <p class="muted">أضف رابط ملف MP3 مباشر على HTTPS أو مسار ملف موجود داخل ملفات الموقع.</p>
+  <div class="grid"><div><label for="newMusicTitle">اسم المقطوعة</label><input id="newMusicTitle" maxlength="100" placeholder="اسم الموسيقى"></div><div><label for="newMusicUrl">رابط ملف الموسيقى</label><input id="newMusicUrl" maxlength="1000" placeholder="https://.../music.mp3 أو ./music.mp3"></div></div>
+  <div class="actions"><button class="primary" id="addMusicBtn">إضافة إلى القائمة</button></div>
+  <h2 style="margin-top:22px">قائمة الموسيقى</h2><div id="musicTracksList" class="muted">جاري تحميل الملفات...</div>
+  <div class="actions"><button class="primary" id="saveExtrasBtn">حفظ ونشر جميع الإعدادات</button><button class="secondary" id="refreshExtrasBtn">استعادة الإعدادات المحفوظة</button></div><div id="extrasNotice" class="notice"></div>
+ </div>
+</div>
 <div id="featuresSection" class="hidden"><div class="panel"><div class="top"><div><h2>التحكم بالخدمات</h2><p class="muted">تؤثر المفاتيح على واجهة الموقع وواجهات API المرتبطة بها.</p></div><button class="secondary" id="refreshFeaturesBtn">تحديث</button></div><div id="featuresList" class="module-grid">جاري تحميل الخدمات...</div><div id="featuresNotice" class="notice"></div></div></div>
 <div id="complaintsSection" class="hidden"><div class="panel"><div class="top"><div><h2>الشكاوى والمقترحات</h2><p class="muted">رسائل الزوار مع حالة المعالجة والرد الإداري.</p></div><button class="secondary" id="refreshComplaintsBtn">تحديث</button></div><div id="complaintsNotice" class="notice"></div><div id="complaintsList" class="muted">جاري تحميل الرسائل...</div></div></div>
 <div id="statsSection" class="hidden"><div class="panel"><div class="top"><div><h2>الإحصائيات العامة</h2><p class="muted">أرقام فعلية من قاعدة البيانات. الزيارات تُسجّل من الواجهة بعد نشر التحديث.</p></div><button class="secondary" id="refreshStatsBtn">تحديث</button></div><div id="statsGrid" class="module-grid"></div></div></div>
@@ -212,8 +235,8 @@ function notice(id,msg,error=false){const n=$(id);n.textContent=msg;n.className=
 async function call(path,options={}){const headers={'Content-Type':'application/json',...(options.headers||{})};if(adminToken)headers.Authorization='Bearer '+adminToken;const r=await fetch(API+path,{...options,headers});const d=await r.json().catch(()=>({error:'استجابة غير مفهومة'}));if(!r.ok){if(r.status===401){adminToken='';sessionStorage.removeItem('aqari_admin_token');showLogin()}throw new Error(d.error||'حدث خطأ')}return d}
 function showLogin(){$('loginBox').classList.remove('hidden');$('adminBox').classList.add('hidden')}
 function showAdmin(){$('loginBox').classList.add('hidden');$('adminBox').classList.remove('hidden');switchTab('ads')}
-const adminSections=['ads','offices','banner','popups','referrals','users','notifications','businessAccounts','market','reverseRequests','features','complaints','stats','maintenance','audit','releases'];
-function closeSidebar(){document.body.classList.remove('sidebar-open');$('sidebarToggle')?.setAttribute('aria-expanded','false')}function switchTab(which){adminSections.forEach(name=>{const section=$(name+'Section'),tab=$('tab'+name[0].toUpperCase()+name.slice(1));if(section)section.classList.toggle('hidden',name!==which);if(tab)tab.classList.toggle('active',name===which)});closeSidebar();if(which==='ads')loadAds();if(which==='offices')loadOffices();if(which==='banner')loadBanner();if(which==='popups')loadPopups();if(which==='referrals')loadReferrals();if(which==='users')loadUsers();if(which==='notifications')loadAdminNotifications();if(which==='businessAccounts'){loadBusinessCodes();loadBusinessAccounts();}if(which==='market')loadMarket();if(which==='reverseRequests')loadAdminReverseRequests();if(which==='features')loadFeatures();if(which==='complaints')loadComplaints();if(which==='stats')loadStats();if(which==='maintenance')loadMaintenance();if(which==='audit')loadAudit();if(which==='releases')loadReleases()}
+const adminSections=['ads','offices','banner','popups','referrals','users','notifications','businessAccounts','market','reverseRequests','extras','features','complaints','stats','maintenance','audit','releases'];
+function closeSidebar(){document.body.classList.remove('sidebar-open');$('sidebarToggle')?.setAttribute('aria-expanded','false')}function switchTab(which){adminSections.forEach(name=>{const section=$(name+'Section'),tab=$('tab'+name[0].toUpperCase()+name.slice(1));if(section)section.classList.toggle('hidden',name!==which);if(tab)tab.classList.toggle('active',name===which)});closeSidebar();if(which==='ads')loadAds();if(which==='offices')loadOffices();if(which==='banner')loadBanner();if(which==='popups')loadPopups();if(which==='referrals')loadReferrals();if(which==='users')loadUsers();if(which==='notifications')loadAdminNotifications();if(which==='businessAccounts'){loadBusinessCodes();loadBusinessAccounts();}if(which==='market')loadMarket();if(which==='reverseRequests')loadAdminReverseRequests();if(which==='extras')loadExtras();if(which==='features')loadFeatures();if(which==='complaints')loadComplaints();if(which==='stats')loadStats();if(which==='maintenance')loadMaintenance();if(which==='audit')loadAudit();if(which==='releases')loadReleases()}
 adminSections.forEach(name=>{const tab=$('tab'+name[0].toUpperCase()+name.slice(1));if(tab)tab.onclick=()=>switchTab(name)});$('sidebarToggle').onclick=()=>{const open=!document.body.classList.contains('sidebar-open');document.body.classList.toggle('sidebar-open',open);$('sidebarToggle').setAttribute('aria-expanded',String(open))};$('sidebarBackdrop').onclick=closeSidebar;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSidebar()});
 $('loginBtn').onclick=async()=>{const b=$('loginBtn');b.disabled=true;try{const d=await call('/api/admin/login',{method:'POST',body:JSON.stringify({username:$('username').value,password:$('password').value})});adminToken=d.token;sessionStorage.setItem('aqari_admin_token',adminToken);$('password').value='';showAdmin()}catch(e){notice('loginNotice',e.message,true)}finally{b.disabled=false}};
 $('logoutBtn').onclick=()=>{adminToken='';sessionStorage.removeItem('aqari_admin_token');showLogin()};
@@ -464,6 +487,45 @@ async function updateProperty(p,patch){
  }
 }
 $('refreshMarketBtn').onclick=loadMarket;$('refreshCompletedBtn').onclick=loadMarket;$('marketOtherFilter').onchange=loadMarketOther;$('refreshMarketOtherBtn').onclick=loadMarketOther;
+
+let extrasConfig=null;
+function renderMusicTracks(){
+ const host=$('musicTracksList');host.replaceChildren();const tracks=extrasConfig?.musicTracks||[];
+ if(!tracks.length){host.textContent='لا توجد ملفات موسيقى مضافة.';return;}
+ tracks.forEach(track=>{
+  const card=el('article','item'),head=el('div','itemtop'),title=el('h3','',track.title),state=el('span','status'+(track.enabled?'':' off'),track.enabled?'مفعّلة':'متوقفة');
+  head.append(title,state);card.append(head,el('div','meta',track.url));const actions=el('div','actions');
+  const select=adminButton(track.id===extrasConfig.activeTrackId?'الموسيقى النشطة':'تعيين كنشطة',track.id===extrasConfig.activeTrackId?'primary':'secondary',()=>{extrasConfig.activeTrackId=track.id;track.enabled=true;renderMusicTracks()});
+  const toggle=adminButton(track.enabled?'إيقاف':'تفعيل','secondary',()=>{track.enabled=!track.enabled;if(!track.enabled&&extrasConfig.activeTrackId===track.id)extrasConfig.activeTrackId=tracks.find(t=>t.enabled&&t.id!==track.id)?.id||'';else if(track.enabled&&!extrasConfig.activeTrackId)extrasConfig.activeTrackId=track.id;renderMusicTracks()});
+  const remove=adminButton('حذف','danger',()=>{extrasConfig.musicTracks=tracks.filter(t=>t.id!==track.id);if(extrasConfig.activeTrackId===track.id)extrasConfig.activeTrackId=extrasConfig.musicTracks.find(t=>t.enabled)?.id||'';renderMusicTracks()});
+  actions.append(select,toggle,remove);card.append(actions);host.append(card);
+ });
+}
+async function loadExtras(){
+ const host=$('musicTracksList');host.textContent='جاري تحميل الإعدادات...';
+ try{const d=await call('/api/admin/app-effects');extrasConfig=d.appEffects;
+  $('snowEnabled').checked=extrasConfig.snowEnabled;$('snowSpeed').value=extrasConfig.snowSpeedSeconds;$('snowDensity').value=extrasConfig.snowDensity;$('snowShape').value=extrasConfig.snowShape;
+  $('musicEnabled').checked=extrasConfig.musicEnabled;$('musicMode').value=extrasConfig.musicMode;$('musicVolume').value=extrasConfig.musicVolume;$('musicButtonEnabled').checked=extrasConfig.musicButtonEnabled;
+  $('snowState').textContent=extrasConfig.snowEnabled?'مفعّل':'متوقف';$('snowState').className='status'+(extrasConfig.snowEnabled?'':' off');$('musicState').textContent=extrasConfig.musicEnabled?'مفعّلة':'متوقفة';$('musicState').className='status'+(extrasConfig.musicEnabled?'':' off');renderMusicTracks();
+ }catch(e){host.textContent=e.message;notice('extrasNotice',e.message,true)}
+}
+$('addMusicBtn').onclick=()=>{
+ const title=$('newMusicTitle').value.trim(),url=$('newMusicUrl').value.trim();
+ if(!title||!url){notice('extrasNotice','اكتب اسم المقطوعة ورابط ملفها أولاً.',true);return;}
+ if(!(/^https:\/\//i.test(url)||/^\.\//.test(url)||/^\/(?!\/)/.test(url))){notice('extrasNotice','الرابط يجب أن يبدأ بـ HTTPS أو يكون مساراً محلياً مثل ./music.mp3.',true);return;}
+ if(!extrasConfig)return;
+ const track={id:'music-'+Date.now().toString(36),title,url,enabled:true};extrasConfig.musicTracks.push(track);extrasConfig.activeTrackId=track.id;
+ $('newMusicTitle').value='';$('newMusicUrl').value='';renderMusicTracks();notice('extrasNotice','أُضيفت المقطوعة للقائمة. اضغط حفظ ونشر لتفعيلها.');
+};
+$('saveExtrasBtn').onclick=async()=>{
+ if(!extrasConfig)return;const btn=$('saveExtrasBtn');btn.disabled=true;
+ try{const payload={...extrasConfig,snowEnabled:$('snowEnabled').checked,snowSpeedSeconds:Number($('snowSpeed').value),snowDensity:Number($('snowDensity').value),snowShape:$('snowShape').value,musicEnabled:$('musicEnabled').checked,musicMode:$('musicMode').value,musicVolume:Number($('musicVolume').value),musicButtonEnabled:$('musicButtonEnabled').checked};
+  const d=await call('/api/admin/app-effects',{method:'POST',body:JSON.stringify(payload)});extrasConfig=d.appEffects;
+  $('snowState').textContent=extrasConfig.snowEnabled?'مفعّل':'متوقف';$('snowState').className='status'+(extrasConfig.snowEnabled?'':' off');$('musicState').textContent=extrasConfig.musicEnabled?'مفعّلة':'متوقفة';$('musicState').className='status'+(extrasConfig.musicEnabled?'':' off');
+  renderMusicTracks();notice('extrasNotice','تم حفظ الإعدادات ونشرها. ستُحمّلها صفحات الموقع عند فتحها أو تحديثها.');
+ }catch(e){notice('extrasNotice',e.message,true)}finally{btn.disabled=false}
+};
+$('refreshExtrasBtn').onclick=loadExtras;
 async function loadFeatures(){
  const host=$('featuresList');host.textContent='جاري تحميل الخدمات...';
  try{
