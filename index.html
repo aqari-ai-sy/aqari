@@ -2137,8 +2137,8 @@ loadSitePopups();fetchLiraScopeRate();
  function previewFireworks(){launchFireworks()}
  function shouldLaunchByMode(mode){
   try{
-   if(mode==='once'){if(localStorage.getItem('aqari-fireworks-once-v2')==='1')return false;localStorage.setItem('aqari-fireworks-once-v2','1');return true}
-   if(mode==='visit'){if(sessionStorage.getItem('aqari-fireworks-visit-v2')==='1')return false;sessionStorage.setItem('aqari-fireworks-visit-v2','1');return true}
+   if(mode==='once'){if(localStorage.getItem('aqari-fireworks-once-v3')==='1')return false;localStorage.setItem('aqari-fireworks-once-v3','1');return true}
+   if(mode==='visit'){if(sessionStorage.getItem('aqari-fireworks-visit-v3')==='1')return false;sessionStorage.setItem('aqari-fireworks-visit-v3','1');return true}
   }catch(_){}
   return true;
  }
@@ -2152,7 +2152,10 @@ loadSitePopups();fetchLiraScopeRate();
   stopFireworks();
   lastFireworksEnabled=enabled;
   if(!enabled)return;
-  if(mode==='repeat'||shouldLaunchByMode(mode)){launchFireworks()}
+  if(mode==='repeat'){
+   launchFireworks();
+   fireworksTimer=window.setInterval(()=>{if(!document.hidden)launchFireworks()},interval*1000);
+  }else if(shouldLaunchByMode(mode)){launchFireworks()}
  }
  function previewFireworks(){launchFireworks()}
  const isFireworksPreview=new URLSearchParams(location.search).get('aqariFireworksPreview')==='1';
