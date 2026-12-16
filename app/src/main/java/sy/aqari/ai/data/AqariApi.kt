@@ -147,6 +147,10 @@ object AqariApi {
         request(context, "/api/market/properties", "POST", property, true)
     suspend fun chat(context: Context, message: String, history: JSONArray = JSONArray()): JSONObject =
         request(context, "/api/chat", "POST", JSONObject().put("message", message).put("history", history), AqariApi.hasSession(context))
+    suspend fun registerDeviceToken(context: Context, token: String): JSONObject =
+        request(context, "/api/notifications/device-token", "POST",
+            JSONObject().put("token", token).put("platform", "android"), true)
+
     suspend fun notifications(context: Context): JSONObject = request(context, "/api/notifications", authenticated = true)
     suspend fun markNotificationRead(context: Context, id: Long): JSONObject =
         request(context, "/api/notifications/$id/read", "POST", JSONObject(), true)
