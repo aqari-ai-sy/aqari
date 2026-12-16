@@ -1268,7 +1268,7 @@ function beginEditReverseRequest(id){
  const q=(window.aqariMyReverseRequests||[]).find(x=>Number(x.id)===Number(id));
  if(!q||q.status!=='open'){toast('لا يمكن تعديل هذا الطلب بعد قبول عرض أو إغلاق الطلب');return;}
  const form=document.getElementById('reverseRequestForm');if(!form)return;
- const values={request_kind:q.request_kind,property_type:q.property_type,city:q.city,area_name:q.area_name,area_m2:q.area_m2,rooms_count:q.rooms_count,budget_max:q.budget_max,currency:q.currency,details:q.details};
+ const values={request_kind:q.request_kind,property_type:q.property_type,governorate:q.governorate,city:q.city,area_name:q.area_name,area_m2:q.area_m2,rooms_count:q.rooms_count,budget_max:q.budget_max,currency:q.currency,details:q.details};
  Object.entries(values).forEach(([key,value])=>{const field=form.elements.namedItem(key);if(field)field.value=value??'';});
  document.getElementById('reverseEditingRequestId').value=String(q.id);
  const button=form.querySelector('button[type="submit"]');if(button)button.textContent='حفظ تعديلات الطلب';
