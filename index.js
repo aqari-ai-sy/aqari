@@ -1669,16 +1669,17 @@ app.post('/api/admin/banner', requireAdmin, async (req, res) => {
 
 
 
-const DEFAULT_SITE_EFFECTS = {"musicEnabled":true,"snowEnabled":true,"fireworksEnabled":false,"snowSpeedSeconds":12,"snowDensity":22,"snowShape":"❄","musicMode":"auto","musicVolume":32,"musicButtonEnabled":true,"activeTrackId":"new-year-jazzy","musicTracks":[{"id":"new-year-jazzy","title":"موسيقى رأس السنة","url":"./yurasoop-new-year-jazzy-ambient-451718.mp3","enabled":true}]};
+const DEFAULT_SITE_EFFECTS = {"musicEnabled":true,"snowEnabled":true,"fireworksEnabled":false,"fireworksRepeatMode":"visit","fireworksIntervalSeconds":60,"snowSpeedSeconds":12,"snowDensity":22,"snowShape":"❄","musicMode":"auto","musicVolume":32,"musicButtonEnabled":true,"activeTrackId":"new-year-jazzy","musicTracks":[{"id":"new-year-jazzy","title":"موسيقى رأس السنة","url":"./yurasoop-new-year-jazzy-ambient-451718.mp3","enabled":true}]};
 function normalizeSiteEffects(raw = {}) {
  const source=raw&&typeof raw==='object'?raw:{},shapes=['❄','❅','❆','✻','✼','✨','🎊','💛','🫧','🍂','💧'],effectTypes=['snow','stars','confetti','hearts','bubbles','leaves','rain'],modes=['auto','interaction','manual'];
+ const fireworksModes=['once','visit','repeat'];
  const tracks=(Array.isArray(source.musicTracks)?source.musicTracks:DEFAULT_SITE_EFFECTS.musicTracks).slice(0,30).map((t,i)=>{
   const url=String(t?.url||'').trim().slice(0,1000);
   if(!url||!(/^https:\/\//i.test(url)||/^\.\//.test(url)||/^\/(?!\/)/.test(url)))return null;
   return {id:String(t.id||('track-'+i)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,64)||('track-'+i),title:String(t.title||'موسيقى جديدة').trim().slice(0,100)||'موسيقى جديدة',url,enabled:t.enabled!==false};
  }).filter(Boolean);
  const selected=tracks.find(t=>t.id===String(source.activeTrackId||''))||tracks.find(t=>t.enabled)||tracks[0]||null;
- return {musicEnabled:source.musicEnabled!==false,snowEnabled:source.snowEnabled!==false,fireworksEnabled:source.fireworksEnabled===true,effectType:effectTypes.includes(source.effectType)?source.effectType:'snow',
+ return {musicEnabled:source.musicEnabled!==false,snowEnabled:source.snowEnabled!==false,fireworksEnabled:source.fireworksEnabled===true,fireworksRepeatMode:fireworksModes.includes(source.fireworksRepeatMode)?source.fireworksRepeatMode:'visit',fireworksIntervalSeconds:Math.max(15,Math.min(300,Number.isInteger(Number(source.fireworksIntervalSeconds))?Number(source.fireworksIntervalSeconds):60)),effectType:effectTypes.includes(source.effectType)?source.effectType:'snow',
   snowSpeedSeconds:Math.max(5,Math.min(30,Number.isInteger(Number(source.snowSpeedSeconds))?Number(source.snowSpeedSeconds):12)),
   snowDensity:Math.max(5,Math.min(60,Number.isInteger(Number(source.snowDensity))?Number(source.snowDensity):22)),
   snowShape:shapes.includes(source.snowShape)?source.snowShape:'❄',musicMode:modes.includes(source.musicMode)?source.musicMode:'auto',
