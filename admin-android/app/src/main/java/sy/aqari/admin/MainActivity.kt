@@ -89,6 +89,9 @@ private fun AdminApp(initialToken: String, initialRememberMe: Boolean, saveToken
     var password by remember { mutableStateOf("") }
     var rememberMe by remember { mutableStateOf(initialRememberMe) }
     var tab by remember { mutableStateOf("ads") }
+    var advancedSection by remember { mutableStateOf("users") }
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val navigationItems = listOf("ads" to "الإعلانات", "offices" to "المكاتب العقارية", "banner" to "الشريط المتحرك", "referrals" to "الإحالات", "users" to "المستخدمون", "business" to "الحسابات التجارية", "codes" to "أكواد التفعيل", "market" to "السوق العقاري", "market_completed" to "العقارات المنجزة", "reverse" to "الطلبات والعروض", "popups" to "النوافذ المنبثقة", "features" to "التحكم بالخدمات", "effects" to "مؤثرات التطبيق", "complaints" to "الشكاوى والمقترحات", "stats" to "الإحصائيات", "notifications" to "الإشعارات", "maintenance" to "وضع الصيانة", "audit" to "سجل العمليات", "releases" to "الإصدارات والتحديثات")
     var ads by remember { mutableStateOf(listOf<JSONObject>()) }
     var offices by remember { mutableStateOf(listOf<JSONObject>()) }
     var banner by remember { mutableStateOf(JSONObject()) }
@@ -163,20 +166,36 @@ private fun AdminApp(initialToken: String, initialRememberMe: Boolean, saveToken
                 Text("الاتصال مشفّر عبر HTTPS · الجلسة محفوظة على هذا الجهاز", color = Muted, fontSize = 11.sp)
             }
         } else {
+            ModalNavigationDrawer(
+                drawerState = drawerState,
+                drawerContent = {
+                    ModalDrawerSheet {
+                        Text("عقاري AI · مركز الإدارة", color = Gold, fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.padding(18.dp))
+                        navigationItems.forEach { (id, label) ->
+                            NavigationDrawerItem(
+                                label = { Text(label) },
+                                selected = if (id in listOf("ads","offices","banner","referrals")) tab == id else tab == "advanced" && advancedSection == id,
+                                onClick = {
+                                    if (id in listOf("ads","offices","banner","referrals")) tab = id
+                                    else { tab = "advanced"; advancedSection = id }
+                                    if (id == "ads") editAd = null
+                                    if (id == "offices") editOffice = null
+                                    scope.launch { drawerState.close() }
+                                },
+                                modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
+                                colors = NavigationDrawerItemDefaults.colors(selectedContainerColor = Gold.copy(alpha = .18f), selectedTextColor = Gold, unselectedTextColor = Color.White)
+                            )
+                        }
+                    }
+                }
+            ) {
             Column(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxWidth().background(Panel).padding(18.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column { Text("عقاري AI", color = Gold, fontWeight = FontWeight.Bold, fontSize = 19.sp); Text("مركز الإدارة", color = Muted, fontSize = 12.sp) }
+                    Row(verticalAlignment = Alignment.CenterVertically) { IconButton(onClick = { scope.launch { drawerState.open() } }) { Text("☰", color = Gold, fontSize = 24.sp) }; Column { Text("عقاري AI", color = Gold, fontWeight = FontWeight.Bold, fontSize = 19.sp); Text("مركز الإدارة", color = Muted, fontSize = 12.sp) } }
                     Row(verticalAlignment = Alignment.CenterVertically) { IconButton(onClick = { tab="advanced" }) { Row(verticalAlignment = Alignment.CenterVertically) { Icon(painter = painterResource(id = R.drawable.ic_notification), contentDescription = "الإشعارات", tint = Gold, modifier = Modifier.size(22.dp)); if(unreadNotifications>0) Text(if(unreadNotifications>99) "99+" else unreadNotifications.toString(), color=Gold, fontSize=11.sp, modifier=Modifier.padding(start=4.dp)) } }; TextButton(onClick = { logout() }) { Text("خروج", color = Gold) } }
                 }
-                Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    TabButton("الإعلانات", tab == "ads", Modifier.weight(1f)) { tab = "ads"; editAd = null }
-                    TabButton("المكاتب", tab == "offices", Modifier.weight(1f)) { tab = "offices"; editOffice = null }
-                    TabButton("الشريط", tab == "banner", Modifier.weight(1f)) { tab = "banner" }
-                    TabButton("الإحالات", tab == "referrals", Modifier.weight(1f)) { tab = "referrals" }
-                    TabButton("إدارة شاملة", tab == "advanced", Modifier.weight(1f)) { tab = "advanced" }
-                }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(when(tab) { "ads" -> "إعلانات الصفحة الرئيسية"; "offices" -> "دليل المكاتب العقارية"; "referrals" -> "الإحالات والانتشار"; "advanced" -> "إدارة المنصة الشاملة"; else -> "الشريط المتحرك" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text(when(tab) { "ads" -> "إعلانات الصفحة الرئيسية"; "offices" -> "دليل المكاتب العقارية"; "referrals" -> "الإحالات والانتشار"; "advanced" -> navigationItems.firstOrNull { it.first == advancedSection }?.second ?: "إدارة المنصة"; else -> "الشريط المتحرك" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     TextButton(onClick = { refreshAll() }) { Text("تحديث", color = Gold) }
                 }
                 Notice(message)
@@ -192,9 +211,10 @@ private fun AdminApp(initialToken: String, initialRememberMe: Boolean, saveToken
                     }, { office, patch -> runTask { val merged=JSONObject(office.toString()); val keys=patch.keys(); while(keys.hasNext()){val k=keys.next();merged.put(k,patch.get(k))}; merged.put("action","save"); api("/api/admin/agencies","POST",token,merged); offices=api("/api/admin/agencies",token=token).optJSONArray("agencies").asObjects() } },
                     { id -> runTask { api("/api/admin/agencies","POST",token,JSONObject().put("action","delete").put("id",id)); offices=api("/api/admin/agencies",token=token).optJSONArray("agencies").asObjects(); message="تم حذف المكتب" } })
                     "referrals" -> ReferralsScreen(referrals, referralTotals, loading, { runTask { val r=api("/api/admin/referrals",token=token); referrals=r.optJSONArray("referrals").asObjects(); referralTotals=r.optJSONObject("totals") ?: JSONObject(); message="تم تحديث إحصائيات الإحالات" } })
-                    "advanced" -> AdminAdvancedScreen(token, "notifications")
+                    "advanced" -> AdminAdvancedScreen(token, advancedSection)
                     else -> BannerScreen(banner, loading, { payload -> runTask { val r=api("/api/admin/banner","POST",token,payload); banner=r.optJSONObject("banner") ?: banner; message="تم حفظ الشريط ونشره" } }, { runTask { banner=api("/api/admin/banner",token=token).optJSONObject("banner") ?: JSONObject() } })
                 }
+            }
             }
         }
     }
