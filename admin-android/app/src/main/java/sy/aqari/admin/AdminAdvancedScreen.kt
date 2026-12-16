@@ -27,12 +27,13 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import org.json.JSONArray
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 
 private const val ADMIN_EXTRA_API="https://aqari-backend-b6sk.onrender.com"
 private val AEG=Color(0xFFD7AD62)
 private val AEP=Color(0xFF171A1E)
 private val AEM=Color(0xFFAAA7A0)
-private val AEC=OkHttpClient()
+private val AEC=OkHttpClient.Builder().connectTimeout(15,TimeUnit.SECONDS).readTimeout(35,TimeUnit.SECONDS).writeTimeout(35,TimeUnit.SECONDS).callTimeout(45,TimeUnit.SECONDS).build()
 
 private suspend fun adminExtraApi(path:String,token:String,method:String="GET",body:JSONObject?=null):JSONObject=withContext(Dispatchers.IO){
  val b=Request.Builder().url(ADMIN_EXTRA_API+path).header("Authorization","Bearer "+token)
@@ -94,7 +95,7 @@ private fun org.json.JSONArray?.adminObjects():List<JSONObject> = if(this==null)
    )}
   }}
  ){
- Column(Modifier.fillMaxSize().padding(horizontal=12.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=12.dp,vertical=8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){IconButton(onClick={scope.launch{drawerState.open()}}){Text("☰",color=AEG,fontSize=24.sp)};Text("إدارة المنصة الشاملة · "+sections.first{it.first==section}.second,color=AEG,fontWeight=FontWeight.Bold,fontSize=18.sp)}
   if(section=="users")OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth(),label={Text("بحث بالاسم أو الهاتف")})
   if(section=="market")Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(5.dp)){listOf("pending","approved","rejected","hidden","sold","rented","all").forEach{v->TextButton(onClick={marketStatus=v}){Text(v,color=if(marketStatus==v)AEG else AEM)}}}
