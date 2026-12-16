@@ -74,6 +74,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import com.google.firebase.messaging.FirebaseMessaging
 import org.json.JSONArray
 import java.net.URLEncoder
 
@@ -130,6 +131,7 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  val appContext=LocalContext.current;val prefs=remember{appContext.getSharedPreferences("aqari_session",0)};var page by remember{mutableStateOf("splash")};var drawer by remember{mutableStateOf(false)};var authStart by remember{mutableStateOf("login")};var loggedIn by remember{mutableStateOf(prefs.getString("phone","").orEmpty().isNotBlank())};var appFontSize by remember{mutableFloatStateOf(prefs.getFloat("font_size",14f))}
  LaunchedEffect(Unit){kotlinx.coroutines.delay(5000);page=if(prefs.getString("phone","").orEmpty().isNotBlank()||prefs.getBoolean("entry_chosen",false))"home" else "auth"}
  LaunchedEffect(Unit){val phone=prefs.getString("phone","").orEmpty();val token=prefs.getString("token","").orEmpty();if(phone.isNotBlank()&&token.isNotBlank()){runCatching{apiPostAuth("/api/profile/get",JSONObject().put("phone",phone),token)}.onSuccess{val serverName=it.optString("name").trim();if(serverName.isNotBlank())prefs.edit().putString("name",serverName).apply()}}}
+ LaunchedEffect(loggedIn){if(loggedIn){FirebaseMessaging.getInstance().token.addOnSuccessListener{AqariFcmTokenRegistrar.register(appContext,it)}}}
  val ds=rememberDrawerState(DrawerValue.Closed);LaunchedEffect(drawer){if(drawer)ds.open()else ds.close()}
  BackHandler(enabled=page!="home"&&page!="splash"||drawer){if(drawer)drawer=false else if(page!="splash")page="home"}
  CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl){
