@@ -2277,12 +2277,12 @@ async function requireReverseAccount(req,res,next){
 }
 function requireReverseAccountType(expected){
  return (req,res,next)=>{
-  if(req.reverseAccountType!==expected)return res.status(403).json({error:'هذه الخاصية متاحة للحساب التجاري فقط.'});
+  if(req.reverseAccountType!==expected)return res.status(403).json({error:expected==='business'?'هذه الخاصية متاحة للحساب التجاري فقط.':'نشر الطلبات ومتابعتها متاحان للحساب الشخصي فقط.'});
   return next();
  };
 }
 
-app.post('/api/reverse-requests',requireSession,requireReverseAccount,async(req,res)=>{
+app.post('/api/reverse-requests',requireSession,requireReverseAccount,requireReverseAccountType('personal'),async(req,res)=>{
  await reverseRequestsSchemaReady;
  const b=req.body||{},kind=String(b.request_kind||'شراء'),type=String(b.property_type||'').trim().slice(0,60);
  const governorate=String(b.governorate||'').trim(),city=governorate,areaName=String(b.area_name||'').trim().slice(0,120);
@@ -2311,7 +2311,7 @@ app.post('/api/reverse-requests',requireSession,requireReverseAccount,async(req,
  }catch(error){console.error('Reverse Request Create Error:',error.message);res.status(500).json({error:'تعذر نشر الطلب حالياً'});}
 });
 
-app.put('/api/reverse-requests/:id',requireSession,requireReverseAccount,async(req,res)=>{
+app.put('/api/reverse-requests/:id',requireSession,requireReverseAccount,requireReverseAccountType('personal'),async(req,res)=>{
  await reverseRequestsSchemaReady;
  const id=Number(req.params.id),b=req.body||{},kind=String(b.request_kind||'شراء'),type=String(b.property_type||'').trim().slice(0,60);
  const governorate=String(b.governorate||'').trim(),city=governorate,areaName=String(b.area_name||'').trim().slice(0,120);
@@ -2344,7 +2344,7 @@ app.put('/api/reverse-requests/:id',requireSession,requireReverseAccount,async(r
  finally{if(client)client.release();}
 });
 
-app.delete('/api/reverse-requests/:id',requireSession,requireReverseAccount,async(req,res)=>{
+app.delete('/api/reverse-requests/:id',requireSession,requireReverseAccount,requireReverseAccountType('personal'),async(req,res)=>{
  await reverseRequestsSchemaReady;const id=Number(req.params.id);
  if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'معرّف الطلب غير صالح'});
  let client;
@@ -2361,7 +2361,7 @@ app.delete('/api/reverse-requests/:id',requireSession,requireReverseAccount,asyn
  finally{if(client)client.release();}
 });
 
-app.get('/api/reverse-requests/mine',requireSession,requireReverseAccount,async(req,res)=>{
+app.get('/api/reverse-requests/mine',requireSession,requireReverseAccount,requireReverseAccountType('personal'),async(req,res)=>{
  await reverseRequestsSchemaReady;
  try{
   const r=await pool.query(`SELECT q.*,COALESCE((SELECT json_agg(json_build_object('id',o.id,'office_name',u.name,'price',o.price,'currency',o.currency,'description',o.description,'status',o.status,'created_at',o.created_at) ORDER BY o.created_at DESC) FROM reverse_property_offers o JOIN users u ON u.phone=o.office_phone WHERE o.request_id=q.id),'[]'::json) AS offers
@@ -2370,7 +2370,7 @@ app.get('/api/reverse-requests/mine',requireSession,requireReverseAccount,async(
  }catch(error){console.error('Reverse My Requests Error:',error.message);res.status(500).json({error:'تعذر تحميل طلباتك'});}
 });
 
-app.post('/api/reverse-requests/:id/evaluate',requireSession,requireReverseAccount,async(req,res)=>{
+app.post('/api/reverse-requests/:id/evaluate',requireSession,requireReverseAccount,requireReverseAccountType('personal'),async(req,res)=>{
  await reverseRequestsSchemaReady;
  const requestId=Number(req.params.id);
  if(!Number.isSafeInteger(requestId)||requestId<1)return res.status(400).json({error:'معرّف الطلب غير صالح'});
@@ -2399,7 +2399,7 @@ app.post('/api/reverse-requests/:id/evaluate',requireSession,requireReverseAccou
  }
 });
 
-app.get('/api/reverse-requests/available',requireSession,requireReverseAccount,async(req,res)=>{
+app.get('/api/reverse-requests/available',requireSession,requireReverseAccount,requireReverseAccountType('business'),async(req,res)=>{
  await reverseRequestsSchemaReady;
  try{
   const r=await pool.query(`SELECT q.id,q.request_kind,q.property_type,q.governorate,q.governorate AS city,q.area_name,q.area_m2,q.rooms_count,q.budget_max,q.currency,q.details,q.created_at,owner.name AS requester_name,owner.account_type AS requester_type
@@ -2415,7 +2415,7 @@ app.get('/api/reverse-requests/available',requireSession,requireReverseAccount,a
  }catch(error){console.error('Reverse Available Requests Error:',error.message);res.status(500).json({error:'تعذر تحميل الطلبات المتاحة'});}
 });
 
-app.get('/api/reverse-requests/my-offers',requireSession,requireReverseAccount,async(req,res)=>{
+app.get('/api/reverse-requests/my-offers',requireSession,requireReverseAccount,requireReverseAccountType('business'),async(req,res)=>{
  await reverseRequestsSchemaReady;
  try{
   const r=await pool.query(`SELECT q.id,q.request_kind,q.property_type,q.governorate,q.city,q.area_name,q.area_m2,q.rooms_count,q.area_min,q.area_max,q.budget_min,q.budget_max,q.currency,q.payment_method,q.details,q.status AS request_status,q.accepted_offer_id,
@@ -2429,7 +2429,7 @@ app.get('/api/reverse-requests/my-offers',requireSession,requireReverseAccount,a
  }catch(error){console.error('Reverse Office Offers Error:',error.message);res.status(500).json({error:'تعذر تحميل عروض مكتبك'});}
 });
 
-app.post('/api/reverse-requests/:id/offers',requireSession,requireReverseAccount,async(req,res)=>{
+app.post('/api/reverse-requests/:id/offers',requireSession,requireReverseAccount,requireReverseAccountType('business'),async(req,res)=>{
  await reverseRequestsSchemaReady;
  const id=Number(req.params.id),b=req.body||{},price=Number(b.price);
  if(!Number.isSafeInteger(id)||id<1||!Number.isFinite(price)||price<=0)return res.status(400).json({error:'حدد الطلب وسعراً صحيحاً للعرض'});
@@ -2449,7 +2449,7 @@ app.post('/api/reverse-requests/:id/offers',requireSession,requireReverseAccount
  }catch(error){if(error.code==='23505')return res.status(409).json({error:'سبق أن قدمت عرضاً على هذا الطلب'});console.error('Reverse Offer Create Error:',error.message);res.status(500).json({error:'تعذر إرسال العرض حالياً'});}
 });
 
-app.post('/api/reverse-requests/:requestId/accept/:offerId',requireSession,requireReverseAccount,async(req,res)=>{
+app.post('/api/reverse-requests/:requestId/accept/:offerId',requireSession,requireReverseAccount,requireReverseAccountType('personal'),async(req,res)=>{
  await reverseRequestsSchemaReady;
  const requestId=Number(req.params.requestId),offerId=Number(req.params.offerId);
  if(!Number.isSafeInteger(requestId)||!Number.isSafeInteger(offerId)||requestId<1||offerId<1)return res.status(400).json({error:'معرّف الطلب أو العرض غير صالح'});
