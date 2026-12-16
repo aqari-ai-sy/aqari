@@ -2199,10 +2199,6 @@ const reverseRequestsSchemaReady = (async () => {
   await pool.query('CREATE INDEX IF NOT EXISTS reverse_requests_open_idx ON reverse_property_requests(status,created_at DESC)');
   await pool.query('CREATE INDEX IF NOT EXISTS reverse_offers_request_idx ON reverse_property_offers(request_id,created_at DESC)');
   await pool.query('CREATE INDEX IF NOT EXISTS user_notifications_recipient_idx ON user_notifications(recipient_phone,created_at DESC)');
-  await pool.query(`DO $ BEGIN
-    ALTER TABLE reverse_property_requests ADD CONSTRAINT reverse_requests_accepted_offer_fk
-    FOREIGN KEY (accepted_offer_id) REFERENCES reverse_property_offers(id) ON DELETE SET NULL;
-  EXCEPTION WHEN duplicate_object THEN NULL; END $`);
   console.log('✅ Reverse property requests and notifications schema ready');
 })().catch(error => { console.error('❌ Reverse requests schema initialization failed:', error.message); throw error; });
 
