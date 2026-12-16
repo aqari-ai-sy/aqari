@@ -133,7 +133,17 @@ private val nav=listOf(Dest("الرئيسية","home"),Dest("المساعد ال
  LaunchedEffect(Unit){while(true){runCatching{apiGet("/api/site/config").optJSONObject("appEffects")}.onSuccess{cfg->if(cfg!=null){remoteMusicEnabled=cfg.optBoolean("musicEnabled",true);remoteSnowEnabled=cfg.optBoolean("snowEnabled",true);prefs.edit().putBoolean("remote_music_enabled",remoteMusicEnabled).putBoolean("remote_snow_enabled",remoteSnowEnabled).apply()}};kotlinx.coroutines.delay(30000)}}
  LaunchedEffect(Unit){val phone=prefs.getString("phone","").orEmpty();val token=prefs.getString("token","").orEmpty();if(phone.isNotBlank()&&token.isNotBlank()){runCatching{apiPostAuth("/api/profile/get",JSONObject().put("phone",phone),token)}.onSuccess{val serverName=it.optString("name").trim();if(serverName.isNotBlank())prefs.edit().putString("name",serverName).apply()}}}
  LaunchedEffect(loggedIn){if(loggedIn){FirebaseMessaging.getInstance().token.addOnSuccessListener{AqariFcmTokenRegistrar.register(appContext,it)}}}
- LaunchedEffect(loggedIn,page){if(loggedIn){runCatching{val d=apiGetAuth("/api/notifications",prefs.getString("token","").orEmpty());val a=d.optJSONArray("notifications");unreadNotifications=if(a==null)0 else (0 until a.length()).count{a.optJSONObject(it)?.isNull("read_at")!=false}}else unreadNotifications=0}
+ LaunchedEffect(loggedIn,page){
+  if(loggedIn){
+   runCatching{
+    val d=apiGetAuth("/api/notifications",prefs.getString("token","").orEmpty())
+    val a=d.optJSONArray("notifications")
+    if(a==null) 0 else (0 until a.length()).count{a.optJSONObject(it)?.isNull("read_at")!=false}
+   }.onSuccess{unreadNotifications=it}
+  }else{
+   unreadNotifications=0
+  }
+ }
  val ds=rememberDrawerState(DrawerValue.Closed);LaunchedEffect(drawer){if(drawer)ds.open()else ds.close()}
  BackHandler(enabled=page!="home"&&page!="splash"||drawer){if(drawer)drawer=false else if(page!="splash")page="home"}
  CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl){
