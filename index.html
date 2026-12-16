@@ -2035,7 +2035,7 @@ loadSitePopups();fetchLiraScopeRate();
  const FIREWORKS_AUDIO_URL="https://cdn.creativeclaw.co/u/27df214d/audio/585681a9-c7d7-42e4-857c-5d1d6e5f4fed.mp3";
  const fireworksLayer=document.getElementById('aqari-fireworks-layer');
  let fireworksAudio=null,fireworksAudioPlayed=false,fireworksAudioPending=false,fireworksAudioAttempting=false,fireworksToast=null;
- let fireworksTimer=null,fireworksLaunchTimer=null,fireworksConfigSignature='',lastFireworksEnabled=false;
+ let fireworksTimer=null,fireworksLaunchTimer=null,fireworksSequenceTimer=null,fireworksConfigSignature='',lastFireworksEnabled=false;
  function playFireworkSound(){
   if(fireworksAudioPlayed||fireworksAudioAttempting||!fireworksAudioPending)return;
   if(!fireworksAudio){fireworksAudio=new Audio(FIREWORKS_AUDIO_URL);fireworksAudio.preload='auto';fireworksAudio.volume=1}
@@ -2069,12 +2069,12 @@ loadSitePopups();fetchLiraScopeRate();
  }
  window.addEventListener('resize',resizeFireworksCanvas,{passive:true});resizeFireworksCanvas();
  let fireworksYearLabel=null;
- function addFireworkBurst(x,y){
+ function addFireworkBurst(x,y,showBrand=true){
   if(!fireworksCtx)return;
   const palette=['#ffd166','#ff595e','#4cc9f0','#c77dff','#fff3b0','#ff9f1c','#80ed99','#ff70a6'];
   const color=palette[Math.floor(Math.random()*palette.length)];
-  const count=44,radius=Math.min(fireworksCanvasWidth,fireworksCanvasHeight)*.34;
-  fireworksYearLabel={x,y,life:48};
+  const count=44,radius=Math.min(fireworksCanvasWidth,fireworksCanvasHeight)*.42;
+  if(showBrand)fireworksYearLabel={x,y,life:48};
   for(let i=0;i<count;i++){
    const angle=Math.PI*2*i/count+(Math.random()-.5)*.035;
    const speed=(radius*(.55+Math.random()*.65))/30;
@@ -2125,9 +2125,21 @@ loadSitePopups();fetchLiraScopeRate();
  }
  function queueFullScreenSalvo(){
   if(!fireworksLayer||!fireworksCtx)return;
+  if(fireworksSequenceTimer!==null){clearInterval(fireworksSequenceTimer);fireworksSequenceTimer=null}
   resizeFireworksCanvas();fireworksLayer.classList.add('is-active');
-  addFireworkBurst(fireworksCanvasWidth*.5,fireworksCanvasHeight*.36);
-  if(!fireworksRaf)fireworksRaf=requestAnimationFrame(animateFireworks);
+  let launched=0;
+  const launchNext=()=>{
+   if(document.hidden)return;
+   const marginX=fireworksCanvasWidth*.12,marginY=fireworksCanvasHeight*.14;
+   const x=marginX+Math.random()*(fireworksCanvasWidth-marginX*2);
+   const y=marginY+Math.random()*(fireworksCanvasHeight*.62);
+   addFireworkBurst(x,y,launched===0);
+   launched++;
+   if(!fireworksRaf)fireworksRaf=requestAnimationFrame(animateFireworks);
+   if(launched>=20&&fireworksSequenceTimer!==null){clearInterval(fireworksSequenceTimer);fireworksSequenceTimer=null}
+  };
+  launchNext();
+  fireworksSequenceTimer=window.setInterval(launchNext,1250);
  }
  function launchFireworks(){
   if(!fireworksLayer)return;
@@ -2143,6 +2155,7 @@ loadSitePopups();fetchLiraScopeRate();
  function stopFireworks(){
   if(fireworksTimer!==null){clearInterval(fireworksTimer);fireworksTimer=null}
   if(fireworksLaunchTimer!==null){clearTimeout(fireworksLaunchTimer);fireworksLaunchTimer=null}
+  if(fireworksSequenceTimer!==null){clearInterval(fireworksSequenceTimer);fireworksSequenceTimer=null}
   if(fireworksRaf)cancelAnimationFrame(fireworksRaf);
   fireworksRaf=0;fireworksLastPaint=0;fireworksPendingBursts=0;fireworkParticles=[];
   if(fireworksCtx)fireworksCtx.clearRect(0,0,fireworksCanvasWidth,fireworksCanvasHeight);
