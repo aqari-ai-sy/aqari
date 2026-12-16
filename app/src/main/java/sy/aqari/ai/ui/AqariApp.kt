@@ -1,7 +1,9 @@
 package sy.aqari.ai.ui
 
 import android.content.Intent
+import sy.aqari.ai.BuildConfig
 import sy.aqari.ai.data.AqariApi
+import sy.aqari.ai.data.PushNotifications
 import org.json.JSONObject
 import org.json.JSONArray
 import kotlinx.coroutines.launch
@@ -122,7 +124,11 @@ fun AqariApp() {
                         )
                         AppPage.PROFILE -> ProfilePage(context, role, commercialActivationConfirmed, darkMode,
                             onRoleChange = { role = it }, onThemeChange = { darkMode = it },
-                            onAuthStateChanged = { type, active -> role = if (type == "business") AccountRole.BUSINESS else AccountRole.PERSONAL; commercialActivationConfirmed = active })
+                            onAuthStateChanged = { type, active ->
+                                role = if (type == "business") AccountRole.BUSINESS else AccountRole.PERSONAL
+                                commercialActivationConfirmed = active
+                                PushNotifications.register(context)
+                            })
                         AppPage.TOOLS -> ToolsPage(context)
                         AppPage.ADVISOR -> AdvisorPage(context)
                         AppPage.OFFICES -> OfficesPage(context)
@@ -876,6 +882,16 @@ private fun ProfilePage(
                             Text(if (darkMode) "الوضع الليلي" else "الوضع النهاري", color = AqariMuted, modifier = Modifier.weight(1f))
                             Switch(checked = darkMode, onCheckedChange = onThemeChange)
                         }
+                    }
+                }
+            }
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text("معلومات التطبيق", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text("عقاري AI", color = AqariText, fontWeight = FontWeight.Bold)
+                        Text("رقم الإصدار: ${BuildConfig.VERSION_NAME}", color = AqariMuted, fontSize = 13.sp)
+                        Text("صُمّم وطُوّر بواسطة شركة شام العقارية – حماة، سوريا", color = AqariText, fontSize = 13.sp, lineHeight = 20.sp)
                     }
                 }
             }
