@@ -1830,6 +1830,13 @@ async function recordMarketAiRejection(property, reason) {
   ]);
 }
 
+async function recordAdminAiActivity(property, action, reason) {
+  await reverseRequestsSchemaReady;
+  const ownerPhone=String(property.owner_phone||'').slice(0,40);
+  let ownerName=String(property.contact_name||'').trim().slice(0,120);
+  if(ownerPhone){const owner=await pool.query('SELECT name FROM users WHERE phone=$1 LIMIT 1',[ownerPhone]);if(owner.rows[0]?.name)ownerName=String(owner.rows[0].name).slice(0,120);}
+  await pool.query('INSERT INTO admin_ai_activity(property_id,title,owner_name,owner_phone,action,reason) VALUES($1,$2,$3,$4,$5,$6)',[Number(property.id),String(property.title||'إعلان عقاري').slice(0,180),ownerName||'غير معروف',ownerPhone,String(action||'review'),String(reason||'').slice(0,2000)]);
+}
 app.post('/api/market/properties', requireSession, requireBusinessAccount, async (req,res) => {
   await reverseRequestsSchemaReady;
   const b=req.body||{};
@@ -1865,6 +1872,8 @@ app.post('/api/market/properties', requireSession, requireBusinessAccount, async
       'INSERT INTO market_properties(title,property_type,listing_type,governorate,city,address,area_m2,bedrooms,bathrooms,floor,finishing,deed_type,details,price,currency,description,contact_name,contact_phone,whatsapp,images,status,rejection_reason,published_at,owner_phone) VALUES($1::varchar,$2::varchar,$3::varchar,$4::varchar,$5::varchar,$6::text,$7::numeric,$8::int,$9::int,$10::varchar,$11::varchar,$12::varchar,$13::jsonb,$14::numeric,$15::varchar,$16::text,$17::varchar,$18::varchar,$19::varchar,$20::jsonb,$21::varchar,$22::text,CASE WHEN $21::varchar=\'approved\' THEN now() ELSE NULL END,$23::text) RETURNING id,status,created_at',
       [clean.title,clean.property_type,clean.listing_type,clean.governorate,clean.city,clean.address,clean.area_m2,clean.bedrooms,clean.bathrooms,clean.floor,clean.finishing,clean.deed_type,JSON.stringify(clean.details),clean.price,clean.currency,clean.description,clean.contact_name||req.authPhone,clean.contact_phone,clean.whatsapp,JSON.stringify(clean.images),status,moderation.rejected?moderation.reason:null,req.authPhone]
     );
+    try { await recordAdminAiActivity({...clean,id:result.rows[0].id,owner_phone:req.authPhone},moderation.approved?'approved':moderation.rejected?'rejected':'review',moderation.reason); }
+    catch(logError) { console.error('[Market Moderation] Admin AI activity log failed:',logError.message); }
     if(moderation.rejected) {
       try { await recordMarketAiRejection({...clean,id:result.rows[0].id,owner_phone:req.authPhone},moderation.reason); }
       catch(logError) { console.error('[Market Moderation] Admin rejection notification/log failed:',logError.message); }
@@ -1976,9 +1985,9 @@ app.get('/api/admin/market/properties', requireAdmin, async (req,res) => {
     const allowed=['all','pending','approved','rejected','hidden','sold','rented'];
     if(!allowed.includes(status))return res.status(400).json({error:'حالة فلترة غير صحيحة'});
     const result=await pool.query(
-      "SELECT id,title,status,price,currency,governorate,city,created_at FROM market_properties WHERE ($1::varchar='all' OR status=$1::varchar) ORDER BY created_at DESC LIMIT 300",[status]
+      "SELECT id,title,property_type,listing_type,governorate,city,address,area_m2,bedrooms,bathrooms,floor,finishing,deed_type,details,price,currency,description,contact_name,contact_phone,whatsapp,images,status,featured,views_count,contact_count,rejection_reason,created_at,updated_at,published_at FROM market_properties WHERE ($1::varchar='all' OR status=$1::varchar) ORDER BY created_at DESC LIMIT 300",[status]
     );
-    res.json({success:true,properties:result.rows});
+    res.set('Cache-Control','no-store');res.json({success:true,properties:result.rows});
   } catch(error){console.error('Admin Market List Error:',error.message);res.status(500).json({error:'تعذر جلب العقارات'});}
 });
 app.post('/api/admin/market/properties', requireAdmin, async (req,res) => {
@@ -1993,6 +2002,8 @@ app.post('/api/admin/market/properties', requireAdmin, async (req,res) => {
       const moderation=await moderateMarketProperty(clean),status=moderation.approved?'approved':moderation.rejected?'rejected':'pending';
       const nextDetails={...details,ai_moderation:{decision:moderation.verdict||'review',status,reason:moderation.reason,checked_at:new Date().toISOString()}};
       const saved=await pool.query("UPDATE market_properties SET status=$1::varchar,rejection_reason=CASE WHEN $1::varchar='rejected' THEN $2::text ELSE NULL END,details=$3::jsonb,published_at=CASE WHEN $1::varchar='approved' THEN COALESCE(published_at,NOW()) ELSE published_at END,updated_at=NOW() WHERE id=$4::bigint RETURNING id,status,details,rejection_reason",[status,moderation.reason,JSON.stringify(nextDetails),id]);
+      try { await recordAdminAiActivity({...p,id:p.id},moderation.approved?'approved':moderation.rejected?'rejected':'review',moderation.reason); }
+      catch(logError) { console.error('[Market Moderation] Admin AI activity log failed:',logError.message); }
       if(moderation.rejected && status!==p.status) {
         try { await recordMarketAiRejection({...p,id:p.id},moderation.reason); }
         catch(logError) { console.error('[Market Moderation] Admin rejection notification/log failed:',logError.message); }
@@ -2117,6 +2128,30 @@ app.post('/api/admin/maintenance', requireAdmin, async (req,res) => {
   catch(error){res.status(500).json({error:'تعذر حفظ وضع الصيانة'});}
 });
 
+app.get('/api/admin/ai-activity',requireAdmin,async(_req,res)=>{
+ await reverseRequestsSchemaReady;
+ try{
+  const [activities,counts,settings]=await Promise.all([
+   pool.query('SELECT id,property_id,title,owner_name,owner_phone,action,reason,created_at,read_at FROM admin_ai_activity ORDER BY created_at DESC LIMIT 300'),
+   pool.query('SELECT COUNT(*)::int AS unread FROM admin_ai_activity WHERE read_at IS NULL'),
+   pool.query("SELECT setting_value FROM site_settings WHERE setting_key='ai_task_controls'")
+  ]);
+  const raw=settings.rows[0]?.setting_value||{};
+  res.set('Cache-Control','no-store');
+  res.json({success:true,activities:activities.rows,unread:counts.rows[0]?.unread||0,controls:{allowEdit:raw.allowEdit===true,allowDelete:raw.allowDelete===true}});
+ }catch(error){console.error('Admin AI Activity Error:',error.message);res.status(500).json({error:'تعذر تحميل سجل الذكاء الاصطناعي'});}
+});
+app.post('/api/admin/ai-activity/read',requireAdmin,async(_req,res)=>{
+ try{const r=await pool.query('UPDATE admin_ai_activity SET read_at=NOW() WHERE read_at IS NULL RETURNING id');res.json({success:true,updated:r.rowCount});}
+ catch(error){console.error('Admin AI Activity Read Error:',error.message);res.status(500).json({error:'تعذر تحديث حالة إشعارات الإدارة'});}
+});
+app.post('/api/admin/ai-controls',requireAdmin,async(req,res)=>{
+ const value={allowEdit:req.body?.allowEdit===true,allowDelete:req.body?.allowDelete===true,updatedAt:new Date().toISOString()};
+ try{
+  await pool.query("INSERT INTO site_settings(setting_key,setting_value,updated_at) VALUES('ai_task_controls',$1::jsonb,NOW()) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_at=NOW()",[JSON.stringify(value)]);
+  res.json({success:true,controls:value,message:'تم حفظ صلاحيات مهام الذكاء الاصطناعي'});
+ }catch(error){console.error('Admin AI Controls Error:',error.message);res.status(500).json({error:'تعذر حفظ صلاحيات الذكاء الاصطناعي'});}
+});
 app.get('/api/admin/audit', requireAdmin, async (_req,res) => {
   try {const r=await pool.query('SELECT id,action,method,route,status_code,ip_address,admin_username,created_at FROM admin_audit_logs ORDER BY created_at DESC LIMIT 300');res.json({success:true,logs:r.rows});}
   catch(error){res.status(500).json({error:'تعذر تحميل سجل العمليات'});}
@@ -2415,6 +2450,12 @@ const reverseRequestsSchemaReady = (async () => {
     rejected_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
   await pool.query('CREATE INDEX IF NOT EXISTS admin_market_ai_rejections_recent_idx ON admin_market_ai_rejections(rejected_at DESC)');
+  await pool.query(`CREATE TABLE IF NOT EXISTS admin_ai_activity (
+    id BIGSERIAL PRIMARY KEY, property_id BIGINT NOT NULL, title VARCHAR(180) NOT NULL DEFAULT '',
+    owner_name VARCHAR(120) NOT NULL DEFAULT '', owner_phone VARCHAR(40) NOT NULL DEFAULT '',
+    action VARCHAR(30) NOT NULL, reason TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), read_at TIMESTAMPTZ
+  )`);
+  await pool.query('CREATE INDEX IF NOT EXISTS admin_ai_activity_recent_idx ON admin_ai_activity(created_at DESC)');
   await pool.query(`INSERT INTO notification_controls(notification_type,enabled) VALUES
     ('general',TRUE),('reverse_offer_received',TRUE),('reverse_offer_accepted',TRUE),
     ('reverse_offer_rejected',TRUE),('reverse_request_new',TRUE),('reverse_request_updated',TRUE),
