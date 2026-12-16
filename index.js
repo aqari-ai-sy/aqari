@@ -1926,6 +1926,10 @@ app.post('/api/admin/market/properties', requireAdmin, async (req,res) => {
       const moderation=await moderateMarketProperty(clean),status=moderation.approved?'approved':moderation.rejected?'rejected':'pending';
       const nextDetails={...details,ai_moderation:{decision:moderation.verdict||'review',status,reason:moderation.reason,checked_at:new Date().toISOString()}};
       const saved=await pool.query("UPDATE market_properties SET status=$1::varchar,rejection_reason=CASE WHEN $1::varchar='rejected' THEN $2::text ELSE NULL END,details=$3::jsonb,published_at=CASE WHEN $1::varchar='approved' THEN COALESCE(published_at,NOW()) ELSE published_at END,updated_at=NOW() WHERE id=$4::bigint RETURNING id,status,details,rejection_reason",[status,moderation.reason,JSON.stringify(nextDetails),id]);
+      if(status!==p.status&&(status==='approved'||status==='rejected')){
+        const recipient=await pool.query('SELECT phone FROM users WHERE phone=$1',[p.contact_phone]);
+        if(recipient.rowCount)await pool.query('INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id) VALUES($1,$2,$3,$4,$5)',[recipient.rows[0].phone,status==='approved'?'تم قبول إعلانك العقاري':'تم رفض إعلانك العقاري',status==='approved'?'تمت الموافقة على إعلانك ونشره في السوق العقاري.':'لم تتم الموافقة على إعلانك. السبب: '+(moderation.reason||'يرجى مراجعة تفاصيل الإعلان.'),status==='approved'?'ad_approved':'ad_rejected',id]);
+      }
       return res.json({success:true,property:saved.rows[0],moderation:{verdict:moderation.verdict,reason:moderation.reason}});
     }
     if(action==='delete') {
@@ -1936,12 +1940,18 @@ app.post('/api/admin/market/properties', requireAdmin, async (req,res) => {
     if(action==='status') {
       const status=String(b.status||'');
       if(!['pending','approved','rejected','hidden','sold','rented'].includes(status)) return res.status(400).json({error:'حالة العقار غير صحيحة'});
+      const previous=await pool.query('SELECT status,contact_phone,title FROM market_properties WHERE id=$1::bigint',[id]);
+      if(!previous.rowCount)return res.status(404).json({error:'العقار غير موجود'});
       const values=[status,String(b.rejection_reason||'').slice(0,500),b.featured===true,id];
       const query=status==='approved'
         ? "UPDATE market_properties SET status=$1::varchar,rejection_reason=$2::text,featured=$3::boolean,published_at=COALESCE(published_at,now()),updated_at=now() WHERE id=$4::bigint RETURNING id,status,featured"
         : "UPDATE market_properties SET status=$1::varchar,rejection_reason=$2::text,featured=$3::boolean,updated_at=now() WHERE id=$4::bigint RETURNING id,status,featured";
       const result=await pool.query(query,values);
       if(!result.rowCount) return res.status(404).json({error:'العقار غير موجود'});
+      if(previous.rows[0].status!==status&&(status==='approved'||status==='rejected')){
+        const recipient=await pool.query('SELECT phone FROM users WHERE phone=$1',[previous.rows[0].contact_phone]);
+        if(recipient.rowCount)await pool.query('INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id) VALUES($1,$2,$3,$4,$5)',[recipient.rows[0].phone,status==='approved'?'تم قبول إعلانك العقاري':'تم رفض إعلانك العقاري',status==='approved'?'تمت الموافقة على إعلانك ونشره في السوق العقاري.':'لم تتم الموافقة على إعلانك. السبب: '+(String(b.rejection_reason||'').trim()||'يرجى مراجعة تفاصيل الإعلان.'),status==='approved'?'ad_approved':'ad_rejected',id]);
+      }
       return res.json({success:true,property:result.rows[0]});
     }
     if(action==='save') {
