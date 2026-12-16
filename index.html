@@ -627,6 +627,26 @@ function updateMarketFormFields(){
 document.getElementById('mpType')?.addEventListener('change',updateMarketFormFields);
 document.getElementById('mpListing')?.addEventListener('change',updateMarketFormFields);
 updateMarketFormFields();
+const marketSubmitPanel=document.getElementById('marketSubmitPanel');
+const marketSubmitSummary=marketSubmitPanel?.querySelector('summary');
+marketSubmitSummary?.addEventListener('click',event=>{
+ const user=getCurrentUser();
+ const isLoggedIn=!!(user&&user.phone&&user.token);
+ const isVerifiedBusiness=!!(isLoggedIn&&user.accountType==='business'&&user.isBusinessAccount===true);
+ if(isVerifiedBusiness)return;
+ event.preventDefault();
+ const message='يرجى تفعيل حسابك التجاري أولاً حتى تتمكن من إضافة عقار إلى السوق.';
+ const notice=document.getElementById('marketSubmitNotice');
+ if(notice)notice.textContent=message;
+ toast(message);
+ if(!isLoggedIn){openAuthModal('login');return;}
+ businessActivationReason='إضافة عقار إلى السوق العقاري';
+ businessConversionPending=user.accountType!=='business';
+ go('profile');
+ renderBusinessAccountPanel();
+ const activationNotice=document.getElementById('businessActivationNotice');
+ if(activationNotice)activationNotice.textContent=message;
+});
 const marketForm=document.getElementById('marketSubmitForm');
 if(marketForm)marketForm.addEventListener('submit',async e=>{
  e.preventDefault();const note=document.getElementById('marketSubmitNotice'),btn=marketForm.querySelector('button[type=submit]');btn.disabled=true;note.textContent='جارٍ إرسال الإعلان...';
