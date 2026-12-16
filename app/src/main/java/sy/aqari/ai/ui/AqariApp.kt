@@ -423,6 +423,7 @@ private fun AdvisorPage(context: Context) {
 private fun ToolsPage(context: Context) {
     var area by remember { mutableStateOf("100") }
     var rate by remember { mutableStateOf("150") }
+    var extra by remember { mutableStateOf("10") }
     var total by remember { mutableStateOf("") }
     var exchange by remember { mutableStateOf("") }
     var adArea by remember { mutableStateOf("") }
@@ -442,9 +443,10 @@ private fun ToolsPage(context: Context) {
                     Text("حاسبة التكاليف", color = AqariText, fontWeight = FontWeight.Bold)
                     OutlinedTextField(area, { area = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المساحة بالمتر المربع") })
                     OutlinedTextField(rate, { rate = it }, modifier = Modifier.fillMaxWidth(), label = { Text("التكلفة لكل متر") })
+                    OutlinedTextField(extra, { extra = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نسبة احتياط إضافية %") })
                     Button(onClick = {
-                        val a = area.toDoubleOrNull(); val r = rate.toDoubleOrNull()
-                        total = if (a != null && r != null && a > 0 && r >= 0) String.format(java.util.Locale.US, "%.2f", a * r) else "تحقق من القيم"
+                        val a = area.toDoubleOrNull(); val r = rate.toDoubleOrNull(); val e = extra.toDoubleOrNull()
+                        total = if (a != null && r != null && e != null && a > 0 && r >= 0 && e >= 0) String.format(java.util.Locale.US, "أساسي: %.0f · احتياط: %.0f · الإجمالي: %.0f", a*r, a*r*e/100, a*r*(1+e/100)) else "تحقق من القيم"
                     }) { Text("احسب") }
                     if (total.isNotBlank()) Text("التكلفة التقديرية: " + total, color = AqariGold)
                 }
@@ -542,6 +544,52 @@ private fun ToolsPage(context: Context) {
                         }
                     }
                     Text("أنجزت " + checked.count { it } + " من " + checklist.size + " نقاط.", color = AqariGold, fontSize = 11.sp)
+                }
+            }
+        }
+        item {
+            var title by remember { mutableStateOf("") }
+            var region by remember { mutableStateOf("") }
+            var price by remember { mutableStateOf("") }
+            var size by remember { mutableStateOf("") }
+            var rooms by remember { mutableStateOf("") }
+            var phone by remember { mutableStateOf("") }
+            var description by remember { mutableStateOf("") }
+            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("مصمّم بطاقة العقار", color = AqariText, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(title, { title = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان العقار") })
+                    OutlinedTextField(region, { region = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المنطقة") })
+                    OutlinedTextField(price, { price = it }, modifier = Modifier.fillMaxWidth(), label = { Text("السعر") })
+                    OutlinedTextField(size, { size = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المساحة (م²)") })
+                    OutlinedTextField(rooms, { rooms = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عدد الغرف") })
+                    OutlinedTextField(phone, { phone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم التواصل / المكتب") })
+                    OutlinedTextField(description, { description = it }, modifier = Modifier.fillMaxWidth(), label = { Text("وصف مختصر") })
+                    Card(colors = CardDefaults.cardColors(containerColor = AqariSurfaceAlt)) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text(title.ifBlank { "عنوان العقار" }, color = AqariGold, fontWeight = FontWeight.Bold)
+                            Text(region.ifBlank { "المنطقة" }, color = AqariMuted)
+                            Text(price.ifBlank { "السعر" }, color = AqariText)
+                            Text("المساحة: " + size.ifBlank { "—" } + " م² · الغرف: " + rooms.ifBlank { "—" }, color = AqariMuted, fontSize = 11.sp)
+                            Text("للتواصل: " + phone.ifBlank { "—" }, color = AqariMuted, fontSize = 11.sp)
+                            Text(description, color = AqariText, fontSize = 11.sp)
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            var rawOffers by remember { mutableStateOf("") }
+            var formattedOffers by remember { mutableStateOf("") }
+            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("منسّق عروض الواتساب", color = AqariText, fontWeight = FontWeight.Bold)
+                    OutlinedTextField(rawOffers, { rawOffers = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الصق نص العروض") }, minLines = 4)
+                    Button(onClick = {
+                        val pieces = rawOffers.split(Regex("\\n\\s*(?=(?:عرض|العرض)\\s*\\d+|[-•])")).map { it.trim() }.filter { it.isNotBlank() }
+                        formattedOffers = if (pieces.isEmpty()) "أدخل نص العروض أولاً." else pieces.mapIndexed { index, value -> "العرض " + (index+1) + "\\n" + value }.joinToString("\\n\\n──────────\\n\\n")
+                    }) { Text("تنسيق وفصل العروض") }
+                    if (formattedOffers.isNotBlank()) Text(formattedOffers, color = AqariMuted, fontSize = 11.sp)
                 }
             }
         }
