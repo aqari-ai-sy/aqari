@@ -2120,6 +2120,7 @@ loadSitePopups();fetchLiraScopeRate();
   }else if(shouldLaunchByMode(mode)){launchFireworks()}
  }
  function previewFireworks(){launchFireworks()}
+ const isFireworksPreview=new URLSearchParams(location.search).get('aqariFireworksPreview')==='1';
  let configPollTimer=null,configRequestBusy=false;
  async function refreshSiteEffects(){
   if(configRequestBusy)return;configRequestBusy=true;
@@ -2127,14 +2128,14 @@ loadSitePopups();fetchLiraScopeRate();
    const response=await fetch('https://aqari-backend-b6sk.onrender.com/api/site/config',{cache:'no-store'});
    if(!response.ok)throw new Error('site config '+response.status);
    const data=await response.json();if(!data?.appEffects)return;
-   apply(data.appEffects);syncFireworks(data.appEffects);
+   apply(data.appEffects);if(!isFireworksPreview)syncFireworks(data.appEffects);
   }catch(error){console.warn('تعذر تحديث إعدادات تأثيرات الموقع:',error)}
   finally{configRequestBusy=false}
  }
  const loadSiteConfig=()=>{refreshSiteEffects();if(configPollTimer===null)configPollTimer=window.setInterval(refreshSiteEffects,3000)};
  loadSiteConfig();
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSiteEffects()});
- if(new URLSearchParams(location.search).get('aqariFireworksPreview')==='1'){previewFireworks();history.replaceState(null,'',location.pathname+location.hash)}
+ if(isFireworksPreview){previewFireworks();history.replaceState(null,'',location.pathname+location.hash)}
 
 })();
 </script>
