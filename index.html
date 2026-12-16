@@ -822,7 +822,40 @@ async function loadAgencies(force=false){
 function filterAgencies(){const q=(document.getElementById('agencySearch')?.value||'').trim().toLocaleLowerCase('ar');const cards=[...document.querySelectorAll('#agencyList .agency-card')];let shown=0;cards.forEach(card=>{const match=(card.dataset.search||'').includes(q);card.style.display=match?'':'none';if(match)shown++});const count=document.getElementById('agencyCount');if(count&&document.getElementById('agencyList')?.dataset.loaded==='1')count.textContent=q?shown+' نتيجة':cards.length+' مكتب';let empty=document.getElementById('agencyNoResults');if(!shown&&cards.length){if(!empty){empty=document.createElement('div');empty.id='agencyNoResults';empty.className='agency-state';empty.textContent='ما لقينا مكاتب مطابقة لبحثك. جرّب اسم أو منطقة مختلفة.';document.getElementById('agencyList').append(empty)}empty.style.display='flex'}else if(empty)empty.style.display='none'}
 function updateCard(){let pairs=[['cTitle','pTitle'],['cArea','pArea'],['cPrice','pPrice'],['cDesc','pDesc']];pairs.forEach(([a,b])=>document.getElementById(b).textContent=document.getElementById(a).value);document.getElementById('pSize').textContent=(document.getElementById('cSize').value||'—')+' م²';document.getElementById('pRooms').textContent=(document.getElementById('cRooms').value||'—')+' غرف';document.getElementById('pPhone').textContent='للتواصل: '+(document.getElementById('cPhone').value||'—')}
 function previewUpload(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{let p=document.getElementById('cardPhoto');p.style.backgroundImage=`url(${r.result})`;p.style.backgroundSize='cover';p.textContent=''};r.readAsDataURL(f)}
-function printCard(){let content=document.getElementById('cardPreview').outerHTML,w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة للطباعة');return}w.document.write('<html lang="ar" dir="rtl"><meta charset="utf-8"><title>بطاقة العقار</title><body style="font-family:Tahoma;background:#fff;padding:25px">'+content+'</body></html>');w.document.close();w.print()}
+function printCard(){let content=document.getElementById('cardPreview').outerHTML,w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة للطباعة');return}w.document.write('<html lang="ar" dir="rtl"><meta charset="utf-8"><title>بطاقة العقار</title><body style="font-family:Tahoma;background:#fff;padding:25px">'+content+'
+<script id="aqari-background-music-loader">
+(()=> {
+ const music=document.createElement('audio');
+ music.id='aqari-background-music';
+ music.src='./yurasoop-new-year-jazzy-ambient-451718.mp3';
+ music.loop=true;
+ music.autoplay=true;
+ music.preload='auto';
+ music.volume=0.32;
+ music.setAttribute('playsinline','');
+ music.setAttribute('aria-hidden','true');
+ document.body.appendChild(music);
+ const startMusic=()=>{
+  if(!music.paused)return;
+  const attempt=music.play();
+  if(attempt&&typeof attempt.catch==='function')attempt.catch(()=>{});
+ };
+ startMusic();
+ const unlockMusic=()=>{
+  startMusic();
+  if(!music.paused){
+   document.removeEventListener('pointerdown',unlockMusic,true);
+   document.removeEventListener('keydown',unlockMusic,true);
+   document.removeEventListener('touchstart',unlockMusic,true);
+  }
+ };
+ document.addEventListener('pointerdown',unlockMusic,true);
+ document.addEventListener('keydown',unlockMusic,true);
+ document.addEventListener('touchstart',unlockMusic,true);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)startMusic()});
+})();
+</script>
+</body></html>');w.document.close();w.print()}
 async function downloadCardImage(){const photo=document.getElementById('cardPhoto'),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),W=1200,H=1500,P=76;canvas.width=W;canvas.height=H;const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#20201d');bg.addColorStop(.48,'#111315');bg.addColorStop(1,'#080a0c');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);ctx.strokeStyle='#a98246';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(24,24,W-48,H-48,34);ctx.stroke();const match=photo.style.backgroundImage.match(/url\(["']?(.*?)["']?\)/);if(match&&match[1]){try{const im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=match[1]});const scale=Math.max(W/im.width,610/im.height),sw=W/scale,sh=610/scale;ctx.save();ctx.beginPath();ctx.roundRect(42,42,W-84,610,26);ctx.clip();ctx.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,42,42,W-84,610);const shade=ctx.createLinearGradient(0,320,0,652);shade.addColorStop(0,'#0000');shade.addColorStop(1,'#050608e8');ctx.fillStyle=shade;ctx.fillRect(42,42,W-84,610);ctx.restore()}catch(e){}}ctx.direction='rtl';ctx.textAlign='right';const get=id=>document.getElementById(id)?.textContent?.trim()||'—';ctx.fillStyle='#f0d49b';ctx.font='bold 26px Tahoma';ctx.fillText('عقاري AI  ·  مجموعة العقارات الراقية',W-P,710);ctx.fillStyle='#f4e8d0';ctx.font='bold 56px Tahoma';ctx.fillText(get('pTitle').slice(0,28),W-P,805);ctx.fillStyle='#b8ad9a';ctx.font='30px Tahoma';ctx.fillText(get('pArea'),W-P,865);ctx.fillStyle='#2b2114';ctx.beginPath();ctx.roundRect(P,910,W-2*P,108,18);ctx.fill();ctx.strokeStyle='#987342';ctx.stroke();ctx.fillStyle='#f0d49b';ctx.font='bold 49px Tahoma';ctx.fillText(get('pPrice'),W-P-28,978);[get('pSize'),get('pRooms')].forEach((s,i)=>{const x=W-P-i*350;ctx.fillStyle='#171a1c';ctx.beginPath();ctx.roundRect(x-310,1042,310,82,16);ctx.fill();ctx.strokeStyle='#59472b';ctx.stroke();ctx.fillStyle='#e6d8bf';ctx.font='bold 27px Tahoma';ctx.fillText(s,x-22,1093)});ctx.fillStyle='#d1c6b4';ctx.font='26px Tahoma';let y=1205,line='';for(const word of get('pDesc').split(/\s+/)){const t=line?line+' '+word:word;if(ctx.measureText(t).width>W-2*P){ctx.fillText(line,W-P,y);line=word;y+=42;if(y>1340)break}else line=t}if(line&&y<1340)ctx.fillText(line,W-P,y);ctx.strokeStyle='#70562f';ctx.beginPath();ctx.moveTo(P,1380);ctx.lineTo(W-P,1380);ctx.stroke();ctx.fillStyle='#f0d49b';ctx.font='bold 25px Tahoma';ctx.fillText(get('pPhone'),W-P,1430);const link=document.createElement('a');link.download='aqari-luxury-property-card.png';link.href=canvas.toDataURL('image/png');link.click();toast('تم حفظ البطاقة الفاخرة كصورة PNG')}
 function compare(){const ap=Number(document.getElementById('aPrice').value),aa=Number(document.getElementById('aArea').value),bp=Number(document.getElementById('bPrice').value),ba=Number(document.getElementById('bArea').value);if(ap<=0||aa<=0||bp<=0||ba<=0){toast('أدخل السعر والمساحة بشكل صحيح');return}const x=ap/aa,y=bp/ba,best=x<y?(document.getElementById('aName').value||'الخيار الأول'):(document.getElementById('bName').value||'الخيار الثاني');const r=document.getElementById('compareResult');r.style.display='block';r.textContent=(document.getElementById('aName').value||'الخيار الأول')+': '+Math.round(x).toLocaleString('en-US')+' $ / م² — '+(document.getElementById('bName').value||'الخيار الثاني')+': '+Math.round(y).toLocaleString('en-US')+' $ / م² — الأقل قيمة لكل متر: '+best+'. لا تعتمد على السعر وحده؛ قارن الموقع والحالة القانونية وجودة البناء أيضاً.'}
 function calculate(){let a=+document.getElementById('calcArea').value,r=+document.getElementById('calcRate').value,e=+document.getElementById('calcExtra').value;if(a<=0||r<0||e<0){toast('تأكد من صحة الأرقام');return}let base=a*r,total=base*(1+e/100),el=document.getElementById('calcResult');el.style.display='block';el.innerHTML=`التكلفة الأساسية: <b>$${Math.round(base).toLocaleString('en-US')}</b><br>الاحتياط (${e}%): <b>$${Math.round(total-base).toLocaleString('en-US')}</b><br>الإجمالي التقديري: <b>$${Math.round(total).toLocaleString('en-US')}</b>`}
