@@ -1604,8 +1604,8 @@ app.post('/api/market/properties', requireSession, requireBusinessAccount, async
     city:String(b.city||'').trim().slice(0,100),
     address:String(b.address||'').trim().slice(0,500),
     area_m2:Number(b.area_m2)||null,
-    bedrooms:Number.isInteger(Number(b.bedrooms))?Number(b.bedrooms):null,
-    bathrooms:Number.isInteger(Number(b.bathrooms))?Number(b.bathrooms):null,
+    bedrooms:null,
+    bathrooms:null,
     floor:String(b.floor||'').trim().slice(0,40),
     finishing:String(b.finishing||'').trim().slice(0,80),
     deed_type:String(b.deed_type||'').trim().slice(0,80),
@@ -1615,10 +1615,10 @@ app.post('/api/market/properties', requireSession, requireBusinessAccount, async
     description:String(b.description||'').trim().slice(0,3000),
     contact_name:String(b.contact_name||'').trim().slice(0,120),
     contact_phone:String(b.contact_phone||'').trim().slice(0,40),
-    whatsapp:String(b.whatsapp||'').trim().slice(0,40),
+    whatsapp:String(b.whatsapp||b.contact_phone||'').trim().slice(0,40),
     images:Array.isArray(b.images)?b.images.filter(x=>typeof x==='string'&&/^https:\/\//i.test(x)).slice(0,8):[]
   };
-  if(!clean.title||!clean.governorate||!clean.contact_phone||!Number.isFinite(clean.price)||clean.price<=0||!['بيع','إيجار'].includes(clean.listing_type)) return res.status(400).json({error:'العنوان والمحافظة ورقم التواصل والسعر ونوع العرض مطلوبة'});
+  if(!clean.title||!clean.contact_phone||!Number.isFinite(clean.price)||clean.price<=0||!['بيع','إيجار'].includes(clean.listing_type)) return res.status(400).json({error:'عنوان الإعلان ورقم التواصل والسعر ونوع العرض مطلوبة'});
   if(['أرض زراعية','أرض معدّة للبناء'].includes(clean.property_type)&&clean.listing_type!=='بيع') return res.status(400).json({error:'الأراضي الزراعية وأراضي البناء متاحة للبيع فقط.'});
   try {
     const result=await pool.query(
