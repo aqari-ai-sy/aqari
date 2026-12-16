@@ -1200,7 +1200,7 @@ loadSitePopups();fetchLiraScopeRate();
   if(document.getElementById('aqari-performance-overlay'))return;
   const overlay=document.createElement('div');
   overlay.id='aqari-performance-overlay';
-  overlay.innerHTML='<section id="aqari-performance-dialog" role="dialog" aria-modal="true" aria-labelledby="aqari-performance-title"><h2 id="aqari-performance-title">كيف أداء جهازك؟</h2><p>حتى نضبط المؤثرات بما يناسب جهازك، اختر مستوى الأداء. يمكنك تغيير الوضع لاحقاً من إعدادات الموقع.</p><div class="aqari-performance-actions"><button type="button" data-performance="strong">جهازي قوي ✨</button><button type="button" data-performance="weak">جهازي ضعيف</button></div></section>';
+  overlay.innerHTML='<section id="aqari-performance-dialog" role="dialog" aria-modal="true" aria-labelledby="aqari-performance-title"><h2 id="aqari-performance-title">كيف أداء جهازك؟</h2><p>حتى نضبط المؤثرات بما يناسب جهازك، اختر مستوى الأداء. سيتم حفظ اختيارك على هذا الجهاز.</p><div class="aqari-performance-actions"><button type="button" data-performance="strong">جهازي قوي ✨</button><button type="button" data-performance="weak">جهازي ضعيف</button></div></section>';
   overlay.addEventListener('click',e=>{const btn=e.target.closest('button[data-performance]');if(btn)save(btn.dataset.performance)});
   document.body.appendChild(overlay);
   overlay.querySelector('button')?.focus();
