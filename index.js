@@ -1230,6 +1230,61 @@ app.post('/api/admin/login', (req, res) => {
 });
 
 
+
+app.get('/api/admin/notifications', requireAdmin, async (_req,res)=>{
+ await reverseRequestsSchemaReady;
+ try{
+  const [settings,recent,totals]=await Promise.all([
+   pool.query('SELECT notification_type,enabled,updated_at FROM notification_controls ORDER BY notification_type'),
+   pool.query('SELECT n.id,n.recipient_phone,n.title,n.message,n.notification_type,n.read_at,n.created_at,u.name,u.account_type FROM user_notifications n LEFT JOIN users u ON u.phone=n.recipient_phone ORDER BY n.created_at DESC LIMIT 100'),
+   pool.query('SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE read_at IS NULL)::int AS unread FROM user_notifications')
+  ]);
+  res.set('Cache-Control','no-store');
+  res.json({success:true,settings:settings.rows,recent:recent.rows,totals:totals.rows[0]});
+ }catch(error){console.error('Admin Notifications Error:',error.message);res.status(500).json({error:'تعذر تحميل مركز الإشعارات'});}
+});
+app.post('/api/admin/notifications/settings', requireAdmin, async(req,res)=>{
+ await reverseRequestsSchemaReady;
+ const allowed=new Set(['general','reverse_new_offer','reverse_offer_accepted','reverse_offer_rejected','reverse_new_request','reverse_request_updated','reverse_request_deleted','reverse_request_admin_closed','reverse_offer_admin_rejected','admin_broadcast','ad_approved','ad_rejected']);
+ const settings=req.body?.settings;
+ if(!settings||typeof settings!=='object'||Array.isArray(settings))return res.status(400).json({error:'إعدادات الإشعارات غير صالحة'});
+ const client=await pool.connect();
+ try{
+  await client.query('BEGIN');
+  for(const [type,value] of Object.entries(settings)){
+   if(!allowed.has(type)||typeof value!=='boolean')continue;
+   await client.query('INSERT INTO notification_controls(notification_type,enabled,updated_at) VALUES($1,$2,NOW()) ON CONFLICT(notification_type) DO UPDATE SET enabled=EXCLUDED.enabled,updated_at=NOW()',[type,value]);
+  }
+  await client.query('COMMIT');
+  const result=await pool.query('SELECT notification_type,enabled,updated_at FROM notification_controls ORDER BY notification_type');
+  res.json({success:true,settings:result.rows,message:'تم حفظ إعدادات الإشعارات'});
+ }catch(error){await client.query('ROLLBACK').catch(()=>{});console.error('Notification Settings Error:',error.message);res.status(500).json({error:'تعذر حفظ إعدادات الإشعارات'});}
+ finally{client.release();}
+});
+app.post('/api/admin/notifications/send', requireAdmin, async(req,res)=>{
+ await reverseRequestsSchemaReady;
+ const title=String(req.body?.title||'').trim().slice(0,160);
+ const message=String(req.body?.message||'').trim().slice(0,2000);
+ const audience=String(req.body?.audience||'all');
+ const targetPhone=String(req.body?.phone||'').trim();
+ if(title.length<2||message.length<2)return res.status(400).json({error:'اكتب عنوان الإشعار ونصه أولاً'});
+ if(!['all','personal','business','specific'].includes(audience))return res.status(400).json({error:'فئة المستلمين غير صالحة'});
+ if(audience==='specific'&&!targetPhone)return res.status(400).json({error:'أدخل رقم الهاتف للمستلم'});
+ try{
+  const enabled=await pool.query("SELECT enabled FROM notification_controls WHERE notification_type='admin_broadcast'");
+  if(enabled.rows[0]?.enabled===false)return res.status(409).json({error:'إرسال الإشعارات العامة متوقف من إعدادات المركز'});
+  const result=await pool.query(`
+   INSERT INTO user_notifications(recipient_phone,title,message,notification_type)
+   SELECT u.phone,$1,$2,'admin_broadcast'
+   FROM users u
+   WHERE COALESCE(u.is_suspended,FALSE)=FALSE
+    AND ($3='all' OR ($3='personal' AND COALESCE(u.account_type,'personal')<>'business') OR ($3='business' AND u.account_type='business') OR ($3='specific' AND u.phone=$4))
+   RETURNING id
+  `,[title,message,audience,targetPhone]);
+  res.status(201).json({success:true,sent_count:result.rowCount,message:'تم إرسال الإشعار إلى '+result.rowCount+' حساب'});
+ }catch(error){console.error('Admin Notification Send Error:',error.message);res.status(500).json({error:'تعذر إرسال الإشعار'});}
+});
+
 app.get('/api/admin/referrals', requireAdmin, async (_req, res) => {
   try {
     const result = await pool.query(`
@@ -2264,6 +2319,28 @@ const reverseRequestsSchemaReady = (async () => {
   await pool.query('CREATE INDEX IF NOT EXISTS reverse_requests_open_idx ON reverse_property_requests(status,created_at DESC)');
   await pool.query('CREATE INDEX IF NOT EXISTS reverse_offers_request_idx ON reverse_property_offers(request_id,created_at DESC)');
   await pool.query('CREATE INDEX IF NOT EXISTS user_notifications_recipient_idx ON user_notifications(recipient_phone,created_at DESC)');
+  await pool.query(`CREATE TABLE IF NOT EXISTS notification_controls (
+    notification_type VARCHAR(60) PRIMARY KEY,
+    enabled BOOLEAN NOT NULL DEFAULT TRUE,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await pool.query(`INSERT INTO notification_controls(notification_type,enabled) VALUES
+    ('general',TRUE),('reverse_new_offer',TRUE),('reverse_offer_accepted',TRUE),
+    ('reverse_offer_rejected',TRUE),('reverse_new_request',TRUE),('reverse_request_updated',TRUE),
+    ('reverse_request_deleted',TRUE),('reverse_request_admin_closed',TRUE),
+    ('reverse_offer_admin_rejected',TRUE),('admin_broadcast',TRUE),
+    ('ad_approved',TRUE),('ad_rejected',TRUE)
+    ON CONFLICT(notification_type) DO NOTHING`);
+  await pool.query(`CREATE OR REPLACE FUNCTION aqari_notification_gate() RETURNS trigger AS $
+    DECLARE allowed BOOLEAN;
+    BEGIN
+      SELECT enabled INTO allowed FROM notification_controls WHERE notification_type=NEW.notification_type;
+      IF allowed IS FALSE THEN RETURN NULL; END IF;
+      RETURN NEW;
+    END;
+  $ LANGUAGE plpgsql`);
+  await pool.query('DROP TRIGGER IF EXISTS user_notifications_gate ON user_notifications');
+  await pool.query('CREATE TRIGGER user_notifications_gate BEFORE INSERT ON user_notifications FOR EACH ROW EXECUTE FUNCTION aqari_notification_gate()');
 })().catch(error => { console.error('Reverse requests schema initialization failed:', error.message); throw error; });
 
 async function requireReverseAccount(req,res,next){
@@ -2545,6 +2622,11 @@ app.get('/api/notifications',requireSession,async(req,res)=>{
  await reverseRequestsSchemaReady;
  try{const r=await pool.query('SELECT id,title,message,notification_type,related_id,read_at,created_at FROM user_notifications WHERE recipient_phone=$1 ORDER BY created_at DESC LIMIT 100',[req.authPhone]);res.set('Cache-Control','no-store');res.json({success:true,notifications:r.rows});}
  catch(error){console.error('Notifications List Error:',error.message);res.status(500).json({error:'تعذر تحميل الإشعارات'});}
+});
+app.post('/api/notifications/read-all',requireSession,async(req,res)=>{
+ await reverseRequestsSchemaReady;
+ try{const r=await pool.query('UPDATE user_notifications SET read_at=NOW() WHERE recipient_phone=$1 AND read_at IS NULL RETURNING id',[req.authPhone]);res.json({success:true,updated_count:r.rowCount});}
+ catch(error){console.error('Notifications Read All Error:',error.message);res.status(500).json({error:'تعذر تحديد الإشعارات كمقروءة'});}
 });
 app.post('/api/notifications/:id/read',requireSession,async(req,res)=>{
  await reverseRequestsSchemaReady;const id=Number(req.params.id);
