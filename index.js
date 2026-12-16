@@ -1799,7 +1799,7 @@ app.post('/api/admin/users/:id/business', requireAdmin, async (req,res) => {
 app.get('/api/admin/market/properties', requireAdmin, async (req,res) => {
   try {
     const status=String(req.query.status||'all');
-    const allowed=['all','pending','approved','rejected','hidden'];
+    const allowed=['all','pending','approved','rejected','hidden','sold','rented'];
     if(!allowed.includes(status))return res.status(400).json({error:'حالة فلترة غير صحيحة'});
     const result=await pool.query(
       "SELECT * FROM market_properties WHERE ($1::varchar='all' OR status=$1::varchar) ORDER BY created_at DESC LIMIT 300",[status]
