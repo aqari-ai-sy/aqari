@@ -33,7 +33,7 @@ private const val ADMIN_EXTRA_API="https://aqari-backend-b6sk.onrender.com"
 private val AEG=Color(0xFFD7AD62)
 private val AEP=Color(0xFF171A1E)
 private val AEM=Color(0xFFAAA7A0)
-private val AEC=OkHttpClient.Builder().connectTimeout(15,TimeUnit.SECONDS).readTimeout(35,TimeUnit.SECONDS).writeTimeout(35,TimeUnit.SECONDS).callTimeout(45,TimeUnit.SECONDS).build()
+private val AEC=OkHttpClient.Builder().connectTimeout(30,TimeUnit.SECONDS).readTimeout(90,TimeUnit.SECONDS).writeTimeout(60,TimeUnit.SECONDS).callTimeout(120,TimeUnit.SECONDS).retryOnConnectionFailure(true).build()
 
 private suspend fun adminExtraApi(path:String,token:String,method:String="GET",body:JSONObject?=null):JSONObject=withContext(Dispatchers.IO){
  val b=Request.Builder().url(ADMIN_EXTRA_API+path).header("Authorization","Bearer "+token)
