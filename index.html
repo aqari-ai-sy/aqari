@@ -572,7 +572,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
  
 </aside>
 <main class="main">
- <header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-menu" onclick="toggleSidebar()">☰</button><span class="crumb" id="crumb">الرئيسية / لوحة التحكم</span></div><div class="top-actions"><button class="icon-btn" id="themeToggle" type="button" onclick="toggleAqariTheme()" aria-label="التبديل إلى الوضع النهاري" title="الوضع النهاري">☀️</button><span class="muted hide-mobile" id="connectionStatus">جارٍ فحص الاتصال…</span><button class="btn" id="loginBtn" onclick="openAuthModal()">تسجيل الدخول</button><span class="muted" id="userBadge" style="display:none"></span></div></header>
+ <header class="topbar"><div style="display:flex;align-items:center;gap:12px"><button class="icon-btn mobile-menu" onclick="toggleSidebar()">☰</button><span class="crumb" id="crumb">الرئيسية / لوحة التحكم</span></div><div class="top-actions"><button class="icon-btn" id="topNotificationBell" type="button" onclick="go('notifications')" aria-label="الإشعارات" title="الإشعارات" style="position:relative">♧<span id="topNotificationBadge" style="display:none;position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:20px;background:var(--gold);color:#17130d;font-size:10px;font-weight:800;line-height:17px;text-align:center">0</span></button><button class="icon-btn" id="themeToggle" type="button" onclick="toggleAqariTheme()" aria-label="التبديل إلى الوضع النهاري" title="الوضع النهاري">☀️</button><span class="muted hide-mobile" id="connectionStatus">جارٍ فحص الاتصال…</span><button class="btn" id="loginBtn" onclick="openAuthModal()">تسجيل الدخول</button><span class="muted" id="userBadge" style="display:none"></span></div></header>
  <div class="newyear-ticker" id="siteAnnouncementTicker" role="region" aria-label="إعلان متحرك">
   <div class="newyear-ticker-track" id="siteAnnouncementTrack" aria-hidden="true">
    <span>🎅🎄 Happy New Year 2027 🎅🎄</span><span>🎅🎄 Happy New Year 2027 🎅🎄</span>
@@ -1362,11 +1362,11 @@ async function evaluateReverseOffers(requestId){
 }
 async function loadUserNotifications(){
  const host=document.getElementById('siteNotificationsList');if(!host)return;
- if(!getCurrentUser()?.token){host.textContent='سجّل الدخول لعرض إشعارات حسابك.';const badge=document.getElementById('siteNotificationBadge');if(badge)badge.style.display='none';return;}
+ if(!getCurrentUser()?.token){host.textContent='سجّل الدخول لعرض إشعارات حسابك.';const badge=document.getElementById('siteNotificationBadge');if(badge)badge.style.display='none';const topBadge=document.getElementById('topNotificationBadge');if(topBadge)topBadge.style.display='none';return;}
  host.textContent='جارٍ تحميل الإشعارات…';
  try{
   const d=await api('/api/notifications'),rows=d.notifications||[],unread=rows.filter(n=>!n.read_at).length;
-  const badge=document.getElementById('siteNotificationBadge');if(badge){badge.textContent=unread>99?'99+':String(unread);badge.style.display=unread?'inline-block':'none';}
+  const badge=document.getElementById('siteNotificationBadge');if(badge){badge.textContent=unread>99?'99+':String(unread);badge.style.display=unread?'inline-block':'none';}const topBadge=document.getElementById('topNotificationBadge');if(topBadge){topBadge.textContent=unread>99?'99+':String(unread);topBadge.style.display=unread?'inline-block':'none';}
   host.replaceChildren();
   if(!rows.length){host.textContent='لا توجد إشعارات جديدة حالياً.';return;}
   rows.forEach(n=>{
