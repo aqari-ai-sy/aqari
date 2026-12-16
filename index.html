@@ -1218,7 +1218,7 @@ function configureReverseRole(){
  if(offers)offers.hidden=!business;
  const actions=document.getElementById('reverseRoleActions');if(actions)actions.style.display='flex';
  const activePanel=['create','mine','offices','offers'].find(k=>document.getElementById('reverse'+k[0].toUpperCase()+k.slice(1)+'Panel')?.style.display==='block');
- if(!business&&['offices','offers'].includes(activePanel))showReversePanel('mine');
+ if(!business&&['offices','offers'].includes(activePanel)){['create','mine','offices','offers','notifications','default'].forEach(k=>{const panel=document.getElementById('reverse'+k[0].toUpperCase()+k.slice(1)+'Panel');if(panel)panel.style.display=k==='mine'?'block':'none';});loadMyReverseRequests();}
 }
 function updateReverseRequestFields(){
  const kind=document.getElementById('rrKind')?.value||'شراء',type=document.getElementById('rrType')?.value||'';
