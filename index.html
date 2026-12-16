@@ -1023,10 +1023,10 @@ function marketCard(p){
   whatsapp.disabled=true;
   try{
    const d=await apiOnce('/api/market/properties/'+p.id+'/contact',{method:'POST',body:'{}'});
-   const number=normalizeMarketPhone(d.whatsapp||d.phone||p.whatsapp||p.contact_phone||'').replace(/\\D/g,'');
+   const number=normalizeMarketPhone(d.whatsapp||d.phone||p.whatsapp||p.contact_phone||'').replace(/\D/g,'');
    if(!number||number.length<10)throw new Error('رقم الواتساب غير متاح أو غير صالح');
    const location=[p.city,p.address].filter(Boolean).join(' - ');
-   const specsText=[p.property_type,p.listing_type,location,p.area_m2?p.area_m2+' م²':'',p.floor?'الطابق: '+p.floor:'',specs.bedrooms_text?'عدد الغرف: '+specs.bedrooms_text:'',p.finishing?'حالة الإكساء: '+p.finishing:'',p.deed_type?'الطابو: '+p.deed_type:'','السعر: '+Number(p.price).toLocaleString('en-US')+' '+p.currency,p.description||''].filter(Boolean).join('\\n');
+   const specsText=[p.property_type,p.listing_type,location,p.area_m2?p.area_m2+' م²':'',p.floor?'الطابق: '+p.floor:'',specs.bedrooms_text?'عدد الغرف: '+specs.bedrooms_text:'',p.finishing?'حالة الإكساء: '+p.finishing:'',p.deed_type?'الطابو: '+p.deed_type:'','السعر: '+Number(p.price).toLocaleString('en-US')+' '+p.currency,p.description||''].filter(Boolean).join('\n');
    const message='مرحباً، كنت عم تصفح عقاري AI وشفت عقارك، وحابب استفسر عن التفاصيل التالية:\n\n'+p.title+'\n'+specsText;
    const url='https://api.whatsapp.com/send?phone='+number+'&text='+encodeURIComponent(message);
    window.location.assign(url);
