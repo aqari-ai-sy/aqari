@@ -1995,16 +1995,17 @@ loadSitePopups();fetchLiraScopeRate();
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(remoteReady&&config.snowEnabled&&localPerformance!=='weak')start();});
  window.addEventListener('aqari-site-effects-updated',e=>apply(e.detail));
  const FIREWORKS_AUDIO_URL="https://cdn.creativeclaw.co/u/27df214d/audio/585681a9-c7d7-42e4-857c-5d1d6e5f4fed.mp3";
- let fireworksAudio=null,fireworksAudioPlayed=false,fireworksAudioPending=false,fireworksToast=null;
+ let fireworksAudio=null,fireworksAudioPlayed=false,fireworksAudioPending=false,fireworksAudioAttempting=false,fireworksToast=null;
  function playFireworkSound(){
-  if(fireworksAudioPlayed||!fireworksAudioPending)return;
+  if(fireworksAudioPlayed||fireworksAudioAttempting||!fireworksAudioPending)return;
   if(!fireworksAudio){fireworksAudio=new Audio(FIREWORKS_AUDIO_URL);fireworksAudio.preload='auto';fireworksAudio.volume=1}
+  fireworksAudioAttempting=true;
   fireworksAudio.currentTime=0;
   const attempt=fireworksAudio.play();
   if(attempt&&typeof attempt.then==='function'){
-   attempt.then(()=>{fireworksAudioPlayed=true;fireworksAudioPending=false;if(fireworksToast)fireworksToast.remove();fireworksToast=null})
-    .catch(()=>showFireworksSoundPrompt());
-  }else{fireworksAudioPlayed=true;fireworksAudioPending=false}
+   attempt.then(()=>{fireworksAudioPlayed=true;fireworksAudioPending=false;fireworksAudioAttempting=false;if(fireworksToast)fireworksToast.remove();fireworksToast=null})
+    .catch(()=>{fireworksAudioAttempting=false;showFireworksSoundPrompt()});
+  }else{fireworksAudioPlayed=true;fireworksAudioPending=false;fireworksAudioAttempting=false}
  }
  function showFireworksSoundPrompt(){
   if(fireworksAudioPlayed||fireworksToast||!document.body)return;
