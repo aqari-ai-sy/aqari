@@ -38,7 +38,7 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
 <section id="adminBox" class="hidden">
 <button class="secondary sidebar-toggle" id="sidebarToggle" type="button" aria-label="فتح القائمة الجانبية" aria-expanded="false" aria-controls="adminSidebar"><span aria-hidden="true">☰</span></button><div class="panel top"><div><h2 style="margin:0">مركز إدارة عقاري AI</h2><div class="muted">إدارة الإعلانات ودليل المكاتب من مكان واحد.</div></div><div class="actions" style="margin:0"><button class="secondary" id="adminBellBtn" type="button" aria-label="إشعارات الإدارة">🔔 <span id="adminBellCount" class="status off">0</span></button><button class="secondary" id="logoutBtn">تسجيل الخروج</button></div></div><div class="admin-layout"><aside class="admin-sidebar" id="adminSidebar"><div class="admin-sidebar-title">أقسام الإدارة</div><nav class="tabs" aria-label="أقسام لوحة الإدارة">
 <button class="tab active" id="tabAds">إعلانات الصفحة الرئيسية</button><button class="tab" id="tabOffices">دليل المكاتب العقارية</button><button class="tab" id="tabBanner">الشريط المتحرك</button><button class="tab" id="tabPopups">النوافذ المنبثقة</button><button class="tab" id="tabReferrals">الإحالات والانتشار</button>
-<button class="tab" id="tabUsers">المستخدمون والحسابات</button><button class="tab" id="tabNotifications">مركز الإشعارات</button><button class="tab" id="tabBusinessAccounts">الحسابات التجارية</button><button class="tab" id="tabMarket">إعلانات السوق</button><button class="tab" id="tabReverseRequests">طلبات المنافسة والعروض</button><button class="tab" id="tabExtras">الإضافات</button><button class="tab" id="tabAi">سجل الذكاء الاصطناعي</button><button class="tab" id="tabFeatures">التحكم بالخدمات</button><button class="tab" id="tabComplaints">الشكاوى والمقترحات</button><button class="tab" id="tabStats">الإحصائيات العامة</button><button class="tab" id="tabMaintenance">وضع الصيانة</button><button class="tab" id="tabAudit">سجل العمليات</button><button class="tab" id="tabReleases">الإصدارات والتحديثات</button>
+<button class="tab" id="tabUsers">المستخدمون والحسابات</button><button class="tab" id="tabNotifications">مركز الإشعارات</button><button class="tab" id="tabBusinessAccounts">الحسابات التجارية</button><button class="tab" id="tabMarket">إعلانات السوق</button><button class="tab" id="tabReverseRequests">طلبات المنافسة والعروض</button><button type="button" class="tab" id="tabExtras">الإضافات</button><button class="tab" id="tabAi">سجل الذكاء الاصطناعي</button><button class="tab" id="tabFeatures">التحكم بالخدمات</button><button class="tab" id="tabComplaints">الشكاوى والمقترحات</button><button class="tab" id="tabStats">الإحصائيات العامة</button><button class="tab" id="tabMaintenance">وضع الصيانة</button><button class="tab" id="tabAudit">سجل العمليات</button><button class="tab" id="tabReleases">الإصدارات والتحديثات</button>
 </nav></aside><button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="إغلاق القائمة"></button><div class="admin-content">
 <div id="adsSection">
 <div class="panel">
@@ -207,9 +207,9 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
   <p class="muted">اختَر ملفاً صوتياً مباشرة من الهاتف أو الكمبيوتر. سيتم رفعه إلى خادم عقاري AI وحفظه ليعمل عند جميع الزوار.</p>
   <div class="grid"><div><label for="newMusicTitle">اسم المقطوعة</label><input id="newMusicTitle" maxlength="100" placeholder="اسم الموسيقى (اختياري)"></div><div><label for="newMusicFile">اختيار ملف من الجهاز</label><input id="newMusicFile" type="file" accept="audio/*"></div></div>
   <p class="muted">الحد الأقصى 8 ميغابايت للملف الواحد. الصيغ الشائعة MP3 وWAV وM4A وOGG.</p>
-  <div class="actions"><button class="primary" id="addMusicBtn">رفع الموسيقى وإضافتها</button></div>
+  <div class="actions"><button type="button" class="primary" id="addMusicBtn">رفع الموسيقى وإضافتها</button></div>
   <h2 style="margin-top:22px">قائمة الموسيقى</h2><div id="musicTracksList" class="muted">جاري تحميل الملفات...</div>
-  <div class="actions"><button class="primary" id="saveExtrasBtn">حفظ ونشر جميع الإعدادات</button><button class="secondary" id="refreshExtrasBtn">استعادة الإعدادات المحفوظة</button></div><div id="extrasNotice" class="notice"></div>
+  <div class="actions"><button type="button" class="primary" id="saveExtrasBtn">حفظ ونشر جميع الإعدادات</button><button type="button" class="secondary" id="refreshExtrasBtn">استعادة الإعدادات المحفوظة</button></div><div id="extrasNotice" class="notice"></div>
  </div>
 </div>
 <div id="aiSection" class="hidden">
@@ -501,7 +501,10 @@ async function updateProperty(p,patch){
 }
 $('refreshMarketBtn').onclick=loadMarket;$('refreshCompletedBtn').onclick=loadMarket;$('marketOtherFilter').onchange=loadMarketOther;$('refreshMarketOtherBtn').onclick=loadMarketOther;
 
-let extrasConfig=null;
+function defaultExtrasConfig(){
+ return {musicEnabled:true,snowEnabled:true,fireworksEnabled:false,effectType:'snow',snowSpeedSeconds:12,snowDensity:22,snowShape:'❄',musicMode:'auto',musicVolume:32,musicButtonEnabled:true,activeTrackId:'',musicTracks:[]};
+}
+let extrasConfig=defaultExtrasConfig();
 function renderMusicTracks(){
  const host=$('musicTracksList');host.replaceChildren();const tracks=extrasConfig?.musicTracks||[];
  if(!tracks.length){host.textContent='لا توجد ملفات موسيقى مضافة.';return;}
@@ -516,17 +519,25 @@ function renderMusicTracks(){
 }
 async function loadExtras(){
  const host=$('musicTracksList');host.textContent='جاري تحميل الإعدادات...';
- try{const d=await call('/api/admin/app-effects');extrasConfig=d.appEffects;
+ try{
+  const d=await call('/api/admin/app-effects');
+  if(!d||!d.appEffects)throw new Error('الخادم لم يُرجع إعدادات الإضافات.');
+  extrasConfig={...defaultExtrasConfig(),...d.appEffects,musicTracks:Array.isArray(d.appEffects.musicTracks)?d.appEffects.musicTracks:[]};
   $('snowEnabled').checked=extrasConfig.snowEnabled;$('effectType').value=extrasConfig.effectType||'snow';$('fireworksEnabled').checked=extrasConfig.fireworksEnabled===true;$('fireworksState').textContent=extrasConfig.fireworksEnabled?'مفعّل':'متوقف';$('fireworksState').className='status'+(extrasConfig.fireworksEnabled?'':' off');$('snowSpeed').value=extrasConfig.snowSpeedSeconds;$('snowDensity').value=extrasConfig.snowDensity;$('snowShape').value=extrasConfig.snowShape;
   $('musicEnabled').checked=extrasConfig.musicEnabled;$('musicMode').value=extrasConfig.musicMode;$('musicVolume').value=extrasConfig.musicVolume;$('musicButtonEnabled').checked=extrasConfig.musicButtonEnabled;
   $('snowState').textContent=extrasConfig.snowEnabled?'التأثير مفعّل':'التأثير متوقف';$('snowState').className='status'+(extrasConfig.snowEnabled?'':' off');$('musicState').textContent=extrasConfig.musicEnabled?'مفعّلة':'متوقفة';$('musicState').className='status'+(extrasConfig.musicEnabled?'':' off');renderMusicTracks();
- }catch(e){host.textContent=e.message;notice('extrasNotice',e.message,true)}
+  notice('extrasNotice','تم تحميل إعدادات الإضافات من الخادم.');
+ }catch(e){
+  extrasConfig=extrasConfig||defaultExtrasConfig();
+  renderMusicTracks();
+  notice('extrasNotice','تعذر تحميل الإعدادات المحفوظة: '+e.message+' — يمكنك تعديل القيم الظاهرة ومحاولة الحفظ.',true);
+ }
 }
 $('addMusicBtn').onclick=async()=>{
  const file=$('newMusicFile').files?.[0];if(!file){notice('extrasNotice','اختَر ملفاً صوتياً من جهازك أولاً.',true);return;}
  if(file.size>8*1024*1024){notice('extrasNotice','حجم الملف أكبر من 8 ميغابايت.',true);return;}
  if(!file.type.startsWith('audio/')){notice('extrasNotice','الملف المختار ليس ملفاً صوتياً.',true);return;}
- if(!extrasConfig)return;
+ if(!extrasConfig)extrasConfig=defaultExtrasConfig();
  const btn=$('addMusicBtn');btn.disabled=true;
  try{
   const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('تعذرت قراءة الملف من الجهاز.'));reader.readAsDataURL(file)});
@@ -539,8 +550,8 @@ $('addMusicBtn').onclick=async()=>{
  }catch(e){notice('extrasNotice',e.message,true)}finally{btn.disabled=false}
 };
 $('saveExtrasBtn').onclick=async()=>{
- if(!extrasConfig)return;const btn=$('saveExtrasBtn');btn.disabled=true;
- try{const speed=Number($('snowSpeed').value),density=Number($('snowDensity').value),volume=Number($('musicVolume').value);if(!Number.isFinite(speed)||speed<5||speed>30||!Number.isInteger(density)||density<5||density>60||!Number.isFinite(volume)||volume<0||volume>100)throw new Error('تحقق من سرعة الثلج وكثافته ومستوى الصوت قبل الحفظ.');const payload={...extrasConfig,fireworksEnabled:$('fireworksEnabled').checked,snowEnabled:$('snowEnabled').checked,snowSpeedSeconds:speed,snowDensity:density,snowShape:$('snowShape').value,effectType:$('effectType').value,musicEnabled:$('musicEnabled').checked,musicMode:$('musicMode').value,musicVolume:volume,musicButtonEnabled:$('musicButtonEnabled').checked};
+ if(!extrasConfig)extrasConfig=defaultExtrasConfig();const btn=$('saveExtrasBtn');btn.disabled=true;
+ try{const speed=Number($('snowSpeed').value),density=Number($('snowDensity').value),volume=Number($('musicVolume').value);if(!Number.isFinite(speed)||speed<5||speed>30||!Number.isInteger(density)||density<5||density>60||!Number.isFinite(volume)||volume<0||volume>100)throw new Error('تحقق من سرعة التأثير وكثافته ومستوى الصوت قبل الحفظ.');const payload={...extrasConfig,fireworksEnabled:$('fireworksEnabled').checked,snowEnabled:$('snowEnabled').checked,snowSpeedSeconds:speed,snowDensity:density,snowShape:$('snowShape').value,effectType:$('effectType').value,musicEnabled:$('musicEnabled').checked,musicMode:$('musicMode').value,musicVolume:volume,musicButtonEnabled:$('musicButtonEnabled').checked};
   const d=await call('/api/admin/app-effects',{method:'POST',body:JSON.stringify(payload)});extrasConfig=d.appEffects;
   $('snowState').textContent=extrasConfig.snowEnabled?'مفعّل':'متوقف';$('snowState').className='status'+(extrasConfig.snowEnabled?'':' off');$('fireworksState').textContent=extrasConfig.fireworksEnabled?'مفعّل':'متوقف';$('fireworksState').className='status'+(extrasConfig.fireworksEnabled?'':' off');$('musicState').textContent=extrasConfig.musicEnabled?'مفعّلة':'متوقفة';$('musicState').className='status'+(extrasConfig.musicEnabled?'':' off');
   renderMusicTracks();notice('extrasNotice','تم حفظ الإعدادات ونشرها. ستُحمّلها صفحات الموقع عند فتحها أو تحديثها.');
