@@ -105,7 +105,7 @@ private fun org.json.JSONArray?.adminObjects():List<JSONObject> = if(this==null)
       var enabled by remember(type,setting.optBoolean("enabled")){mutableStateOf(setting.optBoolean("enabled"))}
       Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){
        Checkbox(enabled,{enabled=it;patch.put(type,it)})
-       Text(when(type){"reverse_new_offer"->"وصول عرض جديد للمشتري";"reverse_offer_accepted"->"قبول عرض المكتب";"reverse_offer_rejected"->"رفض عرض المكتب";"reverse_new_request"->"طلب جديد ضمن المحافظة";"admin_broadcast"->"السماح بالإرسال اليدوي";"ad_approved"->"قبول الإعلان";"ad_rejected"->"رفض الإعلان";"reverse_request_admin_closed"->"إغلاق طلب من الإدارة";"reverse_offer_admin_rejected"->"رفض عرض من الإدارة";"general"->"الإشعارات العامة";else->type},color=Color.White,fontSize=12.sp)
+       Text(when(type){"reverse_offer_received"->"وصول عرض جديد للمشتري";"reverse_offer_accepted"->"قبول عرض المكتب";"reverse_offer_rejected"->"رفض عرض المكتب";"reverse_request_new"->"طلب جديد ضمن المحافظة";"admin_broadcast"->"السماح بالإرسال اليدوي";"ad_approved"->"قبول الإعلان";"ad_rejected"->"رفض الإعلان";"reverse_request_admin_closed"->"إغلاق طلب من الإدارة";"reverse_offer_admin_rejected"->"رفض عرض من الإدارة";"general"->"الإشعارات العامة";else->type},color=Color.White,fontSize=12.sp)
       }
      }
      AdminExtraButton("حفظ إعدادات الإشعارات"){scope.launch{runCatching{adminExtraApi("/api/admin/notifications/settings",token,"POST",JSONObject().put("settings",patch))}.onSuccess{message="تم حفظ إعدادات الإشعارات.";refresh()}.onFailure{message=it.message?:"تعذر حفظ الإعدادات"}}}
