@@ -1670,20 +1670,39 @@ app.post('/api/admin/banner', requireAdmin, async (req, res) => {
 app.get('/api/site/config', async (_req, res) => {
   try {
     await siteFeatureAdminSchemaReady;
-     const [flags, maintenance] = await Promise.all([
+    const [flags, maintenance, appEffects] = await Promise.all([
       pool.query('SELECT feature_key,enabled,maintenance_message FROM site_feature_flags'),
-      pool.query("SELECT setting_value FROM site_settings WHERE setting_key='maintenance'")
+      pool.query("SELECT setting_value FROM site_settings WHERE setting_key='maintenance'"),
+      pool.query("SELECT setting_value FROM site_settings WHERE setting_key='app_effects'")
     ]);
     const featureFlags = {};
     const featureMessages = {};
-     flags.rows.forEach(row => { featureFlags[row.feature_key] = row.enabled; featureMessages[row.feature_key] = row.maintenance_message || ''; });
+    flags.rows.forEach(row => { featureFlags[row.feature_key] = row.enabled; featureMessages[row.feature_key] = row.maintenance_message || ''; });
     const value = maintenance.rows[0]?.setting_value || {};
+    const effects = appEffects.rows[0]?.setting_value || {musicEnabled:true,snowEnabled:true};
     res.set('Cache-Control','no-store');
-    res.json({success:true,features:featureFlags,featureMessages,maintenance:{enabled:value.enabled===true,message:value.message||''}});
+    res.json({success:true,features:featureFlags,featureMessages,maintenance:{enabled:value.enabled===true,message:value.message||''},appEffects:{musicEnabled:effects.musicEnabled!==false,snowEnabled:effects.snowEnabled!==false,updatedAt:effects.updatedAt||null}});
   } catch (error) {
     console.error('Site Config Error:',error.message);
     res.status(503).json({error:'تعذر تحميل إعدادات الموقع'});
   }
+});
+
+app.get('/api/admin/app-effects', requireAdmin, async (_req,res) => {
+  try {
+    const r=await pool.query("SELECT setting_value FROM site_settings WHERE setting_key='app_effects'");
+    const value=r.rows[0]?.setting_value||{musicEnabled:true,snowEnabled:true};
+    res.set('Cache-Control','no-store');
+    res.json({success:true,appEffects:{musicEnabled:value.musicEnabled!==false,snowEnabled:value.snowEnabled!==false}});
+  } catch(error) { res.status(500).json({error:'تعذر تحميل إعدادات مؤثرات التطبيق'}); }
+});
+app.post('/api/admin/app-effects', requireAdmin, async (req,res) => {
+  const value={musicEnabled:req.body?.musicEnabled===true,snowEnabled:req.body?.snowEnabled===true,updatedAt:new Date().toISOString()};
+  try {
+    await pool.query("INSERT INTO site_settings(setting_key,setting_value,updated_at) VALUES('app_effects',$1::jsonb,now()) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_at=now()",[JSON.stringify(value)]);
+    res.set('Cache-Control','no-store');
+    res.json({success:true,appEffects:value,message:'تم حفظ إعدادات التطبيق. ستصل التغييرات للأجهزة تلقائياً.'});
+  } catch(error) { console.error('Admin App Effects Save Error:',error.message);res.status(500).json({error:'تعذر حفظ إعدادات مؤثرات التطبيق'}); }
 });
 
 app.post('/api/metrics/visit', async (req,res) => {
