@@ -419,6 +419,13 @@
   <button type="button" class="btn" id="devicePerformanceWeak" onclick="setAqariDevicePerformance('weak')">جهازي ضعيف</button>
  </div>
 </div>
+<div class="panel" id="musicPreferencePanel" style="margin:12px 0;padding:16px">
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+  <div><h3 style="font-size:14px;margin:0 0 6px">الموسيقى الخلفية</h3><p class="muted" style="margin:0;line-height:1.8">فعّل هذا الخيار لمنع تشغيل موسيقى الموقع نهائياً على جهازك.</p></div>
+  <label for="disableBackgroundMusic" style="display:flex;align-items:center;gap:9px;cursor:pointer"><input id="disableBackgroundMusic" type="checkbox" onchange="setAqariMusicDisabled(this.checked)" style="width:20px;height:20px"> عدم تشغيل الموسيقى نهائياً</label>
+ </div>
+ <span id="musicPreferenceStatus" class="muted" role="status" style="display:block;margin-top:9px"></span>
+</div>
 <div id="businessAccountPanel" class="panel account-settings-panel" style="margin:12px 0;padding:16px;display:none">
  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3 style="font-size:14px;margin:0">نوع الحساب والصلاحيات</h3><span id="businessAccountStatus" class="muted"></span></div>
  <div class="account-type-picker profile-account-picker" role="group" aria-label="تغيير نوع الحساب">
@@ -1301,6 +1308,8 @@ trackReferralVisit();
 
 <script id="aqari-site-background-music">
 (()=> {
+ const preferenceKey='aqari-disable-background-music';
+ const musicDisabled=()=>{try{return localStorage.getItem(preferenceKey)==='true';}catch(e){return false;}};
  const music=document.createElement('audio');
  music.id='aqari-background-music';
  music.src='./yurasoop-new-year-jazzy-ambient-451718.mp3';
@@ -1316,23 +1325,43 @@ trackReferralVisit();
  button.style.cssText='position:fixed;left:16px;bottom:16px;z-index:99999;display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid #d7b574;border-radius:24px;background:#191713;color:#f2d7a5;font:600 13px Tahoma,Arial,sans-serif;box-shadow:0 4px 18px #0006;cursor:pointer';
  document.body.appendChild(button);
  const refresh=()=>{
+  button.style.display=musicDisabled()?'none':'flex';
   const playing=!music.paused&&!music.ended;
   button.textContent=playing?'Ⅱ إيقاف الموسيقى':'♫ تشغيل الموسيقى';
   button.setAttribute('aria-label',playing?'إيقاف الموسيقى':'تشغيل الموسيقى');
   button.setAttribute('aria-pressed',playing?'true':'false');
  };
- const start=()=>{if(userPaused||!music.paused)return;const p=music.play();if(p&&p.then)p.then(refresh).catch(refresh);};
+ const start=()=>{if(musicDisabled()||userPaused||!music.paused)return;const p=music.play();if(p&&p.then)p.then(refresh).catch(refresh);};
  button.addEventListener('click',()=>{
+  if(musicDisabled())return;
   if(!music.paused){userPaused=true;music.pause();}
   else{userPaused=false;const p=music.play();if(p&&p.then)p.then(refresh).catch(refresh);}
   refresh();
  });
  music.addEventListener('play',refresh); music.addEventListener('pause',refresh);
  start();
- const unlock=()=>{if(!userPaused)start();};
+ const unlock=()=>{if(!musicDisabled()&&!userPaused)start();};
  document.addEventListener('pointerdown',unlock,true);
  document.addEventListener('touchstart',unlock,true);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!userPaused)start();});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!musicDisabled()&&!userPaused)start();});
+ window.setAqariMusicDisabled=function(disabled){
+  try{localStorage.setItem(preferenceKey,disabled?'true':'false');}catch(e){}
+  if(disabled){userPaused=true;music.pause();try{music.currentTime=0;}catch(e){}}
+  const box=document.getElementById('disableBackgroundMusic');
+  const status=document.getElementById('musicPreferenceStatus');
+  if(box)box.checked=!!disabled;
+  if(status)status.textContent=disabled?'الموسيقى متوقفة نهائياً على هذا الجهاز.':'الموسيقى مسموحة ويمكن تشغيلها من زر الموسيقى.';
+  refresh();
+ };
+ const syncPreference=()=>{
+  const disabled=musicDisabled(),box=document.getElementById('disableBackgroundMusic'),status=document.getElementById('musicPreferenceStatus');
+  if(box)box.checked=disabled;
+  if(status)status.textContent=disabled?'الموسيقى متوقفة نهائياً على هذا الجهاز.':'الموسيقى مسموحة ويمكن تشغيلها من زر الموسيقى.';
+  if(disabled){userPaused=true;music.pause();}
+  refresh();
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',syncPreference,{once:true});
+ else syncPreference();
  refresh();
 })();
 </script>
