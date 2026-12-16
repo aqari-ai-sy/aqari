@@ -1668,42 +1668,52 @@ app.post('/api/admin/banner', requireAdmin, async (req, res) => {
 /* Operational modules: marketplace, users, features, complaints, metrics and releases. */
 
 
-app.get('/api/site/config', async (_req, res) => {
-  try {
-    await siteFeatureAdminSchemaReady;
-    const [flags, maintenance, appEffects] = await Promise.all([
-      pool.query('SELECT feature_key,enabled,maintenance_message FROM site_feature_flags'),
-      pool.query("SELECT setting_value FROM site_settings WHERE setting_key='maintenance'"),
-      pool.query("SELECT setting_value FROM site_settings WHERE setting_key='app_effects'")
-    ]);
-    const featureFlags = {};
-    const featureMessages = {};
-    flags.rows.forEach(row => { featureFlags[row.feature_key] = row.enabled; featureMessages[row.feature_key] = row.maintenance_message || ''; });
-    const value = maintenance.rows[0]?.setting_value || {};
-    const effects = appEffects.rows[0]?.setting_value || {musicEnabled:true,snowEnabled:true};
-    res.set('Cache-Control','no-store');
-    res.json({success:true,features:featureFlags,featureMessages,maintenance:{enabled:value.enabled===true,message:value.message||''},appEffects:{musicEnabled:effects.musicEnabled!==false,snowEnabled:effects.snowEnabled!==false,updatedAt:effects.updatedAt||null}});
-  } catch (error) {
-    console.error('Site Config Error:',error.message);
-    res.status(503).json({error:'تعذر تحميل إعدادات الموقع'});
-  }
-});
 
-app.get('/api/admin/app-effects', requireAdmin, async (_req,res) => {
-  try {
-    const r=await pool.query("SELECT setting_value FROM site_settings WHERE setting_key='app_effects'");
-    const value=r.rows[0]?.setting_value||{musicEnabled:true,snowEnabled:true};
-    res.set('Cache-Control','no-store');
-    res.json({success:true,appEffects:{musicEnabled:value.musicEnabled!==false,snowEnabled:value.snowEnabled!==false}});
-  } catch(error) { res.status(500).json({error:'تعذر تحميل إعدادات مؤثرات التطبيق'}); }
+const DEFAULT_SITE_EFFECTS = {"musicEnabled":true,"snowEnabled":true,"snowSpeedSeconds":12,"snowDensity":22,"snowShape":"❄","musicMode":"auto","musicVolume":32,"musicButtonEnabled":true,"activeTrackId":"new-year-jazzy","musicTracks":[{"id":"new-year-jazzy","title":"موسيقى رأس السنة","url":"./yurasoop-new-year-jazzy-ambient-451718.mp3","enabled":true}]};
+function normalizeSiteEffects(raw = {}) {
+ const source=raw&&typeof raw==='object'?raw:{},shapes=['❄','❅','❆','✻','✼'],modes=['auto','interaction','manual'];
+ const tracks=(Array.isArray(source.musicTracks)?source.musicTracks:DEFAULT_SITE_EFFECTS.musicTracks).slice(0,30).map((t,i)=>{
+  const url=String(t?.url||'').trim().slice(0,1000);
+  if(!url||!(/^https:\/\//i.test(url)||/^\.\//.test(url)||/^\/(?!\/)/.test(url)))return null;
+  return {id:String(t.id||('track-'+i)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,64)||('track-'+i),title:String(t.title||'موسيقى جديدة').trim().slice(0,100)||'موسيقى جديدة',url,enabled:t.enabled!==false};
+ }).filter(Boolean);
+ const selected=tracks.find(t=>t.id===String(source.activeTrackId||''))||tracks.find(t=>t.enabled)||tracks[0]||null;
+ return {musicEnabled:source.musicEnabled!==false,snowEnabled:source.snowEnabled!==false,
+  snowSpeedSeconds:Math.max(5,Math.min(30,Number.isInteger(Number(source.snowSpeedSeconds))?Number(source.snowSpeedSeconds):12)),
+  snowDensity:Math.max(5,Math.min(60,Number.isInteger(Number(source.snowDensity))?Number(source.snowDensity):22)),
+  snowShape:shapes.includes(source.snowShape)?source.snowShape:'❄',musicMode:modes.includes(source.musicMode)?source.musicMode:'auto',
+  musicVolume:Math.max(0,Math.min(100,Number.isFinite(Number(source.musicVolume))?Number(source.musicVolume):32)),
+  musicButtonEnabled:source.musicButtonEnabled!==false,activeTrackId:selected?.id||'',musicTracks:tracks,updatedAt:source.updatedAt||null};
+}
+
+app.get('/api/site/config', async (_req,res)=>{
+ try{
+  await siteFeatureAdminSchemaReady;
+  const [flags,maintenance,appEffects]=await Promise.all([
+   pool.query('SELECT feature_key,enabled,maintenance_message FROM site_feature_flags'),
+   pool.query("SELECT setting_value FROM site_settings WHERE setting_key='maintenance'"),
+   pool.query("SELECT setting_value FROM site_settings WHERE setting_key='app_effects'")
+  ]);
+  const featureFlags={},featureMessages={};
+  flags.rows.forEach(row=>{featureFlags[row.feature_key]=row.enabled;featureMessages[row.feature_key]=row.maintenance_message||'';});
+  const value=maintenance.rows[0]?.setting_value||{},effects=normalizeSiteEffects(appEffects.rows[0]?.setting_value||{});
+  res.set('Cache-Control','no-store');
+  res.json({success:true,features:featureFlags,featureMessages,maintenance:{enabled:value.enabled===true,message:value.message||''},appEffects:effects});
+ }catch(error){console.error('Site Config Error:',error.message);res.status(503).json({error:'تعذر تحميل إعدادات الموقع'});}
 });
-app.post('/api/admin/app-effects', requireAdmin, async (req,res) => {
-  const value={musicEnabled:req.body?.musicEnabled===true,snowEnabled:req.body?.snowEnabled===true,updatedAt:new Date().toISOString()};
-  try {
-    await pool.query("INSERT INTO site_settings(setting_key,setting_value,updated_at) VALUES('app_effects',$1::jsonb,now()) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_at=now()",[JSON.stringify(value)]);
-    res.set('Cache-Control','no-store');
-    res.json({success:true,appEffects:value,message:'تم حفظ إعدادات التطبيق. ستصل التغييرات للأجهزة تلقائياً.'});
-  } catch(error) { console.error('Admin App Effects Save Error:',error.message);res.status(500).json({error:'تعذر حفظ إعدادات مؤثرات التطبيق'}); }
+app.get('/api/admin/app-effects',requireAdmin,async(_req,res)=>{
+ try{const r=await pool.query("SELECT setting_value FROM site_settings WHERE setting_key='app_effects'");res.set('Cache-Control','no-store');res.json({success:true,appEffects:normalizeSiteEffects(r.rows[0]?.setting_value||{})});}
+ catch(error){res.status(500).json({error:'تعذر تحميل إعدادات الإضافات'});}
+});
+app.post('/api/admin/app-effects',requireAdmin,async(req,res)=>{
+ const input=req.body||{},tracks=Array.isArray(input.musicTracks)?input.musicTracks:[];
+ if(tracks.length>30)return res.status(400).json({error:'الحد الأقصى 30 ملف موسيقي'});
+ for(const track of tracks){const url=String(track?.url||'').trim();if(!url||!(/^https:\/\//i.test(url)||/^\.\//.test(url)||/^\/(?!\/)/.test(url)))return res.status(400).json({error:'رابط الموسيقى يجب أن يكون HTTPS أو مسار ملف داخل الموقع'});}
+ const value=normalizeSiteEffects({...input,updatedAt:new Date().toISOString()});
+ try{
+  await pool.query("INSERT INTO site_settings(setting_key,setting_value,updated_at) VALUES('app_effects',$1::jsonb,now()) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_at=now()",[JSON.stringify(value)]);
+  res.set('Cache-Control','no-store');res.json({success:true,appEffects:value,message:'تم حفظ الإضافات ونشرها على الموقع.'});
+ }catch(error){console.error('Admin App Effects Save Error:',error.message);res.status(500).json({error:'تعذر حفظ إعدادات الإضافات'});}
 });
 
 app.post('/api/metrics/visit', async (req,res) => {
