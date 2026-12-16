@@ -1185,8 +1185,18 @@ function clearWhatsAppOffers(){
  const counter=document.getElementById('waoCharCount');if(counter)counter.textContent='0 / 30000';
 }
 function clearWhatsAppOutput(){
- const output=document.getElementById('waoOutput'),count=document.getElementById('waoOfferCount'),state=document.getElementById('waoResultState'),copy=document.getElementById('waoCopyBtn'),notice=document.getElementById('waoNotice');
- if(output)output.value='';if(count)count.textContent='0';if(state)state.textContent='بانتظار النص';if(copy)copy.disabled=true;if(notice)notice.textContent='تم مسح النتيجة.';
+ const output=document.getElementById('waoOutput');
+ const cards=document.getElementById('waoOutputCards');
+ const count=document.getElementById('waoOfferCount');
+ const state=document.getElementById('waoResultState');
+ const notice=document.getElementById('waoNotice');
+ const copy=document.getElementById('waoCopyBtn');
+ if(output)output.value='';
+ if(cards)cards.innerHTML='<div class="wao-empty-state">بعد التنسيق سيظهر كل إعلان هنا ضمن بطاقة مستقلة.</div>';
+ if(count)count.textContent='0';
+ if(state)state.textContent='بانتظار النص';
+ if(copy)copy.disabled=true;
+ if(notice)notice.textContent='تم مسح النتيجة.';
 }
 document.addEventListener('DOMContentLoaded',()=>{
  const input=document.getElementById('waoInput'),counter=document.getElementById('waoCharCount');
