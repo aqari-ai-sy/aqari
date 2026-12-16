@@ -18,8 +18,15 @@ jobs:
       AQARI_KEYSTORE_BASE64: ${{ secrets.AQARI_KEYSTORE_BASE64 }}
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      FIREBASE_GOOGLE_SERVICES_BASE64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_BASE64 }}
     steps:
       - uses: actions/checkout@v4
+      - name: Configure Firebase app
+        shell: bash
+        run: |
+          test -n "$FIREBASE_GOOGLE_SERVICES_BASE64" || { echo "Missing FIREBASE_GOOGLE_SERVICES_BASE64 repository secret"; exit 1; }
+          printf '%s' "$FIREBASE_GOOGLE_SERVICES_BASE64" | base64 --decode > native-android/app/google-services.json
+          test -s native-android/app/google-services.json
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
