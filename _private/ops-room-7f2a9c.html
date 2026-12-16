@@ -153,7 +153,7 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
  <div class="panel"><div class="top"><h2 style="margin:0">الحسابات التجارية المفعّلة</h2><span class="muted">حالة الاشتراك ومدة صلاحيته والتحكم بالحساب</span></div><div id="businessAccountsNotice" class="notice"></div><div id="businessAccountsList" class="muted" style="margin-top:12px">جاري تحميل الحسابات...</div></div>
 </div>
 <div id="marketSection" class="hidden">
- <div class="panel"><div class="top"><h2>إعلانات العقارات</h2><div class="actions"><select id="marketStatusFilter"><option value="all">كل الحالات</option><option value="pending">بانتظار المراجعة</option><option value="approved">منشورة</option><option value="rejected">مرفوضة</option><option value="hidden">مخفية</option></select><button class="secondary" id="refreshMarketBtn">تحديث</button></div></div><div id="marketList" class="muted">جاري تحميل العقارات...</div></div>
+ <div class="panel"><div class="top"><h2>إعلانات العقارات</h2><div class="actions"><select id="marketStatusFilter"><option value="all">كل الحالات</option><option value="pending">بانتظار المراجعة</option><option value="approved">منشورة</option><option value="rejected">مرفوضة</option><option value="hidden">مخفية</option></select><button class="secondary" id="refreshMarketBtn">تحديث</button></div></div><div id="marketList" class="muted">جاري تحميل العقارات...</div><div id="marketNotice" class="notice" role="status" aria-live="polite"></div></div>
 </div>
 <div id="featuresSection" class="hidden"><div class="panel"><div class="top"><div><h2>التحكم بالخدمات</h2><p class="muted">تؤثر المفاتيح على واجهة الموقع وواجهات API المرتبطة بها.</p></div><button class="secondary" id="refreshFeaturesBtn">تحديث</button></div><div id="featuresList" class="module-grid">جاري تحميل الخدمات...</div><div id="featuresNotice" class="notice"></div></div></div>
 <div id="complaintsSection" class="hidden"><div class="panel"><div class="top"><div><h2>الشكاوى والمقترحات</h2><p class="muted">رسائل الزوار مع حالة المعالجة والرد الإداري.</p></div><button class="secondary" id="refreshComplaintsBtn">تحديث</button></div><div id="complaintsNotice" class="notice"></div><div id="complaintsList" class="muted">جاري تحميل الرسائل...</div></div></div>
@@ -337,8 +337,44 @@ async function loadUsers(){
  }catch(e){host.textContent=e.message}
 }
 $('refreshUsersBtn').onclick=loadUsers;$('userSearch').addEventListener('input',()=>{clearTimeout(window.__aqUserSearch);window.__aqUserSearch=setTimeout(loadUsers,350)});
-async function loadMarket(){const host=$('marketList');host.textContent='جاري تحميل العقارات...';try{const status=encodeURIComponent($('marketStatusFilter').value),d=await call('/api/admin/market/properties?status='+status);host.replaceChildren();if(!d.properties.length){host.textContent='لا توجد عقارات بهذه الحالة.';return}d.properties.forEach(p=>{const state={pending:'بانتظار المراجعة',approved:'منشور',rejected:'مرفوض',hidden:'مخفي'}[p.status]||p.status;const actions=[];actions.push(adminButton('نشر', 'secondary',()=>updateProperty(p,{status:'approved'})));actions.push(adminButton('رفض','danger',()=>{const reason=prompt('سبب الرفض:')||'';updateProperty(p,{status:'rejected',rejection_reason:reason})}));actions.push(adminButton(p.featured?'إلغاء التمييز':'تمييز', 'secondary',()=>updateProperty(p,{status:p.status,featured:!p.featured})));actions.push(adminButton('إخفاء','secondary',()=>updateProperty(p,{status:'hidden'})));adminCard(host,p.title+' · '+p.price+' '+p.currency,'#'+p.id+' · '+p.property_type+' · '+p.listing_type+' · '+p.governorate+' '+(p.city||'')+' · '+p.contact_phone+' · '+state+' · مشاهدات '+p.views_count+' · تواصل '+p.contact_count,actions)})}catch(e){host.textContent=e.message}}
-async function updateProperty(p,patch){try{await call('/api/admin/market/properties',{method:'POST',body:JSON.stringify({action:'status',id:p.id,status:patch.status,rejection_reason:patch.rejection_reason||'',featured:patch.featured===undefined?p.featured:patch.featured})});await loadMarket()}catch(e){alert(e.message)}}
+async function loadMarket(){
+ const host=$('marketList');host.textContent='جاري تحميل العقارات...';
+ try{
+  const status=encodeURIComponent($('marketStatusFilter').value),d=await call('/api/admin/market/properties?status='+status);
+  host.replaceChildren();
+  if(!d.properties.length){host.textContent='لا توجد عقارات بهذه الحالة.';return}
+  d.properties.forEach(p=>{
+   const state={pending:'بانتظار المراجعة',approved:'منشور',rejected:'مرفوض',hidden:'مخفي'}[p.status]||p.status;
+   const actions=[];
+   actions.push(adminButton('نشر','secondary',()=>updateProperty(p,{status:'approved'})));
+   actions.push(adminButton('رفض','danger',()=>updateProperty(p,{status:'rejected',rejection_reason:''})));
+   actions.push(adminButton(p.featured?'إلغاء التمييز':'تمييز','secondary',()=>updateProperty(p,{status:p.status,featured:!p.featured})));
+   actions.push(adminButton(p.status==='hidden'?'إظهار':'إخفاء','secondary',()=>updateProperty(p,{status:p.status==='hidden'?'approved':'hidden'})));
+   const remove=adminButton('حذف نهائي','danger',async()=>{
+    if(remove.dataset.armed!=='yes'){remove.dataset.armed='yes';remove.textContent='اضغط مرة ثانية للتأكيد';return}
+    remove.disabled=true;remove.textContent='جارٍ الحذف...';
+    try{await call('/api/admin/market/properties',{method:'POST',body:JSON.stringify({action:'delete',id:p.id})});notice('marketNotice','تم حذف الإعلان #'+p.id+' نهائياً.');await loadMarket()}
+    catch(e){remove.disabled=false;remove.dataset.armed='';remove.textContent='حذف نهائي';notice('marketNotice',e.message,true)}
+   });
+   actions.push(remove);
+   adminCard(host,p.title+' · '+p.price+' '+p.currency,'#'+p.id+' · '+p.property_type+' · '+p.listing_type+' · '+p.governorate+' '+(p.city||'')+' · '+p.contact_phone+' · '+state+' · مشاهدات '+p.views_count+' · تواصل '+p.contact_count,actions);
+  });
+ }catch(e){host.textContent=e.message;notice('marketNotice',e.message,true)}
+}
+async function updateProperty(p,patch){
+ const host=$('marketList');
+ const buttons=[...host.querySelectorAll('button')];
+ buttons.forEach(button=>button.disabled=true);
+ notice('marketNotice','جارٍ حفظ التغيير على الإعلان #'+p.id+'...');
+ try{
+  await call('/api/admin/market/properties',{method:'POST',body:JSON.stringify({action:'status',id:p.id,status:patch.status,rejection_reason:patch.rejection_reason||'',featured:patch.featured===undefined?p.featured:patch.featured})});
+  notice('marketNotice','تم تحديث الإعلان #'+p.id+' بنجاح.');
+  await loadMarket();
+ }catch(e){
+  buttons.forEach(button=>button.disabled=false);
+  notice('marketNotice','فشل تحديث الإعلان: '+e.message,true);
+ }
+}
 $('refreshMarketBtn').onclick=loadMarket;$('marketStatusFilter').onchange=loadMarket;
 async function loadFeatures(){const host=$('featuresList');host.textContent='جاري التحميل...';try{const d=await call('/api/admin/features');host.replaceChildren();d.features.forEach(f=>{const label=el('label','admin-check'),input=document.createElement('input');input.type='checkbox';input.checked=f.enabled;input.onchange=async()=>{input.disabled=true;try{await call('/api/admin/features',{method:'POST',body:JSON.stringify({feature_key:f.feature_key,enabled:input.checked})});notice('featuresNotice','تم تحديث الخدمة.');}catch(e){input.checked=!input.checked;notice('featuresNotice',e.message,true)}finally{input.disabled=false}};label.append(input,el('span','',f.label));host.append(label)})}catch(e){host.textContent=e.message}}
 $('refreshFeaturesBtn').onclick=loadFeatures;
