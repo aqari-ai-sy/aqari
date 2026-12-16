@@ -2105,10 +2105,14 @@ loadSitePopups();fetchLiraScopeRate();
   }
   if(fireworksYearLabel&&fireworksYearLabel.life>0){
    const label=fireworksYearLabel,fade=Math.min(1,label.life/12);
+   const yearSize=Math.max(34,Math.min(66,fireworksCanvasWidth*.105));
+   const brandSize=Math.max(12,Math.min(20,fireworksCanvasWidth*.032));
    fireworksCtx.save();fireworksCtx.globalAlpha=fade;fireworksCtx.textAlign='center';fireworksCtx.textBaseline='middle';
-   fireworksCtx.font='900 '+Math.max(34,Math.min(66,fireworksCanvasWidth*.105))+'px Arial,sans-serif';
-   fireworksCtx.lineJoin='round';fireworksCtx.lineWidth=6;fireworksCtx.strokeStyle='rgba(35,15,4,.9)';
-   fireworksCtx.strokeText('2027',label.x,label.y);fireworksCtx.fillStyle='#fff4c2';fireworksCtx.fillText('2027',label.x,label.y);
+   fireworksCtx.lineJoin='round';fireworksCtx.lineWidth=6;fireworksCtx.strokeStyle='rgba(35,15,4,.92)';
+   fireworksCtx.font='900 '+yearSize+'px Arial,sans-serif';
+   fireworksCtx.strokeText('2027',label.x,label.y-10);fireworksCtx.fillStyle='#fff4c2';fireworksCtx.fillText('2027',label.x,label.y-10);
+   fireworksCtx.font='900 '+brandSize+'px Arial,sans-serif';fireworksCtx.lineWidth=3;
+   fireworksCtx.strokeText('AQARI AI',label.x,label.y+yearSize*.52);fireworksCtx.fillStyle='#ffffff';fireworksCtx.fillText('AQARI AI',label.x,label.y+yearSize*.52);
    fireworksCtx.restore();label.life--;
   }
   fireworksCtx.globalAlpha=1;fireworksCtx.globalCompositeOperation='source-over';
