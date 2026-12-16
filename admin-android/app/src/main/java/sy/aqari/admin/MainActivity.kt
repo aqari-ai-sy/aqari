@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import com.google.firebase.messaging.FirebaseMessaging
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -165,7 +166,7 @@ private fun AdminApp(initialToken: String, initialRememberMe: Boolean, saveToken
             Column(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxWidth().background(Panel).padding(18.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column { Text("عقاري AI", color = Gold, fontWeight = FontWeight.Bold, fontSize = 19.sp); Text("مركز الإدارة", color = Muted, fontSize = 12.sp) }
-                    Row(verticalAlignment = Alignment.CenterVertically) { TextButton(onClick = { tab="advanced" }) { Text("♧"+if(unreadNotifications>0) " "+(if(unreadNotifications>99) "99+" else unreadNotifications.toString()) else "", color=Gold) }; TextButton(onClick = { logout() }) { Text("خروج", color = Gold) } }
+                    Row(verticalAlignment = Alignment.CenterVertically) { IconButton(onClick = { tab="advanced" }) { Row(verticalAlignment = Alignment.CenterVertically) { Icon(painter = painterResource(id = R.drawable.ic_notification), contentDescription = "الإشعارات", tint = Gold, modifier = Modifier.size(22.dp)); if(unreadNotifications>0) Text(if(unreadNotifications>99) "99+" else unreadNotifications.toString(), color=Gold, fontSize=11.sp, modifier=Modifier.padding(start=4.dp)) } }; TextButton(onClick = { logout() }) { Text("خروج", color = Gold) } }
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     TabButton("الإعلانات", tab == "ads", Modifier.weight(1f)) { tab = "ads"; editAd = null }
