@@ -1234,13 +1234,58 @@ trackReferralVisit();
  music.setAttribute('playsinline','');
  music.setAttribute('aria-label','موسيقى رأس السنة');
  document.body.appendChild(music);
- const start=()=>{if(!music.paused)return;const p=music.play();if(p&&p.catch)p.catch(()=>{});};
+
+ let userPaused=false;
+ const button=document.createElement('button');
+ button.type='button';
+ button.id='aqari-music-toggle';
+ button.setAttribute('aria-label','تشغيل الموسيقى');
+ button.setAttribute('aria-pressed','false');
+ button.innerHTML='<span class="aqari-music-icon" aria-hidden="true">♫</span><span class="aqari-music-label">تشغيل الموسيقى</span>';
+ button.style.cssText='position:fixed;left:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:99999;display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:0 17px;border:1px solid rgba(226,190,125,.78);border-radius:999px;background:linear-gradient(135deg,rgba(37,32,24,.97),rgba(12,14,16,.97));color:#f2d7a5;font:600 13px Tahoma,Arial,sans-serif;letter-spacing:.1px;box-shadow:0 5px 22px rgba(0,0,0,.38),inset 0 0 0 1px rgba(255,255,255,.04);cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);';
+ const style=document.createElement('style');
+ style.textContent='#aqari-music-toggle:focus-visible{outline:3px solid #f0d49b;outline-offset:3px}#aqari-music-toggle:active{transform:scale(.97)}#aqari-music-toggle .aqari-music-icon{font-size:19px;line-height:1}#aqari-music-toggle.is-playing{background:linear-gradient(135deg,rgba(91,65,31,.98),rgba(24,22,18,.98))}@media(max-width:650px){#aqari-music-toggle{left:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));min-height:44px;padding:0 14px;font-size:12px}}';
+ document.head.appendChild(style);
+ document.body.appendChild(button);
+
+ const refreshButton=()=>{
+  const playing=!music.paused&&!music.ended;
+  button.classList.toggle('is-playing',playing);
+  button.setAttribute('aria-pressed',playing?'true':'false');
+  button.setAttribute('aria-label',playing?'إيقاف الموسيقى':'تشغيل الموسيقى');
+  button.querySelector('.aqari-music-icon').textContent=playing?'Ⅱ':'♫';
+  button.querySelector('.aqari-music-label').textContent=playing?'إيقاف الموسيقى':'تشغيل الموسيقى';
+ };
+ const start=()=>{
+  if(userPaused||!music.paused)return;
+  const attempt=music.play();
+  if(attempt&&attempt.then)attempt.then(refreshButton).catch(refreshButton);
+  refreshButton();
+ };
+ music.addEventListener('play',refreshButton);
+ music.addEventListener('pause',refreshButton);
+ music.addEventListener('ended',refreshButton);
+ button.addEventListener('click',()=>{
+  if(!music.paused){userPaused=true;music.pause();refreshButton();return;}
+  userPaused=false;
+  const attempt=music.play();
+  if(attempt&&attempt.then)attempt.then(refreshButton).catch(refreshButton);
+  refreshButton();
+ });
  start();
- const unlock=()=>{start();if(!music.paused){document.removeEventListener('pointerdown',unlock,true);document.removeEventListener('keydown',unlock,true);document.removeEventListener('touchstart',unlock,true);}};
+ const unlock=()=>{
+  if(!userPaused)start();
+  if(!music.paused){
+   document.removeEventListener('pointerdown',unlock,true);
+   document.removeEventListener('keydown',unlock,true);
+   document.removeEventListener('touchstart',unlock,true);
+  }
+ };
  document.addEventListener('pointerdown',unlock,true);
  document.addEventListener('keydown',unlock,true);
  document.addEventListener('touchstart',unlock,true);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)start();});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!userPaused)start();});
+ refreshButton();
 })();
 </script>
 </body></html>
