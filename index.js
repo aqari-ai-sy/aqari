@@ -2467,7 +2467,7 @@ app.post('/api/reverse-requests/:requestId/accept/:offerId',requireSession,requi
 app.get('/api/admin/reverse-requests', requireAdmin, async (_req,res)=>{
   await reverseRequestsSchemaReady;
   try{
-    const r=await pool.query(`SELECT q.*,buyer.name AS buyer_name,buyer.phone AS buyer_phone,
+    const r=await pool.query(`SELECT q.*,buyer.name AS buyer_name,buyer.phone AS buyer_phone,buyer.account_type AS requester_type,
       COALESCE(json_agg(json_build_object(
         'id',o.id,'office_phone',o.office_phone,'office_name',office.name,
         'price',o.price,'currency',o.currency,'description',o.description,
