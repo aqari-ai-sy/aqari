@@ -2201,12 +2201,28 @@ loadSitePopups();fetchLiraScopeRate();
   if(fireworksSequenceTimer!==null){clearTimeout(fireworksSequenceTimer);fireworksSequenceTimer=null}
   resizeFireworksCanvas();fireworksLayer.classList.add('is-active');
   const count=Math.max(1,Math.min(20,Math.round(Number(fireworksSettings.fireworksCount)||20)));
-  // Fixed wide safe area. Every burst gets a fresh independent random X/Y.
+  // Random scatter across the screen, rejecting points that land too close to earlier bursts.
   const xMin=8,xMax=92,yMin=12,yMax=78;
-  const randomBurstPoint=()=>({
-   x:fireworksCanvasWidth*((xMin+Math.random()*(xMax-xMin))/100),
-   y:fireworksCanvasHeight*((yMin+Math.random()*(yMax-yMin))/100)
-  });
+  const minSpacing=Math.min(fireworksCanvasWidth,fireworksCanvasHeight)*.20;
+  const burstPoints=[];
+  const randomBurstPoint=()=>{
+   let bestPoint=null,bestDistance=-1;
+   for(let attempt=0;attempt<160;attempt++){
+    const candidate={
+     x:fireworksCanvasWidth*((xMin+Math.random()*(xMax-xMin))/100),
+     y:fireworksCanvasHeight*((yMin+Math.random()*(yMax-yMin))/100)
+    };
+    let nearest=Infinity;
+    for(const previous of burstPoints){
+     const dx=candidate.x-previous.x,dy=candidate.y-previous.y;
+     nearest=Math.min(nearest,Math.hypot(dx,dy));
+    }
+    if(!burstPoints.length||nearest>=minSpacing){bestPoint=candidate;break}
+    if(nearest>bestDistance){bestDistance=nearest;bestPoint=candidate}
+   }
+   burstPoints.push(bestPoint);
+   return bestPoint;
+  };
   let burstNumber=0;
   const launchNextBurst=()=>{
    if(!fireworksLayer.classList.contains('is-active')){fireworksSequenceTimer=null;return}
