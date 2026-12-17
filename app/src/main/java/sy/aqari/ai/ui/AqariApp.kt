@@ -1793,7 +1793,7 @@ private fun SimplePage(title: String, description: String) {
 }
 
 
-private const val PRIVACY_POLICY_TEXT = """
+private val PRIVACY_POLICY_TEXT = """
 1. نطاق هذه السياسة
 توضح هذه السياسة كيفية تعامل عقاري AI مع المعلومات عند استخدام الموقع والتطبيقات وخدمات المساعد الذكي والسوق العقاري ودليل المكاتب والطلبات والعروض والإشعارات والأدوات. نعالج المعلومات بالقدر اللازم لتشغيل هذه الخدمات وحمايتها وتحسينها.
 
@@ -1835,7 +1835,7 @@ private const val PRIVACY_POLICY_TEXT = """
 المنصة ليست موجهة للأطفال. وقد نحدّث هذه السياسة عند إضافة ميزات أو تغيير طريقة المعالجة، وسننشر النسخة المعدلة هنا مع تحديث تاريخها. للاستفسارات أو طلبات الخصوصية، استخدم قسم «تواصل معنا» داخل عقاري AI.
 """.trimIndent()
 
-private const val TERMS_OF_USE_TEXT = """
+private val TERMS_OF_USE_TEXT = """
 1. الموافقة على الشروط
 باستخدامك موقع عقاري AI أو تطبيقاته أو إنشاء حساب فيها، فإنك توافق على هذه الشروط وسياسة الخصوصية. إذا لم توافق عليها، فتوقف عن استخدام الخدمات التي تتطلب الموافقة.
 
@@ -1900,6 +1900,7 @@ private fun MyAdsPage(context: Context) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ComplaintsPage(context: Context) {
     var name by remember { mutableStateOf("") }
