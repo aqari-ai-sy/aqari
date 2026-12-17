@@ -2074,13 +2074,13 @@ loadSitePopups();fetchLiraScopeRate();
   fireworksAudioAttempting=true;fireworksAudio.currentTime=0;
   const attempt=fireworksAudio.play();
   if(attempt&&typeof attempt.then==='function'){
-   attempt.then(()=>{fireworksAudioPlayed=true;fireworksAudioPending=false;fireworksAudioAttempting=false;scheduleFireworksBurst();if(fireworksToast)fireworksToast.remove();fireworksToast=null})
+   attempt.then(()=>{fireworksAudioPlayed=true;fireworksAudioPending=false;fireworksAudioAttempting=false;if(fireworksToast)fireworksToast.remove();fireworksToast=null})
     .catch(()=>{fireworksAudioAttempting=false;showFireworksSoundPrompt()});
-  }else{fireworksAudioPlayed=true;fireworksAudioPending=false;fireworksAudioAttempting=false;scheduleFireworksBurst()}
+  }else{fireworksAudioPlayed=true;fireworksAudioPending=false;fireworksAudioAttempting=false}
  }
  function scheduleFireworksBurst(){
   if(fireworksLaunchTimer!==null)clearTimeout(fireworksLaunchTimer);
-  fireworksLaunchTimer=window.setTimeout(()=>{fireworksLaunchTimer=null;if(fireworksAudioPlayed&&!document.hidden)queueFullScreenSalvo()},3000);
+  fireworksLaunchTimer=window.setTimeout(()=>{fireworksLaunchTimer=null;if(!document.hidden)queueFullScreenSalvo()},0);
  }
  function showFireworksSoundPrompt(){
   if(fireworksAudioPlayed||fireworksToast||!document.body)return;
@@ -2198,6 +2198,8 @@ loadSitePopups();fetchLiraScopeRate();
  function launchFireworks(){
   if(!fireworksLayer)return;
   if(fireworksLaunchTimer!==null){clearTimeout(fireworksLaunchTimer);fireworksLaunchTimer=null}
+  // Visuals must never depend on autoplay permission for audio.
+  queueFullScreenSalvo();
   fireworksAudioPending=true;fireworksAudioPlayed=false;playFireworkSound();
   if(fireworksAudioPending){
    const resumeAudio=()=>playFireworkSound();
@@ -2236,7 +2238,7 @@ loadSitePopups();fetchLiraScopeRate();
   if(mode==='repeat'){
    launchFireworks();
    fireworksTimer=window.setInterval(()=>{if(!document.hidden)launchFireworks()},interval*1000);
-  }else if(shouldLaunchByMode(mode)){launchFireworks()}
+  }else if((mode==='visit'&&!lastFireworksEnabled)||shouldLaunchByMode(mode)){launchFireworks()}
  }
  function previewFireworks(){launchFireworks()}
  const isFireworksPreview=new URLSearchParams(location.search).get('aqariFireworksPreview')==='1';
