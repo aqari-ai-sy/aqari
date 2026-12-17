@@ -1042,6 +1042,8 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
             var rooms by remember { mutableStateOf("") }
             var phone by remember { mutableStateOf("") }
             var description by remember { mutableStateOf("") }
+            var generatedCardBitmap by remember { mutableStateOf<Bitmap?>(null) }
+            var cardStatus by remember { mutableStateOf("") }
             Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("مصمّم بطاقة العقار", color = AqariText, fontWeight = FontWeight.Bold)
@@ -1051,7 +1053,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                     OutlinedTextField(size, { size = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المساحة (م²)") })
                     OutlinedTextField(rooms, { rooms = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عدد الغرف") })
                     OutlinedTextField(phone, { phone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم التواصل / المكتب") })
-                    OutlinedTextField(description, { description = it }, modifier = Modifier.fillMaxWidth(), label = { Text("وصف مختصر") })
+                    OutlinedTextField(description, { description = it }, modifier = Modifier.fillMaxWidth(), label = { Text("وصف مختصر") }, minLines = 2)
                     Card(colors = CardDefaults.cardColors(containerColor = AqariSurfaceAlt)) {
                         Column(Modifier.padding(12.dp)) {
                             Text(title.ifBlank { "عنوان العقار" }, color = AqariGold, fontWeight = FontWeight.Bold)
@@ -1062,6 +1064,28 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                             Text(description, color = AqariText, fontSize = 11.sp)
                         }
                     }
+                    Button(onClick = {
+                        scope.launch {
+                            generatedCardBitmap = withContext(Dispatchers.Default) {
+                                generatePropertyCardBitmap(title, region, price, size, rooms, phone, description)
+                            }
+                            cardStatus = "تم إنشاء صورة البطاقة."
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("توليد صورة البطاقة") }
+                    generatedCardBitmap?.let { bitmap ->
+                        Image(
+                            bitmap = bitmap.asImageBitmap(),
+                            contentDescription = "صورة بطاقة العقار",
+                            modifier = Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(12.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                        OutlinedButton(onClick = {
+                            scope.launch {
+                                cardStatus = withContext(Dispatchers.IO) { savePropertyCardImage(context, bitmap) }
+                            }
+                        }, modifier = Modifier.fillMaxWidth()) { Text("حفظ الصورة في المعرض") }
+                    }
+                    if (cardStatus.isNotBlank()) Text(cardStatus, color = AqariGold, fontSize = 11.sp)
                 }
             }
         }
@@ -2034,5 +2058,124 @@ private fun saveContractDraftPdf(context: Context, title: String, body: String):
         runCatching { document.close() }
         runCatching { context.contentResolver.delete(uri, null, null) }
         "تعذر إنشاء PDF: " + (error.message ?: "خطأ غير معروف")
+    }
+}
+
+
+private fun generatePropertyCardBitmap(
+    title: String, region: String, price: String, size: String, rooms: String, phone: String, description: String
+): Bitmap {
+    val bitmap = Bitmap.createBitmap(1400, 760, Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(bitmap)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    paint.shader = android.graphics.LinearGradient(
+        0f, 0f, 0f, 760f,
+        intArrayOf(android.graphics.Color.rgb(24, 35, 49), android.graphics.Color.rgb(183, 140, 98), android.graphics.Color.rgb(224, 185, 130)),
+        floatArrayOf(0f, 0.55f, 1f),
+        android.graphics.Shader.TileMode.CLAMP
+    )
+    canvas.drawRect(0f, 0f, 1400f, 760f, paint)
+    paint.shader = null
+    paint.color = android.graphics.Color.argb(65, 255, 224, 166)
+    canvas.drawCircle(1080f, 190f, 360f, paint)
+    paint.color = android.graphics.Color.rgb(51, 59, 64)
+    for (i in 0 until 13) {
+        val x = i * 118f - 20f
+        val h = 100f + (i * 47 % 130)
+        canvas.drawRect(x, 430f - h, x + 82f, 430f, paint)
+        val windowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.rgb(215, 183, 138) }
+        var y = 450f - h
+        while (y < 420f) {
+            var xx = x + 13f
+            while (xx < x + 70f) {
+                canvas.drawRect(xx, y, xx + 8f, y + 12f, windowPaint)
+                xx += 25f
+            }
+            y += 28f
+        }
+    }
+    paint.color = android.graphics.Color.rgb(37, 42, 44)
+    canvas.drawRect(265f, 300f, 1055f, 650f, paint)
+    paint.color = android.graphics.Color.rgb(215, 198, 170)
+    val roof = android.graphics.Path().apply {
+        moveTo(220f, 315f); lineTo(650f, 105f); lineTo(1100f, 315f); close()
+    }
+    canvas.drawPath(roof, paint)
+    paint.color = android.graphics.Color.rgb(180, 155, 120)
+    canvas.drawRect(300f, 320f, 1020f, 630f, paint)
+    paint.color = android.graphics.Color.rgb(52, 61, 66)
+    canvas.drawRect(355f, 365f, 575f, 545f, paint)
+    canvas.drawRect(635f, 365f, 855f, 545f, paint)
+    canvas.drawRect(890f, 365f, 975f, 630f, paint)
+    paint.shader = android.graphics.LinearGradient(0f, 365f, 0f, 550f, android.graphics.Color.rgb(141, 162, 166), android.graphics.Color.rgb(38, 58, 67), android.graphics.Shader.TileMode.CLAMP)
+    canvas.drawRect(365f, 375f, 565f, 535f, paint)
+    canvas.drawRect(645f, 375f, 845f, 535f, paint)
+    paint.shader = null
+    paint.color = android.graphics.Color.rgb(213, 193, 158)
+    paint.strokeWidth = 9f
+    canvas.drawLine(465f, 375f, 465f, 535f, paint)
+    canvas.drawLine(745f, 375f, 745f, 535f, paint)
+    paint.color = android.graphics.Color.rgb(27, 37, 40)
+    canvas.drawRect(910f, 470f, 954f, 630f, paint)
+    paint.color = android.graphics.Color.rgb(196, 161, 109)
+    canvas.drawRect(920f, 480f, 944f, 630f, paint)
+    paint.color = android.graphics.Color.rgb(117, 99, 75)
+    canvas.drawRect(190f, 630f, 1210f, 658f, paint)
+    paint.color = android.graphics.Color.rgb(38, 58, 48)
+    canvas.drawRect(0f, 658f, 1400f, 760f, paint)
+    for (i in 0 until 18) {
+        paint.color = if (i % 2 == 0) android.graphics.Color.rgb(83, 107, 74) else android.graphics.Color.rgb(64, 90, 67)
+        val x = i * 84f + 15f
+        canvas.drawCircle(x, 650f - (i % 3) * 13f, 35f + (i % 4) * 5f, paint)
+    }
+    paint.color = android.graphics.Color.argb(70, 18, 20, 20)
+    canvas.drawRect(0f, 0f, 1400f, 760f, paint)
+    paint.color = android.graphics.Color.argb(190, 12, 15, 17)
+    canvas.drawRect(0f, 0f, 1400f, 130f, paint)
+    drawRtlCardText(canvas, title.ifBlank { "تصوّر معماري للعقار" }, 70f, 22f, 1260, 38f, android.graphics.Color.rgb(240, 212, 155), true)
+    drawRtlCardText(canvas, "AQARI AI · PROPERTY VISUAL", 70f, 70f, 1260, 20f, android.graphics.Color.WHITE, false)
+    val details = listOf(region, price, size.takeIf { it.isNotBlank() }?.let { "$it م²" }.orEmpty(), rooms.takeIf { it.isNotBlank() }?.let { "$it غرف" }.orEmpty(), phone).filter { it.isNotBlank() }.joinToString("  ·  ")
+    if (details.isNotBlank()) drawRtlCardText(canvas, details, 70f, 675f, 1260, 24f, android.graphics.Color.WHITE, true)
+    if (description.isNotBlank()) drawRtlCardText(canvas, description, 70f, 710f, 1260, 18f, android.graphics.Color.WHITE, false)
+    return bitmap
+}
+
+private fun drawRtlCardText(
+    canvas: android.graphics.Canvas, text: String, x: Float, y: Float, width: Int, size: Float, color: Int, bold: Boolean
+) {
+    val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = size
+        this.color = color
+        typeface = Typeface.create("sans-serif", if (bold) Typeface.BOLD else Typeface.NORMAL)
+    }
+    val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
+        .setAlignment(Layout.Alignment.ALIGN_OPPOSITE)
+        .setTextDirection(TextDirectionHeuristics.RTL)
+        .build()
+    canvas.save()
+    canvas.translate(x, y)
+    layout.draw(canvas)
+    canvas.restore()
+}
+
+private fun savePropertyCardImage(context: Context, bitmap: Bitmap): String {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return "يتطلب حفظ الصورة في المعرض Android 10 أو أحدث."
+    val values = ContentValues().apply {
+        put(MediaStore.MediaColumns.DISPLAY_NAME, "AqariAI-Property-" + System.currentTimeMillis() + ".jpg")
+        put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
+        put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Aqari AI")
+        put(MediaStore.MediaColumns.IS_PENDING, 1)
+    }
+    val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+        ?: return "تعذر إنشاء الصورة في المعرض."
+    return try {
+        context.contentResolver.openOutputStream(uri, "w")?.use { output ->
+            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 92, output)) throw IllegalStateException("تعذر ضغط الصورة")
+        } ?: throw IllegalStateException("تعذر فتح ملف الصورة")
+        context.contentResolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+        "تم حفظ صورة البطاقة في المعرض ضمن مجلد الصور / Aqari AI."
+    } catch (error: Exception) {
+        runCatching { context.contentResolver.delete(uri, null, null) }
+        "تعذر حفظ الصورة: " + (error.message ?: "خطأ غير معروف")
     }
 }
