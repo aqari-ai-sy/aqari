@@ -119,6 +119,9 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
     var showTicker by remember { mutableStateOf(true) }
     var darkMode by remember { mutableStateOf(true) }
     var tickerText by remember { mutableStateOf("عقاري AI — المستشار العقاري الذكي") }
+    var tickerSpeedSeconds by remember { mutableStateOf(20f) }
+    var tickerBackgroundColor by remember { mutableStateOf(Color(0xFF171511)) }
+    var tickerTextColor by remember { mutableStateOf(Color(0xFFF0D99D)) }
     val homeAds = remember { mutableStateListOf<JSONObject>() }
     val context = LocalContext.current
     LaunchedEffect(Unit) {
@@ -127,6 +130,9 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
         if (bannerData != null) {
             showTicker = bannerData.optBoolean("enabled", true)
             tickerText = bannerData.optString("message").ifBlank { "عقاري AI — المستشار العقاري الذكي" }
+            tickerSpeedSeconds = bannerData.optDouble("speed_seconds", 20.0).toFloat().coerceIn(5f, 120f)
+            tickerBackgroundColor = parseTickerColor(bannerData.optString("background_color"), Color(0xFF171511), allowTransparent = true)
+            tickerTextColor = parseTickerColor(bannerData.optString("text_color"), Color(0xFFF0D99D))
         }
         val adsResponse = AqariApi.request(context, "/api/ads")
         val ads = adsResponse.optJSONArray("ads")
@@ -225,7 +231,7 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
                                     Icon(Icons.Outlined.AccountCircle, "حسابي", tint = MaterialTheme.colorScheme.onSurface)
                                 }
                             }
-                            if (showTicker) MovingTicker(tickerText)
+                            if (showTicker) MovingTicker(tickerText, tickerSpeedSeconds, tickerBackgroundColor, tickerTextColor)
                         }
                     }
                 ) { padding ->
@@ -296,16 +302,22 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
     }
 }
 
+
+private fun parseTickerColor(value: String, fallback: Color, allowTransparent: Boolean = false): Color {
+    if (allowTransparent && value.equals("transparent", ignoreCase = true)) return Color.Transparent
+    return runCatching { Color(android.graphics.Color.parseColor(value)) }.getOrDefault(fallback)
+}
+
 @Composable
-private fun MovingTicker(text: String) {
+private fun MovingTicker(text: String, speedSeconds: Float, backgroundColor: Color, textColor: Color) {
     val transition = rememberInfiniteTransition(label = "ticker")
     val x by transition.animateFloat(
         initialValue = 0f, targetValue = -360f,
-        animationSpec = infiniteRepeatable(tween(14000, easing = LinearEasing), RepeatMode.Restart),
+        animationSpec = infiniteRepeatable(tween((speedSeconds * 1000f).toInt().coerceIn(5000, 120000), easing = LinearEasing), RepeatMode.Restart),
         label = "tickerScroll"
     )
-    Box(Modifier.fillMaxWidth().height(34.dp).background(Color(0xFF171511)).clip(RoundedCornerShape(0.dp)), contentAlignment = Alignment.CenterStart) {
-        Text("$text     ✦     $text     ✦     $text", color = Color(0xFFF0D99D), fontSize = 11.sp, maxLines = 1, modifier = Modifier.offset(x = x.dp).padding(horizontal = 12.dp))
+    Box(Modifier.fillMaxWidth().height(34.dp).background(backgroundColor).clip(RoundedCornerShape(0.dp)), contentAlignment = Alignment.CenterStart) {
+        Text("$text     ✦     $text     ✦     $text", color = textColor, fontSize = 11.sp, maxLines = 1, modifier = Modifier.offset(x = x.dp).padding(horizontal = 12.dp))
     }
 }
 
