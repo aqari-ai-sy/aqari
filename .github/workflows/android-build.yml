@@ -13,6 +13,7 @@ concurrency:
 jobs:
   assemble:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - name: Configure Firebase for the user app
