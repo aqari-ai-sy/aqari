@@ -2055,7 +2055,7 @@ loadSitePopups();fetchLiraScopeRate();
   updateSnowSurface();
   const type=symbols[config.effectType]?config.effectType:'snow',particle=document.createElement('span');
   particle.className='snowflake effect-'+type;particle.textContent=config.snowShape||symbols[type];
-  const pageHeight=snowPageHeight(),scrollTop=window.scrollY||window.pageYOffset||0,duration=config.snowSpeedSeconds*(.8+Math.random()*.4);
+  const pageHeight=snowPageHeight(),scrollTop=window.scrollY||window.pageYOffset||0,duration=config.snowSpeedSeconds*1.7*(.9+Math.random()*.2);
   particle.style.top=(scrollTop-42)+'px';particle.style.left=((window.scrollX||0)+Math.random()*window.innerWidth)+'px';
   particle.style.setProperty('--snow-fall-distance',Math.max(0,pageHeight+window.innerHeight-scrollTop+42)+'px');
   particle.style.fontSize=(type==='rain'?8:((mobile?14:18)+Math.random()*(mobile?8:12)))+'px';
