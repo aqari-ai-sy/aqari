@@ -159,6 +159,21 @@ object AqariApi {
         request(context, "/api/market/properties/$id/contact", "POST", JSONObject())
     suspend fun chat(context: Context, message: String, history: JSONArray = JSONArray()): JSONObject =
         request(context, "/api/chat", "POST", JSONObject().put("message", message).put("history", history), AqariApi.hasSession(context), 90000)
+    suspend fun getChatSessions(context: Context, phone: String): JSONObject =
+        request(context, "/api/get-sessions", "POST", JSONObject().put("phone", normalizePhone(phone)), true)
+
+    suspend fun getSavedChat(context: Context, phone: String, sessionId: String): JSONObject =
+        request(context, "/api/get-chat", "POST", JSONObject().put("phone", normalizePhone(phone)).put("sessionId", sessionId), true)
+
+    suspend fun saveChatSession(context: Context, phone: String, sessionId: String, history: JSONArray, title: String): JSONObject =
+        request(context, "/api/save-chat", "POST", JSONObject()
+            .put("phone", normalizePhone(phone)).put("sessionId", sessionId)
+            .put("history", history).put("title", title), true)
+
+    suspend fun deleteChatSession(context: Context, phone: String, sessionId: String): JSONObject =
+        request(context, "/api/clear-chat", "POST", JSONObject()
+            .put("phone", normalizePhone(phone)).put("sessionId", sessionId), true)
+
     suspend fun chatMedia(
         context: Context, message: String, image: String = "", audio: String = "",
         audioMimeType: String = "audio/mp4", history: JSONArray = JSONArray()
