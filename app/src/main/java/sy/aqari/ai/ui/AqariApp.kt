@@ -897,16 +897,42 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
         }
         item {
             var rawOffers by remember { mutableStateOf("") }
-            var formattedOffers by remember { mutableStateOf("") }
+            var contact by remember { mutableStateOf("") }
+            var offers by remember { mutableStateOf(listOf<String>()) }
+            var offerNotice by remember { mutableStateOf("") }
             Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("منسّق عروض الواتساب", color = AqariText, fontWeight = FontWeight.Bold)
-                    OutlinedTextField(rawOffers, { rawOffers = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الصق نص العروض") }, minLines = 4)
+                    Text("الصق محادثة واتساب كاملة؛ يفصل المنسّق الرسائل المنفصلة وينظّف ترويسات المرسلين والتواريخ. تتم المعالجة محلياً على الجهاز.", color = AqariMuted, fontSize = 11.sp, lineHeight = 19.sp)
+                    OutlinedTextField(rawOffers, { rawOffers = it.take(30000) }, modifier = Modifier.fillMaxWidth(), label = { Text("نص عروض الواتساب") }, minLines = 6)
+                    Text(rawOffers.length.toString() + " / 30000", color = AqariMuted, fontSize = 10.sp)
+                    OutlinedTextField(contact, { contact = it.take(40) }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم التواصل الذي تريد إظهاره (اختياري)") })
                     Button(onClick = {
-                        val pieces = rawOffers.split(Regex("\\n\\s*(?=(?:عرض|العرض)\\s*\\d+|[-•])")).map { it.trim() }.filter { it.isNotBlank() }
-                        formattedOffers = if (pieces.isEmpty()) "أدخل نص العروض أولاً." else pieces.mapIndexed { index, value -> "العرض " + (index+1) + "\n" + value }.joinToString("\n\n──────────\n\n")
-                    }) { Text("تنسيق وفصل العروض") }
-                    if (formattedOffers.isNotBlank()) Text(formattedOffers, color = AqariMuted, fontSize = 11.sp)
+                        val blocks = splitWhatsAppOfferBlocks(rawOffers)
+                        offers = blocks.mapIndexed { index, block ->
+                            "🏡 *عرض عقاري " + (index + 1) + "*\n" + block + if (contact.isNotBlank()) "\n\n☎ للتواصل: " + contact.trim() else ""
+                        }
+                        offerNotice = if (offers.isEmpty()) "الصق رسائل العروض أولاً حتى نتمكن من تنسيقها." else "تم استخراج " + offers.size + " إعلانات منفصلة وتنظيف ترويسات واتساب."
+                    }, modifier = Modifier.fillMaxWidth()) { Text("تنسيق وفصل العروض") }
+                    if (offerNotice.isNotBlank()) Text(offerNotice, color = AqariGold, fontSize = 11.sp)
+                    offers.forEachIndexed { index, offer ->
+                        Card(colors = CardDefaults.cardColors(containerColor = AqariSurfaceAlt), shape = RoundedCornerShape(12.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Text("العرض " + (index + 1), color = AqariGold, fontWeight = FontWeight.Bold)
+                                OutlinedTextField(
+                                    value = offer,
+                                    onValueChange = { updated -> offers = offers.toMutableList().also { it[index] = updated } },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    minLines = 5
+                                )
+                                OutlinedButton(onClick = { clipboard.setText(AnnotatedString(offer)) }, modifier = Modifier.fillMaxWidth()) { Text("نسخ هذا الإعلان") }
+                            }
+                        }
+                    }
+                    if (offers.isNotEmpty()) {
+                        Button(onClick = { clipboard.setText(AnnotatedString(offers.joinToString("\n\n━━━━━━━━━━━━━━\n\n"))) }, modifier = Modifier.fillMaxWidth()) { Text("نسخ جميع الإعلانات") }
+                        TextButton(onClick = { offers = emptyList(); offerNotice = "تم مسح النتيجة." }) { Text("مسح النتائج") }
+                    }
                 }
             }
         }
@@ -1741,3 +1767,30 @@ private fun AppDownloadPage(context: Context) {
     }
 }
 
+
+
+private fun splitWhatsAppOfferBlocks(raw: String): List<String> {
+    val normalized = raw.replace("\r", "")
+        .replace(Regex("[\u200e\u200f\u202a-\u202e\u2066-\u2069]"), "")
+        .trim()
+    if (normalized.isBlank()) return emptyList()
+    val header = Regex("(?m)^\\s*\\[(?:[^\\]\\n]{4,45})\\]\\s*[^:\\n]{1,90}:\\s*")
+    val matches = header.findAll(normalized).toList()
+    val blocks = if (matches.isNotEmpty()) {
+        matches.mapIndexedNotNull { index, match ->
+            val start = match.range.last + 1
+            val end = matches.getOrNull(index + 1)?.range?.first ?: normalized.length
+            normalized.substring(start, end).trim().takeIf { it.isNotBlank() }
+        }
+    } else {
+        normalized.split(Regex("\\n\\s*\\n+|\\n\\s*(?:[-_=*•·]{4,}|[━─]{3,})\\s*\\n"))
+            .map { it.trim() }.filter { it.isNotBlank() }
+    }
+    val whatsappTimestamp = Regex("^\\d{1,2}[/.\\-]\\d{1,2}(?:[/.\\-]\\d{2,4})?,?\\s+\\d{1,2}:\\d{2}(?:\\s*[AP]M)?\\s+-\\s*[^:]{1,90}:\\s*", RegexOption.IGNORE_CASE)
+    val bracketHeader = Regex("^\\[(?:[^\\]]{4,45})\\]\\s*[^:]{1,90}:\\s*")
+    return blocks.mapNotNull { block ->
+        block.lineSequence().map { line ->
+            line.trim().replace(bracketHeader, "").replace(whatsappTimestamp, "").trim()
+        }.filter { it.isNotBlank() }.joinToString("\n").trim().takeIf { it.isNotBlank() }
+    }
+}
