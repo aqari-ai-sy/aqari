@@ -555,7 +555,7 @@ async function updateProperty(p,patch){
 $('refreshMarketBtn').onclick=loadMarket;$('refreshCompletedBtn').onclick=loadMarket;$('marketOtherFilter').onchange=loadMarketOther;$('refreshMarketOtherBtn').onclick=loadMarketOther;
 
 function defaultExtrasConfig(){
- return {musicEnabled:true,snowEnabled:true,fireworksEnabled:false,fireworksRepeatMode:'visit',fireworksIntervalSeconds:60,effectType:'snow',snowSpeedSeconds:12,snowDensity:22,snowShape:'❄',musicMode:'auto',musicVolume:32,musicButtonEnabled:true,activeTrackId:'',musicTracks:[]};
+ return {musicEnabled:true,snowEnabled:true,fireworksEnabled:false,fireworksRepeatMode:'visit',fireworksIntervalSeconds:60,fireworksCount:3,fireworksSizePercent:49,fireworksPositionXMin:18,fireworksPositionXMax:82,fireworksPositionYMin:22,fireworksPositionYMax:70,fireworksMinDistancePercent:16,fireworksBurstIntervalSeconds:1.1,fireworksStartDelaySeconds:3,fireworksDisplayDurationSeconds:7,fireworksBrandEnabled:true,fireworksYearText:'2027',fireworksBrandText:'AQARI AI',fireworksYearSizePercent:10.5,fireworksBrandSizePercent:3.2,fireworksYearRainbow:true,fireworksBrandRainbow:true,fireworksYearColor:'#ff3b5c',fireworksBrandColor:'#ff4d6d',fireworksOutlineColor:'#120c20',fireworksYearOutlineWidth:6,fireworksBrandOutlineWidth:3,effectType:'snow',snowSpeedSeconds:12,snowDensity:22,snowShape:'❄',musicMode:'auto',musicVolume:32,musicButtonEnabled:true,activeTrackId:'',musicTracks:[]};
 }
 let extrasConfig=defaultExtrasConfig();
 function renderMusicTracks(){
@@ -577,6 +577,8 @@ async function loadExtras(){
   if(!d||!d.appEffects)throw new Error('الخادم لم يُرجع إعدادات الإضافات.');
   extrasConfig={...defaultExtrasConfig(),...d.appEffects,musicTracks:Array.isArray(d.appEffects.musicTracks)?d.appEffects.musicTracks:[]};
   $('snowEnabled').checked=extrasConfig.snowEnabled;$('effectType').value=extrasConfig.effectType||'snow';$('fireworksEnabled').checked=extrasConfig.fireworksEnabled===true;$('fireworksRepeatMode').value=extrasConfig.fireworksRepeatMode||'visit';$('fireworksIntervalSeconds').value=extrasConfig.fireworksIntervalSeconds||60;$('fireworksState').textContent=extrasConfig.fireworksEnabled?'مفعّل':'متوقف';$('fireworksState').className='status'+(extrasConfig.fireworksEnabled?'':' off');$('snowSpeed').value=extrasConfig.snowSpeedSeconds;$('snowDensity').value=extrasConfig.snowDensity;$('snowShape').value=extrasConfig.snowShape;
+  ['fireworksStartDelaySeconds','fireworksCount','fireworksBurstIntervalSeconds','fireworksSizePercent','fireworksDisplayDurationSeconds','fireworksPositionXMin','fireworksPositionXMax','fireworksPositionYMin','fireworksPositionYMax','fireworksMinDistancePercent','fireworksYearText','fireworksBrandText','fireworksYearSizePercent','fireworksBrandSizePercent','fireworksYearColor','fireworksBrandColor','fireworksOutlineColor','fireworksYearOutlineWidth','fireworksBrandOutlineWidth'].forEach(id=>{if($(id))$(id).value=extrasConfig[id]??defaultExtrasConfig()[id]});
+  ['fireworksBrandEnabled','fireworksYearRainbow','fireworksBrandRainbow'].forEach(id=>{if($(id))$(id).checked=extrasConfig[id]!==false});
   $('musicEnabled').checked=extrasConfig.musicEnabled;$('musicMode').value=extrasConfig.musicMode;$('musicVolume').value=extrasConfig.musicVolume;$('musicButtonEnabled').checked=extrasConfig.musicButtonEnabled;
   $('snowState').textContent=extrasConfig.snowEnabled?'التأثير مفعّل':'التأثير متوقف';$('snowState').className='status'+(extrasConfig.snowEnabled?'':' off');$('musicState').textContent=extrasConfig.musicEnabled?'مفعّلة':'متوقفة';$('musicState').className='status'+(extrasConfig.musicEnabled?'':' off');renderMusicTracks();
   notice('extrasNotice','تم تحميل إعدادات الإضافات من الخادم.');
@@ -604,10 +606,40 @@ $('addMusicBtn').onclick=async()=>{
 };
 $('saveExtrasBtn').onclick=async()=>{
  if(!extrasConfig)extrasConfig=defaultExtrasConfig();const btn=$('saveExtrasBtn');btn.disabled=true;
- try{const speed=Number($('snowSpeed').value),density=Number($('snowDensity').value),volume=Number($('musicVolume').value);if(!Number.isFinite(speed)||speed<5||speed>30||!Number.isInteger(density)||density<5||density>60||!Number.isFinite(volume)||volume<0||volume>100)throw new Error('تحقق من سرعة التأثير وكثافته ومستوى الصوت قبل الحفظ.');const fireworksInterval=Number($('fireworksIntervalSeconds').value);if(!Number.isInteger(fireworksInterval)||fireworksInterval<15||fireworksInterval>300)throw new Error('فاصل تكرار الألعاب النارية يجب أن يكون بين 15 و300 ثانية.');const payload={...extrasConfig,fireworksEnabled:$('fireworksEnabled').checked,fireworksRepeatMode:$('fireworksRepeatMode').value,fireworksIntervalSeconds:fireworksInterval,snowEnabled:$('snowEnabled').checked,snowSpeedSeconds:speed,snowDensity:density,snowShape:$('snowShape').value,effectType:$('effectType').value,musicEnabled:$('musicEnabled').checked,musicMode:$('musicMode').value,musicVolume:volume,musicButtonEnabled:$('musicButtonEnabled').checked};
+ try{
+  const speed=Number($('snowSpeed').value),density=Number($('snowDensity').value),volume=Number($('musicVolume').value);
+  if(!Number.isFinite(speed)||speed<5||speed>30||!Number.isInteger(density)||density<5||density>60||!Number.isFinite(volume)||volume<0||volume>100)throw new Error('تحقق من سرعة التأثير وكثافته ومستوى الصوت قبل الحفظ.');
+  const readNumber=(id,min,max,integer=false)=>{const value=Number($(id).value);if(!Number.isFinite(value)||value<min||value>max||(integer&&!Number.isInteger(value)))throw new Error('تحقق من قيمة الحقل: '+id);return value};
+  const fireworks={
+   fireworksIntervalSeconds:readNumber('fireworksIntervalSeconds',5,3600,true),
+   fireworksStartDelaySeconds:readNumber('fireworksStartDelaySeconds',0,60),
+   fireworksCount:readNumber('fireworksCount',1,12,true),
+   fireworksBurstIntervalSeconds:readNumber('fireworksBurstIntervalSeconds',.2,10),
+   fireworksSizePercent:readNumber('fireworksSizePercent',10,70),
+   fireworksDisplayDurationSeconds:readNumber('fireworksDisplayDurationSeconds',2,30),
+   fireworksPositionXMin:readNumber('fireworksPositionXMin',0,100),
+   fireworksPositionXMax:readNumber('fireworksPositionXMax',0,100),
+   fireworksPositionYMin:readNumber('fireworksPositionYMin',0,100),
+   fireworksPositionYMax:readNumber('fireworksPositionYMax',0,100),
+   fireworksMinDistancePercent:readNumber('fireworksMinDistancePercent',0,60),
+   fireworksYearSizePercent:readNumber('fireworksYearSizePercent',3,20),
+   fireworksBrandSizePercent:readNumber('fireworksBrandSizePercent',1,10),
+   fireworksYearOutlineWidth:readNumber('fireworksYearOutlineWidth',0,16),
+   fireworksBrandOutlineWidth:readNumber('fireworksBrandOutlineWidth',0,12),
+   fireworksBrandEnabled:$('fireworksBrandEnabled').checked,
+   fireworksYearText:$('fireworksYearText').value.slice(0,24),
+   fireworksBrandText:$('fireworksBrandText').value.slice(0,40),
+   fireworksYearRainbow:$('fireworksYearRainbow').checked,
+   fireworksBrandRainbow:$('fireworksBrandRainbow').checked,
+   fireworksYearColor:$('fireworksYearColor').value,
+   fireworksBrandColor:$('fireworksBrandColor').value,
+   fireworksOutlineColor:$('fireworksOutlineColor').value
+  };
+  if(fireworks.fireworksPositionXMin>fireworks.fireworksPositionXMax||fireworks.fireworksPositionYMin>fireworks.fireworksPositionYMax)throw new Error('الحد الأدنى لمكان الظهور يجب ألا يتجاوز الحد الأعلى.');
+  const payload={...extrasConfig,...fireworks,fireworksEnabled:$('fireworksEnabled').checked,fireworksRepeatMode:$('fireworksRepeatMode').value,snowEnabled:$('snowEnabled').checked,snowSpeedSeconds:speed,snowDensity:density,snowShape:$('snowShape').value,effectType:$('effectType').value,musicEnabled:$('musicEnabled').checked,musicMode:$('musicMode').value,musicVolume:volume,musicButtonEnabled:$('musicButtonEnabled').checked};
   const d=await call('/api/admin/app-effects',{method:'POST',body:JSON.stringify(payload)});extrasConfig=d.appEffects;
   $('snowState').textContent=extrasConfig.snowEnabled?'مفعّل':'متوقف';$('snowState').className='status'+(extrasConfig.snowEnabled?'':' off');$('fireworksState').textContent=extrasConfig.fireworksEnabled?'مفعّل':'متوقف';$('fireworksState').className='status'+(extrasConfig.fireworksEnabled?'':' off');$('musicState').textContent=extrasConfig.musicEnabled?'مفعّلة':'متوقفة';$('musicState').className='status'+(extrasConfig.musicEnabled?'':' off');
-  renderMusicTracks();notice('extrasNotice','تم حفظ الإعدادات ونشرها. صفحات الموقع المفتوحة تلتقط التغيير خلال ثوانٍ، والجديدة تطبقه عند الفتح.');
+  renderMusicTracks();notice('extrasNotice','تم حفظ إعدادات الألعاب النارية وبقية الإضافات ونشرها. صفحات الموقع تلتقط التغييرات خلال ثوانٍ.');
  }catch(e){notice('extrasNotice',e.message,true)}finally{btn.disabled=false}
 };
 $('refreshExtrasBtn').onclick=loadExtras;
