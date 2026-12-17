@@ -1669,7 +1669,7 @@ app.post('/api/admin/banner', requireAdmin, async (req, res) => {
 
 
 
-const DEFAULT_SITE_EFFECTS = {"musicEnabled":true,"snowEnabled":true,"fireworksEnabled":false,"fireworksRepeatMode":"visit","fireworksIntervalSeconds":60,"snowSpeedSeconds":12,"snowDensity":22,"snowShape":"❄","musicMode":"auto","musicVolume":32,"musicButtonEnabled":true,"activeTrackId":"new-year-jazzy","musicTracks":[{"id":"new-year-jazzy","title":"موسيقى رأس السنة","url":"./yurasoop-new-year-jazzy-ambient-451718.mp3","enabled":true}]};
+const DEFAULT_SITE_EFFECTS = {"musicEnabled":true,"snowEnabled":true,"fireworksEnabled":false,"fireworksRepeatMode":"visit","fireworksIntervalSeconds":60,"snowSpeedSeconds":12,"snowDensity":22,"snowSpawnRate":10,"snowShape":"❄","musicMode":"auto","musicVolume":32,"musicButtonEnabled":true,"activeTrackId":"new-year-jazzy","musicTracks":[{"id":"new-year-jazzy","title":"موسيقى رأس السنة","url":"./yurasoop-new-year-jazzy-ambient-451718.mp3","enabled":true}]};
 function normalizeSiteEffects(raw = {}) {
  const source=raw&&typeof raw==='object'?raw:{},shapes=['❄','❅','❆','✻','✼','✨','🎊','💛','🫧','🍂','💧'],effectTypes=['snow','stars','confetti','hearts','bubbles','leaves','rain'],modes=['auto','interaction','manual'];
  const fireworksModes=['once','visit','repeat'];
@@ -1696,6 +1696,7 @@ function normalizeSiteEffects(raw = {}) {
   fireworksOutlineColor:fwColor(source.fireworksOutlineColor,'#120c20'),fireworksYearOutlineWidth:fwNum(source.fireworksYearOutlineWidth,6,0,16),fireworksBrandOutlineWidth:fwNum(source.fireworksBrandOutlineWidth,3,0,12),
   effectType:effectTypes.includes(source.effectType)?source.effectType:'snow',
   snowSpeedSeconds:Math.max(5,Math.min(1000,Number.isInteger(Number(source.snowSpeedSeconds))?Number(source.snowSpeedSeconds):12)),
+  snowSpawnRate:Math.max(1,Math.min(1000,Number.isInteger(Number(source.snowSpawnRate))?Number(source.snowSpawnRate):10)),
   snowDensity:Math.max(5,Math.min(1000,Number.isInteger(Number(source.snowDensity))?Number(source.snowDensity):22)),
   snowShape:shapes.includes(source.snowShape)?source.snowShape:'❄',musicMode:modes.includes(source.musicMode)?source.musicMode:'auto',
   musicVolume:Math.max(0,Math.min(100,Number.isFinite(Number(source.musicVolume))?Number(source.musicVolume):32)),
