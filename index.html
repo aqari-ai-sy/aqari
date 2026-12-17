@@ -2190,8 +2190,8 @@ loadSitePopups();fetchLiraScopeRate();
   if(fireworksSequenceTimer!==null){clearTimeout(fireworksSequenceTimer);fireworksSequenceTimer=null}
   resizeFireworksCanvas();fireworksLayer.classList.add('is-active');
   const count=Math.max(1,Math.min(12,Math.round(Number(fireworksSettings.fireworksCount)||3)));
-  const xMin=Math.max(0,Math.min(100,Number(fireworksSettings.fireworksPositionXMin)||0)),xMax=Math.max(xMin,Math.min(100,Number(fireworksSettings.fireworksPositionXMax)||100));
-  const yMin=Math.max(0,Math.min(100,Number(fireworksSettings.fireworksPositionYMin)||0)),yMax=Math.max(yMin,Math.min(100,Number(fireworksSettings.fireworksPositionYMax)||100));
+  const xMin=Math.max(0,Math.min(100,Number(fireworksSettings.fireworksPositionXMin))),xMax=Math.max(xMin,Math.max(0,Math.min(100,Number(fireworksSettings.fireworksPositionXMax))));
+  const yMin=Math.max(0,Math.min(100,Number(fireworksSettings.fireworksPositionYMin))),yMax=Math.max(yMin,Math.max(0,Math.min(100,Number(fireworksSettings.fireworksPositionYMax))));
   const minDistance=Math.min(fireworksCanvasWidth,fireworksCanvasHeight)*(Math.max(0,Math.min(60,Number(fireworksSettings.fireworksMinDistancePercent)||0))/100);
   const burstPoints=[];
   for(let n=0;n<count;n++){
