@@ -583,6 +583,9 @@ async function loadExtras(){
   extrasConfig={...defaultExtrasConfig(),...d.appEffects,musicTracks:Array.isArray(d.appEffects.musicTracks)?d.appEffects.musicTracks:[]};
   $('snowEnabled').checked=extrasConfig.snowEnabled;$('effectType').value=extrasConfig.effectType||'snow';$('fireworksEnabled').checked=extrasConfig.fireworksEnabled===true;$('fireworksRepeatMode').value=extrasConfig.fireworksRepeatMode||'visit';$('fireworksIntervalSeconds').value=extrasConfig.fireworksIntervalSeconds||60;$('fireworksState').textContent=extrasConfig.fireworksEnabled?'مفعّل':'متوقف';$('fireworksState').className='status'+(extrasConfig.fireworksEnabled?'':' off');$('snowSpeed').value=extrasConfig.snowSpeedSeconds;$('snowDensity').value=extrasConfig.snowDensity;$('snowShape').value=extrasConfig.snowShape;
   ['fireworksStartDelaySeconds','fireworksCount','fireworksBurstIntervalSeconds','fireworksSizePercent','fireworksDisplayDurationSeconds','fireworksPositionXMin','fireworksPositionXMax','fireworksPositionYMin','fireworksPositionYMax','fireworksMinDistancePercent','fireworksYearText','fireworksBrandText','fireworksYearSizePercent','fireworksBrandSizePercent','fireworksYearColor','fireworksBrandColor','fireworksOutlineColor','fireworksYearOutlineWidth','fireworksBrandOutlineWidth'].forEach(id=>{if($(id))$(id).value=extrasConfig[id]??defaultExtrasConfig()[id]});
+   const burstInput=$('fireworksBurstIntervalSeconds');
+   const burstValue=Number(burstInput.value);
+   if(!Number.isFinite(burstValue)||burstValue<0.2||burstValue>10){burstInput.value=defaultExtrasConfig().fireworksBurstIntervalSeconds;extrasConfig.fireworksBurstIntervalSeconds=defaultExtrasConfig().fireworksBurstIntervalSeconds;}
   ['fireworksBrandEnabled','fireworksYearRainbow','fireworksBrandRainbow'].forEach(id=>{if($(id))$(id).checked=extrasConfig[id]!==false});
   $('musicEnabled').checked=extrasConfig.musicEnabled;$('musicMode').value=extrasConfig.musicMode;$('musicVolume').value=extrasConfig.musicVolume;$('musicButtonEnabled').checked=extrasConfig.musicButtonEnabled;
   $('snowState').textContent=extrasConfig.snowEnabled?'التأثير مفعّل':'التأثير متوقف';$('snowState').className='status'+(extrasConfig.snowEnabled?'':' off');$('musicState').textContent=extrasConfig.musicEnabled?'مفعّلة':'متوقفة';$('musicState').className='status'+(extrasConfig.musicEnabled?'':' off');renderMusicTracks();
@@ -619,7 +622,7 @@ $('saveExtrasBtn').onclick=async()=>{
    fireworksIntervalSeconds:readNumber('fireworksIntervalSeconds',5,3600,true),
    fireworksStartDelaySeconds:readNumber('fireworksStartDelaySeconds',0,60),
    fireworksCount:readNumber('fireworksCount',1,12,true),
-   fireworksBurstIntervalSeconds:readNumber('fireworksBurstIntervalSeconds',.2,10),
+   fireworksBurstIntervalSeconds:(()=>{const v=Number($('fireworksBurstIntervalSeconds').value);if(!Number.isFinite(v)||v<0.2||v>10)throw new Error('الفاصل بين الانفجارات يجب أن يكون رقماً من 0.2 إلى 10 ثوانٍ.');return v})(),
    fireworksSizePercent:readNumber('fireworksSizePercent',10,70),
    fireworksDisplayDurationSeconds:readNumber('fireworksDisplayDurationSeconds',2,30),
    fireworksPositionXMin:readNumber('fireworksPositionXMin',0,100),
