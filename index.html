@@ -2183,17 +2183,13 @@ loadSitePopups();fetchLiraScopeRate();
   if(!fireworksLayer||!fireworksCtx)return;
   if(fireworksSequenceTimer!==null){clearTimeout(fireworksSequenceTimer);fireworksSequenceTimer=null}
   resizeFireworksCanvas();fireworksLayer.classList.add('is-active');
-  const burstPoints=[[.5,.27],[.2,.62],[.8,.62]];
+  const burstX=fireworksCanvasWidth*.5,burstY=fireworksCanvasHeight*.36;
   let burstNumber=0;
   const launchNextBurst=()=>{
    if(!fireworksLayer.classList.contains('is-active')){fireworksSequenceTimer=null;return}
-   if(burstNumber>=burstPoints.length){fireworksSequenceTimer=null;return}
-   const point=burstPoints[burstNumber];
-   const x=Math.max(24,Math.min(fireworksCanvasWidth-24,fireworksCanvasWidth*point[0]));
-   const y=Math.max(48,Math.min(fireworksCanvasHeight-48,fireworksCanvasHeight*point[1]));
-   addFireworkBurst(x,y,burstNumber===0);
+   addFireworkBurst(burstX,burstY,burstNumber===0);
    burstNumber++;
-   if(burstNumber<burstPoints.length)fireworksSequenceTimer=window.setTimeout(launchNextBurst,1100);
+   if(burstNumber<3)fireworksSequenceTimer=window.setTimeout(launchNextBurst,1100);
    else fireworksSequenceTimer=null;
   };
   launchNextBurst();
