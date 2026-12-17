@@ -909,7 +909,7 @@ private fun AdvisorPage(context: Context) {
                             Text("ما عندك محادثات محفوظة لسا.", color = AqariMuted, fontSize = 11.sp)
                         }
                         if (showSavedSessions) {
-                            items(savedSessions) { session ->
+                            savedSessions.forEach { session ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     TextButton(
                                         onClick = {
