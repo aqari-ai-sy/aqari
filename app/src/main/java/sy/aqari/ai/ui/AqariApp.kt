@@ -35,6 +35,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -72,7 +73,17 @@ private enum class AppPage(val title: String, val icon: ImageVector) {
     REVERSE("طلبات المنافسة", Icons.Outlined.Handshake),
     MY_LISTINGS("منشوراتي", Icons.Outlined.Inventory2),
     REFERRALS("دعوة الأصدقاء", Icons.Outlined.Share),
-    SUPPORT("تواصل معنا", Icons.Outlined.SupportAgent)
+    SUPPORT("تواصل معنا", Icons.Outlined.SupportAgent),
+    COST("حاسبة التكاليف", Icons.Outlined.Calculate),
+    CLADDING("حاسبة الإكساء", Icons.Outlined.Calculate),
+    SHARES("حاسبة الأسهم", Icons.Outlined.Calculate),
+    CONTRACT_COMPARE("مقارنة العقود والبنود", Icons.Outlined.CompareArrows),
+    CHECKLIST("قائمة الفحص", Icons.Outlined.Checklist),
+    PROPERTY_CARD("بطاقة العقار", Icons.Outlined.CreditCard),
+    WHATSAPP_OFFERS("منسّق عروض الواتساب", Icons.Outlined.Chat),
+    EXCHANGE("سعر الصرف", Icons.Outlined.CurrencyExchange),
+    AD_WRITER("كاتب الإعلانات", Icons.Outlined.Edit),
+    CONTRACT_DRAFTS("مسودات العقود", Icons.Outlined.Description)
 }
 
 private const val SUPPORT_PHONE = "963950509594"
@@ -109,7 +120,11 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
     val scope = rememberCoroutineScope()
     val navigationGroups = listOf(
         "القائمة الرئيسية" to listOf(AppPage.HOME, AppPage.ADVISOR, AppPage.OFFICES, AppPage.REVERSE, AppPage.NOTIFICATIONS, AppPage.MARKET),
-        "كل الأدوات" to listOf(AppPage.TOOLS),
+        "كل الأدوات" to listOf(
+            AppPage.TOOLS, AppPage.WHATSAPP_OFFERS, AppPage.PROPERTY_CARD, AppPage.CONTRACT_COMPARE,
+            AppPage.COST, AppPage.CLADDING, AppPage.SHARES, AppPage.CHECKLIST,
+            AppPage.AD_WRITER, AppPage.EXCHANGE, AppPage.CONTRACT_DRAFTS
+        ),
         "الدعم والمساعدة" to listOf(AppPage.SUPPORT, AppPage.MY_LISTINGS),
         "حسابك" to listOf(AppPage.PROFILE, AppPage.REFERRALS)
     )
@@ -212,7 +227,10 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
                                     commercialActivationConfirmed = active
                                     PushNotifications.register(context)
                                 })
-                            AppPage.TOOLS -> ToolsPage(context)
+                            AppPage.TOOLS, AppPage.COST, AppPage.CLADDING, AppPage.SHARES,
+                            AppPage.CONTRACT_COMPARE, AppPage.CHECKLIST, AppPage.PROPERTY_CARD,
+                            AppPage.WHATSAPP_OFFERS, AppPage.EXCHANGE, AppPage.AD_WRITER,
+                            AppPage.CONTRACT_DRAFTS -> ToolsPage(context, page)
                             AppPage.ADVISOR -> AdvisorPage(context)
                             AppPage.OFFICES -> OfficesPage(context)
                             AppPage.NOTIFICATIONS -> NotificationsPage(context)
@@ -665,7 +683,24 @@ private fun AdvisorPage(context: Context) {
 }
 
 @Composable
-private fun ToolsPage(context: Context) {
+private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
+    val listState = rememberLazyListState()
+    LaunchedEffect(focusPage) {
+        val targetIndex = when (focusPage) {
+            AppPage.COST -> 1
+            AppPage.CLADDING -> 2
+            AppPage.SHARES -> 3
+            AppPage.CONTRACT_COMPARE -> 4
+            AppPage.CHECKLIST -> 5
+            AppPage.PROPERTY_CARD -> 6
+            AppPage.WHATSAPP_OFFERS -> 7
+            AppPage.EXCHANGE -> 8
+            AppPage.AD_WRITER -> 9
+            AppPage.CONTRACT_DRAFTS -> 10
+            else -> 0
+        }
+        listState.animateScrollToItem(targetIndex)
+    }
     var area by remember { mutableStateOf("100") }
     var rate by remember { mutableStateOf("150") }
     var extra by remember { mutableStateOf("10") }
@@ -681,7 +716,7 @@ private fun ToolsPage(context: Context) {
     var busy by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
-    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("مركز الأدوات العقارية", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
         item {
             Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
@@ -907,7 +942,6 @@ private fun ToolsPage(context: Context) {
                 }
             }
         }
-        item { Text("حاسبة الإكساء والأسهم وبطاقة العقار والمقارنات وقائمة الفحص لم تُربط بعد بصيغ الموقع الأصلية.", color = AqariMuted, fontSize = 11.sp) }
     }
 }
 
