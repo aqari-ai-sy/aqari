@@ -2183,18 +2183,17 @@ loadSitePopups();fetchLiraScopeRate();
   if(!fireworksLayer||!fireworksCtx)return;
   if(fireworksSequenceTimer!==null){clearTimeout(fireworksSequenceTimer);fireworksSequenceTimer=null}
   resizeFireworksCanvas();fireworksLayer.classList.add('is-active');
-  const burstPositions=[
-   {x:fireworksCanvasWidth*.5,y:fireworksCanvasHeight*.27},
-   {x:fireworksCanvasWidth*.2,y:fireworksCanvasHeight*.62},
-   {x:fireworksCanvasWidth*.8,y:fireworksCanvasHeight*.62}
-  ];
+  const burstPoints=[[.5,.27],[.2,.62],[.8,.62]];
   let burstNumber=0;
   const launchNextBurst=()=>{
    if(!fireworksLayer.classList.contains('is-active')){fireworksSequenceTimer=null;return}
-   const position=burstPositions[burstNumber];
-   addFireworkBurst(position.x,position.y,burstNumber===0);
+   if(burstNumber>=burstPoints.length){fireworksSequenceTimer=null;return}
+   const point=burstPoints[burstNumber];
+   const x=Math.max(24,Math.min(fireworksCanvasWidth-24,fireworksCanvasWidth*point[0]));
+   const y=Math.max(48,Math.min(fireworksCanvasHeight-48,fireworksCanvasHeight*point[1]));
+   addFireworkBurst(x,y,burstNumber===0);
    burstNumber++;
-   if(burstNumber<burstPositions.length)fireworksSequenceTimer=window.setTimeout(launchNextBurst,1100);
+   if(burstNumber<burstPoints.length)fireworksSequenceTimer=window.setTimeout(launchNextBurst,1100);
    else fireworksSequenceTimer=null;
   };
   launchNextBurst();
