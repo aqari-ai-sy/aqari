@@ -2223,7 +2223,7 @@ loadSitePopups();fetchLiraScopeRate();
   if(fireworksLaunchTimer!==null){clearTimeout(fireworksLaunchTimer);fireworksLaunchTimer=null}
   if(fireworksSequenceTimer!==null){clearTimeout(fireworksSequenceTimer);fireworksSequenceTimer=null}
   if(fireworksRaf)cancelAnimationFrame(fireworksRaf);
-  fireworksRaf=0;fireworksLastPaint=0;fireworksPendingBursts=0;fireworkParticles=[];
+  fireworksRaf=0;fireworksLastPaint=0;fireworksPendingBursts=0;fireworkParticles=[];fireworksYearLabels=[];
   if(fireworksCtx)fireworksCtx.clearRect(0,0,fireworksCanvasWidth,fireworksCanvasHeight);
   if(fireworksLayer)fireworksLayer.classList.remove('is-active');
  }
