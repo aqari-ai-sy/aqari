@@ -589,6 +589,12 @@ private fun NotificationsPage(context: Context) {
 private fun AdvisorPage(context: Context) {
     data class ChatLine(val text: String, val assistant: Boolean)
     val lines = remember { mutableStateListOf<ChatLine>() }
+    val savedSessions = remember { mutableStateListOf<JSONObject>() }
+    var currentPhone by remember { mutableStateOf("") }
+    var currentSessionId by remember { mutableStateOf("") }
+    var showSavedSessions by remember { mutableStateOf(false) }
+    var sessionsLoading by remember { mutableStateOf(false) }
+    var deleteSessionTarget by remember { mutableStateOf<JSONObject?>(null) }
     var draft by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
@@ -600,6 +606,32 @@ private fun AdvisorPage(context: Context) {
     var liveActive by remember { mutableStateOf(false) }
     var liveMuted by remember { mutableStateOf(false) }
     var selectedVoice by remember { mutableStateOf("Aoede") }
+
+    suspend fun refreshSavedSessions() {
+        if (currentPhone.isBlank()) return
+        sessionsLoading = true
+        val response = AqariApi.getChatSessions(context, currentPhone)
+        savedSessions.clear()
+        val rows = response.optJSONArray("sessions")
+        if (rows != null) for (i in 0 until rows.length()) {
+            rows.optJSONObject(i)?.let { savedSessions.add(it) }
+        }
+        if (response.has("_error")) error = response.optString("_error")
+        sessionsLoading = false
+    }
+
+    LaunchedEffect(AqariApi.hasSession(context)) {
+        if (AqariApi.hasSession(context)) {
+            val profile = AqariApi.profile(context)
+            currentPhone = profile.optString("phone")
+            if (currentPhone.isNotBlank()) refreshSavedSessions()
+        } else {
+            currentPhone = ""
+            currentSessionId = ""
+            savedSessions.clear()
+        }
+    }
+
     val liveClient = remember(context) {
         LiveVoiceClient(context,
             onStatus = { liveStatus = it },
@@ -635,8 +667,70 @@ private fun AdvisorPage(context: Context) {
             }
         }
     }
+
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text("المستشار العقاري الذكي", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("المحادثات المحفوظة", color = AqariGold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        TextButton(onClick = {
+                            lines.clear()
+                            currentSessionId = ""
+                            error = ""
+                            imageData = ""
+                            showSavedSessions = false
+                        }) { Text("محادثة جديدة") }
+                    }
+                    if (currentPhone.isBlank()) {
+                        Text("سجّل الدخول لحفظ محادثاتك والعودة إليها من أي جهاز.", color = AqariMuted, fontSize = 11.sp)
+                    } else {
+                        TextButton(onClick = { showSavedSessions = !showSavedSessions; if (showSavedSessions) scope.launch { refreshSavedSessions() } }) {
+                            Text(if (showSavedSessions) "إخفاء المحادثات" else "عرض المحادثات السابقة (" + savedSessions.size + ")")
+                        }
+                        if (showSavedSessions && sessionsLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = AqariGold)
+                        if (showSavedSessions && savedSessions.isEmpty() && !sessionsLoading) {
+                            Text("ما عندك محادثات محفوظة لسا.", color = AqariMuted, fontSize = 11.sp)
+                        }
+                        if (showSavedSessions) {
+                            items(savedSessions) { session ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(
+                                        onClick = {
+                                            scope.launch {
+                                                val id = session.optString("id")
+                                                val response = AqariApi.getSavedChat(context, currentPhone, id)
+                                                val history = response.optJSONArray("history")
+                                                if (history == null) {
+                                                    error = response.optString("_error", response.optString("error", "تعذر فتح المحادثة"))
+                                                } else {
+                                                    lines.clear()
+                                                    for (i in 0 until history.length()) {
+                                                        val row = history.optJSONObject(i) ?: continue
+                                                        val text = row.optString("text")
+                                                        if (text.isNotBlank()) lines.add(ChatLine(text, row.optString("role") == "assistant"))
+                                                    }
+                                                    currentSessionId = id
+                                                    showSavedSessions = false
+                                                    error = ""
+                                                }
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text(session.optString("title", "محادثة بدون عنوان"), color = AqariText, maxLines = 1)
+                                    }
+                                    IconButton(onClick = { deleteSessionTarget = session }) {
+                                        Icon(Icons.Outlined.Delete, contentDescription = "حذف المحادثة", tint = MaterialTheme.colorScheme.error)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
         if (lines.isEmpty()) item { Text("مرحباً بك في عقاري AI. أنا مستشارك القانوني العقاري. كيف فيني ساعدك اليوم؟", color = AqariMuted) }
         item {
             Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
@@ -689,11 +783,49 @@ private fun AdvisorPage(context: Context) {
                     val result = AqariApi.chatMedia(context, question, image = attachedImage, history = history)
                     imageData = ""
                     val reply = result.optString("reply")
-                    if (reply.isNotBlank()) lines.add(ChatLine(reply, true)) else error = result.optString("_error", "تعذر الحصول على رد")
+                    if (reply.isNotBlank()) {
+                        lines.add(ChatLine(reply, true))
+                        if (currentPhone.isNotBlank()) {
+                            if (currentSessionId.isBlank()) currentSessionId = "session_" + System.currentTimeMillis()
+                            val savedHistory = JSONArray()
+                            lines.forEach { savedHistory.put(JSONObject().put("role", if (it.assistant) "assistant" else "user").put("text", it.text)) }
+                            val title = lines.firstOrNull { !it.assistant }?.text?.take(35)?.ifBlank { "محادثة بصورة" } ?: "محادثة بصورة"
+                            val save = AqariApi.saveChatSession(context, currentPhone, currentSessionId, savedHistory, title)
+                            if (save.optBoolean("success")) refreshSavedSessions()
+                            else error = save.optString("_error", save.optString("error", "تعذر حفظ المحادثة"))
+                        }
+                    } else error = result.optString("_error", "تعذر الحصول على رد")
                     busy = false
                 }
             }) { Text(if (busy) "جار الاتصال بخوادم عقاري AI..." else "إرسال السؤال") }
         }
+    }
+
+    if (deleteSessionTarget != null) {
+        AlertDialog(
+            onDismissRequest = { deleteSessionTarget = null },
+            title = { Text("حذف المحادثة؟", color = AqariGold) },
+            text = { Text("سيتم حذف المحادثة المحفوظة من حسابك.", color = AqariText) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val target = deleteSessionTarget
+                    deleteSessionTarget = null
+                    if (target != null) scope.launch {
+                        val id = target.optString("id")
+                        val response = AqariApi.deleteChatSession(context, currentPhone, id)
+                        if (response.optBoolean("success")) {
+                            if (currentSessionId == id) {
+                                currentSessionId = ""
+                                lines.clear()
+                            }
+                            refreshSavedSessions()
+                        } else error = response.optString("_error", response.optString("error", "تعذر حذف المحادثة"))
+                    }
+                }) { Text("حذف", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { deleteSessionTarget = null }) { Text("إلغاء") } },
+            containerColor = MaterialTheme.colorScheme.surface
+        )
     }
 }
 
