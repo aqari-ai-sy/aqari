@@ -2057,14 +2057,14 @@ loadSitePopups();fetchLiraScopeRate();
   particle.className='snowflake effect-'+type;particle.textContent=config.snowShape||symbols[type];
   const pageHeight=snowPageHeight(),scrollTop=window.scrollY||window.pageYOffset||0;
   const fallDistance=Math.max(0,pageHeight+window.innerHeight-scrollTop+42);
-  const duration=Math.max(60,fallDistance*config.snowSpeedSeconds/240)*(.95+Math.random()*.1);
+  const duration=Math.max(5,Math.min(1000,Number(config.snowSpeedSeconds)||12))*(.95+Math.random()*.1);
   particle.style.top=(scrollTop-42)+'px';particle.style.left=((window.scrollX||0)+Math.random()*window.innerWidth)+'px';
   particle.style.setProperty('--snow-fall-distance',fallDistance+'px');
   particle.style.fontSize=(type==='rain'?8:((mobile?14:18)+Math.random()*(mobile?8:12)))+'px';
   particle.style.opacity=(.48+Math.random()*.45).toFixed(2);particle.style.animationDuration=duration+'s';
   root.appendChild(particle);window.setTimeout(()=>particle.remove(),duration*1000+300);
  }
- function start(){if(!config.snowEnabled||localPerformance==='weak'||document.hidden)return;updateSnowSurface();root.classList.add('is-enabled');if(timer!==null)clearInterval(timer);timer=window.setInterval(addParticle,Math.max(25,Math.round(10000/Math.max(5,Math.min(1000,config.snowDensity)))));}
+ function start(){if(!config.snowEnabled||localPerformance==='weak'||document.hidden)return;updateSnowSurface();root.classList.add('is-enabled');if(timer!==null)clearInterval(timer);const density=Math.max(5,Math.min(1000,Number(config.snowDensity)||22));const duration=Math.max(5,Math.min(1000,Number(config.snowSpeedSeconds)||12));addParticle();timer=window.setInterval(addParticle,Math.max(4,Math.round(duration*1000/density)));}
  function apply(next){if(!next)return;const density=Number(next.snowDensity),previousSignature=JSON.stringify([config.snowEnabled,config.effectType,config.snowSpeedSeconds,config.snowDensity,config.snowShape]);config={...config,...next,snowDensity:Number.isFinite(density)?Math.max(5,Math.min(1000,Math.round(density))):config.snowDensity};remoteReady=true;const nextSignature=JSON.stringify([config.snowEnabled,config.effectType,config.snowSpeedSeconds,config.snowDensity,config.snowShape]);if(!config.snowEnabled||localPerformance==='weak'){if(timer!==null||root.childElementCount)stop();return;}if(timer===null||previousSignature!==nextSignature)start();}
  window.setAqariDevicePerformance=value=>{if(value!=='strong'&&value!=='weak')return;localPerformance=value;try{localStorage.setItem('aqari-device-performance',value)}catch(_){}if(value==='weak')stop();else if(remoteReady)start();};
  try{if(localStorage.getItem('aqari-device-performance')==='weak')localPerformance='weak';}catch(_){}
