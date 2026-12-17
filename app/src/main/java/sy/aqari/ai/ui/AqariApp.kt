@@ -141,6 +141,10 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
     var snowSpeedSeconds by remember { mutableStateOf(12f) }
     var snowShape by remember { mutableStateOf("❄") }
     var effectType by remember { mutableStateOf("snow") }
+    var fireworksEnabled by remember { mutableStateOf(false) }
+    var fireworksRepeatMode by remember { mutableStateOf("visit") }
+    var fireworksIntervalSeconds by remember { mutableStateOf(60) }
+    var fireworksActive by remember { mutableStateOf(false) }
     var musicEnabled by remember { mutableStateOf(true) }
     var musicMode by remember { mutableStateOf("auto") }
     var musicButtonEnabled by remember { mutableStateOf(true) }
@@ -173,6 +177,9 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
             snowSpeedSeconds = appEffects.optInt("snowSpeedSeconds", 12).toFloat().coerceIn(5f, 30f)
             snowShape = appEffects.optString("snowShape", "❄")
             effectType = appEffects.optString("effectType", "snow")
+            fireworksEnabled = appEffects.optBoolean("fireworksEnabled", false)
+            fireworksRepeatMode = appEffects.optString("fireworksRepeatMode", "visit")
+            fireworksIntervalSeconds = appEffects.optInt("fireworksIntervalSeconds", 60).coerceIn(15, 300)
             musicEnabled = appEffects.optBoolean("musicEnabled", true)
             musicMode = appEffects.optString("musicMode", "auto")
             musicButtonEnabled = appEffects.optBoolean("musicButtonEnabled", true)
@@ -202,6 +209,19 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
         popupCampaigns.clear()
         if (popups != null) for (i in 0 until popups.length()) popups.optJSONObject(i)?.let { popupCampaigns.add(it) }
     }
+    LaunchedEffect(fireworksEnabled, fireworksRepeatMode, fireworksIntervalSeconds, devicePerformance) {
+        fireworksActive = false
+        if (fireworksEnabled && devicePerformance != "weak") {
+            do {
+                fireworksActive = true
+                kotlinx.coroutines.delay(25_000L)
+                fireworksActive = false
+                if (fireworksRepeatMode != "repeat") break
+                kotlinx.coroutines.delay(fireworksIntervalSeconds * 1000L)
+            } while (true)
+        }
+    }
+
     LaunchedEffect(page, popupCampaigns.size) {
         activePopup = null
         val pageScope = when (page) {
@@ -400,6 +420,7 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
                             AppPage.TERMS -> LegalInfoPage("سياسة الاستخدام والشروط", TERMS_OF_USE_TEXT)
                         }
                         if (showSnow && snowEnabled && devicePerformance != "weak") SnowOverlay(effectType, snowShape, snowSpeedSeconds, snowDensity, devicePerformance)
+                        if (fireworksActive) FireworksOverlay()
                     }
                 }
             }
@@ -489,6 +510,33 @@ private fun MovingTicker(text: String, speedSeconds: Float, backgroundColor: Col
     )
     Box(Modifier.fillMaxWidth().height(34.dp).background(backgroundColor).clip(RoundedCornerShape(0.dp)), contentAlignment = Alignment.CenterStart) {
         Text("$text     ✦     $text     ✦     $text", color = textColor, fontSize = 11.sp, maxLines = 1, modifier = Modifier.offset(x = x.dp).padding(horizontal = 12.dp))
+    }
+}
+
+@Composable
+private fun FireworksOverlay() {
+    val transition = rememberInfiniteTransition(label = "fireworks")
+    val progress by transition.animateFloat(
+        0f, 1f,
+        infiniteRepeatable(tween(25_000, easing = LinearEasing), RepeatMode.Restart),
+        label = "fireworks-progress"
+    )
+    Canvas(Modifier.fillMaxSize()) {
+        val burstIndex = (progress * 20f).toInt().coerceIn(0, 19)
+        val burstProgress = (progress * 20f) - burstIndex
+        val centerX = ((burstIndex % 5) + 0.5f) * (size.width / 5f)
+        val centerY = ((burstIndex / 5) + 0.5f) * (size.height / 4f)
+        val center = Offset(centerX, centerY)
+        val palette = listOf(Color(0xFFFFD166), Color(0xFFFF6B6B), Color(0xFF7BDFF2), Color(0xFFCDB4DB), Color(0xFFB8F2A1))
+        val burstColor = palette[burstIndex % palette.size].copy(alpha = (1f - burstProgress).coerceIn(0f, 1f))
+        val radius = 14f + burstProgress * 118f
+        repeat(18) { ray ->
+            val angle = (ray * 6.2831853f / 18f)
+            val end = Offset(centerX + kotlin.math.cos(angle) * radius, centerY + kotlin.math.sin(angle) * radius)
+            drawLine(burstColor, center, end, strokeWidth = if (ray % 3 == 0) 3f else 1.8f)
+            drawCircle(burstColor, radius = if (ray % 3 == 0) 3.5f else 2f, center = end)
+        }
+        drawCircle(burstColor, radius = 8f * (1f - burstProgress), center = center)
     }
 }
 
