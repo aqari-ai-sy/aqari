@@ -1023,6 +1023,7 @@ private fun AdvisorPage(context: Context) {
     data class ChatLine(val text: String, val assistant: Boolean)
     val lines = remember { mutableStateListOf<ChatLine>() }
     val savedSessions = remember { mutableStateListOf<JSONObject>() }
+    val listState = rememberLazyListState()
     var currentPhone by remember { mutableStateOf("") }
     var currentSessionId by remember { mutableStateOf("") }
     var showSavedSessions by remember { mutableStateOf(false) }
@@ -1032,13 +1033,16 @@ private fun AdvisorPage(context: Context) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var imageData by remember { mutableStateOf("") }
-    val contextForPicker = LocalContext.current
-    val scope = rememberCoroutineScope()
     var liveStatus by remember { mutableStateOf("المكالمة الصوتية المباشرة") }
     var liveTranscript by remember { mutableStateOf("") }
     var liveActive by remember { mutableStateOf(false) }
     var liveMuted by remember { mutableStateOf(false) }
     var selectedVoice by remember { mutableStateOf("Aoede") }
+    var isRecording by remember { mutableStateOf(false) }
+    var audioRecorder by remember { mutableStateOf<MediaRecorder?>(null) }
+    var audioFile by remember { mutableStateOf<File?>(null) }
+    val scope = rememberCoroutineScope()
+    val contextForPicker = LocalContext.current
 
     suspend fun refreshSavedSessions() {
         if (currentPhone.isBlank()) return
@@ -1046,11 +1050,119 @@ private fun AdvisorPage(context: Context) {
         val response = AqariApi.getChatSessions(context, currentPhone)
         savedSessions.clear()
         val rows = response.optJSONArray("sessions")
-        if (rows != null) for (i in 0 until rows.length()) {
-            rows.optJSONObject(i)?.let { savedSessions.add(it) }
-        }
+        if (rows != null) for (i in 0 until rows.length()) rows.optJSONObject(i)?.let { savedSessions.add(it) }
         if (response.has("_error")) error = response.optString("_error")
         sessionsLoading = false
+    }
+
+    suspend fun sendConversationMessage(text: String, image: String = "", audio: String = "") {
+        if (busy) return
+        val visibleText = when {
+            audio.isNotBlank() -> "🎙️ رسالة صوتية"
+            text.isNotBlank() -> text
+            else -> "📷 صورة مرفقة"
+        }
+        lines.add(ChatLine(visibleText, false))
+        draft = ""
+        imageData = ""
+        error = ""
+        busy = true
+        val history = JSONArray()
+        lines.dropLast(1).takeLast(20).forEach {
+            history.put(JSONObject().put("role", if (it.assistant) "assistant" else "user").put("text", it.text))
+        }
+        try {
+            val result = AqariApi.chatMedia(context, text, image = image, audio = audio, audioMimeType = "audio/mp4", history = history)
+            val reply = result.optString("reply")
+            if (reply.isNotBlank()) {
+                lines.add(ChatLine(reply, true))
+                if (currentPhone.isNotBlank()) {
+                    if (currentSessionId.isBlank()) currentSessionId = "session_" + System.currentTimeMillis()
+                    val savedHistory = JSONArray()
+                    lines.forEach { savedHistory.put(JSONObject().put("role", if (it.assistant) "assistant" else "user").put("text", it.text)) }
+                    val title = lines.firstOrNull { !it.assistant }?.text?.take(35)?.ifBlank { "محادثة عقارية" } ?: "محادثة عقارية"
+                    val saved = AqariApi.saveChatSession(context, currentPhone, currentSessionId, savedHistory, title)
+                    if (saved.optBoolean("success")) refreshSavedSessions()
+                    else error = saved.optString("_error", saved.optString("error", "تعذر حفظ المحادثة"))
+                }
+            } else error = result.optString("_error", result.optString("error", "تعذر الحصول على رد"))
+        } catch (exception: Exception) {
+            error = exception.message ?: "تعذر الاتصال بالمستشار القانوني"
+        } finally {
+            busy = false
+        }
+    }
+
+    fun startVoiceNoteRecording() {
+        if (isRecording || busy) return
+        try {
+            val file = File(context.cacheDir, "aqari-voice-${System.currentTimeMillis()}.m4a")
+            val recorder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(context) else MediaRecorder()
+            recorder.setAudioSource(MediaRecorder.AudioSource.MIC)
+            recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            recorder.setAudioEncodingBitRate(96000)
+            recorder.setAudioSamplingRate(44100)
+            recorder.setOutputFile(file.absolutePath)
+            recorder.prepare()
+            recorder.start()
+            audioFile = file
+            audioRecorder = recorder
+            isRecording = true
+            error = ""
+        } catch (exception: Exception) {
+            runCatching { audioRecorder?.release() }
+            audioRecorder = null
+            isRecording = false
+            error = exception.message ?: "تعذر بدء التسجيل الصوتي"
+        }
+    }
+
+    fun finishVoiceNoteRecording(send: Boolean) {
+        val recorder = audioRecorder
+        val file = audioFile
+        audioRecorder = null
+        audioFile = null
+        isRecording = false
+        if (recorder != null) {
+            runCatching { recorder.stop() }
+            runCatching { recorder.reset() }
+            runCatching { recorder.release() }
+        }
+        if (!send || file == null || !file.exists() || file.length() == 0L) {
+            file?.delete()
+            if (send) error = "التسجيل قصير جداً أو لم يلتقط صوتاً."
+            return
+        }
+        scope.launch {
+            try {
+                val encoded = withContext(Dispatchers.IO) { Base64.encodeToString(file.readBytes(), Base64.NO_WRAP) }
+                sendConversationMessage("", audio = encoded)
+            } catch (exception: Exception) {
+                error = exception.message ?: "تعذر تجهيز التسجيل الصوتي"
+            } finally {
+                file.delete()
+            }
+        }
+    }
+
+    suspend fun loadSavedSession(session: JSONObject) {
+        val id = session.optString("id")
+        val response = AqariApi.getSavedChat(context, currentPhone, id)
+        val history = response.optJSONArray("history")
+        if (history == null) {
+            error = response.optString("_error", response.optString("error", "تعذر فتح المحادثة"))
+        } else {
+            lines.clear()
+            for (i in 0 until history.length()) {
+                val row = history.optJSONObject(i) ?: continue
+                val text = row.optString("text")
+                if (text.isNotBlank()) lines.add(ChatLine(text, row.optString("role") == "assistant"))
+            }
+            currentSessionId = id
+            showSavedSessions = false
+            error = ""
+        }
     }
 
     LaunchedEffect(AqariApi.hasSession(context)) {
@@ -1064,6 +1176,9 @@ private fun AdvisorPage(context: Context) {
             savedSessions.clear()
         }
     }
+    LaunchedEffect(lines.size, busy) {
+        if (lines.isNotEmpty()) listState.animateScrollToItem(lines.lastIndex)
+    }
 
     val liveClient = remember(context) {
         LiveVoiceClient(context,
@@ -1072,166 +1187,187 @@ private fun AdvisorPage(context: Context) {
             onError = { liveStatus = it; liveActive = false }
         )
     }
-    val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    val livePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) scope.launch {
             runCatching { liveClient.start(selectedVoice); liveActive = true }
                 .onFailure { liveStatus = it.message ?: "تعذر بدء المكالمة" }
         } else liveStatus = "لم يتم منح إذن الميكروفون."
     }
+    val voiceNotePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        error = if (granted) "تم السماح بالميكروفون. اضغط مطولاً مجدداً لبدء التسجيل." else "يجب السماح باستخدام الميكروفون لتسجيل الرسائل الصوتية."
+    }
     DisposableEffect(liveClient) { onDispose { liveClient.stop() } }
+    DisposableEffect(Unit) {
+        onDispose {
+            runCatching { audioRecorder?.stop() }
+            runCatching { audioRecorder?.release() }
+            audioFile?.delete()
+        }
+    }
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
-        if (uri != null) {
-            scope.launch {
-                imageData = withContext(Dispatchers.IO) {
-                    runCatching {
-                        contextForPicker.contentResolver.openInputStream(uri)?.use { stream ->
-                            val bitmap = BitmapFactory.decodeStream(stream)
-                            val scaled = if (bitmap.width > 1600 || bitmap.height > 1600) {
-                                val factor = minOf(1600f / bitmap.width, 1600f / bitmap.height)
-                                Bitmap.createScaledBitmap(bitmap, (bitmap.width * factor).toInt(), (bitmap.height * factor).toInt(), true)
-                            } else bitmap
-                            val output = ByteArrayOutputStream()
-                            scaled.compress(Bitmap.CompressFormat.JPEG, 78, output)
-                            "data:image/jpeg;base64," + Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
-                        }.orEmpty()
-                    }.getOrDefault("")
-                }
-                if (imageData.isBlank()) error = "تعذر قراءة الصورة. جرّب صورة بصيغة JPG أو PNG."
+        if (uri != null) scope.launch {
+            val prepared = withContext(Dispatchers.IO) {
+                runCatching {
+                    contextForPicker.contentResolver.openInputStream(uri)?.use { stream ->
+                        val bitmap = BitmapFactory.decodeStream(stream)
+                        val scaled = if (bitmap.width > 1600 || bitmap.height > 1600) {
+                            val factor = minOf(1600f / bitmap.width, 1600f / bitmap.height)
+                            Bitmap.createScaledBitmap(bitmap, (bitmap.width * factor).toInt(), (bitmap.height * factor).toInt(), true)
+                        } else bitmap
+                        val output = ByteArrayOutputStream()
+                        scaled.compress(Bitmap.CompressFormat.JPEG, 78, output)
+                        "data:image/jpeg;base64," + Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+                    }.orEmpty()
+                }.getOrDefault("")
             }
+            if (prepared.isBlank()) error = "تعذر قراءة الصورة. جرّب صورة بصيغة JPG أو PNG."
+            else imageData = prepared
         }
     }
 
-    LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Text("المستشار العقاري الذكي", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
-        item {
-            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
-                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("المحادثات المحفوظة", color = AqariGold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        TextButton(onClick = {
-                            lines.clear()
-                            currentSessionId = ""
-                            error = ""
-                            imageData = ""
-                            showSavedSessions = false
-                        }) { Text("محادثة جديدة") }
+    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("المستشار القانوني", color = AqariGold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("استشارات عقارية وفق القوانين السورية", color = AqariMuted, fontSize = 11.sp)
+            }
+            TextButton(onClick = {
+                if (currentPhone.isBlank()) error = "سجّل الدخول لحفظ المحادثات ومزامنتها بين أجهزتك."
+                else { showSavedSessions = true; scope.launch { refreshSavedSessions() } }
+            }) { Text("المحادثات", color = AqariGold) }
+            TextButton(onClick = {
+                if (liveActive) {
+                    liveClient.stop()
+                    liveActive = false
+                } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                    scope.launch {
+                        runCatching { liveClient.start(selectedVoice); liveActive = true }
+                            .onFailure { liveStatus = it.message ?: "تعذر بدء المكالمة" }
                     }
-                    if (currentPhone.isBlank()) {
-                        Text("سجّل الدخول لحفظ محادثاتك والعودة إليها من أي جهاز.", color = AqariMuted, fontSize = 11.sp)
-                    } else {
-                        TextButton(onClick = { showSavedSessions = !showSavedSessions; if (showSavedSessions) scope.launch { refreshSavedSessions() } }) {
-                            Text(if (showSavedSessions) "إخفاء المحادثات" else "عرض المحادثات السابقة (" + savedSessions.size + ")")
+                } else livePermission.launch(Manifest.permission.RECORD_AUDIO)
+            }) { Text(if (liveActive) "إنهاء" else "مكالمة", color = AqariGold) }
+        }
+        if (liveActive || liveTranscript.isNotBlank()) {
+            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(13.dp)) {
+                Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(liveStatus, color = AqariGold, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { selectedVoice = when (selectedVoice) { "Aoede" -> "Leda"; "Leda" -> "Puck"; else -> "Aoede" } }) {
+                            Text(when (selectedVoice) { "Leda" -> "ليدا — شاب"; "Puck" -> "باك — مرح"; else -> "أويدي — ناعم" }, color = AqariGold, fontSize = 10.sp)
                         }
-                        if (showSavedSessions && sessionsLoading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = AqariGold)
-                        if (showSavedSessions && savedSessions.isEmpty() && !sessionsLoading) {
-                            Text("ما عندك محادثات محفوظة لسا.", color = AqariMuted, fontSize = 11.sp)
+                        if (liveActive) TextButton(onClick = { liveMuted = !liveMuted; liveClient.setMuted(liveMuted) }) {
+                            Text(if (liveMuted) "إلغاء الكتم" else "كتم", color = AqariGold, fontSize = 10.sp)
                         }
-                        if (showSavedSessions) {
-                            savedSessions.forEach { session ->
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    TextButton(
-                                        onClick = {
-                                            scope.launch {
-                                                val id = session.optString("id")
-                                                val response = AqariApi.getSavedChat(context, currentPhone, id)
-                                                val history = response.optJSONArray("history")
-                                                if (history == null) {
-                                                    error = response.optString("_error", response.optString("error", "تعذر فتح المحادثة"))
-                                                } else {
-                                                    lines.clear()
-                                                    for (i in 0 until history.length()) {
-                                                        val row = history.optJSONObject(i) ?: continue
-                                                        val text = row.optString("text")
-                                                        if (text.isNotBlank()) lines.add(ChatLine(text, row.optString("role") == "assistant"))
-                                                    }
-                                                    currentSessionId = id
-                                                    showSavedSessions = false
-                                                    error = ""
-                                                }
-                                            }
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Text(session.optString("title", "محادثة بدون عنوان"), color = AqariText, maxLines = 1)
-                                    }
-                                    IconButton(onClick = { deleteSessionTarget = session }) {
-                                        Icon(Icons.Outlined.Delete, contentDescription = "حذف المحادثة", tint = MaterialTheme.colorScheme.error)
-                                    }
-                                }
+                    }
+                    if (liveTranscript.isNotBlank()) Text(liveTranscript, color = AqariText, fontSize = 11.sp, lineHeight = 17.sp)
+                }
+            }
+        }
+        if (showSavedSessions) {
+            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(13.dp)) {
+                Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("المحادثات السابقة", color = AqariGold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { showSavedSessions = false }) { Text("إغلاق") }
+                    }
+                    if (sessionsLoading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = AqariGold)
+                    if (!sessionsLoading && savedSessions.isEmpty()) Text("لا توجد محادثات محفوظة.", color = AqariMuted, fontSize = 11.sp)
+                    savedSessions.take(5).forEach { session ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(modifier = Modifier.weight(1f), onClick = { scope.launch { loadSavedSession(session) } }) {
+                                Text(session.optString("title", "محادثة عقارية"), color = AqariText, maxLines = 1)
+                            }
+                            IconButton(onClick = { deleteSessionTarget = session }) {
+                                Icon(Icons.Outlined.Delete, contentDescription = "حذف المحادثة", tint = MaterialTheme.colorScheme.error)
                             }
                         }
                     }
                 }
             }
         }
-        if (lines.isEmpty()) item { Text("مرحباً بك في عقاري AI. أنا مستشارك القانوني العقاري. كيف فيني ساعدك اليوم؟", color = AqariMuted) }
-        item {
-            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
-                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("مكالمة صوتية مباشرة", color = AqariGold, fontWeight = FontWeight.Bold)
-                    Text(liveStatus, color = AqariMuted, fontSize = 12.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        OutlinedButton(onClick = {
-                            selectedVoice = when (selectedVoice) { "Aoede" -> "Leda"; "Leda" -> "Puck"; else -> "Aoede" }
-                        }) { Text(when (selectedVoice) { "Leda" -> "الصوت: ليدا – شاب"; "Puck" -> "الصوت: باك – مرح"; else -> "الصوت: أويدي – ناعم" }) }
-                        Button(onClick = {
-                            if (liveActive) {
-                                liveClient.stop()
-                                liveActive = false
-                            } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                                scope.launch {
-                                    runCatching { liveClient.start(selectedVoice); liveActive = true }
-                                        .onFailure { liveStatus = it.message ?: "تعذر بدء المكالمة" }
-                                }
-                            } else micPermission.launch(Manifest.permission.RECORD_AUDIO)
-                        }) { Text(if (liveActive) "إنهاء المكالمة" else "ابدأ المكالمة") }
-                    }
-                    if (liveActive) {
-                        OutlinedButton(onClick = { liveMuted = !liveMuted; liveClient.setMuted(liveMuted) }) { Text(if (liveMuted) "إلغاء كتم الميكروفون" else "كتم الميكروفون") }
-                    }
-                    if (liveTranscript.isNotBlank()) Text(liveTranscript, color = AqariText, fontSize = 12.sp, lineHeight = 19.sp)
+        if (lines.isEmpty()) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Icon(Icons.Outlined.Gavel, null, tint = AqariGold, modifier = Modifier.size(38.dp))
+                    Text("أهلاً بك في المستشار القانوني", color = AqariText, fontWeight = FontWeight.Bold)
+                    Text("اكتب سؤالك العقاري السوري أو أرفق صورة وثيقة.", color = AqariMuted, fontSize = 12.sp, textAlign = TextAlign.Center)
                 }
             }
-        }
-        items(lines.size) { i ->
-            val line = lines[i]
-            Card(colors = CardDefaults.cardColors(containerColor = if (line.assistant) AqariSurface else AqariSurfaceAlt), shape = RoundedCornerShape(16.dp)) {
-                Text(line.text, color = AqariText, modifier = Modifier.fillMaxWidth().padding(14.dp))
-            }
-        }
-        if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-        if (imageData.isNotBlank()) item { Text("تم إرفاق صورة للمستشار", color = AqariGold, fontSize = 12.sp) }
-        item {
-            OutlinedTextField(draft, { draft = it }, modifier = Modifier.fillMaxWidth(), label = { Text("اكتب سؤالك العقاري السوري") }, minLines = 2)
-            OutlinedButton(onClick = { imagePicker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) { Text(if (imageData.isBlank()) "إرفاق صورة للعقار أو الوثيقة" else "تغيير الصورة المرفقة") }
-            Button(enabled = !busy && (draft.isNotBlank() || imageData.isNotBlank()), modifier = Modifier.fillMaxWidth(), onClick = {
-                val question = draft.trim()
-                draft = ""
-                lines.add(ChatLine(question, false))
-                scope.launch {
-                    busy = true
-                    val history = JSONArray()
-                    lines.dropLast(1).takeLast(20).forEach { history.put(JSONObject().put("role", if (it.assistant) "assistant" else "user").put("text", it.text)) }
-                    val attachedImage = imageData
-                    val result = AqariApi.chatMedia(context, question, image = attachedImage, history = history)
-                    imageData = ""
-                    val reply = result.optString("reply")
-                    if (reply.isNotBlank()) {
-                        lines.add(ChatLine(reply, true))
-                        if (currentPhone.isNotBlank()) {
-                            if (currentSessionId.isBlank()) currentSessionId = "session_" + System.currentTimeMillis()
-                            val savedHistory = JSONArray()
-                            lines.forEach { savedHistory.put(JSONObject().put("role", if (it.assistant) "assistant" else "user").put("text", it.text)) }
-                            val title = lines.firstOrNull { !it.assistant }?.text?.take(35)?.ifBlank { "محادثة بصورة" } ?: "محادثة بصورة"
-                            val save = AqariApi.saveChatSession(context, currentPhone, currentSessionId, savedHistory, title)
-                            if (save.optBoolean("success")) refreshSavedSessions()
-                            else error = save.optString("_error", save.optString("error", "تعذر حفظ المحادثة"))
+        } else {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(9.dp),
+                contentPadding = PaddingValues(vertical = 12.dp)
+            ) {
+                items(lines.size) { index ->
+                    val line = lines[index]
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (line.assistant) Arrangement.Start else Arrangement.End) {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(0.88f),
+                            colors = CardDefaults.cardColors(containerColor = if (line.assistant) AqariSurface else AqariSurfaceAlt),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Text(line.text, color = AqariText, modifier = Modifier.fillMaxWidth().padding(13.dp), lineHeight = 21.sp)
                         }
-                    } else error = result.optString("_error", "تعذر الحصول على رد")
-                    busy = false
+                    }
                 }
-            }) { Text(if (busy) "جار الاتصال بخوادم عقاري AI..." else "إرسال السؤال") }
+                if (busy) item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start, verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(17.dp), color = AqariGold, strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text("المستشار يراجع سؤالك...", color = AqariMuted, fontSize = 11.sp)
+                    }
+                }
+            }
         }
+        if (imageData.isNotBlank()) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                AsyncImage(model = imageData, contentDescription = "الصورة المرفقة", modifier = Modifier.size(64.dp).clip(RoundedCornerShape(9.dp)), contentScale = ContentScale.Crop)
+                TextButton(onClick = { imageData = "" }) { Text("إزالة الصورة", color = MaterialTheme.colorScheme.error) }
+            }
+        }
+        if (isRecording) Text("● جارٍ التسجيل — ارفع إصبعك لإرسال الرسالة الصوتية", color = AqariGold, fontSize = 11.sp, modifier = Modifier.padding(start = 8.dp, bottom = 5.dp))
+        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp))
+        Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(18.dp)) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                IconButton(enabled = !busy, onClick = { imagePicker.launch("image/*") }) {
+                    Icon(Icons.Outlined.AttachFile, contentDescription = "تحديد صورة", tint = AqariGold)
+                }
+                OutlinedTextField(value = draft, onValueChange = { draft = it }, modifier = Modifier.weight(1f), placeholder = { Text("اكتب رسالتك...") }, maxLines = 4, enabled = !busy)
+                Box(
+                    Modifier.size(44.dp).clip(CircleShape).background(if (isRecording) MaterialTheme.colorScheme.error else AqariGold.copy(alpha = 0.18f))
+                        .pointerInput(busy) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                val longPress = awaitLongPressOrCancellation(down.id)
+                                if (longPress != null) {
+                                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                                        startVoiceNoteRecording()
+                                    } else {
+                                        voiceNotePermission.launch(Manifest.permission.RECORD_AUDIO)
+                                    }
+                                    val released = waitForUpOrCancellation()
+                                    finishVoiceNoteRecording(released != null)
+                                }
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Outlined.Mic, contentDescription = "اضغط مطولاً لتسجيل رسالة صوتية", tint = if (isRecording) Color.White else AqariGold)
+                }
+                IconButton(enabled = !busy && (draft.isNotBlank() || imageData.isNotBlank()), onClick = {
+                    scope.launch { sendConversationMessage(draft.trim(), image = imageData) }
+                }) {
+                    Icon(Icons.Outlined.Send, contentDescription = "إرسال", tint = AqariGold)
+                }
+            }
+        }
+        Text("اضغط مطولاً على الميكروفون، وعند رفع إصبعك تُرسل الرسالة الصوتية.", color = AqariMuted, fontSize = 9.sp, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), textAlign = TextAlign.Center)
     }
 
     if (deleteSessionTarget != null) {
@@ -1247,10 +1383,7 @@ private fun AdvisorPage(context: Context) {
                         val id = target.optString("id")
                         val response = AqariApi.deleteChatSession(context, currentPhone, id)
                         if (response.optBoolean("success")) {
-                            if (currentSessionId == id) {
-                                currentSessionId = ""
-                                lines.clear()
-                            }
+                            if (currentSessionId == id) { currentSessionId = ""; lines.clear() }
                             refreshSavedSessions()
                         } else error = response.optString("_error", response.optString("error", "تعذر حذف المحادثة"))
                     }
@@ -1287,23 +1420,7 @@ private fun LegalToolsPage(onOpen: (AppPage) -> Unit) {
 
 @Composable
 private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
-    val listState = rememberLazyListState()
-    LaunchedEffect(focusPage) {
-        val targetIndex = when (focusPage) {
-            AppPage.COST -> 1
-            AppPage.CLADDING -> 2
-            AppPage.SHARES -> 3
-            AppPage.CONTRACT_COMPARE -> 4
-            AppPage.CHECKLIST -> 5
-            AppPage.PROPERTY_CARD -> 6
-            AppPage.WHATSAPP_OFFERS -> 7
-            AppPage.EXCHANGE -> 8
-            AppPage.AD_WRITER -> 9
-            AppPage.CONTRACT_DRAFTS -> 10
-            else -> 0
-        }
-        listState.animateScrollToItem(targetIndex)
-    }
+    // A separate route renders only its own calculator or utility.
     var area by remember { mutableStateOf("100") }
     var rate by remember { mutableStateOf("150") }
     var extra by remember { mutableStateOf("10") }
@@ -1320,9 +1437,9 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
     var busy by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Text("مركز الأدوات العقارية", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
-        item {
+    LazyColumn(modifier = Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { Text(focusPage.title, color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
+        if (focusPage == AppPage.COST) item {
             Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("حاسبة التكاليف", color = AqariText, fontWeight = FontWeight.Bold)
@@ -1337,7 +1454,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                 }
             }
         }
-        item {
+        if (focusPage == AppPage.CLADDING) item {
             var claddingArea by remember { mutableStateOf("") }
             var claddingBase by remember { mutableStateOf("100") }
             var claddingLevel by remember { mutableStateOf(1.0) }
@@ -1367,7 +1484,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                 }
             }
         }
-        item {
+        if (focusPage == AppPage.SHARES) item {
             var totalArea by remember { mutableStateOf("") }
             var totalShares by remember { mutableStateOf("") }
             var inputValue by remember { mutableStateOf("") }
@@ -1401,7 +1518,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                 }
             }
         }
-        item {
+        if (focusPage == AppPage.CONTRACT_COMPARE) item {
             var firstName by remember { mutableStateOf("") }
             var firstPrice by remember { mutableStateOf("") }
             var firstArea by remember { mutableStateOf("") }
@@ -1438,7 +1555,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                 }
             }
         }
-        item {
+        if (focusPage == AppPage.CHECKLIST) item {
             val checklist = listOf("مطابقة هوية المالك وصفته القانونية", "الاطلاع على سند الملكية والطابو والقيود", "التحقق من الرهون والحجوزات والإشارات", "التأكد من المساحة والحدود والوصف", "فحص سلامة البناء والرطوبة والتمديدات", "مراجعة فواتير الخدمات والالتزامات", "توثيق السعر وطريقة الدفع والتسليم", "مراجعة العقد مع محامٍ مختص")
             val checklistPrefs = remember { context.getSharedPreferences("aqari_checklist", Context.MODE_PRIVATE) }
             val checked = remember { mutableStateListOf<Boolean>().also { values ->
@@ -1457,7 +1574,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                 }
             }
         }
-        item {
+        if (focusPage == AppPage.PROPERTY_CARD) item {
             var title by remember { mutableStateOf("") }
             var region by remember { mutableStateOf("") }
             var price by remember { mutableStateOf("") }
@@ -1512,7 +1629,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                 }
             }
         }
-        item {
+        if (focusPage == AppPage.WHATSAPP_OFFERS) item {
             var rawOffers by remember { mutableStateOf("") }
             var contact by remember { mutableStateOf("") }
             var offers by remember { mutableStateOf(listOf<String>()) }
@@ -1553,7 +1670,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                 }
             }
         }
-        item {
+        if (focusPage == AppPage.EXCHANGE) item {
             Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("سعر الصرف", color = AqariText, fontWeight = FontWeight.Bold)
@@ -1562,7 +1679,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                 }
             }
         }
-        item {
+        if (focusPage == AppPage.AD_WRITER) item {
             Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("كاتب الإعلانات العقارية", color = AqariText, fontWeight = FontWeight.Bold)
@@ -1579,7 +1696,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                 }
             }
         }
-        item {
+        if (focusPage == AppPage.CONTRACT_DRAFTS) item {
             Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("مسودات العقود", color = AqariText, fontWeight = FontWeight.Bold)
