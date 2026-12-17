@@ -1091,7 +1091,7 @@ const titles={notifications:'مركز الإشعارات',privacy:'سياسة ا
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const api=async(path,options={})=>{
  const user=(()=>{try{return JSON.parse(localStorage.getItem('aqari_user')||'null')}catch{return null}})();
- const headers={'Content-Type':'application/json',...(user&&user.token?{Authorization:'Bearer '+user.token}:{}),...(options.headers||{})};
+ const isPublicAgencyRead=path==='/api/agencies'||/^\/api\/agencies\/\d+\/logo(?:\?|$)/.test(path);const headers={'Content-Type':'application/json',...(!isPublicAgencyRead&&user&&user.token?{Authorization:'Bearer '+user.token}:{}),...(options.headers||{})};
  const maxAttempts=path==='/api/chat'?1:(path==='/api/agencies'?5:3);
  let lastError;
  for(let attempt=0;attempt<maxAttempts;attempt++){
@@ -1468,7 +1468,39 @@ async function markReverseNotificationRead(id){
  catch(error){toast(error.message||'تعذر تحديث الإشعار');}
 }
 
-function go(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.getElementById('crumb').textContent='عقاري AI / '+(titles[id]||id);document.getElementById('sidebar').classList.remove('open');document.body.classList.remove('sidebar-open');window.scrollTo(0,0);trackAqariVisit(id);if(id==='exchange')fetchLiraScopeRate();if(id==='agencies')loadAgencies();if(id==='reverseRequests')showReversePanel('default');if(id==='notifications')loadUserNotifications();if(id==='publish'){loadMarketProperties();loadMyMarketListings();}if(id==='referral')loadReferralInfo();if(typeof maybeShowSitePopup==='function')maybeShowSitePopup(id)}
+function go(id){applySiteFeatureState(id);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.getElementById('crumb').textContent='عقاري AI / '+(titles[id]||id);document.getElementById('sidebar').classList.remove('open');document.body.classList.remove('sidebar-open');window.scrollTo(0,0);trackAqariVisit(id);if(id==='exchange')fetchLiraScopeRate();if(id==='agencies')loadAgencies();if(id==='reverseRequests')showReversePanel('default');if(id==='notifications')loadUserNotifications();if(id==='publish'){loadMarketProperties();loadMyMarketListings();}if(id==='referral')loadReferralInfo();if(typeof maybeShowSitePopup==='function')maybeShowSitePopup(id)}
+
+const siteFeaturePageMap={ai_assistant:'chat',agency_directory:'agencies',reverse_requests:'reverseRequests',property_market:'publish',property_tools:'tools',property_card:'card',property_compare:'compare',cladding_calculator:'cladding',shares_calculator:'shares',property_checklist:'checklist',ad_writer:'adgen',whatsapp_offers:'whatsappOffers',contract_drafts:'contract',exchange_rates:'exchange',contact_page:'contact',my_ads:'myads',user_profile:'profile',referrals:'referral',complaints:'complaints',home_page:'home',cost_calculator:'calculator',privacy_policy:'privacy',terms_policy:'terms',app_download:'appdownload'};
+let siteFeatureConfig={};
+function applySiteFeatureState(pageId){
+ const key=Object.keys(siteFeaturePageMap).find(k=>siteFeaturePageMap[k]===pageId);
+ const page=document.getElementById(pageId);if(!key||!page)return;
+ const disabled=siteFeatureConfig[key]===false;
+ let panel=page.querySelector(':scope > .feature-disabled-panel');
+ if(disabled){
+  page.classList.add('feature-disabled');
+  if(!panel){
+   panel=document.createElement('div');panel.className='feature-disabled-panel';
+   panel.style.cssText='min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:35px 20px;border:1px solid #80643b66;border-radius:20px;background:linear-gradient(145deg,#211c14,#141619);color:#f0d49b';
+   const icon=document.createElement('div');icon.textContent='⚒';icon.style.cssText='font-size:38px;margin-bottom:14px';
+   const title=document.createElement('h2');title.textContent='الخدمة متوقفة مؤقتاً';title.style.cssText='margin:0 0 10px;font-size:21px';
+   const message=document.createElement('p');message.textContent=(window.siteFeatureMessages&&window.siteFeatureMessages[key])||'نعمل على تحسين هذه الخدمة. يرجى المحاولة لاحقاً.';message.style.cssText='max-width:560px;color:#c5c0b5;line-height:2;margin:0';
+   panel.append(icon,title,message);page.append(panel);
+  }else{const message=panel.querySelector('p');if(message)message.textContent=(window.siteFeatureMessages&&window.siteFeatureMessages[key])||'نعمل على تحسين هذه الخدمة. يرجى المحاولة لاحقاً.'}
+ }else{page.classList.remove('feature-disabled');panel?.remove()}
+}
+(function installFeatureDisabledStyle(){if(document.getElementById('featureDisabledStyle'))return;const style=document.createElement('style');style.id='featureDisabledStyle';style.textContent='.page.feature-disabled > :not(.feature-disabled-panel){display:none!important}.page.feature-disabled > .feature-disabled-panel{display:flex!important}';document.head.append(style)})();
+async function loadSiteFeatureConfig(){
+ try{
+  const response=await fetch(BACKEND_URL+'/api/site/config',{cache:'no-store'});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const data=await response.json();if(!data||data.success!==true||!data.features)return;
+  siteFeatureConfig=data.features;window.siteFeatureMessages=data.featureMessages||{};
+  Object.values(siteFeaturePageMap).forEach(applySiteFeatureState);
+  const active=document.querySelector('.page.active');if(active)applySiteFeatureState(active.id);
+ }catch(error){console.warn('تعذر تحديث حالات خدمات الموقع:',error.message)}
+}
+
 document.querySelectorAll('.nav button[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 const toolsNavToggle=document.getElementById('toolsNavToggle'),toolsNavGroup=document.getElementById('toolsNavGroup');if(toolsNavToggle&&toolsNavGroup){toolsNavToggle.addEventListener('click',()=>{const expanded=toolsNavToggle.getAttribute('aria-expanded')==='true';toolsNavToggle.setAttribute('aria-expanded',String(!expanded));toolsNavGroup.hidden=expanded;});}
 function setSidebarOpen(open){const side=document.getElementById('sidebar');if(!side)return;side.classList.toggle('open',!!open);document.body.classList.toggle('sidebar-open',!!open)}
@@ -2005,7 +2037,7 @@ const micControl=document.getElementById('micBtn');if(micControl){micControl.add
 function calcCladding(){const area=Number(document.getElementById('cladArea').value),level=Number(document.getElementById('cladLevel').value),base=Number(document.getElementById('cladBase').value);if(area<=0||base<=0){toast('أدخل مساحة وتكلفة صحيحتين');return}const total=area*base*level;const r=document.getElementById('cladResult');r.style.display='block';r.textContent='تكلفة المتر التقديرية: $'+(base*level).toLocaleString()+' — الإجمالي: $'+total.toLocaleString()}
 function calcShares(){const area=Number(document.getElementById('shareTotalArea').value),units=Number(document.getElementById('shareTotalUnits').value),value=Number(document.getElementById('shareInput').value),mode=document.getElementById('shareMode').value;if(area<=0||units<=0||value<=0){toast('أدخل جميع القيم بشكل صحيح');return}const one=area/units;const result=mode==='area'?(value/one).toFixed(4)+' سهم':(value*one).toFixed(2)+' م²';const r=document.getElementById('shareResult');r.style.display='block';r.textContent='مساحة السهم الواحد: '+one.toFixed(2)+' م² — النتيجة: '+result+' — النسبة: '+((mode==='area'?value:value*one)/area*100).toFixed(2)+'%'}
 function updateChecklistResult(){const items=[...document.querySelectorAll('.check-item')],done=items.filter(x=>x.checked).length,pct=items.length?Math.round(done/items.length*100):0;const r=document.getElementById('checkResult');r.style.display='block';r.textContent='أنجزت '+done+' من '+items.length+' ('+pct+'%). '+(pct===100?'اكتملت القائمة، مع ضرورة مراجعة المستندات رسمياً.':'ما زالت هناك نقاط تحتاج إلى تحقق.')}
-const savedFont=localStorage.getItem('aqari-font-size');if(savedFont)setFontSize(savedFont);loadLatestAppRelease();loadProfileAvatar();refreshProfileIdentity();configureReverseRole();const activeUser=getCurrentUser();if(activeUser&&activeUser.token)showUserProfile(activeUser.phone,activeUser.name,activeUser.token);if(activeUser&&activeUser.token)loadUserNotifications();else if(activeUser)localStorage.removeItem('aqari_user');checkBackend();loadAgencies();loadHomepageAds();
+const savedFont=localStorage.getItem('aqari-font-size');if(savedFont)setFontSize(savedFont);loadLatestAppRelease();loadProfileAvatar();refreshProfileIdentity();configureReverseRole();const activeUser=getCurrentUser();if(activeUser&&activeUser.token)showUserProfile(activeUser.phone,activeUser.name,activeUser.token);if(activeUser&&activeUser.token)loadUserNotifications();else if(activeUser)localStorage.removeItem('aqari_user');checkBackend();loadSiteFeatureConfig();window.setInterval(loadSiteFeatureConfig,20000);loadAgencies();loadHomepageAds();
 loadSitePopups();fetchLiraScopeRate();
 </script>
 
