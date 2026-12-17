@@ -2076,9 +2076,9 @@ loadSitePopups();fetchLiraScopeRate();
   fireworksAudioAttempting=true;fireworksAudio.currentTime=0;
   const attempt=fireworksAudio.play();
   if(attempt&&typeof attempt.then==='function'){
-   attempt.then(()=>{fireworksAudioPlayed=true;fireworksAudioPending=false;fireworksAudioAttempting=false;scheduleFireworksBurst();if(fireworksToast)fireworksToast.remove();fireworksToast=null})
+   attempt.then(()=>{fireworksAudioPlayed=true;fireworksAudioPending=false;fireworksAudioAttempting=false;if(fireworksToast)fireworksToast.remove();fireworksToast=null})
     .catch(()=>{fireworksAudioAttempting=false;showFireworksSoundPrompt()});
-  }else{fireworksAudioPlayed=true;fireworksAudioPending=false;fireworksAudioAttempting=false;scheduleFireworksBurst()}
+  }else{fireworksAudioPlayed=true;fireworksAudioPending=false;fireworksAudioAttempting=false}
  }
  function scheduleFireworksBurst(){
   if(fireworksLaunchTimer!==null)clearTimeout(fireworksLaunchTimer);
@@ -2219,7 +2219,7 @@ loadSitePopups();fetchLiraScopeRate();
  function launchFireworks(){
   if(!fireworksLayer)return;
   if(fireworksLaunchTimer!==null){clearTimeout(fireworksLaunchTimer);fireworksLaunchTimer=null}
-  fireworksAudioPending=true;fireworksAudioPlayed=false;playFireworkSound();
+  fireworksAudioPending=true;fireworksAudioPlayed=false;playFireworkSound();scheduleFireworksBurst();
   if(fireworksAudioPending){
    const resumeAudio=()=>playFireworkSound();
    window.addEventListener('pointerdown',resumeAudio,{once:true,passive:true});
@@ -2239,8 +2239,8 @@ loadSitePopups();fetchLiraScopeRate();
  function previewFireworks(){launchFireworks()}
  function shouldLaunchByMode(mode){
   try{
-   if(mode==='once'){if(localStorage.getItem('aqari-fireworks-once-v3')==='1')return false;localStorage.setItem('aqari-fireworks-once-v3','1');return true}
-   if(mode==='visit'){if(sessionStorage.getItem('aqari-fireworks-visit-v3')==='1')return false;sessionStorage.setItem('aqari-fireworks-visit-v3','1');return true}
+   if(mode==='once'){if(localStorage.getItem('aqari-fireworks-once-v4')==='1')return false;localStorage.setItem('aqari-fireworks-once-v4','1');return true}
+   if(mode==='visit'){if(sessionStorage.getItem('aqari-fireworks-visit-v4')==='1')return false;sessionStorage.setItem('aqari-fireworks-visit-v4','1');return true}
   }catch(_){}
   return true;
  }
