@@ -1687,7 +1687,7 @@ function normalizeSiteEffects(raw = {}) {
  const selected=tracks.find(t=>t.id===String(source.activeTrackId||''))||tracks.find(t=>t.enabled)||tracks[0]||null;
  return {musicEnabled:source.musicEnabled!==false,snowEnabled:source.snowEnabled!==false,fireworksEnabled:source.fireworksEnabled===true,fireworksRepeatMode:fireworksModes.includes(source.fireworksRepeatMode)?source.fireworksRepeatMode:'visit',fireworksIntervalSeconds:Math.max(5,Math.min(3600,Number.isInteger(Number(source.fireworksIntervalSeconds))?Number(source.fireworksIntervalSeconds):60)),
   fireworksCount:fwInt(source.fireworksCount,3,1,12),fireworksSizePercent:fwNum(source.fireworksSizePercent,49,10,70),
-  fireworksPositionXMin,fireworksPositionXMax:fireworksXMax,fireworksPositionYMin:fireworksYMin,fireworksPositionYMax:fireworksYMax,fireworksMinDistancePercent:fwNum(source.fireworksMinDistancePercent,16,0,60),
+  fireworksPositionXMin:fireworksXMin,fireworksPositionXMax:fireworksXMax,fireworksPositionYMin:fireworksYMin,fireworksPositionYMax:fireworksYMax,fireworksMinDistancePercent:fwNum(source.fireworksMinDistancePercent,16,0,60),
   fireworksBurstIntervalSeconds:fwNum(source.fireworksBurstIntervalSeconds,1.1,0.2,10),fireworksStartDelaySeconds:fwNum(source.fireworksStartDelaySeconds,3,0,60),fireworksDisplayDurationSeconds:fwNum(source.fireworksDisplayDurationSeconds,7,2,30),
   fireworksBrandEnabled:source.fireworksBrandEnabled!==false,fireworksYearText:fwText(source.fireworksYearText,'2027',24),fireworksBrandText:fwText(source.fireworksBrandText,'AQARI AI',40),
   fireworksYearSizePercent:fwNum(source.fireworksYearSizePercent,10.5,3,20),fireworksBrandSizePercent:fwNum(source.fireworksBrandSizePercent,3.2,1,10),
