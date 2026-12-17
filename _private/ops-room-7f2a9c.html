@@ -222,8 +222,30 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
   <label class="admin-check"><input id="fireworksEnabled" type="checkbox"> تفعيل الألعاب النارية على الموقع</label>
   <div class="grid" style="margin-top:14px">
    <div class="full"><label for="fireworksRepeatMode">طريقة التكرار</label><select id="fireworksRepeatMode"><option value="once">مرة واحدة فقط لكل متصفح</option><option value="visit">مرة واحدة في كل زيارة للموقع</option><option value="repeat">تكرار مستمر بفاصل زمني</option></select></div>
-   <div><label for="fireworksIntervalSeconds">الفاصل بين العروض (بالثواني)</label><input id="fireworksIntervalSeconds" type="number" min="15" max="300" step="5" value="60"></div>
-   <div class="full"><p class="muted" style="margin:0">مرة واحدة لكل متصفح: لا يعاد العرض بعد إغلاق الموقع وفتحه. كل زيارة: يعرض مرة في جلسة التصفح. التكرار المستمر: يعرض فوراً ثم يعيد العرض حسب الفاصل المحدد (من 15 إلى 300 ثانية).</p></div>
+   <div><label for="fireworksIntervalSeconds">الفاصل بين العروض الكاملة (ثانية)</label><input id="fireworksIntervalSeconds" type="number" min="5" max="3600" step="1" value="60"></div>
+   <div><label for="fireworksStartDelaySeconds">التأخير قبل أول انفجار بعد الصوت (ثانية)</label><input id="fireworksStartDelaySeconds" type="number" min="0" max="60" step="0.1" value="3"></div>
+   <div><label for="fireworksCount">عدد الانفجارات في العرض الواحد</label><input id="fireworksCount" type="number" min="1" max="12" step="1" value="3"></div>
+   <div><label for="fireworksBurstIntervalSeconds">الفاصل بين كل انفجار والثاني (ثانية)</label><input id="fireworksBurstIntervalSeconds" type="number" min="0.2" max="10" step="0.1" value="1.1"></div>
+   <div><label for="fireworksSizePercent">حجم الانفجار (% من أصغر بُعد للشاشة)</label><input id="fireworksSizePercent" type="number" min="10" max="70" step="1" value="49"></div>
+   <div><label for="fireworksDisplayDurationSeconds">مدة بقاء الكتابة داخل الانفجار (ثانية)</label><input id="fireworksDisplayDurationSeconds" type="number" min="2" max="30" step="1" value="7"></div>
+   <div class="full"><h3 style="margin:8px 0;color:#e6c27a">أماكن الانفجارات على الشاشة</h3></div>
+   <div><label for="fireworksPositionXMin">أقصى اليسار المسموح (%)</label><input id="fireworksPositionXMin" type="number" min="0" max="100" step="1" value="18"></div>
+   <div><label for="fireworksPositionXMax">أقصى اليمين المسموح (%)</label><input id="fireworksPositionXMax" type="number" min="0" max="100" step="1" value="82"></div>
+   <div><label for="fireworksPositionYMin">أعلى منطقة ظهور (%)</label><input id="fireworksPositionYMin" type="number" min="0" max="100" step="1" value="22"></div>
+   <div><label for="fireworksPositionYMax">أسفل منطقة ظهور (%)</label><input id="fireworksPositionYMax" type="number" min="0" max="100" step="1" value="70"></div>
+   <div><label for="fireworksMinDistancePercent">أقل مسافة بين مراكز الانفجارات (%)</label><input id="fireworksMinDistancePercent" type="number" min="0" max="60" step="1" value="16"></div>
+   <div class="full"><h3 style="margin:8px 0;color:#e6c27a">الكتابة داخل كل انفجار</h3></div>
+   <div class="full"><label class="admin-check"><input id="fireworksBrandEnabled" type="checkbox" checked> إظهار الكتابة داخل كل انفجار</label></div>
+   <div><label for="fireworksYearText">النص الرئيسي</label><input id="fireworksYearText" type="text" maxlength="24" value="2027"></div>
+   <div><label for="fireworksBrandText">النص الثانوي</label><input id="fireworksBrandText" type="text" maxlength="40" value="AQARI AI"></div>
+   <div><label for="fireworksYearSizePercent">حجم النص الرئيسي (% من عرض الشاشة)</label><input id="fireworksYearSizePercent" type="number" min="3" max="20" step="0.1" value="10.5"></div>
+   <div><label for="fireworksBrandSizePercent">حجم النص الثانوي (% من عرض الشاشة)</label><input id="fireworksBrandSizePercent" type="number" min="1" max="10" step="0.1" value="3.2"></div>
+   <div><label for="fireworksYearRainbow">ألوان النص الرئيسي</label><label class="admin-check"><input id="fireworksYearRainbow" type="checkbox" checked> ألوان متغيرة قوس قزح</label><input id="fireworksYearColor" type="color" value="#ff3b5c" aria-label="لون النص الرئيسي عند إلغاء الألوان المتغيرة"></div>
+   <div><label for="fireworksBrandRainbow">ألوان النص الثانوي</label><label class="admin-check"><input id="fireworksBrandRainbow" type="checkbox" checked> ألوان متغيرة قوس قزح</label><input id="fireworksBrandColor" type="color" value="#ff4d6d" aria-label="لون النص الثانوي عند إلغاء الألوان المتغيرة"></div>
+   <div><label for="fireworksOutlineColor">لون حدود الكتابة</label><input id="fireworksOutlineColor" type="color" value="#120c20"></div>
+   <div><label for="fireworksYearOutlineWidth">سماكة حدود النص الرئيسي</label><input id="fireworksYearOutlineWidth" type="number" min="0" max="16" step="0.5" value="6"></div>
+   <div><label for="fireworksBrandOutlineWidth">سماكة حدود النص الثانوي</label><input id="fireworksBrandOutlineWidth" type="number" min="0" max="12" step="0.5" value="3"></div>
+   <div class="full"><p class="muted" style="margin:0">نطاقات المكان بالنسب المئوية من الشاشة. اجعل الحد الأدنى مساوياً للأعلى/الأقصى لتثبيت موقع الانفجار. عند زيادة العدد، يوزّع النظام الانفجارات عشوائياً ويحاول إبقاء مسافة بينها. الفاصل بين العروض الكاملة يحدد تكرار الجولة، والفاصل بين الانفجارات يحدد تتابع انفجارات الجولة الواحدة.</p></div>
   </div>
   <div class="actions" style="margin-top:14px"><button type="button" class="secondary" id="previewFireworksBtn">معاينة الألعاب النارية</button></div>
   <p class="muted">المعاينة تفتح الموقع في تبويب جديد وتعرض الألعاب النارية مباشرة دون تغيير إعدادات النشر. إذا منع المتصفح التشغيل التلقائي للصوت، يظهر للزائر زر صغير لتشغيله بلمسة واحدة.</p>
