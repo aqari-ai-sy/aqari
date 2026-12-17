@@ -2056,11 +2056,10 @@ loadSitePopups();fetchLiraScopeRate();
   const type=symbols[config.effectType]?config.effectType:'snow',particle=document.createElement('span');
   particle.className='snowflake effect-'+type;particle.textContent=config.snowShape||symbols[type];
   const pageHeight=snowPageHeight(),scrollTop=window.scrollY||window.pageYOffset||0;
-  const fallDistance=Math.max(0,pageHeight+window.innerHeight-scrollTop+42);
+  const fallDistance=Math.max(0,pageHeight-scrollTop+42);
   const duration=Math.max(5,Math.min(1000,Number(config.snowSpeedSeconds)||12))*(.95+Math.random()*.1);
   const rate=Math.max(1,Math.min(1000,Number(config.snowSpawnRate)||10));
-  const density=Math.max(5,Math.min(1000,Number(config.snowDensity)||22));
-  const activeLimit=Math.min(1000,Math.max(density,Math.ceil(rate*duration)));
+  const activeLimit=Math.max(5,Math.min(1000,Number(config.snowDensity)||22));
   while(root.childElementCount>=activeLimit&&root.firstElementChild)root.firstElementChild.remove();
   particle.style.top=(scrollTop-42)+'px';particle.style.left=((window.scrollX||0)+Math.random()*window.innerWidth)+'px';
   particle.style.setProperty('--snow-fall-distance',fallDistance+'px');
@@ -2072,6 +2071,7 @@ loadSitePopups();fetchLiraScopeRate();
  function apply(next){if(!next)return;const density=Number(next.snowDensity),spawnRate=Number(next.snowSpawnRate),previousSignature=JSON.stringify([config.snowEnabled,config.effectType,config.snowSpeedSeconds,config.snowDensity,config.snowSpawnRate,config.snowShape]);config={...config,...next,snowDensity:Number.isFinite(density)?Math.max(5,Math.min(1000,Math.round(density))):config.snowDensity,snowSpawnRate:Number.isFinite(spawnRate)?Math.max(1,Math.min(1000,Math.round(spawnRate))):config.snowSpawnRate};remoteReady=true;const nextSignature=JSON.stringify([config.snowEnabled,config.effectType,config.snowSpeedSeconds,config.snowDensity,config.snowSpawnRate,config.snowShape]);if(!config.snowEnabled||localPerformance==='weak'){if(timer!==null||root.childElementCount)stop();return;}if(timer===null||previousSignature!==nextSignature)start();}
  window.setAqariDevicePerformance=value=>{if(value!=='strong'&&value!=='weak')return;localPerformance=value;try{localStorage.setItem('aqari-device-performance',value)}catch(_){}if(value==='weak')stop();else if(remoteReady)start();};
  try{if(localStorage.getItem('aqari-device-performance')==='weak')localPerformance='weak';}catch(_){}
+ remoteReady=true;if(config.snowEnabled&&localPerformance!=='weak')start();
  fetch('https://aqari-backend-b6sk.onrender.com/api/site/config',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d?.appEffects)apply(d.appEffects)}).catch(()=>{});
  window.addEventListener('resize',updateSnowSurface,{passive:true});
  window.addEventListener('load',updateSnowSurface,{once:true});
