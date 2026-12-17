@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -51,6 +52,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN)
+        window.statusBarColor = android.graphics.Color.rgb(9, 11, 16)
+        window.navigationBarColor = android.graphics.Color.rgb(9, 11, 16)
         if (intent?.getBooleanExtra("open_notifications", false) == true) notificationNavigationRequest = 1
         PushNotifications.createChannel(this)
         setContent {
@@ -67,6 +71,7 @@ class MainActivity : ComponentActivity() {
                 }
                 LaunchedEffect(showSplash) {
                     if (!showSplash) {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN)
                         if (Build.VERSION.SDK_INT >= 33 &&
                             ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                         ) {
@@ -111,6 +116,11 @@ private fun AqariSplashScreen() {
             Text("عقاري AI", color = AqariGold, fontSize = 30.sp, fontWeight = FontWeight.Black)
             Text("المستشار العقاري الذكي", color = Color(0xFFCBC6B8), fontSize = 14.sp)
             Text("الإصدار ${BuildConfig.VERSION_NAME}", color = Color(0xFF8C8D92), fontSize = 12.sp, modifier = Modifier.padding(top = 18.dp))
+            androidx.compose.material3.LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth(0.48f).padding(top = 8.dp),
+                color = AqariGold,
+                trackColor = Color(0xFF302719)
+            )
         }
     }
 }
