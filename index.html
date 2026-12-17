@@ -2222,6 +2222,7 @@ loadSitePopups();fetchLiraScopeRate();
   }
  }
  function stopFireworks(){
+  fireworksPendingModeStorage=null;
   if(fireworksTimer!==null){clearInterval(fireworksTimer);fireworksTimer=null}
   if(fireworksLaunchTimer!==null){clearTimeout(fireworksLaunchTimer);fireworksLaunchTimer=null}
   if(fireworksSequenceTimer!==null){clearTimeout(fireworksSequenceTimer);fireworksSequenceTimer=null}
