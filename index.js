@@ -1673,13 +1673,28 @@ const DEFAULT_SITE_EFFECTS = {"musicEnabled":true,"snowEnabled":true,"fireworksE
 function normalizeSiteEffects(raw = {}) {
  const source=raw&&typeof raw==='object'?raw:{},shapes=['❄','❅','❆','✻','✼','✨','🎊','💛','🫧','🍂','💧'],effectTypes=['snow','stars','confetti','hearts','bubbles','leaves','rain'],modes=['auto','interaction','manual'];
  const fireworksModes=['once','visit','repeat'];
+ const fwNum=(value,fallback,min,max)=>{const n=Number(value);return Number.isFinite(n)?Math.max(min,Math.min(max,n)):fallback};
+ const fwInt=(value,fallback,min,max)=>Math.round(fwNum(value,fallback,min,max));
+ const fwText=(value,fallback,max)=>String(value??fallback).trim().slice(0,max)||fallback;
+ const fwColor=(value,fallback)=>/^#[0-9a-f]{6}$/i.test(String(value||''))?String(value):fallback;
+ const fireworksXMin=fwNum(source.fireworksPositionXMin,18,0,100),fireworksYMin=fwNum(source.fireworksPositionYMin,22,0,100);
+ const fireworksXMax=Math.max(fireworksXMin,fwNum(source.fireworksPositionXMax,82,0,100)),fireworksYMax=Math.max(fireworksYMin,fwNum(source.fireworksPositionYMax,70,0,100));
  const tracks=(Array.isArray(source.musicTracks)?source.musicTracks:DEFAULT_SITE_EFFECTS.musicTracks).slice(0,30).map((t,i)=>{
   const url=String(t?.url||'').trim().slice(0,1000);
   if(!url||!(/^https:\/\//i.test(url)||/^\.\//.test(url)||/^\/(?!\/)/.test(url)))return null;
   return {id:String(t.id||('track-'+i)).replace(/[^A-Za-z0-9_-]/g,'').slice(0,64)||('track-'+i),title:String(t.title||'موسيقى جديدة').trim().slice(0,100)||'موسيقى جديدة',url,enabled:t.enabled!==false};
  }).filter(Boolean);
  const selected=tracks.find(t=>t.id===String(source.activeTrackId||''))||tracks.find(t=>t.enabled)||tracks[0]||null;
- return {musicEnabled:source.musicEnabled!==false,snowEnabled:source.snowEnabled!==false,fireworksEnabled:source.fireworksEnabled===true,fireworksRepeatMode:fireworksModes.includes(source.fireworksRepeatMode)?source.fireworksRepeatMode:'visit',fireworksIntervalSeconds:Math.max(15,Math.min(300,Number.isInteger(Number(source.fireworksIntervalSeconds))?Number(source.fireworksIntervalSeconds):60)),effectType:effectTypes.includes(source.effectType)?source.effectType:'snow',
+ return {musicEnabled:source.musicEnabled!==false,snowEnabled:source.snowEnabled!==false,fireworksEnabled:source.fireworksEnabled===true,fireworksRepeatMode:fireworksModes.includes(source.fireworksRepeatMode)?source.fireworksRepeatMode:'visit',fireworksIntervalSeconds:Math.max(5,Math.min(3600,Number.isInteger(Number(source.fireworksIntervalSeconds))?Number(source.fireworksIntervalSeconds):60)),
+  fireworksCount:fwInt(source.fireworksCount,3,1,12),fireworksSizePercent:fwNum(source.fireworksSizePercent,49,10,70),
+  fireworksPositionXMin,fireworksPositionXMax:fireworksXMax,fireworksPositionYMin:fireworksYMin,fireworksPositionYMax:fireworksYMax,fireworksMinDistancePercent:fwNum(source.fireworksMinDistancePercent,16,0,60),
+  fireworksBurstIntervalSeconds:fwNum(source.fireworksBurstIntervalSeconds,1.1,0.2,10),fireworksStartDelaySeconds:fwNum(source.fireworksStartDelaySeconds,3,0,60),fireworksDisplayDurationSeconds:fwNum(source.fireworksDisplayDurationSeconds,7,2,30),
+  fireworksBrandEnabled:source.fireworksBrandEnabled!==false,fireworksYearText:fwText(source.fireworksYearText,'2027',24),fireworksBrandText:fwText(source.fireworksBrandText,'AQARI AI',40),
+  fireworksYearSizePercent:fwNum(source.fireworksYearSizePercent,10.5,3,20),fireworksBrandSizePercent:fwNum(source.fireworksBrandSizePercent,3.2,1,10),
+  fireworksYearRainbow:source.fireworksYearRainbow!==false,fireworksBrandRainbow:source.fireworksBrandRainbow!==false,
+  fireworksYearColor:fwColor(source.fireworksYearColor,'#ff3b5c'),fireworksBrandColor:fwColor(source.fireworksBrandColor,'#ff4d6d'),
+  fireworksOutlineColor:fwColor(source.fireworksOutlineColor,'#120c20'),fireworksYearOutlineWidth:fwNum(source.fireworksYearOutlineWidth,6,0,16),fireworksBrandOutlineWidth:fwNum(source.fireworksBrandOutlineWidth,3,0,12),
+  effectType:effectTypes.includes(source.effectType)?source.effectType:'snow',
   snowSpeedSeconds:Math.max(5,Math.min(30,Number.isInteger(Number(source.snowSpeedSeconds))?Number(source.snowSpeedSeconds):12)),
   snowDensity:Math.max(5,Math.min(60,Number.isInteger(Number(source.snowDensity))?Number(source.snowDensity):22)),
   snowShape:shapes.includes(source.snowShape)?source.snowShape:'❄',musicMode:modes.includes(source.musicMode)?source.musicMode:'auto',
