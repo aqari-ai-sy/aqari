@@ -83,7 +83,12 @@ private enum class AppPage(val title: String, val icon: ImageVector) {
     WHATSAPP_OFFERS("منسّق عروض الواتساب", Icons.Outlined.Chat),
     EXCHANGE("سعر الصرف", Icons.Outlined.CurrencyExchange),
     AD_WRITER("كاتب الإعلانات", Icons.Outlined.Edit),
-    CONTRACT_DRAFTS("مسودات العقود", Icons.Outlined.Description)
+    CONTRACT_DRAFTS("مسودات العقود", Icons.Outlined.Description),
+    MY_ADS("إعلاناتكم", Icons.Outlined.Campaign),
+    COMPLAINTS("الشكاوى والمقترحات", Icons.Outlined.ReportProblem),
+    APP_DOWNLOAD("تحميل التطبيق", Icons.Outlined.Download),
+    PRIVACY("سياسة الخصوصية", Icons.Outlined.Info),
+    TERMS("سياسة الاستخدام", Icons.Outlined.Info)
 }
 
 private const val SUPPORT_PHONE = "963950509594"
@@ -125,8 +130,9 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
             AppPage.COST, AppPage.CLADDING, AppPage.SHARES, AppPage.CHECKLIST,
             AppPage.AD_WRITER, AppPage.EXCHANGE, AppPage.CONTRACT_DRAFTS
         ),
-        "الدعم والمساعدة" to listOf(AppPage.SUPPORT, AppPage.MY_LISTINGS),
-        "حسابك" to listOf(AppPage.PROFILE, AppPage.REFERRALS)
+        "الدعم والمساعدة" to listOf(AppPage.SUPPORT, AppPage.COMPLAINTS, AppPage.MY_ADS, AppPage.MY_LISTINGS),
+        "حسابك" to listOf(AppPage.PROFILE, AppPage.REFERRALS, AppPage.APP_DOWNLOAD),
+        "المعلومات القانونية" to listOf(AppPage.PRIVACY, AppPage.TERMS)
     )
 
     MaterialTheme(
@@ -238,6 +244,11 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
                             AppPage.MY_LISTINGS -> MyListingsPage(context)
                             AppPage.REFERRALS -> ReferralsPage(context)
                             AppPage.SUPPORT -> SupportPage(context)
+                            AppPage.MY_ADS -> MyAdsPage(context)
+                            AppPage.COMPLAINTS -> ComplaintsPage(context)
+                            AppPage.APP_DOWNLOAD -> AppDownloadPage(context)
+                            AppPage.PRIVACY -> LegalInfoPage("سياسة الخصوصية", PRIVACY_POLICY_TEXT)
+                            AppPage.TERMS -> LegalInfoPage("سياسة الاستخدام والشروط", TERMS_OF_USE_TEXT)
                         }
                         if (showSnow) SnowOverlay()
                     }
@@ -1544,3 +1555,189 @@ private fun SimplePage(title: String, description: String) {
         Text(description, color = AqariMuted, fontSize = 13.sp, lineHeight = 22.sp)
     }
 }
+
+
+private const val PRIVACY_POLICY_TEXT = """
+1. نطاق هذه السياسة
+توضح هذه السياسة كيفية تعامل عقاري AI مع المعلومات عند استخدام الموقع والتطبيقات وخدمات المساعد الذكي والسوق العقاري ودليل المكاتب والطلبات والعروض والإشعارات والأدوات. نعالج المعلومات بالقدر اللازم لتشغيل هذه الخدمات وحمايتها وتحسينها.
+
+2. المعلومات التي قد نعالجها
+بيانات الحساب: الاسم ورقم الهاتف وبيانات التحقق اللازمة لتأكيد الرقم، ونوع الحساب (شخصي أو تجاري)، والمحافظة التي تختارها في التسجيل أو الملف الشخصي. تُخزَّن كلمات المرور بصيغة تجزئة آمنة (Hash)، ولا نعرضها كنص مقروء.
+الملف الشخصي: الصورة الرمزية أو صورة الملف الشخصي التي تختار رفعها، وتفضيلات المظهر والإعدادات المرتبطة بحسابك.
+المساعد الذكي: نصوص المحادثات، والصور والمستندات والتسجيلات الصوتية التي تختار إرسالها، والبيانات اللازمة لمعالجة المحادثة الصوتية المباشرة أو الرد عليها. وقد تُحفظ المحادثات المرتبطة بحسابك لتتمكن من الرجوع إليها وإدارتها.
+السوق العقاري والإعلانات: بيانات العقار والإعلان، مثل النوع والغرض والسعر والوصف والمحافظة والمنطقة والصور ووسائل التواصل التي تدخلها، إضافة إلى حالة الإعلان ونتيجة مراجعته.
+الطلبات والعروض: تفاصيل الطلب العقاري والمحافظة المختارة والعروض والرسائل المرتبطة به وحالات القبول أو الرفض والإشعارات الناتجة عنها.
+المكاتب والحسابات التجارية: بيانات المكتب ووسائل الاتصال والعنوان والروابط والشعار والمعلومات التي يضيفها صاحب المكتب أو المسؤول عنه.
+الدعم: نصوص الشكاوى والمقترحات والمرفقات التي تختار إرسالها.
+بيانات التشغيل: رموز جلسات الدخول، ومعرّفات أجهزة الإشعارات عند تفعيلها، وسجلات تقنية أساسية وبيانات الأعطال والأمان، والتفضيلات المحفوظة محلياً على جهازك.
+
+3. كيف نستخدم المعلومات؟
+إنشاء الحساب وتأكيد رقم الهاتف وإدارة الجلسات وحماية الحساب.
+عرض الملف الشخصي ومزامنة بياناته والصورة التي تختارها بين خدمات المنصة.
+تشغيل المساعد النصي والصوري والصوتي، وحفظ المحادثات للحسابات المسجلة وفق وظائف المنصة.
+نشر الإعلانات والعقارات وإدارة حالاتها، واستخدام أنظمة آلية للمساعدة في فحص المحتوى وتصنيفه أو قبوله أو رفضه وفق ضوابط المنصة.
+مطابقة الطلبات مع المكاتب وفق المحافظة المحددة في الطلب أو الحساب، وإيصال الطلبات والعروض ذات الصلة، وإرسال إشعارات عند وصول عرض أو قبوله أو تغيّر حالة الطلب.
+إرسال الإشعارات العامة والتنبيهات المتعلقة بالحساب والإعلانات والطلبات والعروض.
+معالجة الشكاوى والمقترحات، ومنع الاحتيال وإساءة الاستخدام، وتشخيص الأعطال وتحسين الأداء.
+احتساب الإحالات والزيارات وفق آلية برنامج «شارك واربح» المعلنة.
+
+4. ظهور المعلومات ومشاركتها
+قد تظهر بيانات الإعلان أو العقار أو المكتب التي تنشرها للعامة للزوار والمستخدمين بحسب إعدادات النشر. وعند إنشاء طلب عقاري أو تقديم عرض، تتم إتاحة المعلومات اللازمة للمكاتب أو الأطراف المرتبطة بالطلب حتى يتمكنوا من التواصل وتقديم العروض ومتابعتها؛ وقد يتم توجيه الطلب تلقائياً وفق المحافظة المحددة. لا تجعل معلومات حسابك الخاصة أو محادثاتك عامة لمجرد استخدامك هذه الميزات.
+لا نبيع بياناتك الشخصية. وقد نشارك الحد الأدنى اللازم مع مزودي الاستضافة وقاعدة البيانات والتخزين والتحقق والإشعارات والذكاء الاصطناعي والتحليلات الذين يساعدون في تشغيل الخدمة، أو مع الجهات المختصة عندما يفرض القانون ذلك، أو عند الضرورة لحماية المستخدمين والمنصة. وقد تُعالج الرسائل أو الملفات التي ترسلها عبر مزود تقني مناسب لتقديم الميزة المطلوبة.
+
+5. التخزين والتحليلات والأمان
+قد تستخدم المنصة التخزين المحلي أو ملفات تعريف الارتباط لحفظ الجلسة والتفضيلات وتحسين الاستخدام. وتستخدم المنصة أداة GoatCounter لقياس زيارات الموقع بصورة إحصائية. لا نطلب رقم IMEI ولا نستخدم عنوان IP لاحتساب زيارات الإحالة الفريدة؛ ومع ذلك قد تعالج خدمات الاستضافة سجلات اتصال تقنية، بما فيها بيانات الشبكة، لأغراض التشغيل والحماية.
+نستخدم تدابير تقنية وتنظيمية معقولة لحماية المعلومات، لكن لا توجد وسيلة نقل أو تخزين إلكتروني مضمونة الأمان بصورة مطلقة. احرص على حماية هاتفك ورمز التحقق وبيانات تسجيل الدخول.
+
+6. الاحتفاظ بالمعلومات وحقوقك
+نحتفظ بالمعلومات للمدة اللازمة لتشغيل الميزات وتحقيق الأغراض الموضحة، أو للوفاء بالالتزامات القانونية وحل النزاعات وحماية أمن المنصة. يمكنك طلب تصحيح بياناتك أو الاستفسار عن حذف الحساب والبيانات عبر قسم «تواصل معنا». قد نطلب التحقق من هويتك، وقد نحتفظ بسجلات محدودة عندما يكون ذلك ضرورياً لأسباب قانونية أو أمنية أو لمنع الاحتيال.
+
+7. الإشعارات والروابط الخارجية
+إذا فعّلت الإشعارات، قد نعالج رمز الجهاز أو التطبيق لإيصال التنبيهات، ويمكنك إيقاف إشعارات الجهاز من إعداداته. وقد تتضمن المنصة روابط لخدمات خارجية تخضع لسياسات الخصوصية الخاصة بها.
+
+8. الأطفال والتعديلات والتواصل
+المنصة ليست موجهة للأطفال. وقد نحدّث هذه السياسة عند إضافة ميزات أو تغيير طريقة المعالجة، وسننشر النسخة المعدلة هنا مع تحديث تاريخها. للاستفسارات أو طلبات الخصوصية، استخدم قسم «تواصل معنا» داخل عقاري AI.
+""".trimIndent()
+
+private const val TERMS_OF_USE_TEXT = """
+1. الموافقة على الشروط
+باستخدامك موقع عقاري AI أو تطبيقاته أو إنشاء حساب فيها، فإنك توافق على هذه الشروط وسياسة الخصوصية. إذا لم توافق عليها، فتوقف عن استخدام الخدمات التي تتطلب الموافقة.
+
+2. طبيعة المنصة وحدود المساعد الذكي
+عقاري AI منصة تقنية متخصصة في الخدمات والمعلومات والأدوات العقارية، مع مساعد ذكي يركز على السياق العقاري والقانوني السوري. المخرجات الآلية، بما فيها تحليل العقود والصور والمستندات والردود الصوتية، هي معلومات مساعدة وليست استشارة قانونية ملزمة أو تمثيلاً قانونياً، ولا تنشئ علاقة محامٍ وموكل. قد تكون المخرجات غير مكتملة أو غير دقيقة أو غير محدثة؛ لذلك تحقّق من المستندات والوقائع والأنظمة السارية واستعن بمحامٍ أو مختص مرخّص قبل التوقيع أو اتخاذ قرار قانوني أو مالي.
+أسعار الصرف والحسابات والتقديرات وحاسبات التكاليف والأسهم وأدوات المقارنة إرشادية، وقد تتأخر أو تختلف عن السعر أو التكلفة الفعلية، ولا تُعد ضماناً أو توصية استثمارية.
+
+3. الحساب والبيانات الشخصية
+أنت مسؤول عن صحة بيانات التسجيل والاسم ورقم الهاتف والمحافظة ونوع الحساب، وعن المحافظة على سرية كلمة المرور ورمز التحقق. يجب أن تكون مخولاً باستخدام رقم الهاتف والبيانات التي تقدمها. أبلغنا عند الاشتباه بوصول غير مصرح به إلى حسابك، ولا تستخدم حساب شخص آخر أو تنتحل صفة مكتب أو جهة.
+
+4. السوق العقاري والإعلانات
+أنت مسؤول عن صحة بيانات العقار والإعلان والسعر والوصف والموقع والصور وامتلاكك الحق في نشرها. لا تنشر إعلاناً وهمياً أو مضللاً أو مكرراً أو مخالفاً للقانون، ولا ترفع صوراً أو مستندات لا تملك حق استخدامها. عرض الإعلان أو قبوله آلياً لا يعني أن المنصة تحققت من الملكية أو خلو العقار من النزاعات أو صحة الترخيص أو جميع التفاصيل، ولا يشكل ضماناً أو مصادقة قانونية.
+قد تستخدم المنصة أنظمة آلية أو أدوات ذكاء اصطناعي لفحص الإعلانات وتصنيفها والمساعدة في قبولها أو رفضها. يجوز إخفاء الإعلان أو رفضه أو طلب تعديله عند مخالفة الضوابط أو الاشتباه بمحتوى غير صحيح أو ضار، كما يجوز اتخاذ إجراء لاحق إذا ظهرت معلومات جديدة.
+
+5. دليل المكاتب والطلبات والعروض
+بيانات المكاتب ووسائل الاتصال المنشورة في الدليل تُقدَّم لأغراض التعريف والتواصل. على المستخدم التحقق بنفسه من هوية المكتب وصفته وتراخيصه ومعلوماته قبل التعامل معه. عند إنشاء طلب عقاري، قد تتم مطابقة الطلب تلقائياً مع المكاتب وفق المحافظة المحددة، وقد تتمكن المكاتب المناسبة من الاطلاع على تفاصيل الطلب وتقديم عروض. وتُرسل إشعارات عند تقديم عرض أو قبوله أو تغيّر حالة الطلب. قبول العرض أو التواصل عبر المنصة لا ينشئ عقد بيع أو إيجار ولا يضمن إتمام الصفقة؛ ويجب توثيق الاتفاقات والتحقق منها بصورة مستقلة.
+
+6. المحتوى والمرفقات والمحادثات
+تحتفظ بحقوقك في المحتوى الذي تنشئه، وتمنح المنصة الإذن التقني اللازم لاستضافته ومعالجته وعرضه بالقدر المطلوب لتقديم الميزة التي اخترتها. لا ترسل عبر المساعد أو الدعم بيانات شخصية أو مستندات تخص الغير دون مسوغ أو إذن. أنت مسؤول عن المحتوى الذي ترفعه أو ترسله، بما في ذلك النصوص والصور والتسجيلات الصوتية والمستندات.
+
+7. الاستخدام المقبول
+استخدم المنصة لأغراض مشروعة، واحترم حقوق الآخرين وخصوصيتهم. لا تحاول اختراق المنصة أو تجاوز صلاحيات الحسابات أو استخراج بيانات غير متاحة لك. لا تنشر احتيالاً أو تهديداً أو تشهيراً أو محتوى ينتهك الملكية الفكرية أو الخصوصية. لا ترسل برمجيات ضارة أو رسائل مزعجة، ولا تتلاعب بالطلبات أو العروض أو الإحالات أو الإشعارات. لا تستخدم الأدوات أو المخرجات الآلية للتحايل على القانون أو تضليل المستخدمين.
+
+8. الإشعارات والخدمات الخارجية
+قد ترسل المنصة إشعارات مرتبطة بالحساب والإعلانات والطلبات والعروض والدعم. يعتمد وصولها على إعدادات الجهاز والشبكة ومزودي الخدمة، ولا نضمن وصول كل إشعار فوراً. وقد تعتمد بعض الميزات على خدمات خارجية قد تتغير أو تتوقف وفق شروط مزوديها.
+
+9. برنامج «شارك واربح»
+تُحتسب زيارات الإحالة وفق الآلية التقنية وشروط المسابقة المعلنة. قد لا تُحتسب الزيارات المكررة أو غير الصالحة، ويجوز استبعاد المشاركات التي يثبت فيها التلاعب أو إساءة الاستخدام. تخضع الجوائز والأهلية ومواعيد إعلان الفائزين لما يرد في إعلان المسابقة وتحديثاته الرسمية.
+
+10. توفر الخدمة والملكية الفكرية
+قد تتوقف بعض الميزات مؤقتاً للصيانة أو لأسباب تقنية أو خارجة عن إرادتنا. وتبقى العلامة التجارية وتصميم المنصة وبرمجياتها ومكوناتها مملوكة لأصحاب الحقوق، ولا يجوز نسخها أو إعادة استخدامها تجارياً دون إذن.
+
+11. حدود المسؤولية والتعديلات
+إلى الحد الذي يسمح به القانون، لا تتحمل المنصة مسؤولية القرارات التي تتخذها دون تحقق مستقل اعتماداً على المخرجات الآلية أو بيانات الإعلانات والمكاتب التي يقدمها المستخدمون، ولا عن انقطاع الخدمات الخارجية أو تأخر الإشعارات. يجوز تحديث هذه الشروط أو تعديل ميزة أو إيقافها عند الحاجة، وتُنشر النسخة الأحدث في هذه الصفحة.
+
+12. التواصل
+للاستفسارات أو الشكاوى والمقترحات، استخدم قسم «تواصل معنا» أو «الشكاوى والمقترحات» داخل المنصة.
+""".trimIndent()
+
+
+
+@Composable
+private fun MyAdsPage(context: Context) {
+    var details by remember { mutableStateOf("") }
+    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { Text("إعلاناتكم", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
+        item { Text("اكتب تفاصيل إعلانك، سواء كان عن عقار أو مطعم أو متجر أو أي خدمة أو منتج.", color = AqariMuted, lineHeight = 22.sp) }
+        item {
+            OutlinedTextField(details, { details = it }, modifier = Modifier.fillMaxWidth(), minLines = 7, label = { Text("تفاصيل الإعلان") })
+        }
+        item {
+            Button(
+                enabled = details.isNotBlank(),
+                onClick = {
+                    val message = Uri.encode("مرحباً، أرغب بنشر الإعلان التالي على عقاري AI:\n\n$details")
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$SUPPORT_PHONE?text=$message"))
+                    context.startActivity(intent)
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("إرسال الإعلان عبر واتساب") }
+        }
+    }
+}
+
+@Composable
+private fun ComplaintsPage(context: Context) {
+    var name by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("شكوى") }
+    var subject by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { Text("الشكاوى والمقترحات", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
+        item { Text("أرسل شكوى أو مقترحاً أو بلاغاً؛ تصل رسالتك إلى لوحة إدارة عقاري AI.", color = AqariMuted, lineHeight = 22.sp) }
+        item { OutlinedTextField(name, { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الاسم") }) }
+        item { OutlinedTextField(phone, { phone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم الهاتف") }) }
+        item { OutlinedTextField(email, { email = it }, modifier = Modifier.fillMaxWidth(), label = { Text("البريد الإلكتروني") }) }
+        item {
+            var expanded by remember { mutableStateOf(false) }
+            val categories = listOf("شكوى", "مقترح", "مشكلة تقنية", "استفسار", "بلاغ عن محتوى")
+            ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+                OutlinedTextField(category, {}, readOnly = true, modifier = Modifier.fillMaxWidth().menuAnchor(), label = { Text("نوع الرسالة") }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) })
+                ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    categories.forEach { option -> DropdownMenuItem(text = { Text(option) }, onClick = { category = option; expanded = false }) }
+                }
+            }
+        }
+        item { OutlinedTextField(subject, { subject = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان الرسالة *") }, singleLine = true) }
+        item { OutlinedTextField(message, { message = it }, modifier = Modifier.fillMaxWidth(), label = { Text("التفاصيل *") }, minLines = 5) }
+        item {
+            Button(enabled = !busy && subject.isNotBlank() && message.trim().length >= 8, onClick = {
+                scope.launch {
+                    busy = true
+                    val response = AqariApi.createComplaint(context, name, phone, subject, message, category, email)
+                    result = if (response.optBoolean("success")) response.optString("message", "تم استلام رسالتك بنجاح.")
+                        else response.optString("_error", response.optString("error", "تعذر إرسال الرسالة حالياً"))
+                    busy = false
+                }
+            }, modifier = Modifier.fillMaxWidth()) { Text(if (busy) "جارٍ الإرسال..." else "إرسال الشكوى أو المقترح") }
+        }
+        if (result.isNotBlank()) item { Text(result, color = AqariGold, lineHeight = 22.sp) }
+    }
+}
+
+@Composable
+private fun LegalInfoPage(title: String, body: String) {
+    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { Text(title, color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
+        item { Text("آخر تحديث: 16 ديسمبر 2026", color = AqariMuted, fontSize = 12.sp) }
+        item { Text(body, color = MaterialTheme.colorScheme.onBackground, lineHeight = 25.sp, fontSize = 13.sp) }
+    }
+}
+
+@Composable
+private fun AppDownloadPage(context: Context) {
+    var release by remember { mutableStateOf<JSONObject?>(null) }
+    var error by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        val response = AqariApi.request(context, "/api/releases/latest")
+        release = response.optJSONObject("release")
+        if (release == null) error = response.optString("_error", response.optString("error", "لا يوجد إصدار منشور حالياً"))
+    }
+    Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("تحميل التطبيق عقاري AI", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("خذ تجربتك العقارية الذكية معك أينما كنت.", color = AqariMuted, textAlign = TextAlign.Center)
+        if (release != null) {
+            Text("الإصدار " + release!!.optString("version"), color = AqariText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(release!!.optString("notes"), color = AqariMuted, lineHeight = 22.sp)
+            Button(onClick = {
+                val path = release!!.optString("download_url")
+                if (path.startsWith("/")) context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aqari-backend-b6sk.onrender.com$path")))
+            }, modifier = Modifier.fillMaxWidth()) { Text("تحميل أحدث نسخة") }
+        } else if (error.isNotBlank()) Text(error, color = AqariMuted)
+        else CircularProgressIndicator(color = AqariGold)
+    }
+}
+
