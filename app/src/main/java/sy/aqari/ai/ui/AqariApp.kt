@@ -145,7 +145,7 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
     var musicMode by remember { mutableStateOf("auto") }
     var musicButtonEnabled by remember { mutableStateOf(true) }
     var musicPlaying by remember { mutableStateOf(false) }
-    val musicController = remember(context) { SiteMusicController(context) { musicPlaying = it } }
+    val musicController = remember(context) { SiteMusicController { musicPlaying = it } }
     DisposableEffect(musicController) { onDispose { musicController.release() } }
     LaunchedEffect(musicDisabled, musicMode, musicEnabled) {
         if (musicDisabled || !musicEnabled) musicController.pause()
@@ -189,7 +189,11 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
             }
             val trackUrl = selectedTrack?.optString("url").orEmpty()
             if (musicEnabled && trackUrl.isNotBlank()) {
-                val resolvedUrl = if (trackUrl.startsWith("/")) "https://aqari-backend-b6sk.onrender.com$trackUrl" else trackUrl
+                val resolvedUrl = when {
+                    trackUrl.startsWith("/") -> "https://aqari-backend-b6sk.onrender.com$trackUrl"
+                    trackUrl.startsWith("./") -> "https://aqari-ai-sy.github.io/aqari/" + trackUrl.removePrefix("./")
+                    else -> trackUrl
+                }
                 musicController.load(resolvedUrl, (appEffects.optInt("musicVolume", 32).coerceIn(0, 100) / 100f), musicMode == "auto" && !musicDisabled)
             }
         }
@@ -395,7 +399,7 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
                             AppPage.PRIVACY -> LegalInfoPage("سياسة الخصوصية", PRIVACY_POLICY_TEXT)
                             AppPage.TERMS -> LegalInfoPage("سياسة الاستخدام والشروط", TERMS_OF_USE_TEXT)
                         }
-                        if (showSnow && snowEnabled) SnowOverlay(effectType, snowShape, snowSpeedSeconds, snowDensity, devicePerformance)
+                        if (showSnow && snowEnabled && devicePerformance != "weak") SnowOverlay(effectType, snowShape, snowSpeedSeconds, snowDensity, devicePerformance)
                     }
                 }
             }
@@ -2421,7 +2425,7 @@ private fun savePropertyCardImage(context: Context, bitmap: Bitmap): String {
 }
 
 
-private class SiteMusicController(context: Context, private val onPlayingChanged: (Boolean) -> Unit) {
+private class SiteMusicController(private val onPlayingChanged: (Boolean) -> Unit) {
     private var player: MediaPlayer? = null
     private var prepared = false
     private var playRequested = false
