@@ -15,6 +15,9 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -108,12 +111,12 @@ private fun AqariSplashScreen() {
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(
-                Modifier.size(112.dp).scale(scale).background(Color(0xFF1A1D24), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("ع", color = AqariGold, fontSize = 66.sp, fontWeight = FontWeight.Black)
-            }
+            Image(
+                painter = painterResource(id = R.drawable.aqari_logo),
+                contentDescription = "شعار عقاري AI",
+                modifier = Modifier.size(136.dp).scale(scale),
+                contentScale = ContentScale.Fit
+            )
             Text("عقاري AI", color = AqariGold, fontSize = 30.sp, fontWeight = FontWeight.Black)
             Text("المستشار العقاري الذكي", color = Color(0xFFCBC6B8), fontSize = 14.sp)
             Text("الإصدار ${BuildConfig.VERSION_NAME}", color = Color(0xFF8C8D92), fontSize = 12.sp, modifier = Modifier.padding(top = 18.dp))
