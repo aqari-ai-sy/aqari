@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalDensity
 import android.media.MediaPlayer
+import android.media.MediaRecorder
 import java.io.File
 import android.media.AudioAttributes
 import android.content.pm.PackageManager
@@ -398,6 +399,7 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
                             MaintenancePage(featureMessages.optString(featureKey).ifBlank { "عذراً، هذه الخدمة قيد الصيانة حالياً." })
                         } else {
                         when (page) {
+                            AppPage.TOOLS, AppPage.LEGAL_TOOLS -> HomePage(context, role, commercialActivationConfirmed, homeAds) { page = it }
                             AppPage.HOME -> HomePage(context, role, commercialActivationConfirmed, homeAds) { page = it }
                             AppPage.MARKET -> MarketPage(
                                 context = context,
