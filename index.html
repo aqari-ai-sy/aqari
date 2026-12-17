@@ -2047,8 +2047,8 @@ loadSitePopups();fetchLiraScopeRate();
  const mobile=window.matchMedia('(max-width:650px)').matches;let timer=null,remoteReady=false,localPerformance='strong';
  let config={snowEnabled:true,effectType:'snow',snowSpeedSeconds:12,snowDensity:22,snowSpawnRate:10,snowShape:'❄'};root.style.pointerEvents='none';
  const symbols={snow:'❄',stars:'✨',confetti:'🎊',hearts:'💛',bubbles:'🫧',leaves:'🍂',rain:'💧'};
- function snowPageHeight(){const de=document.documentElement,body=document.body,app=document.querySelector('.app');return Math.max(de.scrollHeight,de.offsetHeight,body?.scrollHeight||0,body?.offsetHeight||0,app?.scrollHeight||0,window.innerHeight);}
- function updateSnowSurface(){const fullHeight=snowPageHeight()+window.innerHeight;root.style.height=fullHeight+'px';root.style.minHeight=fullHeight+'px';}
+ function snowPageHeight(){const y=window.scrollY||window.pageYOffset||0;let bottom=window.innerHeight;for(const node of document.body.children){if(node===root)continue;const rect=node.getBoundingClientRect();bottom=Math.max(bottom,rect.bottom+y);}const app=document.querySelector('.app');if(app)bottom=Math.max(bottom,app.getBoundingClientRect().bottom+y,app.scrollHeight+y);return Math.ceil(bottom);}
+ function updateSnowSurface(){const fullHeight=snowPageHeight();root.style.height=fullHeight+'px';root.style.minHeight=fullHeight+'px';}
  function stop(){if(timer!==null){clearInterval(timer);timer=null;}root.classList.remove('is-enabled');root.replaceChildren();}
  function addParticle(){
   if(document.hidden||!config.snowEnabled||localPerformance==='weak')return;
