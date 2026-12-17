@@ -123,6 +123,9 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
     var tickerBackgroundColor by remember { mutableStateOf(Color(0xFF171511)) }
     var tickerTextColor by remember { mutableStateOf(Color(0xFFF0D99D)) }
     val homeAds = remember { mutableStateListOf<JSONObject>() }
+    val popupCampaigns = remember { mutableStateListOf<JSONObject>() }
+    var activePopup by remember { mutableStateOf<JSONObject?>(null) }
+    val seenPopupSession = remember { mutableSetOf<String>() }
     val context = LocalContext.current
     LaunchedEffect(Unit) {
         val banner = AqariApi.request(context, "/api/banner")
@@ -138,7 +141,52 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
         val ads = adsResponse.optJSONArray("ads")
         homeAds.clear()
         if (ads != null) for (i in 0 until ads.length()) ads.optJSONObject(i)?.let { homeAds.add(it) }
+        val popupResponse = AqariApi.request(context, "/api/popups")
+        val popups = popupResponse.optJSONArray("popups")
+        popupCampaigns.clear()
+        if (popups != null) for (i in 0 until popups.length()) popups.optJSONObject(i)?.let { popupCampaigns.add(it) }
     }
+    LaunchedEffect(page, popupCampaigns.size) {
+        activePopup = null
+        val pageScope = when (page) {
+            AppPage.HOME -> "home"
+            AppPage.ADVISOR -> "chat"
+            AppPage.OFFICES -> "agencies"
+            AppPage.MY_ADS -> "myads"
+            AppPage.EXCHANGE -> "exchange"
+            AppPage.TOOLS, AppPage.LEGAL_TOOLS, AppPage.COST, AppPage.CLADDING, AppPage.SHARES,
+            AppPage.CONTRACT_COMPARE, AppPage.CHECKLIST, AppPage.PROPERTY_CARD, AppPage.WHATSAPP_OFFERS,
+            AppPage.AD_WRITER, AppPage.CONTRACT_DRAFTS -> "tools"
+            else -> "other"
+        }
+        val preferences = context.getSharedPreferences("aqari_popup_preferences", Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        val candidate = popupCampaigns.firstOrNull { popup ->
+            val scope = popup.optString("page_scope", "all")
+            val frequency = popup.optString("frequency", "every_visit")
+            val id = popup.optString("id")
+            (scope == "all" || scope == pageScope) && when (frequency) {
+                "once_per_session" -> id !in seenPopupSession
+                "once_per_day" -> now - preferences.getLong("seen_$id", 0L) >= 86_400_000L
+                else -> true
+            }
+        }
+        if (candidate != null) {
+            val id = candidate.optString("id")
+            val frequency = candidate.optString("frequency", "every_visit")
+            if (frequency == "once_per_session") seenPopupSession.add(id)
+            if (frequency == "once_per_day") preferences.edit().putLong("seen_$id", now).apply()
+            kotlinx.coroutines.delay(candidate.optLong("delay_seconds", 0L).coerceIn(0L, 300L) * 1000L)
+            while (true) {
+                activePopup = candidate
+                kotlinx.coroutines.delay(candidate.optLong("duration_seconds", 10L).coerceIn(1L, 300L) * 1000L)
+                activePopup = null
+                if (frequency != "every_visit") break
+                kotlinx.coroutines.delay(candidate.optLong("repeat_interval_seconds", 20L).coerceIn(5L, 3600L) * 1000L)
+            }
+        }
+    }
+
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val navigationGroups = listOf(
@@ -276,6 +324,47 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
                 }
             }
         }
+    }
+
+    activePopup?.let { popup ->
+        val popupTitle = popup.optString("title")
+        val popupMessage = popup.optString("message")
+        val popupImage = popup.optString("image_url")
+        val popupButtonText = popup.optString("button_text")
+        val popupTarget = popup.optString("target_url")
+        AlertDialog(
+            onDismissRequest = { activePopup = null },
+            title = { Text(popupTitle.ifBlank { "إعلان من عقاري AI" }, color = AqariGold, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (popupImage.startsWith("https://") || popupImage.startsWith("http://")) {
+                        AsyncImage(
+                            model = popupImage,
+                            contentDescription = popupTitle,
+                            modifier = Modifier.fillMaxWidth().height(160.dp).clip(RoundedCornerShape(12.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                    Text(popupMessage, color = AqariText, lineHeight = 22.sp)
+                }
+            },
+            confirmButton = {
+                if (popupButtonText.isNotBlank() && (popupTarget.startsWith("https://") || popupTarget.startsWith("http://"))) {
+                    TextButton(onClick = {
+                        activePopup = null
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(popupTarget)))
+                    }) { Text(popupButtonText, color = AqariGold, fontWeight = FontWeight.Bold) }
+                } else {
+                    TextButton(onClick = { activePopup = null }) { Text("إغلاق", color = AqariGold) }
+                }
+            },
+            dismissButton = {
+                if (popupButtonText.isNotBlank() && popupTarget.startsWith("https://")) {
+                    TextButton(onClick = { activePopup = null }) { Text("لاحقاً", color = AqariMuted) }
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface
+        )
     }
 
     if (showPublishGate) {
