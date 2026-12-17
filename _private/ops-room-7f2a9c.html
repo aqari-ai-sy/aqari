@@ -247,7 +247,7 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
    <div><label for="fireworksBrandOutlineWidth">سماكة حدود النص الثانوي</label><input id="fireworksBrandOutlineWidth" type="number" min="0" max="12" step="0.5" value="3"></div>
    <div class="full"><p class="muted" style="margin:0">نطاقات المكان بالنسب المئوية من الشاشة. اجعل الحد الأدنى مساوياً للأعلى/الأقصى لتثبيت موقع الانفجار. عند زيادة العدد، يوزّع النظام الانفجارات عشوائياً ويحاول إبقاء مسافة بينها. الفاصل بين العروض الكاملة يحدد تكرار الجولة، والفاصل بين الانفجارات يحدد تتابع انفجارات الجولة الواحدة.</p></div>
   </div>
-  <div class="actions" style="margin-top:14px"><button type="button" class="secondary" id="previewFireworksBtn">معاينة الألعاب النارية</button></div>
+  <div class="actions" style="margin-top:14px"><button type="button" class="primary" id="saveFireworksBtn">حفظ ونشر الألعاب النارية</button><button type="button" class="secondary" id="previewFireworksBtn">معاينة الألعاب النارية</button></div>
   <p class="muted">المعاينة تفتح الموقع في تبويب جديد وتعرض الألعاب النارية مباشرة دون تغيير إعدادات النشر. إذا منع المتصفح التشغيل التلقائي للصوت، يظهر للزائر زر صغير لتشغيله بلمسة واحدة.</p>
  </div>
  <div class="panel"><div class="top"><div><h2>التحكم بالموسيقى</h2><p class="muted">إدارة الموسيقى وآلية التشغيل وزر التحكم.</p></div><span id="musicState" class="status">مفعّلة</span></div>
@@ -647,7 +647,8 @@ $('saveExtrasBtn').onclick=async()=>{
   renderMusicTracks();notice('extrasNotice','تم حفظ إعدادات الألعاب النارية وبقية الإضافات ونشرها. صفحات الموقع تلتقط التغييرات خلال ثوانٍ.');
  }catch(e){notice('extrasNotice',e.message,true)}finally{btn.disabled=false}
 };
-$('refreshExtrasBtn').onclick=loadExtras;
+$('saveFireworksBtn').onclick=()=> $('saveExtrasBtn').click();
+ $('refreshExtrasBtn').onclick=loadExtras;
 $('previewFireworksBtn').onclick=()=>{window.open('https://aqari-ai-sy.github.io/aqari/?aqariFireworksPreview=1','_blank','noopener');};
 async function loadAiActivity(){
  const host=$('aiActivityList');host.textContent='جاري تحميل السجل...';
