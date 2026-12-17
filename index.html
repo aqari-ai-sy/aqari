@@ -2074,11 +2074,12 @@ loadSitePopups();fetchLiraScopeRate();
   if(fireworksAudioPlayed||fireworksAudioAttempting||!fireworksAudioPending)return;
   if(!fireworksAudio){fireworksAudio=new Audio(FIREWORKS_AUDIO_URL);fireworksAudio.preload='auto';fireworksAudio.volume=1}
   fireworksAudioAttempting=true;fireworksAudio.currentTime=0;
-  const attempt=fireworksAudio.play();
+  let attempt;
+  try{attempt=fireworksAudio.play()}catch(error){fireworksAudioAttempting=false;showFireworksSoundPrompt();return}
   if(attempt&&typeof attempt.then==='function'){
-   attempt.then(()=>{fireworksAudioPlayed=true;fireworksAudioPending=false;fireworksAudioAttempting=false;if(fireworksToast)fireworksToast.remove();fireworksToast=null})
+   attempt.then(()=>{fireworksAudioPlayed=true;fireworksAudioPending=false;fireworksAudioAttempting=false;if(fireworksToast)fireworksToast.remove();fireworksToast=null;scheduleFireworksBurst()})
     .catch(()=>{fireworksAudioAttempting=false;showFireworksSoundPrompt()});
-  }else{fireworksAudioPlayed=true;fireworksAudioPending=false;fireworksAudioAttempting=false}
+  }else{fireworksAudioPlayed=true;fireworksAudioPending=false;fireworksAudioAttempting=false;scheduleFireworksBurst()}
  }
  function scheduleFireworksBurst(){
   if(fireworksLaunchTimer!==null)clearTimeout(fireworksLaunchTimer);
@@ -2211,7 +2212,7 @@ loadSitePopups();fetchLiraScopeRate();
  function launchFireworks(){
   if(!fireworksLayer)return;
   if(fireworksLaunchTimer!==null){clearTimeout(fireworksLaunchTimer);fireworksLaunchTimer=null}
-  fireworksAudioPending=true;fireworksAudioPlayed=false;playFireworkSound();scheduleFireworksBurst();
+  fireworksAudioPending=true;fireworksAudioPlayed=false;playFireworkSound();
   if(fireworksAudioPending){
    const resumeAudio=()=>playFireworkSound();
    window.addEventListener('pointerdown',resumeAudio,{once:true,passive:true});
