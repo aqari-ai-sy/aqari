@@ -2192,17 +2192,23 @@ loadSitePopups();fetchLiraScopeRate();
   const count=Math.max(1,Math.min(12,Math.round(Number(fireworksSettings.fireworksCount)||3)));
   const xMin=Math.max(0,Math.min(100,Number(fireworksSettings.fireworksPositionXMin))),xMax=Math.max(xMin,Math.max(0,Math.min(100,Number(fireworksSettings.fireworksPositionXMax))));
   const yMin=Math.max(0,Math.min(100,Number(fireworksSettings.fireworksPositionYMin))),yMax=Math.max(yMin,Math.max(0,Math.min(100,Number(fireworksSettings.fireworksPositionYMax))));
-  const minDistance=Math.min(fireworksCanvasWidth,fireworksCanvasHeight)*(Math.max(0,Math.min(60,Number(fireworksSettings.fireworksMinDistancePercent)||0))/100);
+  const distancePercent=Number(fireworksSettings.fireworksMinDistancePercent);
+  const minDistance=Math.min(fireworksCanvasWidth,fireworksCanvasHeight)*(Number.isFinite(distancePercent)?Math.max(0,Math.min(60,distancePercent)):0)/100;
+  const randomBurstPoint=()=>({
+   x:fireworksCanvasWidth*((xMin+Math.random()*(xMax-xMin))/100),
+   y:fireworksCanvasHeight*((yMin+Math.random()*(yMax-yMin))/100)
+  });
   const burstPoints=[];
   for(let n=0;n<count;n++){
+   // At zero, choose every position independently: no spacing rule, grid, or row alignment.
+   if(minDistance===0){burstPoints.push(randomBurstPoint());continue;}
    let point=null;
    for(let attempt=0;attempt<120;attempt++){
-    const candidate={x:fireworksCanvasWidth*((xMin+(Math.random()*(xMax-xMin)))/100),y:fireworksCanvasHeight*((yMin+(Math.random()*(yMax-yMin)))/100)};
+    const candidate=randomBurstPoint();
     const relaxedDistance=minDistance*Math.max(.15,1-Math.floor(attempt/30)*.28);
     if(burstPoints.every(existing=>Math.hypot(candidate.x-existing.x,candidate.y-existing.y)>=relaxedDistance)){point=candidate;break}
    }
-   if(!point)point={x:fireworksCanvasWidth*((xMin+Math.random()*(xMax-xMin))/100),y:fireworksCanvasHeight*((yMin+Math.random()*(yMax-yMin))/100)};
-   burstPoints.push(point);
+   burstPoints.push(point||randomBurstPoint());
   }
   let burstNumber=0;
   const launchNextBurst=()=>{
