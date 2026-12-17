@@ -88,7 +88,8 @@ private enum class AppPage(val title: String, val icon: ImageVector) {
     COMPLAINTS("الشكاوى والمقترحات", Icons.Outlined.ReportProblem),
     APP_DOWNLOAD("تحميل التطبيق", Icons.Outlined.Download),
     PRIVACY("سياسة الخصوصية", Icons.Outlined.Info),
-    TERMS("سياسة الاستخدام", Icons.Outlined.Info)
+    TERMS("سياسة الاستخدام", Icons.Outlined.Info),
+    LEGAL_TOOLS("الأدوات العقارية القانونية", Icons.Outlined.Gavel)
 }
 
 private const val SUPPORT_PHONE = "963950509594"
@@ -126,7 +127,7 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
     val navigationGroups = listOf(
         "القائمة الرئيسية" to listOf(AppPage.HOME, AppPage.ADVISOR, AppPage.OFFICES, AppPage.REVERSE, AppPage.NOTIFICATIONS, AppPage.MARKET),
         "كل الأدوات" to listOf(
-            AppPage.TOOLS, AppPage.WHATSAPP_OFFERS, AppPage.PROPERTY_CARD, AppPage.CONTRACT_COMPARE,
+            AppPage.TOOLS, AppPage.LEGAL_TOOLS, AppPage.WHATSAPP_OFFERS, AppPage.PROPERTY_CARD, AppPage.CONTRACT_COMPARE,
             AppPage.COST, AppPage.CLADDING, AppPage.SHARES, AppPage.CHECKLIST,
             AppPage.AD_WRITER, AppPage.EXCHANGE, AppPage.CONTRACT_DRAFTS
         ),
@@ -233,6 +234,9 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
                                     commercialActivationConfirmed = active
                                     PushNotifications.register(context)
                                 })
+                            AppPage.LEGAL_TOOLS -> LegalToolsPage(
+                                onOpen = { page = it }
+                            )
                             AppPage.TOOLS, AppPage.COST, AppPage.CLADDING, AppPage.SHARES,
                             AppPage.CONTRACT_COMPARE, AppPage.CHECKLIST, AppPage.PROPERTY_CARD,
                             AppPage.WHATSAPP_OFFERS, AppPage.EXCHANGE, AppPage.AD_WRITER,
@@ -694,6 +698,29 @@ private fun AdvisorPage(context: Context) {
 }
 
 @Composable
+private fun LegalToolsPage(onOpen: (AppPage) -> Unit) {
+    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { Text("الأدوات العقارية القانونية", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
+        item { Text("أدوات مساعدة لمراجعة البيانات والاستعداد قبل إتمام الاتفاق.", color = AqariMuted, lineHeight = 22.sp) }
+        item {
+            listOf(
+                AppPage.CONTRACT_COMPARE to "قارن بيانات العقارين والبنود الأساسية قبل اتخاذ القرار.",
+                AppPage.CHECKLIST to "تحقق من أهم النقاط القانونية والفنية قبل الشراء أو الاستئجار.",
+                AppPage.CONTRACT_DRAFTS to "أنشئ مسودة أولية قابلة للمراجعة والتعبئة."
+            ).forEach { (destination, description) ->
+                Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(destination.title, color = AqariGold, fontWeight = FontWeight.Bold)
+                        Text(description, color = AqariMuted, fontSize = 12.sp)
+                        Button(onClick = { onOpen(destination) }, modifier = Modifier.fillMaxWidth()) { Text("فتح الأداة") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
     val listState = rememberLazyListState()
     LaunchedEffect(focusPage) {
@@ -967,9 +994,13 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("مسودات العقود", color = AqariText, fontWeight = FontWeight.Bold)
                     OutlinedTextField(contractType, { contractType = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نوع العقد") })
-                    OutlinedTextField(contractDetails, { contractDetails = it }, modifier = Modifier.fillMaxWidth(), label = { Text("التفاصيل المتوفرة") }, minLines = 3)
+                    var contractRegion by remember { mutableStateOf("") }
+                    OutlinedTextField(contractRegion, { contractRegion = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المدينة / المنطقة (اختياري)") })
+                    OutlinedTextField(contractDetails, { contractDetails = it }, modifier = Modifier.fillMaxWidth(), label = { Text("التفاصيل والشروط المتفق عليها (اختياري)") }, minLines = 3)
                     Button(enabled = !busy && contractType.isNotBlank(), onClick = {
-                        scope.launch { busy = true; val r = AqariApi.generateContract(context, contractType, contractDetails); contractResult = r.optString("contract", r.optString("_error", "تعذر إنشاء المسودة")); busy = false }
+                        val requestDetails = (if (contractRegion.isBlank()) "" else "المنطقة: $contractRegion\\n") +
+                            (contractDetails.ifBlank { "لم يقدّم المستخدم تفاصيل إضافية. أنشئ نموذجاً عاماً بخانات فارغة واضحة." })
+                        scope.launch { busy = true; val r = AqariApi.generateContract(context, contractType, requestDetails); contractResult = r.optString("contract", r.optString("_error", "تعذر إنشاء المسودة")); busy = false }
                     }) { Text(if (busy) "جار إعداد المسودة..." else "إنشاء مسودة العقد") }
                     if (contractResult.isNotBlank()) {
                         Text(contractResult, color = AqariMuted, fontSize = 12.sp, lineHeight = 20.sp)
