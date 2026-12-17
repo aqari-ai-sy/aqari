@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [aqari-user-app-native-clean]
   workflow_dispatch:
+concurrency:
+  group: aqari-native-android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   assemble:
     runs-on: ubuntu-latest
