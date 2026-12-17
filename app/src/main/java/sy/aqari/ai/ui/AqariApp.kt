@@ -129,6 +129,10 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
     var tickerTextColor by remember { mutableStateOf(Color(0xFFF0D99D)) }
     val homeAds = remember { mutableStateListOf<JSONObject>() }
     val popupCampaigns = remember { mutableStateListOf<JSONObject>() }
+    var featureFlags by remember { mutableStateOf(JSONObject()) }
+    var featureMessages by remember { mutableStateOf(JSONObject()) }
+    var maintenanceEnabled by remember { mutableStateOf(false) }
+    var maintenanceMessage by remember { mutableStateOf("") }
     var activePopup by remember { mutableStateOf<JSONObject?>(null) }
     val seenPopupSession = remember { mutableSetOf<String>() }
     val context = LocalContext.current
@@ -170,6 +174,11 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
         homeAds.clear()
         if (ads != null) for (i in 0 until ads.length()) ads.optJSONObject(i)?.let { homeAds.add(it) }
         val siteConfig = AqariApi.request(context, "/api/site/config")
+        featureFlags = siteConfig.optJSONObject("features") ?: JSONObject()
+        featureMessages = siteConfig.optJSONObject("featureMessages") ?: JSONObject()
+        val maintenance = siteConfig.optJSONObject("maintenance")
+        maintenanceEnabled = maintenance?.optBoolean("enabled", false) ?: false
+        maintenanceMessage = maintenance?.optString("message").orEmpty()
         val appEffects = siteConfig.optJSONObject("appEffects")
         if (appEffects != null) {
             snowEnabled = appEffects.optBoolean("snowEnabled", true)
@@ -369,6 +378,12 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
                     }
                 ) { padding ->
                     Box(Modifier.fillMaxSize().padding(padding)) {
+                        val featureKey = featureKeyForPage(page)
+                        if (maintenanceEnabled) {
+                            MaintenancePage(maintenanceMessage.ifBlank { "نعمل حالياً على تحسين خدمات عقاري AI. يرجى المحاولة لاحقاً." })
+                        } else if (featureKey != null && featureFlags.has(featureKey) && !featureFlags.optBoolean(featureKey, true)) {
+                            MaintenancePage(featureMessages.optString(featureKey).ifBlank { "عذراً، هذه الخدمة قيد الصيانة حالياً." })
+                        } else {
                         when (page) {
                             AppPage.HOME -> HomePage(context, role, commercialActivationConfirmed, homeAds) { page = it }
                             AppPage.MARKET -> MarketPage(
@@ -418,6 +433,7 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
                             AppPage.APP_DOWNLOAD -> AppDownloadPage(context)
                             AppPage.PRIVACY -> LegalInfoPage("سياسة الخصوصية", PRIVACY_POLICY_TEXT)
                             AppPage.TERMS -> LegalInfoPage("سياسة الاستخدام والشروط", TERMS_OF_USE_TEXT)
+                        }
                         }
                         if (showSnow && snowEnabled && devicePerformance != "weak") SnowOverlay(effectType, snowShape, snowSpeedSeconds, snowDensity, devicePerformance)
                         if (fireworksActive) FireworksOverlay()
@@ -494,6 +510,48 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
     }
 }
 
+
+
+private fun featureKeyForPage(page: AppPage): String? = when (page) {
+    AppPage.HOME -> "home_page"
+    AppPage.ADVISOR -> "ai_assistant"
+    AppPage.OFFICES -> "agency_directory"
+    AppPage.REVERSE -> "reverse_requests"
+    AppPage.MARKET, AppPage.MY_LISTINGS -> "property_market"
+    AppPage.TOOLS, AppPage.LEGAL_TOOLS -> "property_tools"
+    AppPage.PROPERTY_CARD -> "property_card"
+    AppPage.CONTRACT_COMPARE -> "property_compare"
+    AppPage.COST -> "cost_calculator"
+    AppPage.CLADDING -> "cladding_calculator"
+    AppPage.SHARES -> "shares_calculator"
+    AppPage.CHECKLIST -> "property_checklist"
+    AppPage.AD_WRITER -> "ad_writer"
+    AppPage.WHATSAPP_OFFERS -> "whatsapp_offers"
+    AppPage.CONTRACT_DRAFTS -> "contract_drafts"
+    AppPage.EXCHANGE -> "exchange_rates"
+    AppPage.SUPPORT -> "contact_page"
+    AppPage.MY_ADS -> "my_ads"
+    AppPage.PROFILE -> "user_profile"
+    AppPage.REFERRALS -> "referrals"
+    AppPage.COMPLAINTS -> "complaints"
+    AppPage.PRIVACY -> "privacy_policy"
+    AppPage.TERMS -> "terms_policy"
+    AppPage.APP_DOWNLOAD -> "app_download"
+    AppPage.NOTIFICATIONS -> null
+}
+
+@Composable
+private fun MaintenancePage(message: String) {
+    Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+        Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(Icons.Outlined.Build, contentDescription = null, tint = AqariGold, modifier = Modifier.size(42.dp))
+                Text("الخدمة قيد الصيانة", color = AqariGold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(message, color = AqariMuted, textAlign = TextAlign.Center, lineHeight = 24.sp)
+            }
+        }
+    }
+}
 
 private fun parseTickerColor(value: String, fallback: Color, allowTransparent: Boolean = false): Color {
     if (allowTransparent && value.equals("transparent", ignoreCase = true)) return Color.Transparent
