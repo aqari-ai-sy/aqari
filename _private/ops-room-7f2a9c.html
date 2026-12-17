@@ -213,8 +213,9 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
  <div class="panel"><div class="top"><div><h2>التأثيرات البصرية للموقع</h2><p class="muted">اختَر التأثير الذي تريده، وليس الثلج فقط. تُطبّق الإعدادات على الزوار بعد الحفظ.</p></div><span id="snowState" class="status">مفعّل</span></div>
   <div class="grid"><div class="full"><label class="admin-check"><input id="snowEnabled" type="checkbox" checked> تفعيل التأثير البصري</label></div>
    <div><label for="effectType">نوع التأثير</label><select id="effectType"><option value="snow">❄ تساقط الثلج</option><option value="stars">✨ نجوم لامعة</option><option value="confetti">🎊 قصاصات احتفالية</option><option value="hearts">💛 قلوب متطايرة</option><option value="bubbles">🫧 فقاعات</option><option value="leaves">🍂 أوراق متساقطة</option><option value="rain">💧 قطرات مطر</option></select></div>
-   <div><label for="snowSpeed">سرعة الحركة (بالثواني)</label><input id="snowSpeed" type="number" min="5" max="30" value="12"></div>
-   <div><label for="snowDensity">الكثافة (عدد العناصر)</label><input id="snowDensity" type="number" min="5" max="1000" value="22"></div>
+   <div><label for="snowSpeed">مدة سقوط العنصر (بالثواني)</label><input id="snowSpeed" type="number" min="5" max="1000" step="1" value="12"></div>
+   <div><label for="snowDensity">الكثافة القصوى (عدد العناصر الظاهرة)</label><input id="snowDensity" type="number" min="5" max="1000" value="22"></div>
+   <div><label for="snowSpawnRate">معدل التوليد (عنصر في الثانية)</label><input id="snowSpawnRate" type="number" min="1" max="1000" step="1" value="10"></div>
    <div><label for="snowShape">الشكل / الرمز</label><select id="snowShape"><option value="❄">❄ نجمة ثلجية</option><option value="❅">❅ بلورة دقيقة</option><option value="❆">❆ بلورة مزخرفة</option><option value="✻">✻ شكل ناعم</option><option value="✼">✼ شكل دائري</option><option value="✨">✨ نجمة لامعة</option><option value="🎊">🎊 قصاصات</option><option value="💛">💛 قلوب</option><option value="🫧">🫧 فقاعات</option><option value="🍂">🍂 أوراق</option><option value="💧">💧 قطرات</option></select></div>
   </div>
  </div>
@@ -556,7 +557,7 @@ async function updateProperty(p,patch){
 $('refreshMarketBtn').onclick=loadMarket;$('refreshCompletedBtn').onclick=loadMarket;$('marketOtherFilter').onchange=loadMarketOther;$('refreshMarketOtherBtn').onclick=loadMarketOther;
 
 function defaultExtrasConfig(){
- return {musicEnabled:true,snowEnabled:true,fireworksEnabled:false,fireworksRepeatMode:'visit',fireworksIntervalSeconds:60,fireworksCount:20,fireworksSizePercent:49,fireworksPositionXMin:18,fireworksPositionXMax:82,fireworksPositionYMin:22,fireworksPositionYMax:70,fireworksMinDistancePercent:0,fireworksBurstIntervalSeconds:1.1,fireworksStartDelaySeconds:3,fireworksDisplayDurationSeconds:7,fireworksBrandEnabled:true,fireworksYearText:'2027',fireworksBrandText:'AQARI AI',fireworksYearSizePercent:10.5,fireworksBrandSizePercent:3.2,fireworksYearRainbow:true,fireworksBrandRainbow:true,fireworksYearColor:'#ff3b5c',fireworksBrandColor:'#ff4d6d',fireworksOutlineColor:'#120c20',fireworksYearOutlineWidth:6,fireworksBrandOutlineWidth:3,effectType:'snow',snowSpeedSeconds:12,snowDensity:22,snowShape:'❄',musicMode:'auto',musicVolume:32,musicButtonEnabled:true,activeTrackId:'',musicTracks:[]};
+ return {musicEnabled:true,snowEnabled:true,fireworksEnabled:false,fireworksRepeatMode:'visit',fireworksIntervalSeconds:60,fireworksCount:20,fireworksSizePercent:49,fireworksPositionXMin:18,fireworksPositionXMax:82,fireworksPositionYMin:22,fireworksPositionYMax:70,fireworksMinDistancePercent:0,fireworksBurstIntervalSeconds:1.1,fireworksStartDelaySeconds:3,fireworksDisplayDurationSeconds:7,fireworksBrandEnabled:true,fireworksYearText:'2027',fireworksBrandText:'AQARI AI',fireworksYearSizePercent:10.5,fireworksBrandSizePercent:3.2,fireworksYearRainbow:true,fireworksBrandRainbow:true,fireworksYearColor:'#ff3b5c',fireworksBrandColor:'#ff4d6d',fireworksOutlineColor:'#120c20',fireworksYearOutlineWidth:6,fireworksBrandOutlineWidth:3,effectType:'snow',snowSpeedSeconds:12,snowDensity:22,snowSpawnRate:10,snowShape:'❄',musicMode:'auto',musicVolume:32,musicButtonEnabled:true,activeTrackId:'',musicTracks:[]};
 }
 let extrasConfig=defaultExtrasConfig();
 function renderMusicTracks(){
@@ -577,7 +578,7 @@ async function loadExtras(){
   const d=await call('/api/admin/app-effects');
   if(!d||!d.appEffects)throw new Error('الخادم لم يُرجع إعدادات الإضافات.');
   extrasConfig={...defaultExtrasConfig(),...d.appEffects,musicTracks:Array.isArray(d.appEffects.musicTracks)?d.appEffects.musicTracks:[]};
-  $('snowEnabled').checked=extrasConfig.snowEnabled;$('effectType').value=extrasConfig.effectType||'snow';$('fireworksEnabled').checked=extrasConfig.fireworksEnabled===true;$('fireworksRepeatMode').value=extrasConfig.fireworksRepeatMode||'visit';$('fireworksIntervalSeconds').value=extrasConfig.fireworksIntervalSeconds||60;$('fireworksState').textContent=extrasConfig.fireworksEnabled?'مفعّل':'متوقف';$('fireworksState').className='status'+(extrasConfig.fireworksEnabled?'':' off');$('snowSpeed').value=extrasConfig.snowSpeedSeconds;$('snowDensity').value=extrasConfig.snowDensity;$('snowShape').value=extrasConfig.snowShape;
+  $('snowEnabled').checked=extrasConfig.snowEnabled;$('effectType').value=extrasConfig.effectType||'snow';$('fireworksEnabled').checked=extrasConfig.fireworksEnabled===true;$('fireworksRepeatMode').value=extrasConfig.fireworksRepeatMode||'visit';$('fireworksIntervalSeconds').value=extrasConfig.fireworksIntervalSeconds||60;$('fireworksState').textContent=extrasConfig.fireworksEnabled?'مفعّل':'متوقف';$('fireworksState').className='status'+(extrasConfig.fireworksEnabled?'':' off');$('snowSpeed').value=extrasConfig.snowSpeedSeconds;$('snowDensity').value=extrasConfig.snowDensity;$('snowSpawnRate').value=extrasConfig.snowSpawnRate??10;$('snowShape').value=extrasConfig.snowShape;
   ['fireworksStartDelaySeconds','fireworksCount','fireworksBurstIntervalSeconds','fireworksSizePercent','fireworksDisplayDurationSeconds','fireworksPositionXMin','fireworksPositionXMax','fireworksPositionYMin','fireworksPositionYMax','fireworksMinDistancePercent','fireworksYearText','fireworksBrandText','fireworksYearSizePercent','fireworksBrandSizePercent','fireworksYearColor','fireworksBrandColor','fireworksOutlineColor','fireworksYearOutlineWidth','fireworksBrandOutlineWidth'].forEach(id=>{if($(id))$(id).value=extrasConfig[id]??defaultExtrasConfig()[id]});
    const burstInput=$('fireworksBurstIntervalSeconds');
    const burstValue=Number(burstInput.value);
@@ -611,8 +612,8 @@ $('addMusicBtn').onclick=async()=>{
 $('saveExtrasBtn').onclick=async()=>{
  if(!extrasConfig)extrasConfig=defaultExtrasConfig();const btn=$('saveExtrasBtn');btn.disabled=true;
  try{
-  const speed=Number($('snowSpeed').value),density=Number($('snowDensity').value),volume=Number($('musicVolume').value);
-  if(!Number.isFinite(speed)||speed<5||speed>30||!Number.isInteger(density)||density<5||density>1000||!Number.isFinite(volume)||volume<0||volume>100)throw new Error('تحقق من سرعة التأثير وكثافته (من 5 إلى 1000) ومستوى الصوت قبل الحفظ.');
+  const speed=Number($('snowSpeed').value),density=Number($('snowDensity').value),spawnRate=Number($('snowSpawnRate').value),volume=Number($('musicVolume').value);
+  if(!Number.isInteger(speed)||speed<5||speed>1000||!Number.isInteger(density)||density<5||density>1000||!Number.isInteger(spawnRate)||spawnRate<1||spawnRate>1000||!Number.isFinite(volume)||volume<0||volume>100)throw new Error('تحقق من مدة السقوط والكثافة (5–1000) ومعدل التوليد (1–1000) ومستوى الصوت قبل الحفظ.');
   const readNumber=(id,min,max,integer=false)=>{const value=Number($(id).value);if(!Number.isFinite(value)||value<min||value>max||(integer&&!Number.isInteger(value)))throw new Error('تحقق من قيمة الحقل: '+id);return value};
   const fireworks={
    fireworksIntervalSeconds:readNumber('fireworksIntervalSeconds',5,3600,true),
@@ -640,7 +641,7 @@ $('saveExtrasBtn').onclick=async()=>{
    fireworksOutlineColor:$('fireworksOutlineColor').value
   };
   if(fireworks.fireworksPositionXMin>fireworks.fireworksPositionXMax||fireworks.fireworksPositionYMin>fireworks.fireworksPositionYMax)throw new Error('الحد الأدنى لمكان الظهور يجب ألا يتجاوز الحد الأعلى.');
-  const payload={...extrasConfig,...fireworks,fireworksEnabled:$('fireworksEnabled').checked,fireworksRepeatMode:$('fireworksRepeatMode').value,snowEnabled:$('snowEnabled').checked,snowSpeedSeconds:speed,snowDensity:density,snowShape:$('snowShape').value,effectType:$('effectType').value,musicEnabled:$('musicEnabled').checked,musicMode:$('musicMode').value,musicVolume:volume,musicButtonEnabled:$('musicButtonEnabled').checked};
+  const payload={...extrasConfig,...fireworks,fireworksEnabled:$('fireworksEnabled').checked,fireworksRepeatMode:$('fireworksRepeatMode').value,snowEnabled:$('snowEnabled').checked,snowSpeedSeconds:speed,snowDensity:density,snowSpawnRate:spawnRate,snowShape:$('snowShape').value,effectType:$('effectType').value,musicEnabled:$('musicEnabled').checked,musicMode:$('musicMode').value,musicVolume:volume,musicButtonEnabled:$('musicButtonEnabled').checked};
   const d=await call('/api/admin/app-effects',{method:'POST',body:JSON.stringify(payload)});extrasConfig=d.appEffects;
   $('snowState').textContent=extrasConfig.snowEnabled?'مفعّل':'متوقف';$('snowState').className='status'+(extrasConfig.snowEnabled?'':' off');$('fireworksState').textContent=extrasConfig.fireworksEnabled?'مفعّل':'متوقف';$('fireworksState').className='status'+(extrasConfig.fireworksEnabled?'':' off');$('musicState').textContent=extrasConfig.musicEnabled?'مفعّلة':'متوقفة';$('musicState').className='status'+(extrasConfig.musicEnabled?'':' off');
   renderMusicTracks();notice('extrasNotice','تم حفظ إعدادات الألعاب النارية وبقية الإضافات ونشرها. صفحات الموقع تلتقط التغييرات خلال ثوانٍ.');
