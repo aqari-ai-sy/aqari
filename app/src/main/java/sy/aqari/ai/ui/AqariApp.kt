@@ -12,6 +12,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import android.content.Context
+import android.text.TextPaint
+import android.text.TextDirectionHeuristics
+import android.text.StaticLayout
+import android.text.Layout
+import android.provider.MediaStore
+import android.os.Environment
+import android.graphics.pdf.PdfDocument
+import android.graphics.Typeface
+import android.graphics.Paint
+import android.content.ContentValues
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
@@ -883,6 +893,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
     var contractType by remember { mutableStateOf("عقد بيع عقار") }
     var contractDetails by remember { mutableStateOf("") }
     var contractResult by remember { mutableStateOf("") }
+    var contractExportStatus by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
@@ -1137,6 +1148,17 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                     if (contractResult.isNotBlank()) {
                         Text(contractResult, color = AqariMuted, fontSize = 12.sp, lineHeight = 20.sp)
                         OutlinedButton(onClick = { clipboard.setText(AnnotatedString(contractResult)) }, modifier = Modifier.fillMaxWidth()) { Text("نسخ مسودة العقد") }
+                        OutlinedButton(
+                            onClick = {
+                                scope.launch {
+                                    contractExportStatus = withContext(Dispatchers.IO) {
+                                        saveContractDraftPdf(context, contractType, contractResult)
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("حفظ المسودة بصيغة PDF") }
+                        if (contractExportStatus.isNotBlank()) Text(contractExportStatus, color = AqariGold, fontSize = 11.sp)
                     }
                     Text("المسودة استرشادية ويجب مراجعتها مع محامٍ سوري مختص قبل التوقيع.", color = AqariGold, fontSize = 10.sp)
                 }
@@ -1955,5 +1977,62 @@ private fun splitWhatsAppOfferBlocks(raw: String): List<String> {
         block.lineSequence().map { line ->
             line.trim().replace(bracketHeader, "").replace(whatsappTimestamp, "").trim()
         }.filter { it.isNotBlank() }.joinToString("\n").trim().takeIf { it.isNotBlank() }
+    }
+}
+
+
+private fun saveContractDraftPdf(context: Context, title: String, body: String): String {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return "يتطلب حفظ PDF في مجلد التنزيلات Android 10 أو أحدث."
+    val values = ContentValues().apply {
+        put(MediaStore.MediaColumns.DISPLAY_NAME, "AqariAI-Contract-" + System.currentTimeMillis() + ".pdf")
+        put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
+        put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Aqari AI")
+        put(MediaStore.MediaColumns.IS_PENDING, 1)
+    }
+    val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+        ?: return "تعذر إنشاء ملف PDF في التنزيلات."
+    val document = PdfDocument()
+    return try {
+        val pageWidth = 595
+        val pageHeight = 842
+        val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.rgb(35, 35, 35)
+            textSize = 12f
+            typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+        }
+        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.rgb(126, 91, 37)
+            textSize = 19f
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
+            textAlign = Paint.Align.RIGHT
+        }
+        val layout = StaticLayout.Builder.obtain(body, 0, body.length, bodyPaint, pageWidth - 80)
+            .setAlignment(Layout.Alignment.ALIGN_OPPOSITE)
+            .setTextDirection(TextDirectionHeuristics.RTL)
+            .setLineSpacing(4f, 1.35f)
+            .build()
+        val availableHeight = pageHeight - 125
+        val pageCount = maxOf(1, (layout.height + availableHeight - 1) / availableHeight)
+        for (pageNumber in 0 until pageCount) {
+            val page = document.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber + 1).create())
+            val canvas = page.canvas
+            if (pageNumber == 0) canvas.drawText(title, (pageWidth - 40).toFloat(), 48f, titlePaint)
+            canvas.save()
+            canvas.translate(40f, 80f - pageNumber * availableHeight)
+            layout.draw(canvas)
+            canvas.restore()
+            document.finishPage(page)
+        }
+        context.contentResolver.openOutputStream(uri, "w")?.use { document.writeTo(it) }
+            ?: throw IllegalStateException("تعذر فتح ملف PDF للكتابة.")
+        document.close()
+        context.contentResolver.update(uri, ContentValues().apply {
+            put(MediaStore.MediaColumns.IS_PENDING, 0)
+        }, null, null)
+        "تم حفظ ملف PDF في مجلد التنزيلات / Aqari AI."
+    } catch (error: Exception) {
+        runCatching { document.close() }
+        runCatching { context.contentResolver.delete(uri, null, null) }
+        "تعذر إنشاء PDF: " + (error.message ?: "خطأ غير معروف")
     }
 }
