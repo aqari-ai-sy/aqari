@@ -17,6 +17,20 @@ android {
         versionCode = 20000
         versionName = "2.0.0"
     }
+    signingConfigs {
+        create("release") {
+            storeFile = file(System.getenv("AQARI_KEYSTORE_PATH") ?: "aqari-release.jks")
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = "aqari"
+            keyPassword = System.getenv("KEYSTORE_PASSWORD")
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = false
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
