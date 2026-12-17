@@ -32,7 +32,7 @@ jobs:
               subprocess.run(['node', '--check', str(path)], check=True)
           print(f'Validated {len(inline)} inline site script(s).')
           admin = pathlib.Path('_private/ops-room-7f2a9c.html').read_text(encoding='utf-8')
-          admin_scripts = re.findall(r'<script\\b[^>]*>(.*?)</script\\s*>', admin, re.I | re.S)
+          admin_scripts = re.findall(r'<script\b[^>]*>(.*?)</script\s*>', admin, re.I | re.S)
           admin_inline = [s for s in admin_scripts if s.strip()]
           if not admin_inline:
               raise SystemExit('No inline admin scripts found')
