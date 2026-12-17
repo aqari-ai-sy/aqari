@@ -1092,7 +1092,7 @@ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const api=async(path,options={})=>{
  const user=(()=>{try{return JSON.parse(localStorage.getItem('aqari_user')||'null')}catch{return null}})();
  const headers={'Content-Type':'application/json',...(user&&user.token?{Authorization:'Bearer '+user.token}:{}),...(options.headers||{})};
- const maxAttempts=path==='/api/chat'?1:3;
+ const maxAttempts=path==='/api/chat'?1:(path==='/api/agencies'?5:3);
  let lastError;
  for(let attempt=0;attempt<maxAttempts;attempt++){
   const controller=new AbortController();
@@ -1106,7 +1106,7 @@ const api=async(path,options={})=>{
    lastError=error;
    const networkFailure=error instanceof TypeError||error.name==='AbortError';
    if(!networkFailure||attempt===maxAttempts-1)break;
-   await sleep([1800,5000][attempt]);
+   await sleep(([1800,5000,10000,15000][attempt]||15000));
   }finally{clearTimeout(timeout);}
  }
  if(lastError instanceof TypeError||lastError?.name==='AbortError')throw new Error('الخادم لا يستجيب حالياً. لم نعد إرسال طلب المحادثة تلقائياً لتجنب تكراره؛ انتظر قليلاً ثم حاول مجدداً.');
@@ -1578,7 +1578,7 @@ async function loadAgencies(force=false){
    card.append(top,footer);list.append(card);
   });
   list.dataset.loaded='1';filterAgencies();
- }catch(e){list.dataset.loaded='';agencyState('تعذّر تحميل دليل المكاتب','تحقق من اتصال الإنترنت وحاول مرة أخرى. '+e.message,'!',true);if(count)count.textContent='تعذّر التحميل'}
+ }catch(e){list.dataset.loaded='';const serverUnavailable=/الخادم لا يستجيب|تعذر الاتصال بالخادم/.test(String(e?.message||''));agencyState(serverUnavailable?'الخادم لا يستجيب حالياً':'تعذّر تحميل دليل المكاتب',serverUnavailable?'قد يكون الخادم في طور الاستيقاظ أو إعادة التشغيل. انتظر قليلاً ثم أعد المحاولة.':(e?.message||'تعذر إكمال طلب دليل المكاتب.'),'!',true);if(count)count.textContent='تعذّر التحميل'}
 }
 function filterAgencies(){const q=(document.getElementById('agencySearch')?.value||'').trim().toLocaleLowerCase('ar');const cards=[...document.querySelectorAll('#agencyList .agency-card')];let shown=0;cards.forEach(card=>{const match=(card.dataset.search||'').includes(q);card.style.display=match?'':'none';if(match)shown++});const count=document.getElementById('agencyCount');if(count&&document.getElementById('agencyList')?.dataset.loaded==='1')count.textContent=q?shown+' نتيجة':cards.length+' مكتب';let empty=document.getElementById('agencyNoResults');if(!shown&&cards.length){if(!empty){empty=document.createElement('div');empty.id='agencyNoResults';empty.className='agency-state';empty.textContent='ما لقينا مكاتب مطابقة لبحثك. جرّب اسم أو منطقة مختلفة.';document.getElementById('agencyList').append(empty)}empty.style.display='flex'}else if(empty)empty.style.display='none'}
 function updateCard(){let pairs=[['cTitle','pTitle'],['cArea','pArea'],['cPrice','pPrice'],['cDesc','pDesc']];pairs.forEach(([a,b])=>document.getElementById(b).textContent=document.getElementById(a).value);document.getElementById('pSize').textContent=(document.getElementById('cSize').value||'—')+' م²';document.getElementById('pRooms').textContent=(document.getElementById('cRooms').value||'—')+' غرف';document.getElementById('pPhone').textContent='للتواصل: '+(document.getElementById('cPhone').value||'—')}
