@@ -2232,13 +2232,14 @@ loadSitePopups();fetchLiraScopeRate();
   const signature=[enabled,mode,interval].join('|');
   if(signature===fireworksConfigSignature)return;
   fireworksConfigSignature=signature;
+  const wasEnabled=lastFireworksEnabled;
   stopFireworks();
   lastFireworksEnabled=enabled;
   if(!enabled)return;
   if(mode==='repeat'){
    launchFireworks();
    fireworksTimer=window.setInterval(()=>{if(!document.hidden)launchFireworks()},interval*1000);
-  }else if((mode==='visit'&&!lastFireworksEnabled)||shouldLaunchByMode(mode)){launchFireworks()}
+  }else if((mode==='visit'&&!wasEnabled)||shouldLaunchByMode(mode)){launchFireworks()}
  }
  function previewFireworks(){launchFireworks()}
  const isFireworksPreview=new URLSearchParams(location.search).get('aqariFireworksPreview')==='1';
