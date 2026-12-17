@@ -24,6 +24,11 @@ import android.graphics.Typeface
 import android.graphics.Paint
 import android.content.ContentValues
 import android.Manifest
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import android.media.MediaPlayer
+import android.media.AudioAttributes
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
 import android.graphics.Bitmap
@@ -127,6 +132,25 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
     var activePopup by remember { mutableStateOf<JSONObject?>(null) }
     val seenPopupSession = remember { mutableSetOf<String>() }
     val context = LocalContext.current
+    val preferenceStore = remember(context) { context.getSharedPreferences("aqari-native-preferences", Context.MODE_PRIVATE) }
+    var devicePerformance by remember { mutableStateOf(preferenceStore.getString("device_performance", "strong") ?: "strong") }
+    var musicDisabled by remember { mutableStateOf(preferenceStore.getBoolean("disable_background_music", false)) }
+    var fontSize by remember { mutableStateOf(preferenceStore.getFloat("font_size", 14f).coerceIn(12f, 34f)) }
+    var snowEnabled by remember { mutableStateOf(true) }
+    var snowDensity by remember { mutableStateOf(22) }
+    var snowSpeedSeconds by remember { mutableStateOf(12f) }
+    var snowShape by remember { mutableStateOf("❄") }
+    var effectType by remember { mutableStateOf("snow") }
+    var musicEnabled by remember { mutableStateOf(true) }
+    var musicMode by remember { mutableStateOf("auto") }
+    var musicButtonEnabled by remember { mutableStateOf(true) }
+    var musicPlaying by remember { mutableStateOf(false) }
+    val musicController = remember(context) { SiteMusicController(context) { musicPlaying = it } }
+    DisposableEffect(musicController) { onDispose { musicController.release() } }
+    LaunchedEffect(musicDisabled, musicMode, musicEnabled) {
+        if (musicDisabled || !musicEnabled) musicController.pause()
+        else if (musicMode == "auto") musicController.play()
+    }
     LaunchedEffect(Unit) {
         val banner = AqariApi.request(context, "/api/banner")
         val bannerData = banner.optJSONObject("banner")
@@ -141,6 +165,34 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
         val ads = adsResponse.optJSONArray("ads")
         homeAds.clear()
         if (ads != null) for (i in 0 until ads.length()) ads.optJSONObject(i)?.let { homeAds.add(it) }
+        val siteConfig = AqariApi.request(context, "/api/site/config")
+        val appEffects = siteConfig.optJSONObject("appEffects")
+        if (appEffects != null) {
+            snowEnabled = appEffects.optBoolean("snowEnabled", true)
+            snowDensity = appEffects.optInt("snowDensity", 22).coerceIn(5, 60)
+            snowSpeedSeconds = appEffects.optInt("snowSpeedSeconds", 12).toFloat().coerceIn(5f, 30f)
+            snowShape = appEffects.optString("snowShape", "❄")
+            effectType = appEffects.optString("effectType", "snow")
+            musicEnabled = appEffects.optBoolean("musicEnabled", true)
+            musicMode = appEffects.optString("musicMode", "auto")
+            musicButtonEnabled = appEffects.optBoolean("musicButtonEnabled", true)
+            val tracks = appEffects.optJSONArray("musicTracks")
+            val activeId = appEffects.optString("activeTrackId")
+            var selectedTrack: JSONObject? = null
+            if (tracks != null) {
+                for (i in 0 until tracks.length()) {
+                    val track = tracks.optJSONObject(i) ?: continue
+                    if (!track.optBoolean("enabled", true)) continue
+                    if (track.optString("id") == activeId) { selectedTrack = track; break }
+                    if (selectedTrack == null) selectedTrack = track
+                }
+            }
+            val trackUrl = selectedTrack?.optString("url").orEmpty()
+            if (musicEnabled && trackUrl.isNotBlank()) {
+                val resolvedUrl = if (trackUrl.startsWith("/")) "https://aqari-backend-b6sk.onrender.com$trackUrl" else trackUrl
+                musicController.load(resolvedUrl, (appEffects.optInt("musicVolume", 32).coerceIn(0, 100) / 100f), musicMode == "auto" && !musicDisabled)
+            }
+        }
         val popupResponse = AqariApi.request(context, "/api/popups")
         val popups = popupResponse.optJSONArray("popups")
         popupCampaigns.clear()
@@ -201,6 +253,8 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
         "المعلومات القانونية" to listOf(AppPage.PRIVACY, AppPage.TERMS)
     )
 
+    val currentDensity = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(currentDensity.density, currentDensity.fontScale * (fontSize / 14f))) {
     MaterialTheme(
         colorScheme = if (darkMode) darkColorScheme(
             primary = AqariGold, background = AqariBlack, surface = AqariSurface,
@@ -274,6 +328,13 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
                                     Text("عقاري AI", color = AqariGold, fontSize = 21.sp, fontWeight = FontWeight.Black)
                                     Text("المستشار العقاري الذكي", color = AqariMuted, fontSize = 11.sp)
                                 }
+                                if (musicEnabled && musicButtonEnabled && !musicDisabled) {
+                                    IconButton(onClick = {
+                                        if (musicPlaying) musicController.pause() else musicController.play()
+                                    }) {
+                                        Icon(if (musicPlaying) Icons.Outlined.PauseCircle else Icons.Outlined.MusicNote, "تشغيل أو إيقاف الموسيقى", tint = AqariGold)
+                                    }
+                                }
                                 IconButton(onClick = { page = AppPage.NOTIFICATIONS }) { Icon(Icons.Outlined.Notifications, "الإشعارات", tint = MaterialTheme.colorScheme.onSurface) }
                                 IconButton(onClick = { page = AppPage.PROFILE }) {
                                     Icon(Icons.Outlined.AccountCircle, "حسابي", tint = MaterialTheme.colorScheme.onSurface)
@@ -292,13 +353,28 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
                                 commercialActivated = commercialActivationConfirmed,
                                 onPublish = { showPublishGate = true }
                             )
-                            AppPage.PROFILE -> ProfilePage(context, role, commercialActivationConfirmed, darkMode,
+                            AppPage.PROFILE -> ProfilePage(
+                                context, role, commercialActivationConfirmed, darkMode,
+                                devicePerformance, musicDisabled, fontSize,
                                 onRoleChange = { role = it }, onThemeChange = { darkMode = it },
+                                onDevicePerformanceChange = {
+                                    devicePerformance = it
+                                    preferenceStore.edit().putString("device_performance", it).apply()
+                                },
+                                onMusicDisabledChange = {
+                                    musicDisabled = it
+                                    preferenceStore.edit().putBoolean("disable_background_music", it).apply()
+                                },
+                                onFontSizeChange = {
+                                    fontSize = it
+                                    preferenceStore.edit().putFloat("font_size", it).apply()
+                                },
                                 onAuthStateChanged = { type, active ->
                                     role = if (type == "business") AccountRole.BUSINESS else AccountRole.PERSONAL
                                     commercialActivationConfirmed = active
                                     PushNotifications.register(context)
-                                })
+                                }
+                            )
                             AppPage.LEGAL_TOOLS -> LegalToolsPage(
                                 onOpen = { page = it }
                             )
@@ -319,7 +395,7 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
                             AppPage.PRIVACY -> LegalInfoPage("سياسة الخصوصية", PRIVACY_POLICY_TEXT)
                             AppPage.TERMS -> LegalInfoPage("سياسة الاستخدام والشروط", TERMS_OF_USE_TEXT)
                         }
-                        if (showSnow) SnowOverlay()
+                        if (showSnow && snowEnabled) SnowOverlay(effectType, snowShape, snowSpeedSeconds, snowDensity, devicePerformance)
                     }
                 }
             }
@@ -367,6 +443,8 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
         )
     }
 
+    }
+
     if (showPublishGate) {
         AlertDialog(
             onDismissRequest = { showPublishGate = false },
@@ -411,14 +489,35 @@ private fun MovingTicker(text: String, speedSeconds: Float, backgroundColor: Col
 }
 
 @Composable
-private fun SnowOverlay() {
-    val transition = rememberInfiniteTransition(label = "snow")
-    val progress by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(11000, easing = LinearEasing)), label = "snowProgress")
+private fun SnowOverlay(effectType: String, snowShape: String, speedSeconds: Float, density: Int, performance: String) {
+    val transition = rememberInfiniteTransition(label = "site-effects")
+    val progress by transition.animateFloat(
+        0f, 1f,
+        infiniteRepeatable(tween((speedSeconds * 1000f).toInt().coerceIn(5000, 30000), easing = LinearEasing)),
+        label = "site-effects-progress"
+    )
+    val symbol = when (effectType) {
+        "stars" -> "✦"
+        "confetti" -> "✧"
+        "hearts" -> "♥"
+        "bubbles" -> "○"
+        "leaves" -> "🍂"
+        "rain" -> "│"
+        else -> snowShape
+    }
     Canvas(Modifier.fillMaxSize()) {
-        repeat(24) { i ->
+        val count = if (performance == "weak") minOf(8, density) else density.coerceIn(5, 60)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.WHITE
+            textAlign = android.graphics.Paint.Align.CENTER
+            typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
+        }
+        repeat(count) { i ->
             val x = (i * 79f % size.width) + sin(progress * 6.283f + i) * 8f
             val y = (i * 113f + progress * (size.height + 30f)) % size.height
-            drawCircle(Color.White.copy(alpha = if (i % 4 == 0) .65f else .34f), if (i % 5 == 0) 2.2f else 1.2f, Offset(x, y))
+            paint.alpha = if (i % 4 == 0) 190 else 105
+            paint.textSize = if (i % 5 == 0) 24f else 16f
+            drawContext.canvas.nativeCanvas.drawText(symbol, x, y, paint)
         }
     }
 }
@@ -1418,7 +1517,11 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole) {
 @Composable
 private fun ProfilePage(
     context: Context, role: AccountRole, activated: Boolean, darkMode: Boolean,
+    devicePerformance: String, musicDisabled: Boolean, fontSize: Float,
     onRoleChange: (AccountRole) -> Unit, onThemeChange: (Boolean) -> Unit,
+    onDevicePerformanceChange: (String) -> Unit,
+    onMusicDisabledChange: (Boolean) -> Unit,
+    onFontSizeChange: (Float) -> Unit,
     onAuthStateChanged: (String, Boolean) -> Unit
 ) {
     var phone by remember { mutableStateOf("") }
@@ -1650,6 +1753,40 @@ private fun ProfilePage(
                                 loading = false
                             }
                         }) { Text("تفعيل العضوية") }
+                    }
+                }
+            }
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("أداء الجهاز والمؤثرات", color = AqariText, fontWeight = FontWeight.Bold)
+                        Text("اختر مستوى الأداء لتحديد كثافة المؤثرات البصرية.", color = AqariMuted, fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { onDevicePerformanceChange("strong") }, modifier = Modifier.weight(1f)) { Text(if (devicePerformance == "strong") "✓ جهازي قوي" else "جهازي قوي ✨") }
+                            OutlinedButton(onClick = { onDevicePerformanceChange("weak") }, modifier = Modifier.weight(1f)) { Text(if (devicePerformance == "weak") "✓ جهازي محدود" else "جهازي محدود") }
+                        }
+                    }
+                }
+            }
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("الموسيقى الخلفية", color = AqariText, fontWeight = FontWeight.Bold)
+                        Text("يمكنك منع تشغيل الموسيقى تلقائياً على هذا الجهاز.", color = AqariMuted, fontSize = 12.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(if (musicDisabled) "إيقاف الموسيقى نهائياً" else "السماح بالموسيقى حسب إعدادات المنصة", color = AqariMuted, modifier = Modifier.weight(1f), fontSize = 12.sp)
+                            Switch(checked = musicDisabled, onCheckedChange = onMusicDisabledChange)
+                        }
+                    }
+                }
+            }
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("حجم الخط", color = AqariText, fontWeight = FontWeight.Bold)
+                        Text(fontSize.toInt().toString() + "px", color = AqariMuted, fontSize = 12.sp)
+                        Slider(value = fontSize, onValueChange = onFontSizeChange, valueRange = 12f..34f, steps = 21)
+                        Text("يُطبّق حجم النص على واجهات التطبيق ويحفظ على هذا الجهاز.", color = AqariMuted, fontSize = 11.sp)
                     }
                 }
             }
@@ -2282,3 +2419,62 @@ private fun savePropertyCardImage(context: Context, bitmap: Bitmap): String {
         "تعذر حفظ الصورة: " + (error.message ?: "خطأ غير معروف")
     }
 }
+
+
+private class SiteMusicController(context: Context, private val onPlayingChanged: (Boolean) -> Unit) {
+    private var player: MediaPlayer? = null
+    private var prepared = false
+    private var playRequested = false
+
+    fun load(url: String, volume: Float, autoPlay: Boolean) {
+        release()
+        val next = MediaPlayer()
+        player = next
+        playRequested = autoPlay
+        next.isLooping = true
+        next.setAudioAttributes(
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build()
+        )
+        next.setVolume(volume.coerceIn(0f, 1f), volume.coerceIn(0f, 1f))
+        next.setOnPreparedListener {
+            prepared = true
+            if (playRequested) runCatching { it.start(); onPlayingChanged(true) }
+        }
+        next.setOnCompletionListener { onPlayingChanged(false) }
+        next.setOnErrorListener { _, _, _ ->
+            prepared = false
+            onPlayingChanged(false)
+            true
+        }
+        runCatching {
+            next.setDataSource(url)
+            next.prepareAsync()
+        }.onFailure {
+            prepared = false
+            onPlayingChanged(false)
+        }
+    }
+
+    fun play() {
+        playRequested = true
+        if (prepared && player?.isPlaying == false) runCatching { player?.start(); onPlayingChanged(true) }
+    }
+
+    fun pause() {
+        playRequested = false
+        if (prepared && player?.isPlaying == true) runCatching { player?.pause() }
+        onPlayingChanged(false)
+    }
+
+    fun release() {
+        runCatching { player?.release() }
+        player = null
+        prepared = false
+        playRequested = false
+        onPlayingChanged(false)
+    }
+}
+
