@@ -2082,7 +2082,7 @@ loadSitePopups();fetchLiraScopeRate();
  }
  function scheduleFireworksBurst(){
   if(fireworksLaunchTimer!==null)clearTimeout(fireworksLaunchTimer);
-  fireworksLaunchTimer=window.setTimeout(()=>{fireworksLaunchTimer=null;if(fireworksAudioPlayed&&!document.hidden)queueFullScreenSalvo()},Math.max(0,Math.min(60,Number(fireworksSettings.fireworksStartDelaySeconds)||0))*1000);
+  fireworksLaunchTimer=window.setTimeout(()=>{fireworksLaunchTimer=null;if(!document.hidden)queueFullScreenSalvo()},Math.max(0,Math.min(60,Number(fireworksSettings.fireworksStartDelaySeconds)||0))*1000);
  }
  function showFireworksSoundPrompt(){
   if(fireworksAudioPlayed||fireworksToast||!document.body)return;
