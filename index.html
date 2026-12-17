@@ -2068,6 +2068,8 @@ loadSitePopups();fetchLiraScopeRate();
  const fireworksLayer=document.getElementById('aqari-fireworks-layer');
  let fireworksAudio=null,fireworksAudioPlayed=false,fireworksAudioPending=false,fireworksAudioAttempting=false,fireworksToast=null;
  let fireworksTimer=null,fireworksLaunchTimer=null,fireworksSequenceTimer=null,fireworksConfigSignature='',lastFireworksEnabled=false;
+ const fireworksDefaults={fireworksCount:3,fireworksSizePercent:49,fireworksPositionXMin:18,fireworksPositionXMax:82,fireworksPositionYMin:22,fireworksPositionYMax:70,fireworksMinDistancePercent:16,fireworksBurstIntervalSeconds:1.1,fireworksStartDelaySeconds:3,fireworksDisplayDurationSeconds:7,fireworksBrandEnabled:true,fireworksYearText:'2027',fireworksBrandText:'AQARI AI',fireworksYearSizePercent:10.5,fireworksBrandSizePercent:3.2,fireworksYearRainbow:true,fireworksBrandRainbow:true,fireworksYearColor:'#ff3b5c',fireworksBrandColor:'#ff4d6d',fireworksOutlineColor:'#120c20',fireworksYearOutlineWidth:6,fireworksBrandOutlineWidth:3};
+ let fireworksSettings={...fireworksDefaults};
  function playFireworkSound(){
   if(fireworksAudioPlayed||fireworksAudioAttempting||!fireworksAudioPending)return;
   if(!fireworksAudio){fireworksAudio=new Audio(FIREWORKS_AUDIO_URL);fireworksAudio.preload='auto';fireworksAudio.volume=1}
@@ -2080,7 +2082,7 @@ loadSitePopups();fetchLiraScopeRate();
  }
  function scheduleFireworksBurst(){
   if(fireworksLaunchTimer!==null)clearTimeout(fireworksLaunchTimer);
-  fireworksLaunchTimer=window.setTimeout(()=>{fireworksLaunchTimer=null;if(fireworksAudioPlayed&&!document.hidden)queueFullScreenSalvo()},3000);
+  fireworksLaunchTimer=window.setTimeout(()=>{fireworksLaunchTimer=null;if(fireworksAudioPlayed&&!document.hidden)queueFullScreenSalvo()},Math.max(0,Math.min(60,Number(fireworksSettings.fireworksStartDelaySeconds)||0))*1000);
  }
  function showFireworksSoundPrompt(){
   if(fireworksAudioPlayed||fireworksToast||!document.body)return;
@@ -2105,8 +2107,8 @@ loadSitePopups();fetchLiraScopeRate();
   if(!fireworksCtx)return;
   const palette=['#ffd166','#ff595e','#4cc9f0','#c77dff','#fff3b0','#ff9f1c','#80ed99','#ff70a6'];
   const color=palette[Math.floor(Math.random()*palette.length)];
-  const count=72,radius=Math.min(fireworksCanvasWidth,fireworksCanvasHeight)*.49;
-  fireworksYearLabels.push({x,y,until:performance.now()+7000});
+  const count=72,radius=Math.min(fireworksCanvasWidth,fireworksCanvasHeight)*(Math.max(10,Math.min(70,Number(fireworksSettings.fireworksSizePercent)||49))/100);
+  if(fireworksSettings.fireworksBrandEnabled)fireworksYearLabels.push({x,y,until:performance.now()+Math.max(2,Math.min(30,Number(fireworksSettings.fireworksDisplayDurationSeconds)||7))*1000,yearText:String(fireworksSettings.fireworksYearText||''),brandText:String(fireworksSettings.fireworksBrandText||''),yearSizePercent:Number(fireworksSettings.fireworksYearSizePercent)||10.5,brandSizePercent:Number(fireworksSettings.fireworksBrandSizePercent)||3.2,yearRainbow:fireworksSettings.fireworksYearRainbow!==false,brandRainbow:fireworksSettings.fireworksBrandRainbow!==false,yearColor:fireworksSettings.fireworksYearColor||'#ff3b5c',brandColor:fireworksSettings.fireworksBrandColor||'#ff4d6d',outlineColor:fireworksSettings.fireworksOutlineColor||'#120c20',yearOutlineWidth:Number(fireworksSettings.fireworksYearOutlineWidth)||0,brandOutlineWidth:Number(fireworksSettings.fireworksBrandOutlineWidth)||0});
   for(let i=0;i<count;i++){
    const angle=Math.PI*2*i/count+(Math.random()-.5)*.035;
    const speed=(radius*(.62+Math.random()*.72))/30;
@@ -2142,11 +2144,12 @@ loadSitePopups();fetchLiraScopeRate();
   fireworksYearLabels=fireworksYearLabels.filter(label=>timestamp<label.until);
   for(const label of fireworksYearLabels){
    const fade=Math.min(1,(label.until-timestamp)/500);
-   const yearSize=Math.max(34,Math.min(66,fireworksCanvasWidth*.105));
-   const brandSize=Math.max(12,Math.min(20,fireworksCanvasWidth*.032));
+   const yearSize=Math.max(18,Math.min(120,fireworksCanvasWidth*(label.yearSizePercent/100)));
+   const brandSize=Math.max(10,Math.min(64,fireworksCanvasWidth*(label.brandSizePercent/100)));
    fireworksCtx.save();fireworksCtx.globalAlpha=fade;fireworksCtx.textAlign='left';fireworksCtx.textBaseline='middle';
-   fireworksCtx.lineJoin='round';fireworksCtx.strokeStyle='rgba(18,12,32,.96)';
+   fireworksCtx.lineJoin='round';fireworksCtx.strokeStyle=label.outlineColor;
    const drawRainbowText=(value,centerX,y,fontSize,colors,outlineWidth)=>{
+    if(!value)return;
     fireworksCtx.font='900 '+fontSize+'px Arial,sans-serif';fireworksCtx.lineWidth=outlineWidth;
     const widths=Array.from(value,ch=>fireworksCtx.measureText(ch).width);
     let x=centerX-widths.reduce((sum,w)=>sum+w,0)/2;
@@ -2164,7 +2167,7 @@ loadSitePopups();fetchLiraScopeRate();
       fireworksCtx.rotate(Math.sin(phase*.72)*.035);
       const pulse=1+.045*Math.sin(phase*2.1);
       fireworksCtx.scale(pulse,pulse);
-      fireworksCtx.strokeText(ch,-w/2,0);
+      if(outlineWidth>0)fireworksCtx.strokeText(ch,-w/2,0);
       fireworksCtx.fillStyle=colors[colorIndex];
       fireworksCtx.fillText(ch,-w/2,0);
       fireworksCtx.restore();
@@ -2172,8 +2175,10 @@ loadSitePopups();fetchLiraScopeRate();
      x+=w;
     }
    };
-   drawRainbowText('2027',label.x,label.y-10,yearSize,['#ff3b5c','#35d6ff','#b56bff','#7dff83'],6);
-   drawRainbowText('AQARI AI',label.x,label.y+yearSize*.52,brandSize,['#ff4d6d','#ffb52e','#48e0a4','#39bfff','#b477ff','#ff70c5','#f7f7ff'],3);
+   const yearColors=label.yearRainbow?['#ff3b5c','#35d6ff','#b56bff','#7dff83']:[label.yearColor];
+   const brandColors=label.brandRainbow?['#ff4d6d','#ffb52e','#48e0a4','#39bfff','#b477ff','#ff70c5','#f7f7ff']:[label.brandColor];
+   drawRainbowText(label.yearText,label.x,label.y-10,yearSize,yearColors,label.yearOutlineWidth);
+   drawRainbowText(label.brandText,label.x,label.y+yearSize*.52,brandSize,brandColors,label.brandOutlineWidth);
    fireworksCtx.restore();
   }
   fireworksCtx.globalAlpha=1;fireworksCtx.globalCompositeOperation='source-over';
@@ -2184,15 +2189,19 @@ loadSitePopups();fetchLiraScopeRate();
   if(!fireworksLayer||!fireworksCtx)return;
   if(fireworksSequenceTimer!==null){clearTimeout(fireworksSequenceTimer);fireworksSequenceTimer=null}
   resizeFireworksCanvas();fireworksLayer.classList.add('is-active');
+  const count=Math.max(1,Math.min(12,Math.round(Number(fireworksSettings.fireworksCount)||3)));
+  const xMin=Math.max(0,Math.min(100,Number(fireworksSettings.fireworksPositionXMin)||0)),xMax=Math.max(xMin,Math.min(100,Number(fireworksSettings.fireworksPositionXMax)||100));
+  const yMin=Math.max(0,Math.min(100,Number(fireworksSettings.fireworksPositionYMin)||0)),yMax=Math.max(yMin,Math.min(100,Number(fireworksSettings.fireworksPositionYMax)||100));
+  const minDistance=Math.min(fireworksCanvasWidth,fireworksCanvasHeight)*(Math.max(0,Math.min(60,Number(fireworksSettings.fireworksMinDistancePercent)||0))/100);
   const burstPoints=[];
-  const minDistance=Math.min(fireworksCanvasWidth*.24,fireworksCanvasHeight*.16);
-  for(let n=0;n<3;n++){
+  for(let n=0;n<count;n++){
    let point=null;
-   for(let attempt=0;attempt<60;attempt++){
-    const candidate={x:fireworksCanvasWidth*(.18+Math.random()*.64),y:fireworksCanvasHeight*(.22+Math.random()*.48)};
-    if(burstPoints.every(existing=>Math.hypot(candidate.x-existing.x,candidate.y-existing.y)>=minDistance)){point=candidate;break}
+   for(let attempt=0;attempt<120;attempt++){
+    const candidate={x:fireworksCanvasWidth*((xMin+(Math.random()*(xMax-xMin)))/100),y:fireworksCanvasHeight*((yMin+(Math.random()*(yMax-yMin)))/100)};
+    const relaxedDistance=minDistance*Math.max(.15,1-Math.floor(attempt/30)*.28);
+    if(burstPoints.every(existing=>Math.hypot(candidate.x-existing.x,candidate.y-existing.y)>=relaxedDistance)){point=candidate;break}
    }
-   if(!point)point={x:fireworksCanvasWidth*(.2+Math.random()*.6),y:fireworksCanvasHeight*(.25+Math.random()*.45)};
+   if(!point)point={x:fireworksCanvasWidth*((xMin+Math.random()*(xMax-xMin))/100),y:fireworksCanvasHeight*((yMin+Math.random()*(yMax-yMin))/100)};
    burstPoints.push(point);
   }
   let burstNumber=0;
@@ -2201,7 +2210,7 @@ loadSitePopups();fetchLiraScopeRate();
    const point=burstPoints[burstNumber];
    addFireworkBurst(point.x,point.y);
    burstNumber++;
-   if(burstNumber<burstPoints.length)fireworksSequenceTimer=window.setTimeout(launchNextBurst,1100);
+   if(burstNumber<burstPoints.length)fireworksSequenceTimer=window.setTimeout(launchNextBurst,Math.max(.2,Math.min(10,Number(fireworksSettings.fireworksBurstIntervalSeconds)||1.1))*1000);
    else fireworksSequenceTimer=null;
   };
   launchNextBurst();
@@ -2237,12 +2246,12 @@ loadSitePopups();fetchLiraScopeRate();
  }
  function syncFireworks(next){
   if(!next)return;
+  fireworksSettings={...fireworksDefaults,...next};
   const enabled=next.fireworksEnabled===true,mode=['once','visit','repeat'].includes(next.fireworksRepeatMode)?next.fireworksRepeatMode:'visit';
-  const interval=Math.max(15,Math.min(300,Number(next.fireworksIntervalSeconds)||60));
-  const signature=[enabled,mode,interval].join('|');
+  const interval=Math.max(5,Math.min(3600,Number(next.fireworksIntervalSeconds)||60));
+  const signature=JSON.stringify([enabled,mode,interval,...Object.keys(fireworksDefaults).map(key=>fireworksSettings[key])]);
   if(signature===fireworksConfigSignature)return;
   fireworksConfigSignature=signature;
-  const wasEnabled=lastFireworksEnabled;
   stopFireworks();
   lastFireworksEnabled=enabled;
   if(!enabled)return;
