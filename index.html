@@ -2235,14 +2235,14 @@ loadSitePopups();fetchLiraScopeRate();
  function shouldLaunchByMode(mode){
   fireworksPendingModeStorage=null;
   try{
-   if(mode==='once'){if(localStorage.getItem('aqari-fireworks-once-v4')==='1')return false;fireworksPendingModeStorage='once';return true}
-   if(mode==='visit'){if(sessionStorage.getItem('aqari-fireworks-visit-v4')==='1')return false;fireworksPendingModeStorage='visit';return true}
+   if(mode==='once'){if(localStorage.getItem('aqari-fireworks-once-v5')==='1')return false;fireworksPendingModeStorage='once';return true}
+   if(mode==='visit'){if(sessionStorage.getItem('aqari-fireworks-visit-v5')==='1')return false;fireworksPendingModeStorage='visit';return true}
   }catch(_){fireworksPendingModeStorage=null}
   return true;
  }
  function persistFireworksLaunchMode(){
   const mode=fireworksPendingModeStorage;if(!mode)return;
-  try{if(mode==='once')localStorage.setItem('aqari-fireworks-once-v4','1');else if(mode==='visit')sessionStorage.setItem('aqari-fireworks-visit-v4','1')}catch(_){}
+  try{if(mode==='once')localStorage.setItem('aqari-fireworks-once-v5','1');else if(mode==='visit')sessionStorage.setItem('aqari-fireworks-visit-v5','1')}catch(_){}
   fireworksPendingModeStorage=null;
  }
  function syncFireworks(next){
