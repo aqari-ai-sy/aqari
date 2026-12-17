@@ -1696,7 +1696,7 @@ function normalizeSiteEffects(raw = {}) {
   fireworksOutlineColor:fwColor(source.fireworksOutlineColor,'#120c20'),fireworksYearOutlineWidth:fwNum(source.fireworksYearOutlineWidth,6,0,16),fireworksBrandOutlineWidth:fwNum(source.fireworksBrandOutlineWidth,3,0,12),
   effectType:effectTypes.includes(source.effectType)?source.effectType:'snow',
   snowSpeedSeconds:Math.max(5,Math.min(30,Number.isInteger(Number(source.snowSpeedSeconds))?Number(source.snowSpeedSeconds):12)),
-  snowDensity:Math.max(5,Math.min(60,Number.isInteger(Number(source.snowDensity))?Number(source.snowDensity):22)),
+  snowDensity:Math.max(5,Math.min(1000,Number.isInteger(Number(source.snowDensity))?Number(source.snowDensity):22)),
   snowShape:shapes.includes(source.snowShape)?source.snowShape:'❄',musicMode:modes.includes(source.musicMode)?source.musicMode:'auto',
   musicVolume:Math.max(0,Math.min(100,Number.isFinite(Number(source.musicVolume))?Number(source.musicVolume):32)),
   musicButtonEnabled:source.musicButtonEnabled!==false,activeTrackId:selected?.id||'',musicTracks:tracks,updatedAt:source.updatedAt||null};
