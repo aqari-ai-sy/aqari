@@ -105,7 +105,14 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
         homeAds.clear()
         if (ads != null) for (i in 0 until ads.length()) ads.optJSONObject(i)?.let { homeAds.add(it) }
     }
-    val pages = listOf(AppPage.HOME, AppPage.ADVISOR, AppPage.MARKET, AppPage.TOOLS, AppPage.PROFILE)
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    val navigationGroups = listOf(
+        "القائمة الرئيسية" to listOf(AppPage.HOME, AppPage.ADVISOR, AppPage.OFFICES, AppPage.REVERSE, AppPage.NOTIFICATIONS, AppPage.MARKET),
+        "كل الأدوات" to listOf(AppPage.TOOLS),
+        "الدعم والمساعدة" to listOf(AppPage.SUPPORT, AppPage.MY_LISTINGS),
+        "حسابك" to listOf(AppPage.PROFILE, AppPage.REFERRALS)
+    )
 
     MaterialTheme(
         colorScheme = if (darkMode) darkColorScheme(
@@ -117,65 +124,105 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
         )
     ) {
         CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Rtl) {
-            Scaffold(
-                containerColor = MaterialTheme.colorScheme.background,
-                topBar = {
-                    Column {
-                        Row(
-                            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
+            ModalNavigationDrawer(
+                drawerState = drawerState,
+                gesturesEnabled = true,
+                drawerContent = {
+                    ModalDrawerSheet(
+                        modifier = Modifier.width(310.dp),
+                        drawerContainerColor = MaterialTheme.colorScheme.surface
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 22.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            Column(Modifier.weight(1f)) {
-                                Text("عقاري AI", color = AqariGold, fontSize = 21.sp, fontWeight = FontWeight.Black)
-                                Text("المستشار العقاري الذكي", color = AqariMuted, fontSize = 11.sp)
-                            }
-                            IconButton(onClick = { page = AppPage.NOTIFICATIONS }) { Icon(Icons.Outlined.Notifications, "الإشعارات", tint = MaterialTheme.colorScheme.onSurface) }
-                            IconButton(onClick = { page = AppPage.PROFILE }) {
-                                Icon(Icons.Outlined.AccountCircle, "حسابي", tint = MaterialTheme.colorScheme.onSurface)
-                            }
+                            Text("عقاري AI", color = AqariGold, fontSize = 23.sp, fontWeight = FontWeight.Black)
+                            Text("المستشار العقاري الذكي", color = AqariMuted, fontSize = 12.sp)
                         }
-                        if (showTicker) MovingTicker(tickerText)
-                    }
-                },
-                bottomBar = {
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                        pages.forEach { item ->
-                            NavigationBarItem(
-                                selected = page == item,
-                                onClick = { page = item },
-                                icon = { Icon(item.icon, item.title) },
-                                label = { Text(item.title, fontSize = 10.sp) }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        navigationGroups.forEach { (groupTitle, groupPages) ->
+                            Text(
+                                groupTitle,
+                                color = AqariGold,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 5.dp)
                             )
+                            groupPages.forEach { item ->
+                                NavigationDrawerItem(
+                                    label = { Text(item.title, fontSize = 14.sp) },
+                                    selected = page == item,
+                                    onClick = {
+                                        page = item
+                                        scope.launch { drawerState.close() }
+                                    },
+                                    icon = { Icon(item.icon, contentDescription = item.title) },
+                                    modifier = Modifier.padding(horizontal = 10.dp),
+                                    colors = NavigationDrawerItemDefaults.colors(
+                                        selectedContainerColor = AqariGold.copy(alpha = 0.16f),
+                                        selectedIconColor = AqariGold,
+                                        selectedTextColor = AqariGold,
+                                        unselectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                        unselectedIconColor = AqariMuted
+                                    )
+                                )
+                            }
                         }
+                        Spacer(Modifier.height(18.dp))
                     }
                 }
-            ) { padding ->
-                Box(Modifier.fillMaxSize().padding(padding)) {
-                    when (page) {
-                        AppPage.HOME -> HomePage(context, role, commercialActivationConfirmed, homeAds) { page = it }
-                        AppPage.MARKET -> MarketPage(
-                            context = context,
-                            role = role,
-                            commercialActivated = commercialActivationConfirmed,
-                            onPublish = { showPublishGate = true }
-                        )
-                        AppPage.PROFILE -> ProfilePage(context, role, commercialActivationConfirmed, darkMode,
-                            onRoleChange = { role = it }, onThemeChange = { darkMode = it },
-                            onAuthStateChanged = { type, active ->
-                                role = if (type == "business") AccountRole.BUSINESS else AccountRole.PERSONAL
-                                commercialActivationConfirmed = active
-                                PushNotifications.register(context)
-                            })
-                        AppPage.TOOLS -> ToolsPage(context)
-                        AppPage.ADVISOR -> AdvisorPage(context)
-                        AppPage.OFFICES -> OfficesPage(context)
-                        AppPage.NOTIFICATIONS -> NotificationsPage(context)
-                        AppPage.REVERSE -> ReverseRequestsPage(context, role)
-                        AppPage.MY_LISTINGS -> MyListingsPage(context)
-                        AppPage.REFERRALS -> ReferralsPage(context)
-                        AppPage.SUPPORT -> SupportPage(context)
+            ) {
+                Scaffold(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    topBar = {
+                        Column {
+                            Row(
+                                Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 8.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                                    Icon(Icons.Outlined.Menu, "فتح القائمة الجانبية", tint = AqariGold)
+                                }
+                                Column(Modifier.weight(1f)) {
+                                    Text("عقاري AI", color = AqariGold, fontSize = 21.sp, fontWeight = FontWeight.Black)
+                                    Text("المستشار العقاري الذكي", color = AqariMuted, fontSize = 11.sp)
+                                }
+                                IconButton(onClick = { page = AppPage.NOTIFICATIONS }) { Icon(Icons.Outlined.Notifications, "الإشعارات", tint = MaterialTheme.colorScheme.onSurface) }
+                                IconButton(onClick = { page = AppPage.PROFILE }) {
+                                    Icon(Icons.Outlined.AccountCircle, "حسابي", tint = MaterialTheme.colorScheme.onSurface)
+                                }
+                            }
+                            if (showTicker) MovingTicker(tickerText)
+                        }
                     }
-                    if (showSnow) SnowOverlay()
+                ) { padding ->
+                    Box(Modifier.fillMaxSize().padding(padding)) {
+                        when (page) {
+                            AppPage.HOME -> HomePage(context, role, commercialActivationConfirmed, homeAds) { page = it }
+                            AppPage.MARKET -> MarketPage(
+                                context = context,
+                                role = role,
+                                commercialActivated = commercialActivationConfirmed,
+                                onPublish = { showPublishGate = true }
+                            )
+                            AppPage.PROFILE -> ProfilePage(context, role, commercialActivationConfirmed, darkMode,
+                                onRoleChange = { role = it }, onThemeChange = { darkMode = it },
+                                onAuthStateChanged = { type, active ->
+                                    role = if (type == "business") AccountRole.BUSINESS else AccountRole.PERSONAL
+                                    commercialActivationConfirmed = active
+                                    PushNotifications.register(context)
+                                })
+                            AppPage.TOOLS -> ToolsPage(context)
+                            AppPage.ADVISOR -> AdvisorPage(context)
+                            AppPage.OFFICES -> OfficesPage(context)
+                            AppPage.NOTIFICATIONS -> NotificationsPage(context)
+                            AppPage.REVERSE -> ReverseRequestsPage(context, role)
+                            AppPage.MY_LISTINGS -> MyListingsPage(context)
+                            AppPage.REFERRALS -> ReferralsPage(context)
+                            AppPage.SUPPORT -> SupportPage(context)
+                        }
+                        if (showSnow) SnowOverlay()
+                    }
                 }
             }
         }
