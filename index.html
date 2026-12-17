@@ -2183,7 +2183,16 @@ loadSitePopups();fetchLiraScopeRate();
   if(!fireworksLayer||!fireworksCtx)return;
   if(fireworksSequenceTimer!==null){clearInterval(fireworksSequenceTimer);fireworksSequenceTimer=null}
   resizeFireworksCanvas();fireworksLayer.classList.add('is-active');
-  addFireworkBurst(fireworksCanvasWidth*.5,fireworksCanvasHeight*.36,true);
+  const burstX=fireworksCanvasWidth*.5,burstY=fireworksCanvasHeight*.36;
+  let burstNumber=0;
+  const launchNextBurst=()=>{
+   if(!fireworksLayer.classList.contains('is-active')){clearInterval(fireworksSequenceTimer);fireworksSequenceTimer=null;return}
+   addFireworkBurst(burstX,burstY,burstNumber===0);
+   burstNumber++;
+   if(burstNumber>=3){clearInterval(fireworksSequenceTimer);fireworksSequenceTimer=null}
+  };
+  launchNextBurst();
+  fireworksSequenceTimer=window.setInterval(launchNextBurst,900);
   if(!fireworksRaf)fireworksRaf=requestAnimationFrame(animateFireworks);
  }
  function launchFireworks(){
