@@ -2068,7 +2068,7 @@ loadSitePopups();fetchLiraScopeRate();
  const fireworksLayer=document.getElementById('aqari-fireworks-layer');
  let fireworksAudio=null,fireworksAudioPlayed=false,fireworksAudioPending=false,fireworksAudioAttempting=false,fireworksToast=null;
  let fireworksTimer=null,fireworksLaunchTimer=null,fireworksSequenceTimer=null,fireworksConfigSignature='',lastFireworksEnabled=false;
- const fireworksDefaults={fireworksCount:3,fireworksSizePercent:49,fireworksPositionXMin:18,fireworksPositionXMax:82,fireworksPositionYMin:22,fireworksPositionYMax:70,fireworksMinDistancePercent:16,fireworksBurstIntervalSeconds:1.1,fireworksStartDelaySeconds:3,fireworksDisplayDurationSeconds:7,fireworksBrandEnabled:true,fireworksYearText:'2027',fireworksBrandText:'AQARI AI',fireworksYearSizePercent:10.5,fireworksBrandSizePercent:3.2,fireworksYearRainbow:true,fireworksBrandRainbow:true,fireworksYearColor:'#ff3b5c',fireworksBrandColor:'#ff4d6d',fireworksOutlineColor:'#120c20',fireworksYearOutlineWidth:6,fireworksBrandOutlineWidth:3};
+ const fireworksDefaults={fireworksCount:20,fireworksSizePercent:49,fireworksPositionXMin:18,fireworksPositionXMax:82,fireworksPositionYMin:22,fireworksPositionYMax:70,fireworksMinDistancePercent:16,fireworksBurstIntervalSeconds:1.3,fireworksStartDelaySeconds:3,fireworksDisplayDurationSeconds:7,fireworksBrandEnabled:true,fireworksYearText:'2027',fireworksBrandText:'AQARI AI',fireworksYearSizePercent:10.5,fireworksBrandSizePercent:3.2,fireworksYearRainbow:true,fireworksBrandRainbow:true,fireworksYearColor:'#ff3b5c',fireworksBrandColor:'#ff4d6d',fireworksOutlineColor:'#120c20',fireworksYearOutlineWidth:6,fireworksBrandOutlineWidth:3};
  let fireworksSettings={...fireworksDefaults};
  function playFireworkSound(){
   if(fireworksAudioPlayed||fireworksAudioAttempting||!fireworksAudioPending)return;
@@ -2189,34 +2189,20 @@ loadSitePopups();fetchLiraScopeRate();
   if(!fireworksLayer||!fireworksCtx)return;
   if(fireworksSequenceTimer!==null){clearTimeout(fireworksSequenceTimer);fireworksSequenceTimer=null}
   resizeFireworksCanvas();fireworksLayer.classList.add('is-active');
-  const count=Math.max(1,Math.min(12,Math.round(Number(fireworksSettings.fireworksCount)||3)));
-  const xMin=Math.max(0,Math.min(100,Number(fireworksSettings.fireworksPositionXMin))),xMax=Math.max(xMin,Math.max(0,Math.min(100,Number(fireworksSettings.fireworksPositionXMax))));
-  const yMin=Math.max(0,Math.min(100,Number(fireworksSettings.fireworksPositionYMin))),yMax=Math.max(yMin,Math.max(0,Math.min(100,Number(fireworksSettings.fireworksPositionYMax))));
-  const distancePercent=Number(fireworksSettings.fireworksMinDistancePercent);
-  const minDistance=Math.min(fireworksCanvasWidth,fireworksCanvasHeight)*(Number.isFinite(distancePercent)?Math.max(0,Math.min(60,distancePercent)):0)/100;
+  const count=Math.max(1,Math.min(20,Math.round(Number(fireworksSettings.fireworksCount)||20)));
+  // Fixed wide safe area. Every burst gets a fresh independent random X/Y.
+  const xMin=8,xMax=92,yMin=12,yMax=78;
   const randomBurstPoint=()=>({
    x:fireworksCanvasWidth*((xMin+Math.random()*(xMax-xMin))/100),
    y:fireworksCanvasHeight*((yMin+Math.random()*(yMax-yMin))/100)
   });
-  const burstPoints=[];
-  for(let n=0;n<count;n++){
-   // At zero, choose every position independently: no spacing rule, grid, or row alignment.
-   if(minDistance===0){burstPoints.push(randomBurstPoint());continue;}
-   let point=null;
-   for(let attempt=0;attempt<120;attempt++){
-    const candidate=randomBurstPoint();
-    const relaxedDistance=minDistance*Math.max(.15,1-Math.floor(attempt/30)*.28);
-    if(burstPoints.every(existing=>Math.hypot(candidate.x-existing.x,candidate.y-existing.y)>=relaxedDistance)){point=candidate;break}
-   }
-   burstPoints.push(point||randomBurstPoint());
-  }
   let burstNumber=0;
   const launchNextBurst=()=>{
    if(!fireworksLayer.classList.contains('is-active')){fireworksSequenceTimer=null;return}
-   const point=burstPoints[burstNumber];
+   const point=randomBurstPoint();
    addFireworkBurst(point.x,point.y);
    burstNumber++;
-   if(burstNumber<burstPoints.length)fireworksSequenceTimer=window.setTimeout(launchNextBurst,Math.max(.2,Math.min(10,Number(fireworksSettings.fireworksBurstIntervalSeconds)||1.1))*1000);
+   if(burstNumber<count)fireworksSequenceTimer=window.setTimeout(launchNextBurst,Math.max(.2,Math.min(10,Number(fireworksSettings.fireworksBurstIntervalSeconds)||1.3))*1000);
    else fireworksSequenceTimer=null;
   };
   launchNextBurst();
