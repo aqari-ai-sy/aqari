@@ -18,6 +18,7 @@ import android.text.StaticLayout
 import android.text.Layout
 import android.provider.MediaStore
 import android.os.Environment
+import android.os.Build
 import android.graphics.pdf.PdfDocument
 import android.graphics.Typeface
 import android.graphics.Paint
