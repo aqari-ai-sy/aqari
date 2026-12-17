@@ -214,7 +214,7 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
   <div class="grid"><div class="full"><label class="admin-check"><input id="snowEnabled" type="checkbox" checked> تفعيل التأثير البصري</label></div>
    <div><label for="effectType">نوع التأثير</label><select id="effectType"><option value="snow">❄ تساقط الثلج</option><option value="stars">✨ نجوم لامعة</option><option value="confetti">🎊 قصاصات احتفالية</option><option value="hearts">💛 قلوب متطايرة</option><option value="bubbles">🫧 فقاعات</option><option value="leaves">🍂 أوراق متساقطة</option><option value="rain">💧 قطرات مطر</option></select></div>
    <div><label for="snowSpeed">سرعة الحركة (بالثواني)</label><input id="snowSpeed" type="number" min="5" max="30" value="12"></div>
-   <div><label for="snowDensity">الكثافة (عدد العناصر)</label><input id="snowDensity" type="number" min="5" max="60" value="22"></div>
+   <div><label for="snowDensity">الكثافة (عدد العناصر)</label><input id="snowDensity" type="number" min="5" max="1000" value="22"></div>
    <div><label for="snowShape">الشكل / الرمز</label><select id="snowShape"><option value="❄">❄ نجمة ثلجية</option><option value="❅">❅ بلورة دقيقة</option><option value="❆">❆ بلورة مزخرفة</option><option value="✻">✻ شكل ناعم</option><option value="✼">✼ شكل دائري</option><option value="✨">✨ نجمة لامعة</option><option value="🎊">🎊 قصاصات</option><option value="💛">💛 قلوب</option><option value="🫧">🫧 فقاعات</option><option value="🍂">🍂 أوراق</option><option value="💧">💧 قطرات</option></select></div>
   </div>
  </div>
@@ -612,7 +612,7 @@ $('saveExtrasBtn').onclick=async()=>{
  if(!extrasConfig)extrasConfig=defaultExtrasConfig();const btn=$('saveExtrasBtn');btn.disabled=true;
  try{
   const speed=Number($('snowSpeed').value),density=Number($('snowDensity').value),volume=Number($('musicVolume').value);
-  if(!Number.isFinite(speed)||speed<5||speed>30||!Number.isInteger(density)||density<5||density>60||!Number.isFinite(volume)||volume<0||volume>100)throw new Error('تحقق من سرعة التأثير وكثافته ومستوى الصوت قبل الحفظ.');
+  if(!Number.isFinite(speed)||speed<5||speed>30||!Number.isInteger(density)||density<5||density>1000||!Number.isFinite(volume)||volume<0||volume>100)throw new Error('تحقق من سرعة التأثير وكثافته (من 5 إلى 1000) ومستوى الصوت قبل الحفظ.');
   const readNumber=(id,min,max,integer=false)=>{const value=Number($(id).value);if(!Number.isFinite(value)||value<min||value>max||(integer&&!Number.isInteger(value)))throw new Error('تحقق من قيمة الحقل: '+id);return value};
   const fireworks={
    fireworksIntervalSeconds:readNumber('fireworksIntervalSeconds',5,3600,true),
