@@ -2074,13 +2074,13 @@ loadSitePopups();fetchLiraScopeRate();
   fireworksAudioAttempting=true;fireworksAudio.currentTime=0;
   const attempt=fireworksAudio.play();
   if(attempt&&typeof attempt.then==='function'){
-   attempt.then(()=>{fireworksAudioPlayed=true;fireworksAudioPending=false;fireworksAudioAttempting=false;if(fireworksToast)fireworksToast.remove();fireworksToast=null})
+   attempt.then(()=>{fireworksAudioPlayed=true;fireworksAudioPending=false;fireworksAudioAttempting=false;scheduleFireworksBurst();if(fireworksToast)fireworksToast.remove();fireworksToast=null})
     .catch(()=>{fireworksAudioAttempting=false;showFireworksSoundPrompt()});
-  }else{fireworksAudioPlayed=true;fireworksAudioPending=false;fireworksAudioAttempting=false}
+  }else{fireworksAudioPlayed=true;fireworksAudioPending=false;fireworksAudioAttempting=false;scheduleFireworksBurst()}
  }
  function scheduleFireworksBurst(){
   if(fireworksLaunchTimer!==null)clearTimeout(fireworksLaunchTimer);
-  fireworksLaunchTimer=window.setTimeout(()=>{fireworksLaunchTimer=null;if(!document.hidden)queueFullScreenSalvo()},0);
+  fireworksLaunchTimer=window.setTimeout(()=>{fireworksLaunchTimer=null;if(fireworksAudioPlayed&&!document.hidden)queueFullScreenSalvo()},3000);
  }
  function showFireworksSoundPrompt(){
   if(fireworksAudioPlayed||fireworksToast||!document.body)return;
@@ -2181,25 +2181,23 @@ loadSitePopups();fetchLiraScopeRate();
  }
  function queueFullScreenSalvo(){
   if(!fireworksLayer||!fireworksCtx)return;
-  if(fireworksSequenceTimer!==null){clearInterval(fireworksSequenceTimer);fireworksSequenceTimer=null}
+  if(fireworksSequenceTimer!==null){clearTimeout(fireworksSequenceTimer);fireworksSequenceTimer=null}
   resizeFireworksCanvas();fireworksLayer.classList.add('is-active');
   const burstX=fireworksCanvasWidth*.5,burstY=fireworksCanvasHeight*.36;
   let burstNumber=0;
   const launchNextBurst=()=>{
-   if(!fireworksLayer.classList.contains('is-active')){clearInterval(fireworksSequenceTimer);fireworksSequenceTimer=null;return}
+   if(!fireworksLayer.classList.contains('is-active')){fireworksSequenceTimer=null;return}
    addFireworkBurst(burstX,burstY,burstNumber===0);
    burstNumber++;
-   if(burstNumber>=3){clearInterval(fireworksSequenceTimer);fireworksSequenceTimer=null}
+   if(burstNumber<3)fireworksSequenceTimer=window.setTimeout(launchNextBurst,1100);
+   else fireworksSequenceTimer=null;
   };
   launchNextBurst();
-  fireworksSequenceTimer=window.setInterval(launchNextBurst,900);
   if(!fireworksRaf)fireworksRaf=requestAnimationFrame(animateFireworks);
  }
  function launchFireworks(){
   if(!fireworksLayer)return;
   if(fireworksLaunchTimer!==null){clearTimeout(fireworksLaunchTimer);fireworksLaunchTimer=null}
-  // Visuals must never depend on autoplay permission for audio.
-  queueFullScreenSalvo();
   fireworksAudioPending=true;fireworksAudioPlayed=false;playFireworkSound();
   if(fireworksAudioPending){
    const resumeAudio=()=>playFireworkSound();
@@ -2211,7 +2209,7 @@ loadSitePopups();fetchLiraScopeRate();
  function stopFireworks(){
   if(fireworksTimer!==null){clearInterval(fireworksTimer);fireworksTimer=null}
   if(fireworksLaunchTimer!==null){clearTimeout(fireworksLaunchTimer);fireworksLaunchTimer=null}
-  if(fireworksSequenceTimer!==null){clearInterval(fireworksSequenceTimer);fireworksSequenceTimer=null}
+  if(fireworksSequenceTimer!==null){clearTimeout(fireworksSequenceTimer);fireworksSequenceTimer=null}
   if(fireworksRaf)cancelAnimationFrame(fireworksRaf);
   fireworksRaf=0;fireworksLastPaint=0;fireworksPendingBursts=0;fireworkParticles=[];
   if(fireworksCtx)fireworksCtx.clearRect(0,0,fireworksCanvasWidth,fireworksCanvasHeight);
@@ -2239,7 +2237,7 @@ loadSitePopups();fetchLiraScopeRate();
   if(mode==='repeat'){
    launchFireworks();
    fireworksTimer=window.setInterval(()=>{if(!document.hidden)launchFireworks()},interval*1000);
-  }else if((mode==='visit'&&!wasEnabled)||shouldLaunchByMode(mode)){launchFireworks()}
+  }else if(shouldLaunchByMode(mode)){launchFireworks()}
  }
  function previewFireworks(){launchFireworks()}
  const isFireworksPreview=new URLSearchParams(location.search).get('aqariFireworksPreview')==='1';
