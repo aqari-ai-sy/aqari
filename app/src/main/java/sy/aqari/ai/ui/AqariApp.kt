@@ -3355,7 +3355,20 @@ private fun ProfilePage(
                     }
                 }
             }
-            item { OutlinedButton(onClick = { AqariApi.clearSession(context); profile = null; onAuthStateChanged("personal", false); onRoleChange(AccountRole.PERSONAL) }, modifier = Modifier.fillMaxWidth()) { Text("تسجيل الخروج") } }
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(22.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { AqariApi.clearSession(context); profile = null; onAuthStateChanged("personal", false); onRoleChange(AccountRole.PERSONAL) },
+                        modifier = Modifier.fillMaxWidth().padding(10.dp)
+                    ) { Text("تسجيل الخروج") }
+                }
+            }
         }
         if (error.isNotBlank()) item { Text(error, color = AqariGold, fontSize = 12.sp) }
     }
