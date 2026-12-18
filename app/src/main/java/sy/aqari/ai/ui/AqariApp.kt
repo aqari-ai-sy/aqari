@@ -1967,10 +1967,10 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole, onRoleResol
     }
 
     fun currencyLabel(code: String): String = when (code) {
-        "SYP" -> "ليرة سورية"
+        "SYP" -> "ليرة سورية قديمة"
         "SYP_NEW" -> "ليرة سورية جديدة"
         "USD" -> "دولار"
-        else -> code
+        else -> if (code.isBlank() || code == "null") "دولار" else code
     }
 
     LazyColumn(
@@ -2040,7 +2040,7 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole, onRoleResol
                         if (requestKind == "استئجار") OutlinedTextField(advanceMax, { advanceMax = it.filter { ch -> ch.isDigit() || ch == '.' } }, modifier = Modifier.fillMaxWidth(), label = { Text("إمكانية دفع سلفة لغاية") }, singleLine = true)
                         Text("عملة الميزانية", color = AqariMuted, fontSize = 12.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                            listOf("USD" to "دولار", "SYP" to "ليرة سورية", "SYP_NEW" to "ليرة جديدة").forEach { (code, label) ->
+                            listOf("USD" to "دولار", "SYP" to "ليرة سورية قديمة", "SYP_NEW" to "ليرة سورية جديدة").forEach { (code, label) ->
                                 FilterChip(selected = budgetCurrency == code, onClick = { budgetCurrency = code }, label = { Text(label, fontSize = 10.sp) })
                             }
                         }
@@ -2141,7 +2141,27 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole, onRoleResol
                         if (row.optString("buyer_phone").isNotBlank()) {
                             val buyerPhone = row.optString("buyer_phone").filter { it.isDigit() }
                             val buyerName = row.optString("buyer_name").ifBlank { "المشتري" }
-                            val whatsappText = "مرحباً " + buyerName + "، معك المكتب العقاري الذي قدّم العرض على طلبك عبر منصة عقاري AI. وصلنا إشعار موافقتك على عرضنا، ويسعدنا التواصل معك لاستكمال التفاصيل.\nتفاصيل طلبك: " + row.optString("property_type") + " - " + row.optString("request_kind") + "، " + row.optString("governorate") + "، " + row.optString("area_name") + "، الميزانية " + row.optString("budget_min") + " إلى " + row.optString("budget_max") + " " + row.optString("currency") + "، " + row.optString("details") + "\nتفاصيل عرض مكتبنا: السعر " + row.optString("price") + " " + row.optString("offer_currency") + "، " + row.optString("offer_description") + "، السلفة: " + row.optString("advance_amount") + "\nنتواصل معك لاستكمال التفاصيل. شكراً لثقتك بعقاري AI."
+                            val requestDetails = mutableListOf<String>()
+                            fun addRequestDetail(label: String, value: String) {
+                                if (value.isNotBlank() && value != "null") requestDetails.add("$label: $value")
+                            }
+                            addRequestDetail("نوع العقار", row.optString("property_type"))
+                            addRequestDetail("نوع الطلب", row.optString("request_kind"))
+                            addRequestDetail("المحافظة", row.optString("governorate"))
+                            addRequestDetail("العنوان", row.optString("address", row.optString("area_name")))
+                            addRequestDetail("الطابق", row.optString("floor"))
+                            addRequestDetail("المساحة", row.optString("area_m2").takeUnless { it == "null" }?.plus(" م²").orEmpty())
+                            addRequestDetail("عدد الغرف", row.optString("rooms_text", row.optString("rooms_count")))
+                            addRequestDetail("الإكساء", row.optString("finishing"))
+                            addRequestDetail("الطابو", row.optString("deed_type"))
+                            if (!row.isNull("has_nassiya")) addRequestDetail("النصية", if (row.optBoolean("has_nassiya")) "نعم" else "لا")
+                            if (!row.isNull("has_utilities")) addRequestDetail("المنافع", if (row.optBoolean("has_utilities")) "نعم" else "لا")
+                            val budgetCurrencyLabel = currencyLabel(row.optString("currency"))
+                            addRequestDetail("الميزانية", "من " + row.optString("budget_min") + " إلى " + row.optString("budget_max") + " " + budgetCurrencyLabel)
+                            addRequestDetail("السلفة الممكنة", row.optString("advance_max"))
+                            addRequestDetail("تفاصيل إضافية", row.optString("details"))
+                            val offerCurrencyLabel = currencyLabel(row.optString("offer_currency", row.optString("currency")))
+                            val whatsappText = "مرحباً " + buyerName + "، معك المكتب العقاري الذي قدّم العرض على طلبك عبر منصة عقاري AI. وصلنا إشعار موافقتك على عرضنا، ويسعدنا التواصل معك لاستكمال التفاصيل.\n\nتفاصيل طلبك:\n" + requestDetails.joinToString("\n") + "\n\nتفاصيل العرض الذي وافقت عليه:\nالسعر: " + row.optString("price") + " " + offerCurrencyLabel + "\nالسلفة: " + row.optString("advance_amount").takeUnless { it == "null" }.orEmpty() + "\nالتفاصيل: " + row.optString("offer_description").ifBlank { "لا توجد تفاصيل إضافية" } + "\n\nسنتواصل معك لاستكمال الإجراءات والتفاصيل. شكراً لثقتك بعقاري AI."
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(modifier = Modifier.weight(1f), onClick = {
                                     val link = "https://wa.me/" + buyerPhone + "?text=" + java.net.URLEncoder.encode(whatsappText, "UTF-8")
@@ -2160,7 +2180,7 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole, onRoleResol
                             OutlinedTextField(offerPrice, { offerPrice = it.filter { ch -> ch.isDigit() || ch == '.' } }, modifier = Modifier.fillMaxWidth(), label = { Text("سعر العرض") }, singleLine = true)
                             Text("عملة العرض", color = AqariMuted, fontSize = 12.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                listOf("USD" to "دولار", "SYP" to "ليرة سورية", "SYP_NEW" to "ليرة جديدة").forEach { (code, label) ->
+                                listOf("USD" to "دولار", "SYP" to "ليرة سورية قديمة", "SYP_NEW" to "ليرة سورية جديدة").forEach { (code, label) ->
                                     FilterChip(selected = offerCurrency == code, onClick = { offerCurrency = code }, label = { Text(label, fontSize = 10.sp) })
                                 }
                             }
