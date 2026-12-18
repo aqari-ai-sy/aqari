@@ -2196,7 +2196,7 @@ private fun ReverseRequestsPage(
                                                 latest.optString("property_type") == propertyType &&
                                                 latest.optString("governorate") == governorate &&
                                                 latest.optString("address", latest.optString("area_name")) == address.trim() &&
-                                                latest.optString("budget_max") == (budget.toDoubleOrNull()?.toString() ?: "") &&
+                                                latest.optString("budget_max").toDoubleOrNull() == budget.toDoubleOrNull() &&
                                                 latest.optString("currency") == budgetCurrency
                                         }
                                         if (posted) {
