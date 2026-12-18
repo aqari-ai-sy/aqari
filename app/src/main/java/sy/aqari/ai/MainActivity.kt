@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        WindowCompat.setDecorFitsSystemWindows(window, true)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = android.graphics.Color.rgb(9, 11, 16)
         window.navigationBarColor = android.graphics.Color.rgb(9, 11, 16)
         if (intent?.getBooleanExtra("open_notifications", false) == true) notificationNavigationRequest = 1
