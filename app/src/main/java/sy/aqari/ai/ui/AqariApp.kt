@@ -1708,7 +1708,8 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
     var adArea by remember { mutableStateOf("") }
     var adSpecs by remember { mutableStateOf("") }
     var adPrice by remember { mutableStateOf("") }
-    var adResult by remember { mutableStateOf("") }
+    var adResults by remember { mutableStateOf(listOf<String>()) }
+    var adError by remember { mutableStateOf("") }
     var contractType by remember { mutableStateOf("عقد بيع عقار") }
     var contractDetails by remember { mutableStateOf("") }
     var contractResult by remember { mutableStateOf("") }
@@ -2078,11 +2079,42 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                     OutlinedTextField(adSpecs, { adSpecs = it }, modifier = Modifier.fillMaxWidth(), label = { Text("مواصفات العقار") }, minLines = 3)
                     OutlinedTextField(adPrice, { adPrice = it }, modifier = Modifier.fillMaxWidth(), label = { Text("السعر (اختياري)") })
                     Button(enabled = !busy && adArea.isNotBlank() && adSpecs.isNotBlank(), onClick = {
-                        scope.launch { busy = true; val r = AqariApi.generateAd(context, adArea, adSpecs, adPrice); adResult = if (r.has("_error")) r.optString("_error") else (r.optJSONArray("ads")?.let { a -> (0 until a.length()).joinToString("\n\n") { a.optString(it) } } ?: "لم تصل نسخ إعلانية"); busy = false }
-                    }) { Text(if (busy) "جار الإنشاء..." else "إنشاء 3 نسخ إعلانية") }
-                    if (adResult.isNotBlank()) {
-                        Text(adResult, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 20.sp)
-                        OutlinedButton(onClick = { clipboard.setText(AnnotatedString(adResult)) }, modifier = Modifier.fillMaxWidth()) { Text("نسخ النص الإعلاني") }
+                        scope.launch {
+                            busy = true
+                            adError = ""
+                            adResults = emptyList()
+                            try {
+                                val response = AqariApi.generateAd(context, adArea, adSpecs, adPrice)
+                                if (response.has("_error")) {
+                                    adError = response.optString("_error", "تعذر إنشاء الإعلانات.")
+                                } else {
+                                    val array = response.optJSONArray("ads")
+                                    adResults = if (array == null) emptyList() else
+                                        (0 until minOf(array.length(), 5)).map { array.optString(it).trim() }.filter { it.isNotBlank() }
+                                    if (adResults.isEmpty()) adError = "لم تصل نسخ إعلانية من الخادم."
+                                }
+                            } catch (error: Exception) {
+                                adError = error.message ?: "تعذر إنشاء الإعلانات."
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    }) { Text(if (busy) "جار الإنشاء..." else "إنشاء 5 نماذج إعلانية") }
+                    if (adError.isNotBlank()) Text(adError, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                    adResults.forEachIndexed { index, ad ->
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("النموذج \${index + 1}", color = AqariGold, fontWeight = FontWeight.Bold)
+                                Text(ad, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, lineHeight = 20.sp)
+                                OutlinedButton(
+                                    onClick = { clipboard.setText(AnnotatedString(ad)) },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) { Text("نسخ هذا الإعلان") }
+                            }
+                        }
                     }
                 }
             }
@@ -2091,7 +2123,25 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("مسودات العقود", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    OutlinedTextField(contractType, { contractType = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نوع العقد") })
+                    Text("اختر نوع العقد الجاهز", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    val contractTypes = listOf(
+                        "عقد إيجار عقار",
+                        "عقد بيع عقار",
+                        "اتفاق وعد بالبيع",
+                        "عقد استثمار عقاري",
+                        "اتفاق تسوية عقارية"
+                    )
+                    contractTypes.chunked(2).forEach { group ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            group.forEach { type ->
+                                FilterChip(
+                                    selected = contractType == type,
+                                    onClick = { contractType = type; contractResult = ""; contractExportStatus = "" },
+                                    label = { Text(type) }
+                                )
+                            }
+                        }
+                    }
                     var contractRegion by remember { mutableStateOf("") }
                     OutlinedTextField(contractRegion, { contractRegion = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المدينة / المنطقة (اختياري)") })
                     OutlinedTextField(contractDetails, { contractDetails = it }, modifier = Modifier.fillMaxWidth(), label = { Text("التفاصيل والشروط المتفق عليها (اختياري)") }, minLines = 3)
