@@ -63,7 +63,10 @@ class MainActivity : ComponentActivity() {
     private var notificationType by mutableStateOf("")
 
     private fun consumeNotificationIntent(source: Intent?) {
-        if (source?.getBooleanExtra("open_notifications", false) != true) return
+        val incomingType = source?.getStringExtra("notification_type").orEmpty()
+        val hasCompetitionTarget = incomingType.startsWith("reverse_") &&
+            (source?.hasExtra("notification_request_id") == true || source?.hasExtra("notification_offer_id") == true)
+        if (source == null || (!source.getBooleanExtra("open_notifications", false) && !hasCompetitionTarget)) return
         notificationNavigationRequest += 1
         notificationRequestId = source.getStringExtra("notification_request_id")?.toLongOrNull()
             ?: source.getLongExtra("notification_request_id", 0L)
