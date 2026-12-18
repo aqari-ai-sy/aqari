@@ -2794,6 +2794,7 @@ private fun ProfilePage(
     var profile by remember { mutableStateOf<JSONObject?>(null) }
     var avatarBusy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val avatarSymbol = profile?.optString("avatarSymbol").orEmpty().ifBlank { "م" }
     val avatarBitmap = remember(profile?.optString("avatarData")) {
         runCatching {
             val encoded = profile?.optString("avatarData").orEmpty().substringAfter(",", "")
@@ -2826,6 +2827,17 @@ private fun ProfilePage(
             avatarBusy = false
         }
     }
+    suspend fun saveAvatarSymbol(symbol: String) {
+        avatarBusy = true
+        val saved = runCatching { AqariApi.saveAvatar(context, symbol) }
+            .getOrElse { JSONObject().put("_error", it.message ?: "تعذر حفظ الصورة الرمزية") }
+        error = saved.optString("message", saved.optString("_error", "تعذر حفظ الصورة الرمزية"))
+        if (saved.optBoolean("success")) {
+            val refreshed = AqariApi.profile(context)
+            if (refreshed.optBoolean("success")) profile = refreshed
+        }
+        avatarBusy = false
+    }
     suspend fun refreshProfile() {
         if (!AqariApi.hasSession(context)) {
             profile = null
@@ -2846,8 +2858,24 @@ private fun ProfilePage(
         loading = false
     }
     LaunchedEffect(Unit) { refreshProfile() }
-    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { Text("حسابي", color = AqariGold, fontSize = 25.sp, fontWeight = FontWeight.Bold) }
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = AqariGold.copy(alpha = 0.12f)),
+                shape = RoundedCornerShape(24.dp),
+                border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.38f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("حسابك في عقاري AI", color = AqariGold, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("إدارة بياناتك وتفضيلاتك وحساباتك من مكان واحد.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                }
+            }
+        }
         if (AqariApi.hasSession(context)) item {
             OutlinedButton(
                 enabled = !loading,
@@ -2861,7 +2889,7 @@ private fun ProfilePage(
         }
         if (!AqariApi.hasSession(context)) {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
+                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f)), elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Text("تسجيل الدخول", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                         OutlinedTextField(phone, { phone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم الهاتف") })
@@ -2981,14 +3009,54 @@ private fun ProfilePage(
             }
         } else {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (avatarBitmap != null) Image(bitmap = avatarBitmap, contentDescription = "الصورة الشخصية", modifier = Modifier.size(82.dp).clip(CircleShape))
-                        Text(profile?.optString("name").orEmpty(), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Text(profile?.optString("phone").orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(if (activated) "عضوية تجارية مفعّلة" else "نوع الحساب: " + if (role == AccountRole.PERSONAL) "شخصي" else "تجاري غير مفعّل", color = AqariGold, fontSize = 12.sp)
-                        Button(enabled = !avatarBusy, onClick = { avatarPicker.launch("image/*") }) {
-                            Text(if (avatarBusy) "جار حفظ الصورة..." else if (profile?.optString("avatarData").orEmpty().isNotBlank()) "تغيير الصورة الشخصية" else "اختيار صورة شخصية")
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(24.dp),
+                    border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.34f)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Box(
+                                Modifier.size(88.dp).clip(CircleShape).background(AqariGold.copy(alpha = 0.16f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (avatarBitmap != null) {
+                                    Image(bitmap = avatarBitmap, contentDescription = "الصورة الشخصية", modifier = Modifier.fillMaxSize().clip(CircleShape))
+                                } else {
+                                    Text(avatarSymbol, color = AqariGold, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(profile?.optString("name").orEmpty(), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                                Text(profile?.optString("phone").orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                                Text(if (activated) "عضوية تجارية مفعّلة" else "الحساب " + if (role == AccountRole.PERSONAL) "الشخصي" else "التجاري غير المفعّل", color = AqariGold, fontSize = 11.sp)
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(enabled = !avatarBusy, onClick = { avatarPicker.launch("image/*") }, modifier = Modifier.weight(1f)) {
+                                Text(if (avatarBusy) "جار الحفظ..." else "اختيار صورة")
+                            }
+                            OutlinedButton(enabled = !loading, onClick = { scope.launch { refreshProfile() } }, modifier = Modifier.weight(1f)) {
+                                Icon(Icons.Outlined.Refresh, contentDescription = null)
+                                Spacer(Modifier.width(5.dp))
+                                Text("تحديث البيانات")
+                            }
+                        }
+                        Divider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
+                        Text("الأفاتارات المعتمدة في الصفحة الرئيسية", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                        listOf("م", "⌂", "⚖", "✦", "🏡").chunked(3).forEach { symbols ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                symbols.forEach { symbol ->
+                                    FilterChip(
+                                        selected = avatarSymbol == symbol && avatarBitmap == null,
+                                        onClick = { if (!avatarBusy) scope.launch { saveAvatarSymbol(symbol) } },
+                                        label = { Text(symbol, fontSize = 18.sp) },
+                                        enabled = !avatarBusy
+                                    )
+                                }
+                            }
                         }
                     }
                 }
