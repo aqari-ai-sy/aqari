@@ -2286,8 +2286,10 @@ private fun ReverseRequestsPage(
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text("اطلب وخليهم يتنافسوا", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    if (role == AccountRole.PERSONAL)
-                        "انشر احتياجك العقاري واستقبل عروض المكاتب وقارن بينها واختر الأنسب."
+                    if (role == AccountRole.PERSONAL && personalView == "offers")
+                        "راجع عروض المكاتب التي وصلتك على طلباتك، ثم اختر العرض الأنسب أو ارفضه."
+                    else if (role == AccountRole.PERSONAL)
+                        "انشر احتياجك العقاري وتابع طلباتك المنشورة من دون عرض تفاصيل المكاتب هنا."
                     else
                         "استعرض طلبات المشترين المطابقة لمحافظتك وقدّم عرضاً واضحاً ومنافساً.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 19.sp
