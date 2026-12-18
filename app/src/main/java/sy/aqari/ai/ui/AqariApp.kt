@@ -153,10 +153,28 @@ private val LIVE_VOICE_OPTIONS = listOf(
 )
 
 @Composable
-fun AqariApp(notificationNavigationRequest: Int = 0) {
-    var page by remember { mutableStateOf(if (notificationNavigationRequest > 0) AppPage.NOTIFICATIONS else AppPage.HOME) }
-    LaunchedEffect(notificationNavigationRequest) {
-        if (notificationNavigationRequest > 0) page = AppPage.NOTIFICATIONS
+fun AqariApp(
+    notificationNavigationRequest: Int = 0,
+    notificationRequestId: Long = 0L,
+    notificationOfferId: Long = 0L,
+    notificationType: String = ""
+) {
+    var page by remember {
+        mutableStateOf(
+            if (notificationNavigationRequest > 0 && notificationType.startsWith("reverse_")) AppPage.REVERSE
+            else if (notificationNavigationRequest > 0) AppPage.NOTIFICATIONS else AppPage.HOME
+        )
+    }
+    var deepLinkRequestId by remember { mutableLongStateOf(notificationRequestId) }
+    var deepLinkOfferId by remember { mutableLongStateOf(notificationOfferId) }
+    var deepLinkType by remember { mutableStateOf(notificationType) }
+    LaunchedEffect(notificationNavigationRequest, notificationRequestId, notificationOfferId, notificationType) {
+        if (notificationNavigationRequest > 0) {
+            deepLinkRequestId = notificationRequestId
+            deepLinkOfferId = notificationOfferId
+            deepLinkType = notificationType
+            page = if (notificationType.startsWith("reverse_")) AppPage.REVERSE else AppPage.NOTIFICATIONS
+        }
     }
     val context = LocalContext.current
     val accountPrefs = remember(context) { context.getSharedPreferences("aqari-account-state", Context.MODE_PRIVATE) }
@@ -468,12 +486,26 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
                             AppPage.CONTRACT_DRAFTS -> ToolsPage(context, page)
                             AppPage.ADVISOR -> AdvisorPage(context)
                             AppPage.OFFICES -> OfficesPage(context)
-                            AppPage.NOTIFICATIONS -> NotificationsPage(context)
-                            AppPage.REVERSE -> ReverseRequestsPage(context, role) { type, active ->
-                                role = if (type == "business") AccountRole.BUSINESS else AccountRole.PERSONAL
-                                commercialActivationConfirmed = active
-                                accountPrefs.edit().putString("account_type", type).putBoolean("business_active", active).apply()
+                            AppPage.NOTIFICATIONS -> NotificationsPage(context) { notification ->
+                                val type = notification.optString("notification_type")
+                                if (type.startsWith("reverse_")) {
+                                    deepLinkRequestId = notification.optLong("related_id")
+                                    deepLinkOfferId = notification.optLong("related_offer_id")
+                                    deepLinkType = type
+                                    page = AppPage.REVERSE
+                                }
                             }
+                            AppPage.REVERSE -> ReverseRequestsPage(
+                                context, role,
+                                onRoleResolved = { type, active ->
+                                    role = if (type == "business") AccountRole.BUSINESS else AccountRole.PERSONAL
+                                    commercialActivationConfirmed = active
+                                    accountPrefs.edit().putString("account_type", type).putBoolean("business_active", active).apply()
+                                },
+                                navigationRequestId = deepLinkRequestId,
+                                navigationOfferId = deepLinkOfferId,
+                                navigationType = deepLinkType
+                            )
                             AppPage.MY_LISTINGS -> MyListingsPage(context)
                             AppPage.REFERRALS -> ReferralsPage(context)
                             AppPage.SUPPORT -> SupportPage(context)
@@ -1066,7 +1098,7 @@ private fun OfficesPage(context: Context) {
 }
 
 @Composable
-private fun NotificationsPage(context: Context) {
+private fun NotificationsPage(context: Context, onOpenNotification: (JSONObject) -> Unit) {
     val rows = remember { mutableStateListOf<JSONObject>() }
     var error by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }
@@ -1093,7 +1125,13 @@ private fun NotificationsPage(context: Context) {
         items(rows.size) { i ->
             val n = rows[i]
             Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(14.dp)) {
-                Column(Modifier.fillMaxWidth().clickable { scope.launch { AqariApi.markNotificationRead(context, n.optLong("id")); n.put("read_at", "read") } }.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Column(Modifier.fillMaxWidth().clickable {
+                    scope.launch {
+                        AqariApi.markNotificationRead(context, n.optLong("id"))
+                        n.put("read_at", "read")
+                        onOpenNotification(n)
+                    }
+                }.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(n.optString("title"), color = AqariText, fontWeight = FontWeight.Bold)
                     Text(n.optString("message"), color = AqariMuted, fontSize = 12.sp)
                     Text(n.optString("created_at"), color = AqariGold, fontSize = 10.sp)
@@ -1885,7 +1923,14 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
 }
 
 @Composable
-private fun ReverseRequestsPage(context: Context, role: AccountRole, onRoleResolved: (String, Boolean) -> Unit) {
+private fun ReverseRequestsPage(
+    context: Context,
+    role: AccountRole,
+    onRoleResolved: (String, Boolean) -> Unit,
+    navigationRequestId: Long = 0L,
+    navigationOfferId: Long = 0L,
+    navigationType: String = ""
+) {
     val rows = remember { mutableStateListOf<JSONObject>() }
     var loading by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
@@ -1912,8 +1957,17 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole, onRoleResol
     var offerAdvance by remember { mutableStateOf("") }
     var offerDescription by remember { mutableStateOf("") }
     var details by remember { mutableStateOf("") }
-    var businessView by remember { mutableStateOf("available") }
+    var businessView by remember(navigationType) {
+        mutableStateOf(
+            when (navigationType) {
+                "reverse_offer_accepted" -> "accepted"
+                "reverse_offer_rejected", "reverse_offer_admin_rejected", "reverse_request_updated", "reverse_request_deleted" -> "offers"
+                else -> "available"
+            }
+        )
+    }
     val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
 
     suspend fun reload() {
         loading = true
@@ -1921,7 +1975,7 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole, onRoleResol
         val response = runCatching {
             when {
                 role == AccountRole.PERSONAL -> AqariApi.myReverseRequests(context)
-                businessView == "offers" -> AqariApi.myOffers(context)
+                businessView != "available" -> AqariApi.myOffers(context)
                 else -> AqariApi.availableReverseRequests(context)
             }
         }.getOrElse {
@@ -1929,10 +1983,19 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole, onRoleResol
             loading = false
             return
         }
-        val key = if (role == AccountRole.BUSINESS && businessView == "offers") "offers" else "requests"
+        val key = if (role == AccountRole.BUSINESS && businessView != "available") "offers" else "requests"
         val list = response.optJSONArray(key)
         rows.clear()
-        if (list != null) for (i in 0 until list.length()) list.optJSONObject(i)?.let { rows.add(it) }
+        if (list != null) for (i in 0 until list.length()) {
+            val row = list.optJSONObject(i) ?: continue
+            if (role == AccountRole.BUSINESS && businessView == "accepted") {
+                val accepted = row.optString("offer_status").equals("accepted", true) &&
+                    row.optString("request_status").equals("accepted", true) &&
+                    row.optLong("accepted_offer_id") == row.optLong("offer_id")
+                if (!accepted) continue
+            }
+            rows.add(row)
+        }
         error = response.optString("_error").takeIf { it.isNotBlank() }.orEmpty()
         if (!response.optBoolean("success", error.isBlank()) && error.isBlank()) {
             error = response.optString("message", "تعذر تحميل البيانات")
@@ -1964,6 +2027,20 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole, onRoleResol
         }
         if (governorate.isBlank()) governorate = profile.optString("governorate")
         reload()
+        while (true) {
+            kotlinx.coroutines.delay(15_000L)
+            if (AqariApi.hasSession(context)) reload()
+        }
+    }
+
+    LaunchedEffect(navigationRequestId, rows.size, loading, role, error) {
+        if (navigationRequestId > 0L && !loading && rows.isNotEmpty()) {
+            val targetIndex = rows.indexOfFirst { it.optLong("id") == navigationRequestId }
+            if (targetIndex >= 0) {
+                val baseIndex = (if (role == AccountRole.PERSONAL) 3 else 2) + if (error.isNotBlank()) 1 else 0
+                listState.animateScrollToItem(baseIndex + targetIndex)
+            }
+        }
     }
 
     fun currencyLabel(code: String): String = when (code) {
@@ -1974,7 +2051,8 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole, onRoleResol
     }
 
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+        state = listState,
+        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
@@ -1995,6 +2073,7 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole, onRoleResol
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = businessView == "available", onClick = { businessView = "available"; message = "" }, label = { Text("الطلبات المتاحة") })
                 FilterChip(selected = businessView == "offers", onClick = { businessView = "offers"; message = "" }, label = { Text("عروضي") })
+                FilterChip(selected = businessView == "accepted", onClick = { businessView = "accepted"; message = "" }, label = { Text("عروضي المقبولة") })
             }
         }
 
@@ -2054,17 +2133,14 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole, onRoleResol
                                     val spec = JSONObject().put("floor", floor.trim()).put("rooms_text", rooms.trim())
                                         .put("finishing", finishing.trim()).put("deed_type", deedType.trim())
                                         .put("has_nassiya", hasNassiya).put("has_utilities", hasUtilities)
-                                    val summary = listOf("العنوان: " + address, "الطابق: " + floor, "المساحة: " + areaM2,
-                                        "عدد الغرف: " + rooms, "الإكساء: " + finishing, "الطابو: " + deedType,
-                                        "نصية: " + (hasNassiya?.let { if (it) "نعم" else "لا" } ?: ""),
-                                        "منافع: " + (hasUtilities?.let { if (it) "نعم" else "لا" } ?: ""),
-                                        "السلفة حتى: " + advanceMax, details.trim()).filter { it.substringAfter(": ").isNotBlank() }.joinToString("\n")
                                     val body = JSONObject().put("request_kind", requestKind).put("property_type", propertyType)
                                         .put("governorate", governorate).put("city", governorate).put("area_name", address.trim())
-                                        .put("address", address.trim()).put("floor", floor.trim()).put("area_m2", areaM2.toDoubleOrNull())
+                                        .put("address", address.trim()).put("floor", floor.trim())
+                                        .put("area_m2", if (propertyType == "شقة" && requestKind == "استئجار") null else areaM2.toDoubleOrNull())
                                         .put("rooms_count", null).put("rooms_text", rooms.trim()).put("budget_min", budgetMin.toDoubleOrNull())
                                         .put("budget_max", budget.toDoubleOrNull()).put("currency", budgetCurrency)
-                                        .put("advance_max", advanceMax.toDoubleOrNull()).put("specifications", spec).put("details", summary)
+                                        .put("advance_max", if (requestKind == "استئجار") advanceMax.toDoubleOrNull() else null)
+                                        .put("specifications", spec).put("details", details.trim())
                                     try {
                                         val response = AqariApi.createReverseRequest(context, body)
                                         message = response.optString("message", response.optString("_error", "تعذر نشر الطلب"))
@@ -2103,6 +2179,7 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole, onRoleResol
                     Icon(Icons.Outlined.Inbox, contentDescription = null, tint = AqariGold, modifier = Modifier.size(30.dp))
                     Text(
                         if (role == AccountRole.PERSONAL) "ما عندك طلبات منشورة حالياً."
+                        else if (businessView == "accepted") "ما عندك عروض وافق عليها المشترون حتى الآن."
                         else if (businessView == "offers") "ما قدمت أي عروض حتى الآن."
                         else "ما في طلبات متاحة ضمن نطاق مكتبك حالياً.",
                         color = AqariMuted, textAlign = TextAlign.Center, fontSize = 13.sp
@@ -2114,7 +2191,7 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole, onRoleResol
         items(rows.size, key = { index -> rows[index].optLong("id", index.toLong()) }) { index ->
             val row = rows[index]
             val requestId = row.optLong("id")
-            val isMyOfferList = role == AccountRole.BUSINESS && businessView == "offers"
+            val isMyOfferList = role == AccountRole.BUSINESS && businessView != "available"
             val offers = row.optJSONArray("offers") ?: JSONArray()
             val status = row.optString("status", row.optString("request_status", "open"))
             val closed = status.equals("accepted", true) || status.equals("closed", true) ||
@@ -2141,7 +2218,11 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole, onRoleResol
                         if (row.optString("offer_status").isNotBlank()) Text("حالة العرض: " + row.optString("offer_status"), color = AqariMuted, fontSize = 11.sp)
                         if (row.optString("offer_description").isNotBlank()) Text(row.optString("offer_description"), color = AqariMuted, fontSize = 12.sp)
                         if (row.optString("advance_amount").isNotBlank() && row.optString("advance_amount") != "null") Text("السلفة: " + row.optString("advance_amount") + " " + currencyLabel(row.optString("offer_currency", row.optString("currency"))), color = AqariMuted, fontSize = 12.sp)
-                        if (row.optString("buyer_phone").isNotBlank()) {
+                        val contactUnlocked = row.optString("offer_status").equals("accepted", true) &&
+                            row.optString("request_status").equals("accepted", true) &&
+                            row.optLong("accepted_offer_id") == row.optLong("offer_id") &&
+                            row.optString("buyer_phone").isNotBlank()
+                        if (contactUnlocked) {
                             val buyerPhone = row.optString("buyer_phone").filter { it.isDigit() }
                             val buyerName = row.optString("buyer_name").ifBlank { "المشتري" }
                             val requestDetails = mutableListOf<String>()
@@ -2164,7 +2245,10 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole, onRoleResol
                             addRequestDetail("السلفة الممكنة", row.optString("advance_max"))
                             addRequestDetail("تفاصيل إضافية", row.optString("details"))
                             val offerCurrencyLabel = currencyLabel(row.optString("offer_currency", row.optString("currency")))
-                            val whatsappText = "مرحباً " + buyerName + "، معك المكتب العقاري الذي قدّم العرض على طلبك عبر منصة عقاري AI. وصلنا إشعار موافقتك على عرضنا، ويسعدنا التواصل معك لاستكمال التفاصيل.\n\nتفاصيل طلبك:\n" + requestDetails.joinToString("\n") + "\n\nتفاصيل العرض الذي وافقت عليه:\nالسعر: " + row.optString("price") + " " + offerCurrencyLabel + "\nالسلفة: " + row.optString("advance_amount").takeUnless { it == "null" }.orEmpty() + "\nالتفاصيل: " + row.optString("offer_description").ifBlank { "لا توجد تفاصيل إضافية" } + "\n\nسنتواصل معك لاستكمال الإجراءات والتفاصيل. شكراً لثقتك بعقاري AI."
+                            val offerAdvanceText = row.optString("advance_amount")
+                                .takeUnless { it.isBlank() || it == "null" }
+                                ?.let { "$it $offerCurrencyLabel" } ?: "غير محددة"
+                            val whatsappText = "مرحباً " + buyerName + "، معك المكتب العقاري الذي قدّم العرض على طلبك عبر منصة عقاري AI. وصلنا إشعار موافقتك على عرضنا، ويسعدنا التواصل معك لاستكمال التفاصيل.\n\nتفاصيل طلبك:\n" + requestDetails.joinToString("\n") + "\n\nتفاصيل العرض الذي وافقت عليه:\nالسعر: " + row.optString("price") + " " + offerCurrencyLabel + "\nالسلفة: " + offerAdvanceText + "\nالتفاصيل: " + row.optString("offer_description").ifBlank { "لا توجد تفاصيل إضافية" }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(modifier = Modifier.weight(1f), onClick = {
                                     val link = "https://wa.me/" + buyerPhone + "?text=" + java.net.URLEncoder.encode(whatsappText, "UTF-8")
