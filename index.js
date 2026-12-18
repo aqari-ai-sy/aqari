@@ -2501,8 +2501,10 @@ async function notifyAppReleaseUsers(releaseId, notificationKind = 'automatic') 
 
 app.get('/api/admin/releases', requireAdmin, async (_req,res) => {
   try {
-    const r=await pool.query(`SELECT r.*, a.filename AS apk_filename, a.file_size AS apk_size, a.sha256 AS apk_sha256, a.uploaded_at AS apk_uploaded_at
+    const r=await pool.query(`SELECT r.*, a.filename AS apk_filename, a.file_size AS apk_size, a.sha256 AS apk_sha256, a.uploaded_at AS apk_uploaded_at,
+      COALESCE(ds.download_count,0)::bigint AS download_count
       FROM app_releases r LEFT JOIN app_release_assets a ON a.release_id=r.id
+      LEFT JOIN app_release_download_stats ds ON ds.release_id=r.id
       ORDER BY r.released_at DESC,r.id DESC LIMIT 100`);
     res.json({success:true,releases:r.rows});
   } catch(error){console.error('Admin Releases Error:',error.message);res.status(500).json({error:'تعذر تحميل الإصدارات'});}
@@ -2609,6 +2611,14 @@ app.get('/api/releases/:id/apk', async (req,res) => {
     );
     if (!r.rowCount) return res.status(404).json({error:'ملف هذا الإصدار غير متاح للتنزيل'});
     const asset = r.rows[0];
+    await pool.query(`CREATE TABLE IF NOT EXISTS app_release_download_stats (
+      release_id BIGINT PRIMARY KEY REFERENCES app_releases(id) ON DELETE CASCADE,
+      download_count BIGINT NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`);
+    await pool.query(`INSERT INTO app_release_download_stats(release_id,download_count,updated_at)
+      VALUES($1,1,NOW())
+      ON CONFLICT(release_id) DO UPDATE SET download_count=app_release_download_stats.download_count+1,updated_at=NOW()`,[releaseId]);
     if (asset.external_url) return res.redirect(302, asset.external_url);
     res.set({
       'Content-Type':'application/vnd.android.package-archive',
