@@ -2181,7 +2181,7 @@ app.put('/api/admin/duplicate-accounts/warning-template', requireAdmin, async(re
  catch(e){res.status(500).json({error:'تعذر حفظ نموذج التحذير'});}
 });
 
-app.get('/api/admin/users', requireAdminapp.get('/api/admin/users', requireAdmin, async (req,res) => {
+app.get('/api/admin/users', requireAdmin, async (req,res) => {
   try {
     const q=String(req.query.q||'').trim().slice(0,100);
     const result=await pool.query(
