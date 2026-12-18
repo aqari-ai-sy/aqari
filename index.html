@@ -591,6 +591,84 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
 .aqari-service-maintenance-card p{font-size:15px;line-height:1.9;color:var(--text);white-space:pre-wrap}
 .aqari-service-maintenance-card small{color:var(--muted);line-height:1.8}
 </style>
+
+<style id="aqari-advisor-redesign">
+#chat.aqari-advisor-page{--advisor-gold:#d9b36f;--advisor-gold-soft:#f2d9a8;--advisor-ink:#0b0d10}
+#chat .advisor-hero{position:relative;display:flex;align-items:center;justify-content:space-between;min-height:190px;overflow:hidden;margin:0 0 18px;padding:28px 34px;border:1px solid rgba(218,179,111,.25);border-radius:23px;background:radial-gradient(ellipse at 12% 50%,rgba(195,145,66,.17),transparent 43%),linear-gradient(112deg,#191811 0%,#17191b 52%,#101317 100%);box-shadow:0 18px 44px #0003}
+#chat .advisor-hero:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent 55%,rgba(255,255,255,.018))}
+#chat .advisor-hero-copy{position:relative;z-index:2;max-width:650px}
+#chat .advisor-kicker{display:flex;align-items:center;gap:9px;color:var(--advisor-gold);font-size:11px;font-weight:700;letter-spacing:.5px}
+#chat .advisor-kicker-dot{width:7px;height:7px;border-radius:50%;background:#83c99c;box-shadow:0 0 0 4px #83c99c20}
+#chat .advisor-hero h1{margin:13px 0 8px;font-size:clamp(25px,4vw,37px);line-height:1.3;letter-spacing:-.8px;color:#f7f1e6}
+#chat .advisor-hero h1 em{font-style:normal;color:var(--advisor-gold-soft)}
+#chat .advisor-hero p{margin:0;color:#b7b5ad;font-size:13px;line-height:1.9;max-width:580px}
+#chat .advisor-trust-line{display:flex;align-items:center;gap:12px;margin-top:16px;color:#c6c0b3;font-size:10px}
+#chat .advisor-trust-line i{width:3px;height:3px;border-radius:50%;background:#9b8358}
+#chat .advisor-hero-mark{position:relative;display:grid;place-items:center;flex:0 0 150px;height:135px;margin:0 26px}
+#chat .advisor-emblem{position:relative;z-index:2;display:grid;place-items:center;width:78px;height:78px;border:1px solid #d9b36f80;border-radius:25px;transform:rotate(45deg);background:linear-gradient(145deg,#332919,#171817);color:#e9c77e;font-size:39px;box-shadow:0 0 45px #d6a95025}
+#chat .advisor-emblem: first-letter{transform:rotate(-45deg)}
+#chat .advisor-orbit{position:absolute;border:1px solid #d9b36f35;border-radius:50%;transform:rotate(-25deg)}
+#chat .advisor-orbit-one{width:126px;height:126px}
+#chat .advisor-orbit-two{width:150px;height:92px;transform:rotate(35deg)}
+#chat .advisor-mark-star{position:absolute;top:8px;right:15px;color:#f0d49b;font-size:18px}
+#chat .advisor-workspace{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:17px;align-items:start}
+#chat .advisor-chatbox{min-width:0;overflow:hidden;border:1px solid #ffffff13;border-radius:20px;background:linear-gradient(180deg,#171a1e,#121518);box-shadow:0 15px 45px #0003}
+#chat .advisor-chat-head{min-height:70px;padding:13px 18px;border-bottom:1px solid #ffffff10;background:#ffffff04}
+#chat .advisor-assistant-avatar{position:relative;display:grid;place-items:center;width:42px;height:42px;border:1px solid #d9b36f66;border-radius:14px;background:linear-gradient(145deg,#3a2d18,#1c1c19);color:#f0d49b;font-size:24px}
+#chat .advisor-assistant-avatar i{position:absolute;bottom:-3px;left:-3px;width:10px;height:10px;border:2px solid #171a1e;border-radius:50%;background:#7dcc9c}
+#chat .advisor-head-copy b{font-size:13px;color:#f5ead5}
+#chat .advisor-head-copy>div{margin-top:4px;color:#a9aaa5;font-size:10px}
+#chat .advisor-head-copy .online{display:inline-block;width:6px;height:6px;margin-left:4px;border-radius:50%;background:#7dcc9c}
+#chat .advisor-head-spacer{flex:1}
+#chat .advisor-private-label{padding:6px 9px;border:1px solid #ffffff12;border-radius:20px;color:#bdb6a8;font-size:10px;background:#ffffff05}
+#chat .advisor-chat-head .live-voice-launch{width:39px;height:39px;margin-right:8px;border:1px solid #d9b36f55;border-radius:13px;background:#d9b36f12;color:#e6c47e}
+#chat .advisor-chat-head .live-voice-launch svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#chat .advisor-chat-context{display:flex;align-items:center;gap:12px;margin:15px 17px 0;padding:12px 14px;border:1px solid #d9b36f24;border-radius:14px;background:linear-gradient(100deg,#d9b36f0c,#ffffff03)}
+#chat .advisor-context-icon{display:grid;place-items:center;flex:0 0 33px;height:33px;border-radius:11px;background:#d9b36f18;color:#e7c77f;font-size:17px}
+#chat .advisor-chat-context b{display:block;color:#e9d7b4;font-size:11px;margin-bottom:4px}
+#chat .advisor-chat-context small{display:block;color:#a9aaa5;font-size:10px;line-height:1.7}
+#chat .advisor-messages{min-height:320px;max-height:calc(100vh - 510px);padding:20px 18px;background:radial-gradient(ellipse at 50% 0%,#ffffff04,transparent 65%)}
+#chat .advisor-messages .msg{max-width:min(88%,680px);padding:13px 16px;border-radius:15px;font-size:13px;line-height:1.95}
+#chat .advisor-messages .msg.ai{border:1px solid #d9b36f20;background:#1d2022;color:#e7e2d8;border-top-right-radius:5px}
+#chat .advisor-composer-wrap{padding:12px 15px 8px;border-top:1px solid #ffffff0d;background:#101316}
+#chat .advisor-composer{min-height:58px;gap:9px;padding:7px 8px;border:1px solid #ffffff20;border-radius:17px;background:#1b1f22;box-shadow:0 7px 20px #0003}
+#chat .advisor-composer:focus-within{border-color:#d9b36f80;box-shadow:0 0 0 3px #d9b36f12}
+#chat .advisor-composer textarea{min-height:38px;max-height:130px;color:#f5f0e7;font-size:13px;line-height:1.7}
+#chat .advisor-composer textarea::placeholder{color:#858983}
+#chat .advisor-composer .composer-send{width:39px;height:39px;border-radius:12px;background:linear-gradient(145deg,#e4c27e,#b88b42);color:#17130c;font-size:23px;box-shadow:0 5px 14px #d9b36f24}
+#chat .advisor-composer .composer-action{width:36px;height:36px;border-radius:11px;background:#ffffff08;color:#c9b78f}
+#chat .advisor-composer .composer-action svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#chat .advisor-composer .mic-action{color:#d8b66f}
+#chat .advisor-composer .mic-action svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#chat .advisor-composer-wrap .composer-caption{padding:8px 5px 2px;color:#858982;font-size:9px;text-align:center}
+#chat .advisor-chat-footer{display:flex;align-items:center;gap:9px;padding:10px 15px 14px;border-top:1px solid #ffffff0a}
+#chat .advisor-chat-footer .chat-new-btn{margin:0;padding:8px 12px;border:1px solid #d9b36f4d;border-radius:10px;background:#d9b36f0c;color:#e4c47e;font-size:11px}
+#chat .advisor-chat-footer .sessions-dropdown{flex:1;min-width:0;margin:0;border:1px solid #ffffff12;border-radius:10px;background:#ffffff04}
+#chat .advisor-chat-footer .sessions-dropdown summary{padding:8px 10px;font-size:11px}
+#chat .advisor-tools-panel{position:sticky;top:18px;padding:18px;border:1px solid #ffffff12;border-radius:20px;background:linear-gradient(160deg,#191c1f,#121518);box-shadow:0 15px 40px #0002}
+#chat .advisor-tools-heading{display:flex;align-items:center;gap:11px;margin-bottom:15px}
+#chat .advisor-tools-heading>span{display:grid;place-items:center;width:35px;height:35px;border-radius:12px;background:#d9b36f17;color:#e7c77f;font-size:18px}
+#chat .advisor-tools-heading b{display:block;font-size:13px;color:#f0e6d3}
+#chat .advisor-tools-heading small{display:block;margin-top:4px;color:#92958f;font-size:10px}
+#chat .advisor-topic-list{display:grid;gap:8px}
+#chat .advisor-topic{display:flex;align-items:center;gap:10px;width:100%;margin:0;padding:11px 9px;border:1px solid #ffffff0d;border-radius:13px;background:#ffffff04;text-align:right;transition:.2s}
+#chat .advisor-topic:hover{border-color:#d9b36f55;background:#d9b36f0b;transform:translateY(-1px)}
+#chat .advisor-topic-icon{display:grid;place-items:center;flex:0 0 36px;height:36px;border-radius:11px;background:#d9b36f12;color:#dfbf7d;font-size:17px}
+#chat .advisor-topic>span:nth-child(2){flex:1;min-width:0}
+#chat .advisor-topic b{display:block;color:#e7e2d8;font-size:11px}
+#chat .advisor-topic small{display:block;margin-top:4px;color:#92958f;font-size:9px}
+#chat .advisor-topic>i{color:#c9a967;font-style:normal;font-size:16px}
+#chat .advisor-side-note{display:flex;gap:9px;margin-top:16px;padding:12px;border:1px solid #d9b36f20;border-radius:12px;background:#d9b36f09;color:#d9b36f}
+#chat .advisor-side-note>span{font-size:15px}
+#chat .advisor-side-note p{margin:0;color:#aaa69b;font-size:10px;line-height:1.8}
+#chat .advisor-sessions-card{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:14px;border-top:1px solid #ffffff10}
+#chat .advisor-sessions-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:#ffffff08;color:#cbb27c}
+#chat .advisor-sessions-card b{display:block;color:#c9c5bb;font-size:10px}
+#chat .advisor-sessions-card small{display:block;margin-top:4px;color:#858982;font-size:9px;line-height:1.6}
+@media(max-width:900px){#chat .advisor-workspace{grid-template-columns:minmax(0,1fr) 255px;gap:12px}#chat .advisor-hero{min-height:175px;padding:23px}}
+@media(max-width:700px){#chat .advisor-hero{min-height:0;padding:22px 19px;border-radius:18px}#chat .advisor-hero-mark{flex-basis:95px;height:100px;margin:0 0 0 3px}#chat .advisor-emblem{width:58px;height:58px;border-radius:19px;font-size:29px}#chat .advisor-orbit-one{width:92px;height:92px}#chat .advisor-orbit-two{width:105px;height:66px}#chat .advisor-hero h1{font-size:25px}#chat .advisor-hero p{font-size:11px}#chat .advisor-trust-line{font-size:9px;gap:7px;flex-wrap:wrap}#chat .advisor-workspace{grid-template-columns:1fr}#chat .advisor-tools-panel{position:static;order:2;padding:14px}#chat .advisor-topic-list{grid-template-columns:repeat(2,minmax(0,1fr))}#chat .advisor-topic{padding:9px 7px;gap:7px}#chat .advisor-topic-icon{flex-basis:31px;height:31px}#chat .advisor-topic b{font-size:10px}#chat .advisor-topic small{font-size:8px}#chat .advisor-sessions-card{display:none}#chat .advisor-messages{min-height:300px;max-height:55vh}#chat .advisor-private-label{display:none}}
+@media(max-width:430px){#chat .advisor-hero{padding:18px 14px}#chat .advisor-hero-mark{flex-basis:70px;height:78px}#chat .advisor-emblem{width:48px;height:48px;font-size:24px}#chat .advisor-orbit-one{width:72px;height:72px}#chat .advisor-orbit-two{width:82px;height:52px}#chat .advisor-hero h1{font-size:22px}#chat .advisor-hero p{font-size:10px}#chat .advisor-chat-head{padding:11px}#chat .advisor-chat-context{margin:11px 10px 0;padding:10px}#chat .advisor-messages{padding:14px 11px}#chat .advisor-composer-wrap{padding:9px 9px 6px}#chat .advisor-chat-footer{padding:9px;flex-wrap:wrap}#chat .advisor-chat-footer .sessions-dropdown{flex-basis:100%}#chat .advisor-topic-list{gap:6px}}
+</style>
 </head>
 <body>
 <div id="snow-container" aria-hidden="true"></div>
@@ -658,7 +736,55 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
     <div class="tool-card"><div class="tool-icon">▤</div><h4>تجهيز مسودة عقد</h4><p>رتّب البيانات الأساسية في مسودة أولية قابلة للمراجعة.</p><button class="btn" onclick="go('contract')">افتح الأداة ←</button></div>
    </div>
   </section>
-  <section class="page" id="chat"><div class="eyebrow">AQARI AI ASSISTANT</div><h1 class="page-title">المساعد العقاري الذكي</h1><p class="sub">اسأل عن العقارات السورية والعقود والإجراءات. تُرسل رسالتك إلى المساعد الذكي عبر خادم المنصة.</p><div class="chat-layout"><div class="chatbox"><div class="chat-head"><div class="avatar">✧</div><div><b style="font-size:13px">عقاري AI</b><div class="muted"><span class="online" style="display:inline-block"></span> جاهز للمساعدة</div></div><button type="button" id="liveVoiceBtn" class="live-voice-launch" aria-label="محادثة صوتية مباشرة" title="محادثة صوتية مباشرة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.8c0-.9.7-1.6 1.6-1.6h2.2c.7 0 1.3.5 1.5 1.2l.8 3.1c.2.7-.1 1.4-.7 1.8l-1.5 1.1a14.2 14.2 0 0 0 5.7 5.7l1.1-1.5c.4-.6 1.1-.9 1.8-.7l3.1.8c.7.2 1.2.8 1.2 1.5v2.2c0 .9-.7 1.6-1.6 1.6C10.7 20 4 13.3 4 5.4c0-.3.4-.6 1-.6Z"/></svg></button><span style="margin-right:auto;color:var(--gold);font-size:11px">مساعدك العقاري</span></div><div class="chat-messages" id="messages"><div class="msg ai">أهلاً وسهلاً بك! 👋 أنا مستشارك القانوني العقاري الذكي. فيني ساعدك تفهم العقود والبنود والإجراءات، وتنتبه للنقاط التي تحتاج مراجعة مختص. شو حابب نعمل اليوم؟</div></div><div class="chat-composer-wrap"><div class="chat-image-preview-wrap" id="chatImagePreviewWrap" hidden><img id="chatImagePreview" alt="معاينة الصورة المرفقة" onclick="openChatImagePreview()" title="اضغط لعرض الصورة بالحجم الكامل"><button type="button" class="remove-image-btn" onclick="removeChatImage()" aria-label="إزالة الصورة">×</button></div><div class="chat-composer"><button type="button" class="composer-send" id="sendChatBtn" onclick="sendChat()" aria-label="إرسال الرسالة" title="إرسال"><span id="sendChatLabel">↑</span></button><button type="button" class="composer-action mic-action" id="micBtn" aria-label="اضغط مطولاً للتسجيل" title="اضغط مطولاً للتسجيل"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0M12 17v4M9 21h6"/></svg></button><div id="voiceLockedControls" class="voice-locked-controls" hidden><button type="button" id="voiceCancelBtn" onclick="cancelLockedVoice()" aria-label="إلغاء التسجيل">×</button><button type="button" id="voiceSendBtn" onclick="sendLockedVoice()">إرسال الصوت ↑</button></div><textarea id="chatText" rows="1" placeholder="اسأل عقاري AI..." aria-label="اكتب رسالتك" oninput="resizeChatInput(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}"></textarea><button type="button" class="composer-action" id="attachImageBtn" onclick="document.getElementById('chatImageInput').click()" aria-label="إرفاق صورة" title="إرفاق صورة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><input id="chatImageInput" type="file" accept="image/*" hidden onchange="handleChatImage(event)"></div><div class="composer-caption">اضغط مطولاً للتسجيل • ارفع إصبعك لإيقاف التسجيل • اضغط إرسال • اسحب لفوق للتثبيت • اسحب لليمين للإلغاء</div></div><button type="button" class="chat-new-btn" onclick="startNewChat()">＋ محادثة جديدة</button><details id="chatSessionsWrap" class="sessions-dropdown"><summary><span class="sessions-summary-icon">◷</span><span class="sessions-summary-title">المحادثات السابقة</span><span id="chatSessionsCount" class="sessions-count">0</span><span class="sessions-chevron">⌄</span></summary><div id="chatSessions" class="session-list"></div></details></div><aside class="panel chat-side"><h4>جرّب تسألني</h4><button class="suggest" onclick="quickAsk('اكتب لي إعلاناً لشقة للبيع في دمشق')">✎ اكتب إعلان عقاري</button><button class="suggest" onclick="quickAsk('كيف أحسب تكلفة إكساء شقة 120 متر؟')">∑ احسب تكلفة الإكساء</button><button class="suggest" onclick="quickAsk('ما أهم النقاط التي أفحصها قبل شراء منزل؟')">✓ قائمة فحص قبل الشراء</button><button class="suggest" onclick="quickAsk('كيف أقارن بين عقارين؟')">⇄ قارن بين عقارين</button><p class="muted" style="line-height:1.8;margin-top:20px">تُعالج الاستفسارات بواسطة خدمة الذكاء الاصطناعي المرتبطة بالمنصة. لا تشارك كلمات المرور أو البيانات شديدة الحساسية.</p></aside></div><div class="chat-image-lightbox" id="chatImageLightbox" hidden onclick="closeChatImagePreview()"><button type="button" aria-label="إغلاق الصورة" onclick="closeChatImagePreview(event)">×</button><img id="chatImageFull" alt="الصورة المرفقة بالحجم الكامل" onclick="event.stopPropagation()"></div></section>
+  <section class="page aqari-advisor-page" id="chat">
+ <div class="advisor-hero">
+  <div class="advisor-hero-copy">
+   <div class="advisor-kicker"><span class="advisor-kicker-dot"></span> AQARI AI · المستشار القانوني العقاري</div>
+   <h1>خلّينا نفهمها <em>قانونياً</em>.</h1>
+   <p>اسأل عن العقارات في سوريا، راجع عقدك، وافهم حقوقك والتزاماتك خطوة بخطوة.</p>
+   <div class="advisor-trust-line"><span>⚖️ مختص بالعقار السوري</span><i></i><span>🔒 محادثتك ضمن حسابك</span></div>
+  </div>
+  <div class="advisor-hero-mark" aria-hidden="true"><div class="advisor-orbit advisor-orbit-one"></div><div class="advisor-orbit advisor-orbit-two"></div><div class="advisor-emblem">⚖</div><span class="advisor-mark-star">✦</span></div>
+ </div>
+ <div class="advisor-workspace">
+  <main class="chatbox advisor-chatbox">
+   <div class="chat-head advisor-chat-head">
+    <div class="advisor-assistant-avatar"><span>✧</span><i></i></div>
+    <div class="advisor-head-copy"><b>عقاري AI</b><div><span class="online"></span> جاهز للاستشارة</div></div>
+    <div class="advisor-head-spacer"></div>
+    <span class="advisor-private-label">محادثة خاصة</span>
+    <button type="button" id="liveVoiceBtn" class="live-voice-launch" aria-label="محادثة صوتية مباشرة" title="محادثة صوتية مباشرة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.8c0-.9.7-1.6 1.6-1.6h2.2c.7 0 1.3.5 1.5 1.2l.8 3.1c.2.7-.1 1.4-.7 1.8l-1.5 1.1a14.2 14.2 0 0 0 5.7 5.7l1.1-1.5c.4-.6 1.1-.9 1.8-.7l3.1.8c.7.2 1.2.8 1.2 1.5v2.2c0 .9-.7 1.6-1.6 1.6C10.7 20 4 13.3 4 5.4c0-.3.4-.6 1-.6Z"/></svg></button>
+   </div>
+   <div class="advisor-chat-context"><span class="advisor-context-icon">✦</span><div><b>أهلاً بك في مستشارك العقاري</b><small>اكتب سؤالك بالتفصيل، أو أرفق صورة لعقد أو مستند حتى نساعدك على فهمه.</small></div></div>
+   <div class="chat-messages advisor-messages" id="messages"><div class="msg ai">أهلاً وسهلاً بك! 👋 أنا مستشارك القانوني العقاري الذكي. فيني ساعدك تفهم العقود والبنود والإجراءات، وتنتبه للنقاط التي تحتاج مراجعة مختص. شو حابب نعمل اليوم؟</div></div>
+   <div class="chat-composer-wrap advisor-composer-wrap">
+    <div class="chat-image-preview-wrap" id="chatImagePreviewWrap" hidden><img id="chatImagePreview" alt="معاينة الصورة المرفقة" onclick="openChatImagePreview()" title="اضغط لعرض الصورة بالحجم الكامل"><button type="button" class="remove-image-btn" onclick="removeChatImage()" aria-label="إزالة الصورة">×</button></div>
+    <div class="chat-composer advisor-composer">
+     <button type="button" class="composer-send" id="sendChatBtn" onclick="sendChat()" aria-label="إرسال الرسالة" title="إرسال"><span id="sendChatLabel">↑</span></button>
+     <button type="button" class="composer-action mic-action" id="micBtn" aria-label="اضغط مطولاً للتسجيل" title="اضغط مطولاً للتسجيل"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0M12 17v4M9 21h6"/></svg></button>
+     <div id="voiceLockedControls" class="voice-locked-controls" hidden><button type="button" id="voiceCancelBtn" onclick="cancelLockedVoice()" aria-label="إلغاء التسجيل">×</button><button type="button" id="voiceSendBtn" onclick="sendLockedVoice()">إرسال الصوت ↑</button></div>
+     <textarea id="chatText" rows="1" placeholder="اكتب سؤالك القانوني هنا..." aria-label="اكتب رسالتك" oninput="resizeChatInput(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}"></textarea>
+     <button type="button" class="composer-action" id="attachImageBtn" onclick="document.getElementById('chatImageInput').click()" aria-label="إرفاق صورة" title="إرفاق صورة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+     <input id="chatImageInput" type="file" accept="image/*" hidden onchange="handleChatImage(event)">
+    </div>
+    <div class="composer-caption">Enter للإرسال · Shift + Enter لسطر جديد · التسجيل الصوتي متاح من زر الميكروفون</div>
+   </div>
+   <div class="advisor-chat-footer"><button type="button" class="chat-new-btn" onclick="startNewChat()">＋ محادثة جديدة</button><details id="chatSessionsWrap" class="sessions-dropdown"><summary><span class="sessions-summary-icon">◷</span><span class="sessions-summary-title">المحادثات السابقة</span><span id="chatSessionsCount" class="sessions-count">0</span><span class="sessions-chevron">⌄</span></summary><div id="chatSessions" class="session-list"></div></details></div>
+  </main>
+  <aside class="panel chat-side advisor-tools-panel">
+   <div class="advisor-tools-heading"><span>✦</span><div><b>كيف أقدر أساعدك؟</b><small>اختر موضوعاً للبدء</small></div></div>
+   <div class="advisor-topic-list">
+    <button class="suggest advisor-topic" onclick="quickAsk('ما أهم البنود التي يجب التأكد منها قبل توقيع عقد بيع عقار في سوريا؟')"><span class="advisor-topic-icon">⚖</span><span><b>مراجعة عقد بيع</b><small>الحقوق والالتزامات والبنود</small></span><i>←</i></button>
+    <button class="suggest advisor-topic" onclick="quickAsk('اشرح لي إجراءات نقل ملكية عقار في سوريا وما الوثائق المطلوبة؟')"><span class="advisor-topic-icon">▤</span><span><b>إجراءات نقل الملكية</b><small>الأوراق والخطوات القانونية</small></span><i>←</i></button>
+    <button class="suggest advisor-topic" onclick="quickAsk('ما المخاطر القانونية التي يجب التحقق منها قبل شراء عقار في سوريا؟')"><span class="advisor-topic-icon">⌕</span><span><b>كشف المخاطر</b><small>إشارات تستحق الانتباه</small></span><i>←</i></button>
+    <button class="suggest advisor-topic" onclick="quickAsk('ما الفرق القانوني بين أنواع الملكية العقارية في سوريا؟')"><span class="advisor-topic-icon">◇</span><span><b>أنواع الملكية</b><small>الطابو والحقوق العقارية</small></span><i>←</i></button>
+   </div>
+   <div class="advisor-side-note"><span>ⓘ</span><p>لإجابة أدق، اذكر المدينة ونوع العقار وطبيعة المعاملة، واحذف أي بيانات شخصية حساسة من المستندات.</p></div>
+   <div class="advisor-sessions-card"><div class="advisor-sessions-icon">◷</div><div><b>احتفظ بمتابعة استشاراتك</b><small>تجد محادثاتك السابقة أسفل نافذة الدردشة.</small></div></div>
+  </aside>
+ </div>
+ <div class="chat-image-lightbox" id="chatImageLightbox" hidden onclick="closeChatImagePreview()"><button type="button" aria-label="إغلاق الصورة" onclick="closeChatImagePreview(event)">×</button><img id="chatImageFull" alt="الصورة المرفقة بالحجم الكامل" onclick="event.stopPropagation()"></div>
+</section>
   <section class="page" id="agencies"><div class="agency-hero"><div class="agency-hero-copy"><div class="agency-hero-kicker">AQARI AI · PRIVATE REAL ESTATE DIRECTORY</div><h2>دليل النخبة العقارية</h2><p>وجهتك إلى المكاتب العقارية الموثّقة. أسماء موثوقة، حضور راقٍ، وتواصل مباشر بكل سهولة.</p></div></div><div class="eyebrow">CURATED REAL ESTATE OFFICES</div><h1 class="page-title">دليل المكاتب العقارية</h1><p class="sub">اكتشف المكاتب، قارن حضورها وخدماتها، وتواصل مع المكتب المناسب.</p><div class="agency-toolbar"><div class="agency-search-wrap"><span>⌕</span><input id="agencySearch" type="search" placeholder="ابحث باسم المكتب أو المنطقة..." oninput="filterAgencies()"></div><div class="agency-count" id="agencyCount">جارٍ تحميل الدليل…</div></div><div id="agencyList" class="agency-list"><div class="agency-state"><span class="agency-state-icon">⌂</span><strong>جارٍ تحميل المكاتب العقارية</strong><span>لحظات ونجهّز لك الدليل…</span></div></div></section>
   <section class="page" id="reverseRequests">
    <div class="eyebrow">AQARI AI · SMART PROPERTY REQUESTS</div>
