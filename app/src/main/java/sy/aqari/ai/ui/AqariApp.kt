@@ -10,6 +10,7 @@ import sy.aqari.ai.data.LiveVoiceClient
 import org.json.JSONObject
 import org.json.JSONArray
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -1761,12 +1762,35 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
             var claddingLevel by remember { mutableStateOf("ordinary") }
             var claddingPrices by remember { mutableStateOf<JSONObject?>(null) }
             var claddingLoading by remember { mutableStateOf(true) }
+            var claddingError by remember { mutableStateOf("") }
             var claddingOutput by remember { mutableStateOf("") }
-            LaunchedEffect(Unit) {
+            suspend fun refreshCladdingPrices() {
                 claddingLoading = true
-                val response = AqariApi.claddingPrices(context)
-                claddingPrices = response.optJSONObject("prices")
+                claddingError = ""
+                val response = runCatching { AqariApi.claddingPrices(context) }.getOrElse {
+                    claddingPrices = null
+                    claddingError = it.message ?: "تعذر الاتصال بخادم الأسعار."
+                    claddingLoading = false
+                    return
+                }
+                val latest = response.optJSONObject("prices")
+                if (response.has("_error") || latest == null) {
+                    claddingPrices = null
+                    claddingError = response.optString("_error", response.optString("error", "تعذر تحميل الأسعار المحدثة."))
+                } else {
+                    claddingPrices = latest
+                    claddingOutput = ""
+                }
                 claddingLoading = false
+            }
+            LaunchedEffect(focusPage) {
+                if (focusPage == AppPage.CLADDING) {
+                    refreshCladdingPrices()
+                    while (true) {
+                        delay(20_000)
+                        refreshCladdingPrices()
+                    }
+                }
             }
             val levelNames = listOf(
                 "ordinary" to "عادي",
@@ -1799,8 +1823,20 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                         Text("سعر المتر: " + String.format(java.util.Locale.US, "%,.2f", meterPrice) + " " + currencyLabel,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                     } else {
-                        Text("تعذر تحميل أسعار الإكساء. تحقق من الاتصال ثم أعد فتح القسم.",
-                            color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                        Text(
+                            claddingError.ifBlank { "أسعار الإكساء غير متاحة حالياً. حدّث الأسعار وحاول مجدداً." },
+                            color = MaterialTheme.colorScheme.error,
+                            fontSize = 12.sp
+                        )
+                    }
+                    OutlinedButton(
+                        enabled = !claddingLoading,
+                        onClick = { scope.launch { refreshCladdingPrices() } },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Outlined.Refresh, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (claddingLoading) "جار تحديث الأسعار..." else "تحديث الأسعار من الخادم")
                     }
                     Button(
                         enabled = !claddingLoading && meterPrice.isFinite() && meterPrice > 0,
