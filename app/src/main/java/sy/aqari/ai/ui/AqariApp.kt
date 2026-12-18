@@ -2119,7 +2119,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                                     modifier = Modifier.fillMaxWidth(),
                                     minLines = 5
                                 )
-                                OutlinedButton(onClick = { clipboard.setText(AnnotatedString(offer)) }, modifier = Modifier.fillMaxWidth()) { Text("نسخ هذا الإعلان") }
+                                OutlinedButton(onClick = { clipboard.setText(AnnotatedString(offer)) }, modifier = Modifier.fillMaxWidth()) { Text("نسخ هذا العرض") }
                             }
                         }
                     }
@@ -3909,11 +3909,14 @@ private fun AppDownloadPage(context: Context) {
 
 
 private fun splitWhatsAppOfferBlocks(raw: String): List<String> {
-    val normalized = raw.replace("\r", "")
-        .replace(Regex("[\u200e\u200f\u202a-\u202e\u2066-\u2069]"), "")
+    val normalized = raw.replace("\\r", "")
+        .replace(Regex("[\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]"), "")
         .trim()
     if (normalized.isBlank()) return emptyList()
-    val header = Regex("(?m)^\\s*\\[(?:[^\\]\\n]{4,45})\\]\\s*[^:\\n]{1,90}:\\s*")
+    val header = Regex(
+        "(?m)^\\s*(?:\\[(?:[^\\]\\n]{4,45})\\]\\s*|\\d{1,2}[/.\\-]\\d{1,2}(?:[/.\\-]\\d{2,4})?,?\\s+\\d{1,2}:\\d{2}(?:\\s*[AP]M)?\\s+-\\s*)[^:\\n]{1,90}:\\s*",
+        RegexOption.IGNORE_CASE
+    )
     val matches = header.findAll(normalized).toList()
     val blocks = if (matches.isNotEmpty()) {
         matches.mapIndexedNotNull { index, match ->
@@ -3930,7 +3933,7 @@ private fun splitWhatsAppOfferBlocks(raw: String): List<String> {
     return blocks.mapNotNull { block ->
         block.lineSequence().map { line ->
             line.trim().replace(bracketHeader, "").replace(whatsappTimestamp, "").trim()
-        }.filter { it.isNotBlank() }.joinToString("\n").trim().takeIf { it.isNotBlank() }
+        }.filter { it.isNotBlank() }.joinToString("\\n").trim().takeIf { it.isNotBlank() }
     }
 }
 
