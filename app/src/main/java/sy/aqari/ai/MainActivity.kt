@@ -91,7 +91,7 @@ class MainActivity : ComponentActivity() {
                     if (granted) PushNotifications.register(this@MainActivity)
                 }
                 LaunchedEffect(Unit) {
-                    delay(1800)
+                    delay(5000L)
                     showSplash = false
                 }
                 LaunchedEffect(showSplash) {
@@ -124,38 +124,38 @@ class MainActivity : ComponentActivity() {
 
 @androidx.compose.runtime.Composable
 private fun AqariSplashScreen() {
-    val pulse = rememberInfiniteTransition(label = "aqari-splash")
-    val scale by pulse.animateFloat(
-        initialValue = 0.97f, targetValue = 1.03f,
-        animationSpec = infiniteRepeatable(tween(1300), RepeatMode.Reverse),
-        label = "logo-pulse"
+    val progress by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = 1f,
+        animationSpec = tween(durationMillis = 5000, easing = androidx.compose.animation.core.LinearEasing),
+        label = "splash-progress"
     )
     Box(Modifier.fillMaxSize()) {
         Image(
             painter = painterResource(id = R.drawable.aqari_splash),
-            contentDescription = "خلفية شاشة افتتاحية عقاري AI",
+            contentDescription = "شاشة بداية عقاري AI",
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
         )
-        Box(Modifier.fillMaxSize().background(Color(0x33060910)))
         Column(
-            modifier = Modifier.align(Alignment.Center).padding(horizontal = 24.dp),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 54.dp)
+                .padding(bottom = 30.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.aqari_logo),
-                contentDescription = "شعار عقاري AI",
-                modifier = Modifier.size(176.dp).scale(scale),
-                contentScale = ContentScale.Fit
-            )
-            Text("عقاري AI", color = AqariGold, fontSize = 30.sp, fontWeight = FontWeight.Black)
-            Text("المستشار العقاري الذكي", color = Color(0xFFE2E4E7), fontSize = 14.sp)
-            Text("الإصدار ${BuildConfig.VERSION_NAME}", color = Color(0xFFB7C0C8), fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp))
             androidx.compose.material3.LinearProgressIndicator(
-                modifier = Modifier.fillMaxWidth(0.46f).padding(top = 7.dp),
-                color = AqariGold,
-                trackColor = Color(0xFF26343C)
+                progress = progress,
+                modifier = Modifier.fillMaxWidth().size(height = 5.dp, width = 1.dp),
+                color = Color(0xFF79DCE5),
+                trackColor = Color(0x665D7782)
+            )
+            Text(
+                "الإصدار ${BuildConfig.VERSION_NAME}",
+                color = Color(0xFFE5C79A),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
             )
         }
     }

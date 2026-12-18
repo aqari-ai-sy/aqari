@@ -3328,6 +3328,22 @@ private fun ProfilePage(
                                 loading = false
                             }
                         }) { Text("تفعيل والتحويل إلى الحساب التجاري") }
+                        OutlinedButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                val supportMessage = "مرحباً فريق دعم عقاري AI، أرغب بالحصول على كود تفعيل الحساب التجاري. يرجى تزويدي بمتطلبات التفعيل."
+                                val supportUri = Uri.parse("https://wa.me/$SUPPORT_PHONE?text=" + Uri.encode(supportMessage))
+                                runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, supportUri))
+                                }.onFailure {
+                                    error = "تعذر فتح واتساب. حاول مرة أخرى."
+                                }
+                            }
+                        ) {
+                            Icon(Icons.Outlined.SupportAgent, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("الحصول على كود التفعيل")
+                        }
                     }
                 }
             }
