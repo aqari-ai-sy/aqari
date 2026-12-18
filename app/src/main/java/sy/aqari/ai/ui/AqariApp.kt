@@ -1447,6 +1447,99 @@ private fun AdvisorPage(context: Context) {
         Text("اضغط مطولاً على الميكروفون، وعند رفع إصبعك تُرسل الرسالة الصوتية.", color = AqariMuted, fontSize = 9.sp, modifier = Modifier.fillMaxWidth().padding(top = 4.dp), textAlign = TextAlign.Center)
     }
 
+    if (showLiveCallCard) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { if (!liveActive) showLiveCallCard = false }) {
+            val pulse = rememberInfiniteTransition(label = "call-pulse")
+            val scale by pulse.animateFloat(
+                initialValue = 0.9f, targetValue = 1.12f,
+                animationSpec = infiniteRepeatable(tween(1200), RepeatMode.Reverse),
+                label = "call-pulse-scale"
+            )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF101113)),
+                shape = RoundedCornerShape(26.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, AqariGold.copy(alpha = 0.6f))
+            ) {
+                Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text("المستشار العقاري الصوتي", color = AqariGold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        IconButton(onClick = { if (liveActive) { liveClient.stop(); liveActive = false }; showLiveCallCard = false }) {
+                            Icon(Icons.Outlined.Close, contentDescription = "إغلاق", tint = AqariMuted)
+                        }
+                    }
+                    Text(liveStatus, color = AqariMuted, fontSize = 11.sp, textAlign = TextAlign.Center)
+                    Box(Modifier.size(220.dp), contentAlignment = Alignment.Center) {
+                        Canvas(Modifier.fillMaxSize()) {
+                            val center = Offset(size.width / 2f, size.height / 2f)
+                            val radius = size.minDimension * 0.28f
+                            for (i in 0..3) {
+                                drawCircle(
+                                    color = AqariGold.copy(alpha = 0.20f - i * 0.025f),
+                                    radius = (radius + i * 14.dp.toPx()) * scale,
+                                    center = center,
+                                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.6.dp.toPx())
+                                )
+                            }
+                            val cx = center.x
+                            val cy = center.y
+                            val sw = 3.dp.toPx()
+                            drawLine(AqariGold, Offset(cx, cy - 42.dp.toPx()), Offset(cx, cy + 34.dp.toPx()), sw)
+                            drawLine(AqariGold, Offset(cx - 43.dp.toPx(), cy - 26.dp.toPx()), Offset(cx + 43.dp.toPx(), cy - 26.dp.toPx()), sw)
+                            drawLine(AqariGold, Offset(cx - 43.dp.toPx(), cy - 26.dp.toPx()), Offset(cx - 43.dp.toPx(), cy + 1.dp.toPx()), sw)
+                            drawLine(AqariGold, Offset(cx + 43.dp.toPx(), cy - 26.dp.toPx()), Offset(cx + 43.dp.toPx(), cy + 1.dp.toPx()), sw)
+                            drawLine(AqariGold, Offset(cx - 58.dp.toPx(), cy + 2.dp.toPx()), Offset(cx - 28.dp.toPx(), cy + 2.dp.toPx()), sw)
+                            drawLine(AqariGold, Offset(cx + 28.dp.toPx(), cy + 2.dp.toPx()), Offset(cx + 58.dp.toPx(), cy + 2.dp.toPx()), sw)
+                            drawLine(AqariGold, Offset(cx - 24.dp.toPx(), cy + 42.dp.toPx()), Offset(cx + 24.dp.toPx(), cy + 42.dp.toPx()), sw)
+                            drawCircle(AqariGold, 4.dp.toPx(), Offset(cx, cy - 42.dp.toPx()))
+                        }
+                    }
+                    Box {
+                        OutlinedButton(onClick = { showVoiceMenu = true }, border = androidx.compose.foundation.BorderStroke(1.dp, AqariGold), colors = ButtonDefaults.outlinedButtonColors(contentColor = AqariGold)) {
+                            Icon(Icons.Outlined.RecordVoiceOver, null)
+                            Spacer(Modifier.width(7.dp))
+                            Text(when (selectedVoice) { "Leda" -> "ليدا"; "Puck" -> "باك"; else -> "أويدي" })
+                            Icon(Icons.Outlined.ExpandMore, null)
+                        }
+                        DropdownMenu(
+                            expanded = showVoiceMenu,
+                            onDismissRequest = { showVoiceMenu = false },
+                            modifier = Modifier.background(Color(0xFF171719)),
+                            containerColor = Color(0xFF171719)
+                        ) {
+                            listOf("Aoede" to "أويدي — ناعم", "Leda" to "ليدا — شاب", "Puck" to "باك — مرح").forEach { (voice, label) ->
+                                DropdownMenuItem(
+                                    text = { Text(label, color = if (selectedVoice == voice) AqariGold else AqariText) },
+                                    onClick = { selectedVoice = voice; showVoiceMenu = false },
+                                    leadingIcon = { if (selectedVoice == voice) Icon(Icons.Outlined.Check, null, tint = AqariGold) }
+                                )
+                            }
+                        }
+                    }
+                    if (liveTranscript.isNotBlank()) Text(liveTranscript, color = AqariText, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 4)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        OutlinedButton(modifier = Modifier.weight(1f), enabled = liveActive, onClick = { liveMuted = !liveMuted; liveClient.setMuted(liveMuted) }) {
+                            Text(if (liveMuted) "إلغاء الكتم" else "كتم المايك")
+                        }
+                        Button(
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(containerColor = if (liveActive) Color(0xFF8B3434) else AqariGold),
+                            onClick = {
+                                if (liveActive) { liveClient.stop(); liveActive = false }
+                                else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                                    scope.launch {
+                                        runCatching { liveClient.start(selectedVoice); liveActive = true }
+                                            .onFailure { liveStatus = it.message ?: "تعذر بدء المكالمة" }
+                                    }
+                                } else livePermission.launch(Manifest.permission.RECORD_AUDIO)
+                            }
+                        ) { Text(if (liveActive) "إنهاء المكالمة" else "ابدأ المكالمة", color = AqariBlack) }
+                    }
+                }
+            }
+        }
+    }
+
     if (deleteSessionTarget != null) {
         AlertDialog(
             onDismissRequest = { deleteSessionTarget = null },
