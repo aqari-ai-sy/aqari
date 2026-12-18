@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <application android:allowBackup="false" android:label="عقاري AI"
+    <application android:allowBackup="false" android:label="عقاري AI" android:icon="@drawable/aqari_logo" android:roundIcon="@drawable/aqari_logo"
         android:supportsRtl="true" android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="aqari_general" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@android:drawable/ic_dialog_info" />
