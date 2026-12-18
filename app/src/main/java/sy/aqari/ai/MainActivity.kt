@@ -35,7 +35,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import android.content.Intent
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -56,13 +58,26 @@ import sy.aqari.ai.ui.theme.AqariTheme
 
 class MainActivity : ComponentActivity() {
     private var notificationNavigationRequest by mutableIntStateOf(0)
+    private var notificationRequestId by mutableLongStateOf(0L)
+    private var notificationOfferId by mutableLongStateOf(0L)
+    private var notificationType by mutableStateOf("")
+
+    private fun consumeNotificationIntent(source: Intent?) {
+        if (source?.getBooleanExtra("open_notifications", false) != true) return
+        notificationNavigationRequest += 1
+        notificationRequestId = source.getStringExtra("notification_request_id")?.toLongOrNull()
+            ?: source.getLongExtra("notification_request_id", 0L)
+        notificationOfferId = source.getStringExtra("notification_offer_id")?.toLongOrNull()
+            ?: source.getLongExtra("notification_offer_id", 0L)
+        notificationType = source.getStringExtra("notification_type").orEmpty()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = android.graphics.Color.rgb(9, 11, 16)
         window.navigationBarColor = android.graphics.Color.rgb(9, 11, 16)
-        if (intent?.getBooleanExtra("open_notifications", false) == true) notificationNavigationRequest = 1
+        consumeNotificationIntent(intent)
         PushNotifications.createChannel(this)
         setContent {
             AqariTheme {
@@ -88,15 +103,15 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), color = MaterialTheme.colorScheme.background) {
-                    if (showSplash) AqariSplashScreen() else AqariApp(notificationNavigationRequest)
+                    if (showSplash) AqariSplashScreen() else AqariApp(notificationNavigationRequest, notificationRequestId, notificationOfferId, notificationType)
                 }
             }
         }
     }
-    override fun onNewIntent(intent: android.content.Intent) {
+    override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.getBooleanExtra("open_notifications", false)) notificationNavigationRequest += 1
+        consumeNotificationIntent(intent)
     }
 }
 
