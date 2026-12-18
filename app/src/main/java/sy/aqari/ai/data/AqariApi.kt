@@ -196,6 +196,7 @@ object AqariApi {
     suspend fun markAllNotificationsRead(context: Context): JSONObject =
         request(context, "/api/notifications/read-all", "POST", JSONObject(), true)
     suspend fun exchangeRates(context: Context): JSONObject = request(context, "/api/get-rate")
+    suspend fun claddingPrices(context: Context): JSONObject = request(context, "/api/cladding-prices")
     suspend fun createComplaint(
         context: Context, name: String, phone: String, subject: String, message: String,
         category: String = "مقترح", email: String = "", attachmentDataUrl: String = ""
