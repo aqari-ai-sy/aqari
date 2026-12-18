@@ -1780,7 +1780,7 @@ app.post('/api/admin/cladding-prices', requireAdmin, async (req,res)=>{
 app.get('/api/site/config', async (_req,res)=>{
  try{
   await siteFeatureAdminSchemaReady;
-  const [flags,maintenance,appEffects]=await Promise.all([
+  const [flags,maintenance,appEffects,claddingSettings]=await Promise.all([
    pool.query('SELECT feature_key,enabled,maintenance_message FROM site_feature_flags'),
    pool.query("SELECT setting_value FROM site_settings WHERE setting_key='maintenance'"),
    pool.query("SELECT setting_value FROM site_settings WHERE setting_key='app_effects'"),
@@ -1789,7 +1789,8 @@ app.get('/api/site/config', async (_req,res)=>{
   const featureFlags={},featureMessages={};
   flags.rows.forEach(row=>{featureFlags[row.feature_key]=row.enabled;featureMessages[row.feature_key]=row.maintenance_message||'';});
   const value=maintenance.rows[0]?.setting_value||{},effects=normalizeSiteEffects(appEffects.rows[0]?.setting_value||{});
-  const claddingPrices=normalizeCladdingPrices((await pool.query("SELECT setting_value FROM site_settings WHERE setting_key='cladding_prices'")).rows[0]?.setting_value||{});
+  const claddingPrices=normalizeCladdingPrices(claddingSettings.rows[0]?.setting_value||{});
+  claddingPrices.updatedAt=claddingSettings.rows[0]?.updated_at||null;
   res.set('Cache-Control','no-store');
   res.json({success:true,features:featureFlags,featureMessages,maintenance:{enabled:value.enabled===true,message:value.message||''},appEffects:effects,claddingPrices});
  }catch(error){console.error('Site Config Error:',error.message);res.status(503).json({error:'تعذر تحميل إعدادات الموقع'});}
