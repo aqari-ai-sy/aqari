@@ -1,5 +1,5 @@
-# Build and sign the native Aqari AI user app. Secrets are decoded only in the runner.
-name: Android Build
+# Build a debug-only test APK for the native Aqari AI user app.
+name: Android Debug Build
 on:
   push:
     branches: [aqari-user-app-native-clean]
@@ -7,7 +7,7 @@ on:
     branches: [aqari-user-app-native-clean]
   workflow_dispatch:
 concurrency:
-  group: aqari-native-android-${{ github.ref }}
+  group: aqari-native-android-debug-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -39,24 +39,6 @@ jobs:
           if "sy.aqari.ai" not in package_names:
               raise SystemExit("Firebase config does not contain Android package sy.aqari.ai")
           PY
-      - name: Configure release signing from GitHub Secrets
-        env:
-          AQARI_KEYSTORE_BASE64: ${{ secrets.AQARI_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: |
-          set -euo pipefail
-          test -n "$AQARI_KEYSTORE_BASE64" || {
-            echo "::error::AQARI_KEYSTORE_BASE64 repository secret is missing"
-            exit 1
-          }
-          test -n "$KEYSTORE_PASSWORD" || {
-            echo "::error::KEYSTORE_PASSWORD repository secret is missing"
-            exit 1
-          }
-          KEYSTORE_PATH="$RUNNER_TEMP/aqari-release.jks"
-          printf '%s' "$AQARI_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
-          keytool -list -keystore "$KEYSTORE_PATH" -storepass "$KEYSTORE_PASSWORD" -alias aqari > /dev/null
-          echo "AQARI_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -64,13 +46,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build signed release APK
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: gradle :app:assembleRelease --no-daemon --max-workers=2
+      - name: Build debug APK
+        run: gradle :app:assembleDebug --no-daemon --max-workers=2
       - uses: actions/upload-artifact@v4
         with:
-          name: aqari-ai-2.0.0-signed-release-apk
-          path: app/build/outputs/apk/release/app-release.apk
+          name: aqari-ai-debug-test-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
