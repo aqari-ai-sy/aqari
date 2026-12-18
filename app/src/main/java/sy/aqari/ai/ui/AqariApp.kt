@@ -2682,7 +2682,7 @@ private fun ReverseRequestsPage(
         }
 
         if (message.isNotBlank()) item { Text(message, color = AqariGold, fontSize = 12.sp, lineHeight = 18.sp) }
-        item {
+        if (!(role == AccountRole.PERSONAL && personalView == "create")) item {
             OutlinedButton(onClick = { scope.launch { reload() } }, modifier = Modifier.fillMaxWidth(), enabled = !loading && !busy) {
                 Icon(Icons.Outlined.Refresh, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
