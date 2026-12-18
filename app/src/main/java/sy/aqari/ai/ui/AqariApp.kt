@@ -2955,17 +2955,7 @@ private fun ProfilePage(
                 }
             }
         }
-        if (AqariApi.hasSession(context)) item {
-            OutlinedButton(
-                enabled = !loading,
-                onClick = { scope.launch { refreshProfile() } },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Icon(Icons.Outlined.Refresh, contentDescription = null)
-                Spacer(Modifier.width(6.dp))
-                Text(if (loading) "جار تحديث الملف الشخصي..." else "تحديث الملف الشخصي")
-            }
-        }
+
         if (!AqariApi.hasSession(context)) {
             item {
                 Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f)), elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)) {
