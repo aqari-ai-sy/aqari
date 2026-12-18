@@ -1272,7 +1272,7 @@ app.get('/api/admin/notifications', requireAdmin, async (_req,res)=>{
 });
 app.post('/api/admin/notifications/settings', requireAdmin, async(req,res)=>{
  await reverseRequestsSchemaReady;
- const allowed=new Set(['general','reverse_new_offer','reverse_offer_accepted','reverse_offer_rejected','reverse_new_request','reverse_request_updated','reverse_request_deleted','reverse_request_admin_closed','reverse_offer_admin_rejected','admin_broadcast','ad_approved','ad_rejected']);
+ const allowed=new Set(['general','reverse_new_offer','reverse_offer_accepted','reverse_offer_rejected','reverse_new_request','reverse_request_updated','reverse_request_deleted','reverse_request_admin_closed','reverse_offer_admin_rejected','admin_broadcast','ad_approved','ad_rejected','app_update']);
  const settings=req.body?.settings;
  if(!settings||typeof settings!=='object'||Array.isArray(settings))return res.status(400).json({error:'إعدادات الإشعارات غير صالحة'});
  const client=await pool.connect();
@@ -2280,6 +2280,60 @@ app.get('/api/admin/audit', requireAdmin, async (_req,res) => {
   try {const r=await pool.query('SELECT id,action,method,route,status_code,ip_address,admin_username,created_at FROM admin_audit_logs ORDER BY created_at DESC LIMIT 300');res.json({success:true,logs:r.rows});}
   catch(error){res.status(500).json({error:'تعذر تحميل سجل العمليات'});}
 });
+async function notifyAppReleaseUsers(releaseId, notificationKind = 'automatic') {
+  await reverseRequestsSchemaReady;
+  const client = await pool.connect();
+  try {
+    await client.query(`CREATE TABLE IF NOT EXISTS app_release_notification_log (
+      release_id BIGINT NOT NULL REFERENCES app_releases(id) ON DELETE CASCADE,
+      notification_kind VARCHAR(20) NOT NULL,
+      sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      recipient_count INTEGER NOT NULL DEFAULT 0,
+      PRIMARY KEY (release_id, notification_kind)
+    )`);
+    await client.query('BEGIN');
+    const releaseResult = await client.query(
+      'SELECT id,version,title,notes,published FROM app_releases WHERE id=$1 FOR UPDATE',
+      [releaseId]
+    );
+    if (!releaseResult.rowCount) throw new Error('الإصدار غير موجود');
+    const release = releaseResult.rows[0];
+    if (!release.published) throw new Error('انشر الإصدار أولاً قبل إرسال إشعاره');
+    const logged = await client.query(
+      'INSERT INTO app_release_notification_log(release_id,notification_kind) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING release_id',
+      [releaseId, notificationKind]
+    );
+    if (!logged.rowCount) {
+      await client.query('ROLLBACK');
+      return { sent: false, sent_count: 0, duplicate: true };
+    }
+    const title = ('تحديث جديد في عقاري AI · ' + release.version).slice(0,160);
+    const message = (String(release.title || 'أصبح إصدار جديد متاحاً') +
+      (release.notes ? ' — ' + String(release.notes) : '')).slice(0,2000);
+    const inserted = await client.query(
+      `INSERT INTO user_notifications(recipient_phone,title,message,notification_type)
+       SELECT phone,$1,$2,'app_update' FROM users
+       WHERE COALESCE(is_suspended,FALSE)=FALSE
+       RETURNING id`,
+      [title, message]
+    );
+    await client.query(
+      'UPDATE app_release_notification_log SET recipient_count=$2,sent_at=NOW() WHERE release_id=$1 AND notification_kind=$3',
+      [releaseId, inserted.rowCount, notificationKind]
+    );
+    await client.query('COMMIT');
+    if (typeof flushPendingPushNotifications === 'function') {
+      flushPendingPushNotifications().catch(error => console.error('App Update Push Error:', error.message));
+    }
+    return { sent: true, sent_count: inserted.rowCount, version: release.version };
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 app.get('/api/admin/releases', requireAdmin, async (_req,res) => {
   try {
     const r=await pool.query(`SELECT r.*, a.filename AS apk_filename, a.file_size AS apk_size, a.sha256 AS apk_sha256, a.uploaded_at AS apk_uploaded_at
@@ -2298,6 +2352,17 @@ app.post('/api/admin/releases', requireAdmin, async (req,res) => {
     if(!r.rowCount)return res.status(404).json({error:'الإصدار غير موجود'});
     res.json({success:true,release:r.rows[0]});
   } catch(error){res.status(500).json({error:'تعذر حفظ الإصدار'});}
+});
+
+app.post('/api/admin/releases/:id/notify', requireAdmin, async (req,res) => {
+  const releaseId = Number(req.params.id);
+  if (!Number.isSafeInteger(releaseId) || releaseId <= 0) return res.status(400).json({error:'معرّف الإصدار غير صحيح'});
+  try {
+    const result = await notifyAppReleaseUsers(releaseId, 'manual');
+    return res.json({success:true,...result,message:result.duplicate?'سبق إرسال الإشعار اليدوي لهذا الإصدار.':'تم إرسال إشعار التحديث إلى '+result.sent_count+' حساب.'});
+  } catch(error) {
+    return res.status(400).json({error:error.message || 'تعذر إرسال إشعار التحديث'});
+  }
 });
 
 app.put('/api/admin/releases/:id/apk', requireAdmin,
@@ -2324,7 +2389,13 @@ app.put('/api/admin/releases/:id/apk', requireAdmin,
          RETURNING filename,file_size,sha256,uploaded_at`,
         [releaseId,apk,filename,apk.length,sha256]
       );
-      return res.json({success:true,asset:saved.rows[0]});
+      const notification = await pool.query('SELECT published FROM app_releases WHERE id=$1',[releaseId]);
+      let updateNotification = null;
+      if (notification.rows[0]?.published) {
+        try { updateNotification = await notifyAppReleaseUsers(releaseId, 'automatic'); }
+        catch (notifyError) { console.error('Automatic App Update Notification Error:', notifyError.message); }
+      }
+      return res.json({success:true,asset:saved.rows[0],notification:updateNotification});
     } catch(error) {
       console.error('Admin APK Upload Error:',error.message);
       return res.status(500).json({error:'تعذر حفظ ملف APK في التخزين الدائم'});
