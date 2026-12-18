@@ -2183,6 +2183,7 @@ private fun ReverseRequestsPage(
                                         .put("budget_max", budget.toDoubleOrNull()).put("currency", budgetCurrency)
                                         .put("advance_max", if (requestKind == "استئجار") advanceMax.trim().take(120).takeIf { it.isNotBlank() } else null)
                                         .put("specifications", spec).put("details", details.trim())
+                                    val previousLatestRequestId = rows.firstOrNull()?.optLong("id") ?: 0L
                                     try {
                                         val response = AqariApi.createReverseRequest(context, body)
                                         var posted = response.optBoolean("success")
@@ -2192,6 +2193,7 @@ private fun ReverseRequestsPage(
                                             val verification = AqariApi.myReverseRequests(context)
                                             val latest = verification.optJSONArray("requests")?.optJSONObject(0)
                                             posted = verification.optBoolean("success") && latest != null &&
+                                                latest.optLong("id") > previousLatestRequestId &&
                                                 latest.optString("request_kind") == requestKind &&
                                                 latest.optString("property_type") == propertyType &&
                                                 latest.optString("governorate") == governorate &&
