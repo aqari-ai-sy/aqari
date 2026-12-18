@@ -617,7 +617,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
  </div>
  <div class="content">
   <section class="page active" id="home">
-   <div class="hero"><div class="eyebrow">SMART REAL ESTATE LEGAL ADVISOR</div><h2>قبل ما توقّع… خلّي عقاري AI يراجع معك الصورة كاملة.</h2><p>مستشارك القانوني العقاري الذكي لفهم العقود، مراجعة البنود، تبسيط الإجراءات، والتنبيه إلى المخاطر والأسئلة التي تستحق التحقق قبل أي خطوة عقارية.</p><div class="hero-buttons"><button class="btn gold" onclick="go('chat')">استشر المساعد الذكي ✧</button><button class="btn" onclick="go('publish')">السوق العقاري ⌂</button></div></div>
+   <div class="hero"><div class="eyebrow">SMART REAL ESTATE LEGAL ADVISOR</div><h2>قبل ما توقّع… خلّي عقاري AI يراجع معك الصورة كاملة.</h2><p>مستشارك القانوني العقاري الذكي لفهم العقود، مراجعة البنود، تبسيط الإجراءات، والتنبيه إلى المخاطر والأسئلة التي تستحق التحقق قبل أي خطوة عقارية.</p><div class="hero-buttons"><button class="btn gold" onclick="go('chat')">استشر المساعد الذكي ✧</button><button class="btn" onclick="go('publish')">السوق العقاري ⌂</button><button class="btn gold" type="button" onclick="openReverseRequestsFromHome()">اطلب عقارك وخلي المكاتب تتنافس 🤝</button></div></div>
    <div class="stats"><div class="stat"><small>استشارات عقارية</small><strong>قانونية وذكية</strong></div><div class="stat"><small>فهم العقود</small><strong>وتبسيط البنود</strong></div><div class="stat"><small>أدوات عقارية</small><strong>للحساب والمقارنة</strong></div><div class="stat"><small>معلومات مالية</small><strong>أسعار صرف محدثة</strong></div></div>
    <section id="homepageAdsSection" aria-label="إعلانات مميزة على المنصة">
     <div class="section-head"><h3>إعلانات مميزة</h3><span class="muted">مساحات إعلانية تظهر لزوار عقاري AI</span></div>
@@ -654,15 +654,23 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
      <form id="reverseRequestForm" onsubmit="submitReverseRequest(event)" class="market-form">
       <input type="hidden" id="reverseEditingRequestId" value="">
       <div class="form-grid">
-       <div class="field"><label for="rrKind">نوع الطلب</label><select id="rrKind" name="request_kind" required onchange="updateReverseRequestFields()"><option value="شراء">شراء</option><option value="استئجار">استئجار</option></select></div>
-       <div class="field"><label for="rrType">نوع العقار</label><select id="rrType" name="property_type" required onchange="updateReverseRequestFields()"><option value="شقة سكنية">شقة سكنية</option><option value="منزل">منزل</option><option value="فيلا">فيلا</option><option value="محل تجاري">محل تجاري</option><option value="أرض زراعية">أرض زراعية</option><option value="أرض معدّة للبناء">أرض معدّة للبناء</option><option value="مكتب تجاري">مكتب تجاري</option></select></div>
+       <div class="field"><label for="rrKind">نوع العملية</label><select id="rrKind" name="request_kind" required onchange="updateReverseRequestFields()"><option value="شراء">شراء</option><option value="استئجار">استئجار</option></select></div>
+       <div class="field"><label for="rrType">نوع العقار</label><select id="rrType" name="property_type" required onchange="updateReverseRequestFields()"><option value="شقة">شقة</option><option value="محل تجاري">محل تجاري</option></select></div>
        <div class="field"><label for="rrGovernorate">المحافظة المطلوبة</label><select id="rrGovernorate" name="governorate" required><option value="">اختر المحافظة</option><option value="دمشق">دمشق</option><option value="ريف دمشق">ريف دمشق</option><option value="حلب">حلب</option><option value="حمص">حمص</option><option value="حماة">حماة</option><option value="اللاذقية">اللاذقية</option><option value="طرطوس">طرطوس</option><option value="إدلب">إدلب</option><option value="الحسكة">الحسكة</option><option value="دير الزور">دير الزور</option><option value="الرقة">الرقة</option><option value="السويداء">السويداء</option><option value="درعا">درعا</option><option value="القنيطرة">القنيطرة</option></select></div>
-       <div class="field"><label for="rrAreaName">المنطقة</label><input id="rrAreaName" name="area_name" maxlength="120" placeholder="اكتب المنطقة أو الحي"></div>
+       <div class="field"><label for="rrAddress">العنوان المطلوب</label><input id="rrAddress" name="address" maxlength="200" required placeholder="الشارع أو الموقع أو وصف العنوان"></div>
+       <div class="field"><label for="rrAreaName">المنطقة أو الحي</label><input id="rrAreaName" name="area_name" maxlength="120" placeholder="اختياري"></div>
+       <div class="field" id="rrFloorField"><label for="rrFloor">الطابق</label><input id="rrFloor" name="floor" maxlength="80" placeholder="مثلاً: أول، ثاني، أرضي"></div>
        <div class="field" id="rrAreaField"><label for="rrArea">المساحة المطلوبة (م²)</label><input id="rrArea" name="area_m2" type="number" min="1" step="0.01" placeholder="المساحة بالمتر المربع"></div>
-       <div class="field" id="rrRoomsField"><label for="rrRooms">عدد الغرف</label><input id="rrRooms" name="rooms_count" type="number" min="1" max="100" step="1" placeholder="عدد الغرف"></div>
-       <div class="field"><label for="rrBudget">الميزانية</label><input id="rrBudget" name="budget_max" type="number" min="1" step="0.01" required placeholder="الميزانية المتاحة"></div>
-       <div class="field"><label for="rrCurrency">العملة</label><select id="rrCurrency" name="currency"><option value="USD">دولار أمريكي</option><option value="SYP">ليرة سورية</option><option value="SYP_NEW">ليرة سورية جديدة</option></select></div>
-       <div class="field" id="rrDetailsField" style="grid-column:1/-1"><label for="rrDetails" id="rrDetailsLabel">تفاصيل إضافية</label><textarea id="rrDetails" name="details" maxlength="2000" rows="4" placeholder="اكتب المواصفات التي تهمك"></textarea></div>
+       <div class="field" id="rrRoomsField"><label for="rrRooms">عدد الغرف</label><input id="rrRooms" name="rooms_text" maxlength="120" placeholder="مثلاً: 4 وصالون"></div>
+       <div class="field" id="rrFinishingField"><label for="rrFinishing">الإكساء</label><select id="rrFinishing" name="finishing" required><option value="">اختر حالة الإكساء</option><option value="على العظم">على العظم</option><option value="إكساء قديم">إكساء قديم</option><option value="إكساء عادي">إكساء عادي</option><option value="إكساء جيد">إكساء جيد</option><option value="إكساء ممتاز">إكساء ممتاز</option><option value="سوبر ديلوكس">سوبر ديلوكس</option></select></div>
+       <div class="field" id="rrDeedField"><label for="rrDeed">نوع الطابو</label><select id="rrDeed" name="deed_type"><option value="">اختر نوع الطابو</option><option value="طابو أخضر">طابو أخضر</option><option value="حكم محكمة">حكم محكمة</option><option value="كاتب بالعدل">كاتب بالعدل</option><option value="جمعية">جمعية</option><option value="سجل مؤقت">سجل مؤقت</option><option value="غير ذلك">غير ذلك</option></select></div>
+       <div class="field" id="rrNassiyaField"><label for="rrNassiya">هل توجد نصية؟</label><select id="rrNassiya" name="has_nassiya"><option value="">اختر</option><option value="true">نعم</option><option value="false">لا</option></select></div>
+       <div class="field" id="rrUtilitiesField"><label for="rrUtilities">هل توجد منافع؟</label><select id="rrUtilities" name="has_utilities"><option value="">اختر</option><option value="true">نعم</option><option value="false">لا</option></select></div>
+       <div class="field"><label for="rrBudgetMin">الميزانية من</label><input id="rrBudgetMin" name="budget_min" type="number" min="0" step="0.01" required placeholder="الحد الأدنى"></div>
+       <div class="field"><label for="rrBudget">الميزانية إلى</label><input id="rrBudget" name="budget_max" type="number" min="1" step="0.01" required placeholder="الحد الأعلى"></div>
+       <div class="field"><label for="rrCurrency">عملة الميزانية</label><select id="rrCurrency" name="currency" required><option value="USD">دولار</option><option value="SYP">ليرة سورية قديمة</option><option value="SYP_NEW">ليرة سورية جديدة</option></select></div>
+       <div class="field" id="rrAdvanceField"><label for="rrAdvance">السلفة الممكنة حتى</label><input id="rrAdvance" name="advance_max" type="number" min="0" step="0.01" placeholder="المبلغ الذي يمكنك دفعه كسلفة"></div>
+       <div class="field" style="grid-column:1/-1"><label for="rrDetails">تفاصيل إضافية (اختياري)</label><textarea id="rrDetails" name="details" maxlength="3000" rows="4" placeholder="اكتب أي شروط أو مواصفات إضافية"></textarea></div>
       </div>
       <div style="display:flex;justify-content:flex-start;margin-top:18px"><button class="btn gold" type="submit">نشر الطلب واستقبال العروض</button></div>
      </form>
@@ -1301,15 +1309,18 @@ function configureReverseRole(){
  }
 }
 function updateReverseRequestFields(){
- const kind=document.getElementById('rrKind')?.value||'شراء',type=document.getElementById('rrType')?.value||'';
- const agricultural=type==='أرض زراعية',shop=type==='محل تجاري',rental=kind==='استئجار';
- const area=document.getElementById('rrAreaField'),rooms=document.getElementById('rrRoomsField'),areaInput=document.getElementById('rrArea'),roomsInput=document.getElementById('rrRooms'),details=document.getElementById('rrDetails'),detailsLabel=document.getElementById('rrDetailsLabel');
- if(area)area.style.display=(agricultural||shop||!rental)?'':'none';
- if(rooms)rooms.style.display=(!agricultural&&!shop&&!rental)?'':'none';
- if(areaInput)areaInput.required=agricultural||shop;
- if(roomsInput)roomsInput.required=!agricultural&&!shop&&!rental;
- if(detailsLabel)detailsLabel.textContent=agricultural?'وصف الأرض الزراعية *':'تفاصيل إضافية';
- if(details){details.required=agricultural;details.placeholder=agricultural?'اكتب وصف الأرض الزراعية، طبيعة الأرض، مصدر المياه وأي تفاصيل مهمة':'اكتب أي مواصفات إضافية تهمك';}
+ const kind=document.getElementById('rrKind')?.value||'شراء',type=document.getElementById('rrType')?.value||'شقة';
+ const shop=type==='محل تجاري',rental=kind==='استئجار';
+ const setField=(id,visible,required=false)=>{const box=document.getElementById(id);if(box)box.style.display=visible?'':'none';const input=box?.querySelector('input,select,textarea');if(input)input.required=visible&&required;};
+ setField('rrFloorField',!shop,!shop);setField('rrRoomsField',!shop,!shop);
+ setField('rrAreaField',shop||!rental,shop||!rental);setField('rrFinishingField',true,true);
+ setField('rrDeedField',shop&&kind==='شراء',shop&&kind==='شراء');
+ setField('rrNassiyaField',shop,shop);setField('rrUtilitiesField',shop,shop);setField('rrAdvanceField',rental,false);
+}
+function openReverseRequestsFromHome(){
+ go('reverseRequests');
+ if(!getCurrentUser()?.token){toast('سجّل الدخول أولاً لنشر طلبك أو متابعة طلباتك');openAuthModal();return;}
+ showReversePanel(isReverseBusinessAccount()?'offices':'create');
 }
 function showReversePanel(which){
  configureReverseRole();
@@ -1320,27 +1331,34 @@ function showReversePanel(which){
  if(which==='notifications')loadReverseNotifications();
  if(which==='create'){const governorate=document.getElementById('rrGovernorate'),user=getCurrentUser();if(governorate&&!governorate.value&&user?.governorate)governorate.value=user.governorate;updateReverseRequestFields();}
 }
+function reverseCurrencyLabel(code){return ({USD:'دولار',SYP:'ليرة سورية قديمة',SYP_NEW:'ليرة سورية جديدة'})[String(code||'').trim()]||'';}
 function escapeReverseHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 async function submitReverseRequest(event){
  event.preventDefault();
- const form=event.currentTarget,button=form.querySelector('button[type="submit"]');button.disabled=true;
+ const user=getCurrentUser();if(!user?.token){toast('سجّل الدخول أولاً حتى تتمكن من نشر طلبك');openAuthModal();return;}
+ const form=event.currentTarget,button=form.querySelector('button[type="submit"]');if(button.disabled)return;
+ button.disabled=true;const oldText=button.textContent;button.textContent='جارٍ نشر طلبك…';
  try{
-  const fd=new FormData(form),body=Object.fromEntries(fd.entries());body.city=body.governorate||'';
-  for(const k of ['area_m2','rooms_count'])if(body[k]==='')body[k]=null;
+  const body=Object.fromEntries(new FormData(form).entries());body.city=body.governorate||'';
+  body.rooms_count=null;body.area_m2=body.area_m2===''?null:Number(body.area_m2);
+  body.budget_min=Number(body.budget_min);body.budget_max=Number(body.budget_max);
+  body.advance_max=body.advance_max===''?null:Number(body.advance_max);
+  body.specifications={finishing:body.finishing||'',deed_type:body.deed_type||'',has_nassiya:body.has_nassiya===''?null:body.has_nassiya==='true',has_utilities:body.has_utilities===''?null:body.has_utilities==='true'};
+  delete body.finishing;delete body.deed_type;delete body.has_nassiya;delete body.has_utilities;
   const editingId=document.getElementById('reverseEditingRequestId')?.value||'';
   const result=await api(editingId?('/api/reverse-requests/'+editingId):'/api/reverse-requests',{method:editingId?'PUT':'POST',body:JSON.stringify(body)});
-  toast(result.message||(editingId?'تم تعديل طلبك':'تم نشر طلبك بنجاح'));form.reset();
-  const editField=document.getElementById('reverseEditingRequestId');if(editField)editField.value='';
-  const submitButton=form.querySelector('button[type="submit"]');if(submitButton)submitButton.textContent='نشر الطلب واستقبال العروض';
-  updateReverseRequestFields();showReversePanel('mine');
- }catch(error){toast(error.message||'تعذر نشر الطلب');}finally{button.disabled=false;}
+  toast(result.message||(editingId?'تم تعديل طلبك':'تم نشر طلبك بنجاح'));
+  form.reset();const editField=document.getElementById('reverseEditingRequestId');if(editField)editField.value='';
+  button.textContent='نشر الطلب واستقبال العروض';updateReverseRequestFields();showReversePanel('mine');
+ }catch(error){toast(error.message||'تعذر نشر الطلب');}
+ finally{button.disabled=false;if(button.textContent==='جارٍ نشر طلبك…')button.textContent=oldText;}
 }
 function reverseRequestCard(q,withOffers){
  const place=[q.governorate,q.area_name].filter(Boolean).join(' · ');
- const facts=[q.area_m2?('المساحة '+q.area_m2+' م²'):null,q.rooms_count?('عدد الغرف '+q.rooms_count):null,q.budget_max?('الميزانية '+q.budget_max+' '+(q.currency||'')):null].filter(Boolean).join(' · ');
+ const facts=[q.area_m2?('المساحة '+q.area_m2+' م²'):null,q.rooms_text?('عدد الغرف '+q.rooms_text):null,q.budget_min||q.budget_max?('الميزانية '+(q.budget_min??'—')+' إلى '+(q.budget_max??'—')+' '+reverseCurrencyLabel(q.currency)):null,q.floor?('الطابق '+q.floor):null,q.finishing?('الإكساء '+q.finishing):null].filter(Boolean).join(' · ');
  const ownerInfo=!withOffers&&q.requester_name?'<p class="muted">ناشر الطلب: '+escapeReverseHtml(q.requester_name)+' · '+(q.requester_type==='business'?'مكتب عقاري':'حساب شخصي')+'</p>':'';
  const controls=withOffers&&q.status==='open'?'<div style="display:flex;gap:9px;flex-wrap:wrap;margin:12px 0"><button class="btn" type="button" onclick="beginEditReverseRequest('+Number(q.id)+')">✏️ تعديل الطلب</button><button class="btn" type="button" style="border-color:#b94a48;color:#e58b88" onclick="deleteMyReverseRequest('+Number(q.id)+')">🗑️ حذف الطلب</button></div>':'';
- return '<article class="market-card" style="padding:18px;margin:12px 0;border:1px solid var(--line);border-radius:16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>'+escapeReverseHtml(q.request_kind+' · '+q.property_type)+'</h3><b style="color:var(--gold2)">'+escapeReverseHtml(q.status==='accepted'?'تم اختيار عرض':q.status==='open'?'مفتوح':'مغلق')+'</b></div>'+ownerInfo+'<p>'+escapeReverseHtml(place)+'</p><p>'+escapeReverseHtml(facts)+'</p>'+(q.details?'<p>'+escapeReverseHtml(q.details)+'</p>':'')+controls+(withOffers?'<div style="margin-top:12px">'+(q.offers||[]).map(o=>'<div style="padding:13px;margin:8px 0;border:1px solid var(--line);border-radius:12px"><b>'+escapeReverseHtml(o.office_name||'مقدم العرض')+'</b><p>'+escapeReverseHtml(o.price)+' '+escapeReverseHtml(o.currency||'')+'</p><p>'+escapeReverseHtml(o.description)+'</p><b>'+escapeReverseHtml(o.status==='accepted'?'تمت الموافقة':o.status==='not_selected'?'لم يتم اختيار العرض':'بانتظار قرارك')+'</b>'+(q.status==='open'&&o.status==='pending'?'<p><button class="btn gold" type="button" onclick="acceptReverseOffer('+Number(q.id)+','+Number(o.id)+')">الموافقة على العرض</button><button class="btn" type="button" onclick="rejectReverseOffer('+Number(q.id)+','+Number(o.id)+')">رفض العرض</button></p>':'')+'</div>').join('')+'</div>':'')+'</article>';
+ return '<article class="market-card" style="padding:18px;margin:12px 0;border:1px solid var(--line);border-radius:16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><h3>'+escapeReverseHtml(q.request_kind+' · '+q.property_type)+'</h3><b style="color:var(--gold2)">'+escapeReverseHtml(q.status==='accepted'?'تم اختيار عرض':q.status==='open'?'مفتوح':'مغلق')+'</b></div>'+ownerInfo+'<p>'+escapeReverseHtml(place)+'</p><p>'+escapeReverseHtml(facts)+'</p>'+(q.details?'<p>'+escapeReverseHtml(q.details)+'</p>':'')+controls+(withOffers?'<div style="margin-top:12px">'+(q.offers||[]).map(o=>'<div style="padding:13px;margin:8px 0;border:1px solid var(--line);border-radius:12px"><b>'+escapeReverseHtml(o.office_name||'مقدم العرض')+'</b><p>'+escapeReverseHtml(o.price)+' '+escapeReverseHtml(reverseCurrencyLabel(o.currency))+'</p><p>'+escapeReverseHtml(o.description)+'</p><b>'+escapeReverseHtml(o.status==='accepted'?'تمت الموافقة':o.status==='not_selected'?'لم يتم اختيار العرض':'بانتظار قرارك')+'</b>'+(q.status==='open'&&o.status==='pending'?'<p><button class="btn gold" type="button" onclick="acceptReverseOffer('+Number(q.id)+','+Number(o.id)+')">الموافقة على العرض</button><button class="btn" type="button" onclick="rejectReverseOffer('+Number(q.id)+','+Number(o.id)+')">رفض العرض</button></p>':'')+'</div>').join('')+'</div>':'')+'</article>';
 }
 function beginEditReverseRequest(id){
  const q=(window.aqariMyReverseRequests||[]).find(x=>Number(x.id)===Number(id));
@@ -1397,12 +1415,12 @@ function acceptedBuyerWhatsAppLink(o){
   'المساحة: '+(o.area_m2||'غير محددة')+' م²',
   'عدد الغرف: '+(o.rooms_count||'غير محدد'),
   'المساحة المطلوبة: '+(o.area_min||'—')+' إلى '+(o.area_max||'—')+' م²',
-  'الميزانية: '+(o.budget_min||'—')+' إلى '+(o.budget_max||'غير محددة')+' '+(o.currency||''),
+  'الميزانية: '+(o.budget_min||'—')+' إلى '+(o.budget_max||'غير محددة')+' '+reverseCurrencyLabel(o.currency),
   'طريقة الدفع: '+(o.payment_method||'غير محددة'),
   'تفاصيل إضافية: '+(o.details||'لا يوجد'),
   '',
   'تفاصيل العرض الذي وافقت عليه:',
-  'السعر: '+(o.price||'—')+' '+(o.offer_currency||''),
+  'السعر: '+(o.price||'—')+' '+reverseCurrencyLabel(o.offer_currency),
   'تفاصيل العرض: '+(o.offer_description||'—'),
   '',
   'نرغب بالتواصل معك لاستكمال التفاصيل والخطوات التالية. شكراً لاستخدامك منصة عقاري AI.'
@@ -1411,7 +1429,7 @@ function acceptedBuyerWhatsAppLink(o){
 }
 async function loadMyOfficeOffers(){
  const target=document.getElementById('reverseOffersList');if(!target)return;target.textContent='جارٍ تحميل عروضك وردودك…';
- try{const data=await api('/api/reverse-requests/my-offers'),rows=data.offers||[];target.innerHTML=rows.length?rows.map(o=>'<article style="padding:16px;margin:12px 0;border:1px solid var(--line);border-radius:14px"><h3>'+escapeReverseHtml(o.request_kind+' · '+o.property_type)+'</h3><p>'+escapeReverseHtml([o.city,o.area_name].filter(Boolean).join(' · '))+'</p><p>عرضك: '+escapeReverseHtml(o.price)+' '+escapeReverseHtml(o.offer_currency)+'</p><p><b>تفاصيل العرض الذي قدمته:</b></p><p>'+escapeReverseHtml(o.offer_description)+'</p><b>'+escapeReverseHtml(o.offer_status==='accepted'?'تمت الموافقة على هذا العرض':o.offer_status==='not_selected'?'لم يتم اختيار العرض':'بانتظار رد صاحب الطلب')+'</b>'+(o.offer_status==='accepted'&&o.buyer_phone?'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><a class="btn gold" href="tel:'+escapeReverseHtml(o.buyer_phone)+'" style="text-decoration:none">📞 اتصال بصاحب الطلب</a><a class="btn" href="'+acceptedBuyerWhatsAppLink(o)+'" target="_blank" rel="noopener" style="text-decoration:none">واتساب صاحب الطلب</a></div>':'')+'</article>').join(''):'<p>لم تقدم أي عروض أو ردود حتى الآن.</p>';}
+ try{const data=await api('/api/reverse-requests/my-offers'),rows=data.offers||[];target.innerHTML=rows.length?rows.map(o=>'<article style="padding:16px;margin:12px 0;border:1px solid var(--line);border-radius:14px"><h3>'+escapeReverseHtml(o.request_kind+' · '+o.property_type)+'</h3><p>'+escapeReverseHtml([o.city,o.area_name].filter(Boolean).join(' · '))+'</p><p>عرضك: '+escapeReverseHtml(o.price)+' '+escapeReverseHtml(reverseCurrencyLabel(o.offer_currency))+'</p><p><b>تفاصيل العرض الذي قدمته:</b></p><p>'+escapeReverseHtml(o.offer_description)+'</p><b>'+escapeReverseHtml(o.offer_status==='accepted'?'تمت الموافقة على هذا العرض':o.offer_status==='not_selected'?'لم يتم اختيار العرض':'بانتظار رد صاحب الطلب')+'</b>'+(o.offer_status==='accepted'&&o.buyer_phone?'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><a class="btn gold" href="tel:'+escapeReverseHtml(o.buyer_phone)+'" style="text-decoration:none">📞 اتصال بصاحب الطلب</a><a class="btn" href="'+acceptedBuyerWhatsAppLink(o)+'" target="_blank" rel="noopener" style="text-decoration:none">واتساب صاحب الطلب</a></div>':'')+'</article>').join(''):'<p>لم تقدم أي عروض أو ردود حتى الآن.</p>';}
  catch(error){target.textContent=error.message||'تعذر تحميل عروضك وردودك';}
 }
 async function acceptReverseOffer(requestId,offerId){
