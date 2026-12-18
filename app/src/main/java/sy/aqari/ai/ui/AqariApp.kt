@@ -1753,30 +1753,62 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
         }
         if (focusPage == AppPage.CLADDING) item {
             var claddingArea by remember { mutableStateOf("") }
-            var claddingBase by remember { mutableStateOf("100") }
-            var claddingLevel by remember { mutableStateOf(1.0) }
+            var claddingLevel by remember { mutableStateOf("ordinary") }
+            var claddingPrices by remember { mutableStateOf<JSONObject?>(null) }
+            var claddingLoading by remember { mutableStateOf(true) }
             var claddingOutput by remember { mutableStateOf("") }
+            LaunchedEffect(Unit) {
+                claddingLoading = true
+                val response = AqariApi.claddingPrices(context)
+                claddingPrices = response.optJSONObject("prices")
+                claddingLoading = false
+            }
+            val levelNames = listOf(
+                "ordinary" to "عادي",
+                "medium" to "متوسط",
+                "premium" to "ممتاز",
+                "super_deluxe" to "سوبر ديلوكس"
+            )
+            val selectedPrice = claddingPrices?.optJSONObject(claddingLevel)
+            val currencyCode = selectedPrice?.optString("currency", "USD") ?: "USD"
+            val currencyLabel = if (currencyCode == "SYP") "ليرة سورية" else "دولار"
+            val meterPrice = selectedPrice?.optDouble("price", Double.NaN) ?: Double.NaN
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("حاسبة الإكساء التفصيلية", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    Text("حاسبة الإكساء", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     OutlinedTextField(claddingArea, { claddingArea = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المساحة (م²)") })
-                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                        FilterChip(selected = claddingLevel == 1.0, onClick = { claddingLevel = 1.0 }, label = { Text("اقتصادي") })
-                        FilterChip(selected = claddingLevel == 1.5, onClick = { claddingLevel = 1.5 }, label = { Text("متوسط") })
-                        FilterChip(selected = claddingLevel == 2.2, onClick = { claddingLevel = 2.2 }, label = { Text("جيد") })
-                        FilterChip(selected = claddingLevel == 3.0, onClick = { claddingLevel = 3.0 }, label = { Text("ممتاز") })
+                    levelNames.chunked(2).forEach { pair ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            pair.forEach { (key, label) ->
+                                FilterChip(
+                                    selected = claddingLevel == key,
+                                    onClick = { claddingLevel = key; claddingOutput = "" },
+                                    label = { Text(label) }
+                                )
+                            }
+                        }
                     }
-                    OutlinedTextField(claddingBase, { claddingBase = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تكلفة المتر الأساسية ($)") })
-                    Button(onClick = {
-                        val a = claddingArea.toDoubleOrNull()
-                        val b = claddingBase.toDoubleOrNull()
-                        claddingOutput = if (a != null && b != null && a > 0 && b > 0) {
-                            val perMeter = b * claddingLevel
-                            val totalCost = a * perMeter
-                            "تكلفة المتر التقديرية: $" + String.format(java.util.Locale.US, "%,.0f", perMeter) +
-                                " · الإجمالي: $" + String.format(java.util.Locale.US, "%,.0f", totalCost)
-                        } else "أدخل مساحة وتكلفة صحيحتين."
-                    }) { Text("احسب التكلفة") }
+                    if (claddingLoading) {
+                        CircularProgressIndicator(color = AqariGold)
+                    } else if (meterPrice.isFinite() && meterPrice > 0) {
+                        Text("سعر المتر: " + String.format(java.util.Locale.US, "%,.2f", meterPrice) + " " + currencyLabel,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                    } else {
+                        Text("تعذر تحميل أسعار الإكساء. تحقق من الاتصال ثم أعد فتح القسم.",
+                            color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                    }
+                    Button(
+                        enabled = !claddingLoading && meterPrice.isFinite() && meterPrice > 0,
+                        onClick = {
+                            val areaValue = claddingArea.trim().replace(',', '.').toDoubleOrNull()
+                            claddingOutput = if (areaValue != null && areaValue > 0) {
+                                val totalCost = areaValue * meterPrice
+                                "سعر المتر: " + String.format(java.util.Locale.US, "%,.2f", meterPrice) + " " + currencyLabel +
+                                    " · الإجمالي: " + String.format(java.util.Locale.US, "%,.2f", totalCost) + " " + currencyLabel
+                            } else "أدخل مساحة صحيحة أكبر من صفر."
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("احسب التكلفة") }
                     if (claddingOutput.isNotBlank()) Text(claddingOutput, color = AqariGold, fontSize = 12.sp)
                 }
             }
