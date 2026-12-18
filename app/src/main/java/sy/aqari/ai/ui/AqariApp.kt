@@ -161,7 +161,7 @@ private fun formatRateTimestamp(raw: String): String {
 private fun extractRateTimestamp(data: JSONObject): String {
     val keys = listOf(
         "timestampUtc", "updatedAt", "updated_at", "lastUpdated", "last_updated",
-        "last_update", "timestamp", "date", "fetchedAt", "fetched_at", "created_at"
+        "last_update", "timestamp", "date", "fetchedAt", "fetched_at", "created_at", "aqariFetchedAt"
     )
     keys.forEach { key ->
         when (val value = data.opt(key)) {
