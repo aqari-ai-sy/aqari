@@ -2571,10 +2571,13 @@ app.post('/api/reverse-requests',requireSession,requireReverseAccount,requireRev
  const hasNassiya=typeof spec.has_nassiya==='boolean'?spec.has_nassiya:null,hasUtilities=typeof spec.has_utilities==='boolean'?spec.has_utilities:null;
  const shop=type==='محل تجاري';
  if(!['دمشق','ريف دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','الحسكة','دير الزور','الرقة','السويداء','درعا','القنيطرة'].includes(governorate)||!['شراء','استئجار'].includes(kind)||!['شقة','محل تجاري'].includes(type)||!Number.isFinite(budget)||budget<=0)return res.status(400).json({error:'حدد المحافظة ونوع الطلب والعقار والميزانية بشكل صحيح'});
- if(budgetMin!==null&&(!Number.isFinite(budgetMin)||budgetMin<0||budgetMin>budget))return res.status(400).json({error:'الحد الأدنى للميزانية غير صحيح'});
+ if(!Number.isFinite(budgetMin)||budgetMin<0||budgetMin>budget)return res.status(400).json({error:'حدد الحد الأدنى والأعلى للميزانية بشكل صحيح'});
  if(shop&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'حدد مساحة المحل بالمتر المربع'});
  if([area,advance].some(v=>v!==null&&(!Number.isFinite(v)||v<0)))return res.status(400).json({error:'تحقق من المساحة والسلفة'});
  if(!address)return res.status(400).json({error:'اكتب عنوان العقار المطلوب'});
+ if(!shop&&(!floor.trim()||!roomsText||!finishing))return res.status(400).json({error:'حدد الطابق وعدد الغرف والإكساء للشقة'});
+ if(shop&&(hasNassiya===null||hasUtilities===null))return res.status(400).json({error:'حدد وجود النصية والمنافع بنعم أو لا'});
+ if(shop&&kind==='شراء'&&!deedType.trim())return res.status(400).json({error:'حدد نوع الطابو للمحل'});
  try{
   const r=await pool.query(`INSERT INTO reverse_property_requests (buyer_phone,request_kind,property_type,governorate,city,area_name,area_m2,rooms_count,rooms_text,address,floor,finishing,deed_type,has_nassiya,has_utilities,advance_max,specifications,budget_min,budget_max,currency,details)
    VALUES($1,$2,$3,$4,$5,$6,$7,NULL,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17,$18,$19,$20) RETURNING id,status,created_at`,
