@@ -129,7 +129,6 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
     // This stays false until the server confirms a valid commercial activation.
     var commercialActivationConfirmed by remember { mutableStateOf(false) }
     var showPublishGate by remember { mutableStateOf(false) }
-    var showSnow by remember { mutableStateOf(true) }
     var showTicker by remember { mutableStateOf(true) }
     var darkMode by remember { mutableStateOf(true) }
     var tickerText by remember { mutableStateOf("عقاري AI — المستشار العقاري الذكي") }
@@ -149,11 +148,6 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
     var devicePerformance by remember { mutableStateOf(preferenceStore.getString("device_performance", "strong") ?: "strong") }
     var musicDisabled by remember { mutableStateOf(preferenceStore.getBoolean("disable_background_music", false)) }
     var fontSize by remember { mutableStateOf(preferenceStore.getFloat("font_size", 14f).coerceIn(12f, 34f)) }
-    var snowEnabled by remember { mutableStateOf(true) }
-    var snowDensity by remember { mutableStateOf(22) }
-    var snowSpeedSeconds by remember { mutableStateOf(12f) }
-    var snowShape by remember { mutableStateOf("❄") }
-    var effectType by remember { mutableStateOf("snow") }
     var fireworksEnabled by remember { mutableStateOf(false) }
     var fireworksRepeatMode by remember { mutableStateOf("visit") }
     var fireworksIntervalSeconds by remember { mutableStateOf(60) }
@@ -190,11 +184,6 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
         maintenanceMessage = maintenance?.optString("message").orEmpty()
         val appEffects = siteConfig.optJSONObject("appEffects")
         if (appEffects != null) {
-            snowEnabled = appEffects.optBoolean("snowEnabled", true)
-            snowDensity = appEffects.optInt("snowDensity", 22).coerceIn(5, 60)
-            snowSpeedSeconds = appEffects.optInt("snowSpeedSeconds", 12).toFloat().coerceIn(5f, 30f)
-            snowShape = appEffects.optString("snowShape", "❄")
-            effectType = appEffects.optString("effectType", "snow")
             fireworksEnabled = appEffects.optBoolean("fireworksEnabled", false)
             fireworksRepeatMode = appEffects.optString("fireworksRepeatMode", "visit")
             fireworksIntervalSeconds = appEffects.optInt("fireworksIntervalSeconds", 60).coerceIn(15, 300)
@@ -448,7 +437,6 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
                             AppPage.TERMS -> LegalInfoPage("سياسة الاستخدام والشروط", TERMS_OF_USE_TEXT)
                         }
                         }
-                        if (showSnow && snowEnabled && devicePerformance != "weak") SnowOverlay(effectType, snowShape, snowSpeedSeconds, snowDensity, devicePerformance)
                         if (fireworksActive) FireworksOverlay()
                     }
                 }
@@ -1324,7 +1312,7 @@ private fun AdvisorPage(context: Context) {
                 else { showSavedSessions = true; scope.launch { refreshSavedSessions() } }
             }) { Icon(Icons.Outlined.History, contentDescription = "المحادثات السابقة", tint = AqariGold) }
             IconButton(onClick = { showLiveCallCard = true }) {
-                Icon(Icons.Outlined.HeadsetMic, contentDescription = "فتح المكالمة الصوتية", tint = AqariGold)
+                Icon(Icons.Outlined.Call, contentDescription = "فتح المكالمة الصوتية", tint = AqariGold)
             }
         }
         if (showSavedSessions) {
@@ -1402,7 +1390,6 @@ private fun AdvisorPage(context: Context) {
                 IconButton(enabled = !busy && (draft.isNotBlank() || imageData.isNotBlank()), onClick = {
                     scope.launch { sendConversationMessage(draft.trim(), image = imageData) }
                 }) { Icon(Icons.Outlined.Send, contentDescription = "إرسال", tint = AqariGold) }
-                OutlinedTextField(value = draft, onValueChange = { draft = it }, modifier = Modifier.weight(1f), placeholder = { Text("اكتب رسالتك...") }, maxLines = 4, enabled = !busy)
                 Box(
                     Modifier.size(44.dp).clip(CircleShape).background(if (isRecording) MaterialTheme.colorScheme.error else AqariGold.copy(alpha = 0.18f))
                         .pointerInput(busy) {
@@ -1410,21 +1397,20 @@ private fun AdvisorPage(context: Context) {
                                 val down = awaitFirstDown(requireUnconsumed = false)
                                 val longPress = awaitLongPressOrCancellation(down.id)
                                 if (longPress != null) {
-                                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                                        startVoiceNoteRecording()
-                                    } else {
-                                        voiceNotePermission.launch(Manifest.permission.RECORD_AUDIO)
-                                    }
+                                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) startVoiceNoteRecording()
+                                    else voiceNotePermission.launch(Manifest.permission.RECORD_AUDIO)
                                     val released = waitForUpOrCancellation()
                                     finishVoiceNoteRecording(released != null)
                                 }
                             }
                         },
                     contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Outlined.Mic, contentDescription = "اضغط مطولاً لتسجيل رسالة صوتية", tint = if (isRecording) Color.White else AqariGold)
-                }
-                OutlinedTextField(value = draft, onValueChange = { draft = it }, modifier = Modifier.weight(1f), placeholder = { Text("اكتب رسالتك...") }, maxLines = 4, enabled = !busy)
+                ) { Icon(Icons.Outlined.Mic, contentDescription = "اضغط مطولاً لتسجيل رسالة صوتية", tint = if (isRecording) Color.White else AqariGold) }
+                OutlinedTextField(
+                    value = draft, onValueChange = { draft = it },
+                    modifier = Modifier.weight(1f),
+                    placeholder = { Text("اكتب رسالتك...") }, maxLines = 4, enabled = !busy
+                )
                 IconButton(enabled = !busy, onClick = { imagePicker.launch("image/*") }) {
                     Icon(Icons.Outlined.Image, contentDescription = "إرفاق صورة", tint = AqariGold)
                 }
@@ -1435,11 +1421,10 @@ private fun AdvisorPage(context: Context) {
 
     if (showLiveCallCard) {
         androidx.compose.ui.window.Dialog(onDismissRequest = { if (!liveActive) showLiveCallCard = false }) {
-            val pulse = rememberInfiniteTransition(label = "call-pulse")
-            val scale by pulse.animateFloat(
-                initialValue = 0.9f, targetValue = 1.12f,
-                animationSpec = infiniteRepeatable(tween(1200), RepeatMode.Reverse),
-                label = "call-pulse-scale"
+            val scale by androidx.compose.animation.core.animateFloatAsState(
+                targetValue = 1f + liveAudioLevel.coerceIn(0f, 1f) * 0.22f,
+                animationSpec = tween(90),
+                label = "call-audio-reactive-scale"
             )
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -1458,33 +1443,37 @@ private fun AdvisorPage(context: Context) {
                     Box(Modifier.size(220.dp), contentAlignment = Alignment.Center) {
                         Canvas(Modifier.fillMaxSize()) {
                             val center = Offset(size.width / 2f, size.height / 2f)
-                            val radius = size.minDimension * 0.28f + liveAudioLevel * 32.dp.toPx()
+                            val radius = size.minDimension * 0.24f + liveAudioLevel * 32.dp.toPx()
                             for (i in 0..3) {
                                 drawCircle(
-                                    color = AqariGold.copy(alpha = 0.20f - i * 0.025f),
-                                    radius = (radius + i * 14.dp.toPx()) * scale,
+                                    color = AqariGold.copy(alpha = if (liveAudioLevel > 0.025f) 0.25f - i * 0.025f else 0.09f - i * 0.01f),
+                                    radius = radius + i * 14.dp.toPx() + liveAudioLevel * 22.dp.toPx(),
                                     center = center,
                                     style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.6.dp.toPx())
                                 )
                             }
                             val cx = center.x
                             val cy = center.y
-                            val sw = 3.dp.toPx()
-                            drawLine(AqariGold, Offset(cx, cy - 42.dp.toPx()), Offset(cx, cy + 34.dp.toPx()), sw)
-                            drawLine(AqariGold, Offset(cx - 43.dp.toPx(), cy - 26.dp.toPx()), Offset(cx + 43.dp.toPx(), cy - 26.dp.toPx()), sw)
-                            drawLine(AqariGold, Offset(cx - 43.dp.toPx(), cy - 26.dp.toPx()), Offset(cx - 43.dp.toPx(), cy + 1.dp.toPx()), sw)
-                            drawLine(AqariGold, Offset(cx + 43.dp.toPx(), cy - 26.dp.toPx()), Offset(cx + 43.dp.toPx(), cy + 1.dp.toPx()), sw)
-                            drawLine(AqariGold, Offset(cx - 58.dp.toPx(), cy + 2.dp.toPx()), Offset(cx - 28.dp.toPx(), cy + 2.dp.toPx()), sw)
-                            drawLine(AqariGold, Offset(cx + 28.dp.toPx(), cy + 2.dp.toPx()), Offset(cx + 58.dp.toPx(), cy + 2.dp.toPx()), sw)
-                            drawLine(AqariGold, Offset(cx - 24.dp.toPx(), cy + 42.dp.toPx()), Offset(cx + 24.dp.toPx(), cy + 42.dp.toPx()), sw)
-                            drawCircle(AqariGold, 4.dp.toPx(), Offset(cx, cy - 42.dp.toPx()))
+                            val sw = 4.dp.toPx()
+                            drawLine(AqariGold, Offset(cx, cy - 58.dp.toPx()), Offset(cx, cy + 42.dp.toPx()), sw)
+                            drawLine(AqariGold, Offset(cx - 54.dp.toPx(), cy - 35.dp.toPx()), Offset(cx + 54.dp.toPx(), cy - 35.dp.toPx()), sw)
+                            drawLine(AqariGold, Offset(cx, cy - 58.dp.toPx()), Offset(cx - 13.dp.toPx(), cy - 48.dp.toPx()), sw)
+                            drawLine(AqariGold, Offset(cx, cy - 58.dp.toPx()), Offset(cx + 13.dp.toPx(), cy - 48.dp.toPx()), sw)
+                            for (side in listOf(-1f, 1f)) {
+                                val x = cx + side * 43.dp.toPx()
+                                drawLine(AqariGold, Offset(x, cy - 35.dp.toPx()), Offset(x - side * 14.dp.toPx(), cy + 3.dp.toPx()), sw * 0.72f)
+                                drawLine(AqariGold, Offset(x, cy - 35.dp.toPx()), Offset(x + side * 14.dp.toPx(), cy + 3.dp.toPx()), sw * 0.72f)
+                                drawArc(AqariGold, 0f, 180f, false, Offset(x - 23.dp.toPx(), cy - 2.dp.toPx()), androidx.compose.ui.geometry.Size(46.dp.toPx(), 22.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
+                            }
+                            drawLine(AqariGold, Offset(cx - 29.dp.toPx(), cy + 43.dp.toPx()), Offset(cx + 29.dp.toPx(), cy + 43.dp.toPx()), sw)
+                            drawCircle(AqariGold, 5.dp.toPx(), Offset(cx, cy - 58.dp.toPx()))
                         }
                     }
                     Box {
                         OutlinedButton(onClick = { showVoiceMenu = true }, border = androidx.compose.foundation.BorderStroke(1.dp, AqariGold), colors = ButtonDefaults.outlinedButtonColors(contentColor = AqariGold)) {
                             Icon(Icons.Outlined.RecordVoiceOver, null)
                             Spacer(Modifier.width(7.dp))
-                            Text(when (selectedVoice) { "Leda" -> "ليدا"; "Puck" -> "باك"; else -> "أويدي" })
+                            Text([["Zephyr","زيفير — مشرق"],["Puck","باك — مرح"],["Charon","شارون — واضح"],["Kore","كوري — حازم"],["Fenrir","فينرير — حماسي"],["Leda","ليدا — شاب"],["Orus","أوروس — حازم وعميق"],["Aoede","أويدي — ناعم"],["Callirrhoe","كاليروهي — هادئ"],["Autonoe","أوتونوئي — مشرق"],["Enceladus","إنسيلادوس — هادئ ونَفَسي"],["Iapetus","يابيتوس — واضح"],["Umbriel","أمبرييل — عفوي"],["Algieba","ألجيبا — سلس"],["Despina","ديسبينا — سلس وهادئ"],["Erinome","إيرينومي — صافي"],["Algenib","ألجنيب — أجش"],["Rasalgethi","راسالغيتي — إخباري"],["Laomedeia","لاوميديا — متحمس"],["Achernar","أخرنار — ناعم جداً"],["Alnilam","ألنيلام — حازم"],["Schedar","شيدار — متوازن"],["Gacrux","غاكروكس — ناضج"],["Pulcherrima","بولشيريما — مباشر"],["Achird","أخيرد — ودود"],["Zubenelgenubi","زوبن الجنوبي — عفوي"],["Vindemiatrix","فينديمياتريكس — لطيف"],["Sadachbia","ساداخبيا — حيوي"],["Sadaltager","سادالتاجر — خبير"],["Sulafat","سولافات — دافئ"]].firstOrNull { it.first == selectedVoice }?.second ?: selectedVoice)
                             Icon(Icons.Outlined.ExpandMore, null)
                         }
                         DropdownMenu(
@@ -1493,7 +1482,38 @@ private fun AdvisorPage(context: Context) {
                             modifier = Modifier.background(Color(0xFF171719)),
                             containerColor = Color(0xFF171719)
                         ) {
-                            listOf("Aoede" to "أويدي — ناعم", "Leda" to "ليدا — شاب", "Puck" to "باك — مرح").forEach { (voice, label) ->
+                            listOf(
+                                "Zephyr" to "زيفير — مشرق",
+                                "Puck" to "باك — مرح",
+                                "Charon" to "شارون — واضح",
+                                "Kore" to "كوري — حازم",
+                                "Fenrir" to "فينرير — حماسي",
+                                "Leda" to "ليدا — شاب",
+                                "Orus" to "أوروس — حازم وعميق",
+                                "Aoede" to "أويدي — ناعم",
+                                "Callirrhoe" to "كاليروهي — هادئ",
+                                "Autonoe" to "أوتونوئي — مشرق",
+                                "Enceladus" to "إنسيلادوس — هادئ ونَفَسي",
+                                "Iapetus" to "يابيتوس — واضح",
+                                "Umbriel" to "أمبرييل — عفوي",
+                                "Algieba" to "ألجيبا — سلس",
+                                "Despina" to "ديسبينا — سلس وهادئ",
+                                "Erinome" to "إيرينومي — صافي",
+                                "Algenib" to "ألجنيب — أجش",
+                                "Rasalgethi" to "راسالغيتي — إخباري",
+                                "Laomedeia" to "لاوميديا — متحمس",
+                                "Achernar" to "أخرنار — ناعم جداً",
+                                "Alnilam" to "ألنيلام — حازم",
+                                "Schedar" to "شيدار — متوازن",
+                                "Gacrux" to "غاكروكس — ناضج",
+                                "Pulcherrima" to "بولشيريما — مباشر",
+                                "Achird" to "أخيرد — ودود",
+                                "Zubenelgenubi" to "زوبن الجنوبي — عفوي",
+                                "Vindemiatrix" to "فينديمياتريكس — لطيف",
+                                "Sadachbia" to "ساداخبيا — حيوي",
+                                "Sadaltager" to "سادالتاجر — خبير",
+                                "Sulafat" to "سولافات — دافئ"
+                            ).forEach { (voice, label) ->
                                 DropdownMenuItem(
                                     text = { Text(label, color = if (selectedVoice == voice) AqariGold else AqariText) },
                                     onClick = { selectedVoice = voice; showVoiceMenu = false },
