@@ -516,7 +516,7 @@ async function loadDuplicateAccounts(){
 }
 $('refreshDuplicateAccountsBtn').onclick=loadDuplicateAccounts;setInterval(refreshDuplicateAlert,60000);
 $('saveDuplicateWarningTemplateBtn').onclick=async()=>{try{await call('/api/admin/duplicate-accounts/warning-template',{method:'PUT',body:JSON.stringify({message:$('duplicateWarningTemplate').value})});notice('duplicateAccountsNotice','تم حفظ نموذج التحذير الافتراضي.')}catch(e){notice('duplicateAccountsNotice',e.message)}};
-async function loadUsers(){async function loadUsers(){
+async function loadUsers(){
  const host=$('usersList');host.textContent='جاري تحميل الحسابات...';
  try{const q=encodeURIComponent($('userSearch').value.trim()),d=await call('/api/admin/users?q='+q);host.replaceChildren();
   if(!d.users.length){host.textContent='لا توجد حسابات مطابقة.';return}
