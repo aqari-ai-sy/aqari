@@ -172,6 +172,7 @@ private fun SectionScreen(section:AdminSection,token:String,api:AdminApi,modifie
  var busy by remember(section.id){mutableStateOf(false)}
  var error by remember(section.id){mutableStateOf("")}
  val scope=rememberCoroutineScope()
+ val releaseList=remember(data){try{JSONObject(data).optJSONArray("releases")?:JSONArray()}catch(_:Exception){JSONArray()}}
  fun refresh(){busy=true;error="";scope.launch{try{data=api.request(section.endpoint,token).toString(2)}catch(e:Exception){error=e.message?:"تعذر تحميل البيانات"}finally{busy=false}}}
  LaunchedEffect(section.id){refresh()}
  LazyColumn(modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
@@ -185,7 +186,6 @@ private fun SectionScreen(section:AdminSection,token:String,api:AdminApi,modifie
   if(error.isNotBlank())item{AdminCard{Text(error,color=Color(0xFFFF7777));TextButton(onClick={refresh()}){Text("إعادة المحاولة")}}}
   if(section.id=="releases") {
    item{Text("سجل الإصدارات",color=Color.White,fontWeight=FontWeight.Bold,fontSize=17.sp)}
-   val releaseList=remember(data){try{JSONObject(data).optJSONArray("releases")?:JSONArray()}catch(_:Exception){JSONArray()}}
    items(releaseList.length()){index->
     val release=releaseList.optJSONObject(index)?:JSONObject()
     ReleaseCard(release,token,api){refresh()}
