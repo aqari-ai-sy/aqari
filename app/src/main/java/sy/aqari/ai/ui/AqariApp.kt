@@ -1905,6 +1905,7 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole) {
     var budgetCurrency by remember { mutableStateOf("USD") }
     var offerPrice by remember { mutableStateOf("") }
     var offerCurrency by remember { mutableStateOf("USD") }
+    var offerAdvance by remember { mutableStateOf("") }
     var offerDescription by remember { mutableStateOf("") }
     var details by remember { mutableStateOf("") }
     var businessView by remember { mutableStateOf("available") }
@@ -2140,13 +2141,14 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole) {
                                     FilterChip(selected = offerCurrency == code, onClick = { offerCurrency = code }, label = { Text(label, fontSize = 10.sp) })
                                 }
                             }
-                            OutlinedTextField(offerDescription, { offerDescription = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل العقار والعرض") }, minLines = 2)
+                            OutlinedTextField(offerAdvance, { offerAdvance = it.filter { ch -> ch.isDigit() || ch == '.' } }, modifier = Modifier.fillMaxWidth(), label = { Text("السلفة") }, singleLine = true)
+                            OutlinedTextField(offerDescription, { offerDescription = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل العرض") }, minLines = 2)
                             Button(enabled = !busy && (offerPrice.toDoubleOrNull()?.let { it > 0 } == true), modifier = Modifier.fillMaxWidth(), onClick = {
                                 scope.launch {
                                     busy = true
-                                    val response = AqariApi.submitOffer(context, requestId, offerPrice.toDoubleOrNull()!!, offerCurrency, offerDescription.trim())
+                                    val response = AqariApi.submitOffer(context, requestId, offerPrice.toDoubleOrNull()!!, offerCurrency, offerDescription.trim(), offerAdvance.toDoubleOrNull())
                                     message = response.optString("message", response.optString("_error", "تعذر إرسال العرض"))
-                                    if (response.optBoolean("success")) { offerPrice = ""; offerDescription = ""; reload() }
+                                    if (response.optBoolean("success")) { offerPrice = ""; offerAdvance = ""; offerDescription = ""; reload() }
                                     busy = false
                                 }
                             }) { Text(if (busy) "جار إرسال العرض..." else "إرسال العرض لصاحب الطلب") }
