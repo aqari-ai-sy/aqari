@@ -1891,9 +1891,17 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole) {
     var propertyType by remember { mutableStateOf("شقة") }
     var governorate by remember { mutableStateOf("") }
     var areaName by remember { mutableStateOf("") }
+    var address by remember { mutableStateOf("") }
+    var floor by remember { mutableStateOf("") }
     var areaM2 by remember { mutableStateOf("") }
     var rooms by remember { mutableStateOf("") }
+    var finishing by remember { mutableStateOf("") }
+    var deedType by remember { mutableStateOf("") }
+    var hasNassiya by remember { mutableStateOf<Boolean?>(null) }
+    var hasUtilities by remember { mutableStateOf<Boolean?>(null) }
+    var budgetMin by remember { mutableStateOf("") }
     var budget by remember { mutableStateOf("") }
+    var advanceMax by remember { mutableStateOf("") }
     var budgetCurrency by remember { mutableStateOf("USD") }
     var offerPrice by remember { mutableStateOf("") }
     var offerCurrency by remember { mutableStateOf("USD") }
@@ -1978,15 +1986,40 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("انشر طلباً جديداً", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(selected = propertyType == "شقة", onClick = { propertyType = "شقة" }, label = { Text("شقة") })
+                            FilterChip(selected = propertyType == "محل تجاري", onClick = { propertyType = "محل تجاري" }, label = { Text("محل") })
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilterChip(selected = requestKind == "شراء", onClick = { requestKind = "شراء" }, label = { Text("شراء") })
                             FilterChip(selected = requestKind == "استئجار", onClick = { requestKind = "استئجار" }, label = { Text("استئجار") })
                         }
-                        OutlinedTextField(propertyType, { propertyType = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نوع العقار") }, singleLine = true)
                         GovernoratePicker(governorate, { governorate = it }, "المحافظة المطلوبة")
-                        OutlinedTextField(areaName, { areaName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المنطقة أو الحي") }, singleLine = true)
-                        OutlinedTextField(areaM2, { areaM2 = it.filter { ch -> ch.isDigit() || ch == '.' } }, modifier = Modifier.fillMaxWidth(), label = { Text("المساحة المطلوبة بالمتر المربع") }, singleLine = true)
-                        OutlinedTextField(rooms, { rooms = it.filter { ch -> ch.isDigit() } }, modifier = Modifier.fillMaxWidth(), label = { Text("عدد الغرف (اختياري)") }, singleLine = true)
-                        OutlinedTextField(budget, { budget = it.filter { ch -> ch.isDigit() || ch == '.' } }, modifier = Modifier.fillMaxWidth(), label = { Text("الميزانية القصوى") }, singleLine = true)
+                        OutlinedTextField(address, { address = it }, modifier = Modifier.fillMaxWidth(), label = { Text("العنوان") })
+                        if (propertyType == "شقة") {
+                            OutlinedTextField(floor, { floor = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الطابق") })
+                            if (requestKind == "شراء") OutlinedTextField(areaM2, { areaM2 = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المساحة بالمتر المربع") })
+                            OutlinedTextField(rooms, { rooms = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عدد الغرف (مثال: 4 غرف وصالون)") })
+                            OutlinedTextField(finishing, { finishing = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الإكساء") })
+                        } else {
+                            OutlinedTextField(areaM2, { areaM2 = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المساحة بالمتر المربع") })
+                            OutlinedTextField(finishing, { finishing = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الإكساء") })
+                            if (requestKind == "شراء") OutlinedTextField(deedType, { deedType = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الطابو") })
+                            Text("هل يوجد نصية؟", color = AqariMuted)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(selected = hasNassiya == true, onClick = { hasNassiya = true }, label = { Text("نعم") })
+                                FilterChip(selected = hasNassiya == false, onClick = { hasNassiya = false }, label = { Text("لا") })
+                            }
+                            Text("هل توجد منافع؟", color = AqariMuted)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(selected = hasUtilities == true, onClick = { hasUtilities = true }, label = { Text("نعم") })
+                                FilterChip(selected = hasUtilities == false, onClick = { hasUtilities = false }, label = { Text("لا") })
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(budgetMin, { budgetMin = it.filter { ch -> ch.isDigit() || ch == '.' } }, modifier = Modifier.weight(1f), label = { Text("الميزانية من") }, singleLine = true)
+                            OutlinedTextField(budget, { budget = it.filter { ch -> ch.isDigit() || ch == '.' } }, modifier = Modifier.weight(1f), label = { Text("إلى") }, singleLine = true)
+                        }
+                        if (requestKind == "استئجار") OutlinedTextField(advanceMax, { advanceMax = it.filter { ch -> ch.isDigit() || ch == '.' } }, modifier = Modifier.fillMaxWidth(), label = { Text("إمكانية دفع سلفة لغاية") }, singleLine = true)
                         Text("عملة الميزانية", color = AqariMuted, fontSize = 12.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             listOf("USD" to "دولار", "SYP" to "ليرة سورية", "SYP_NEW" to "ليرة جديدة").forEach { (code, label) ->
@@ -1995,26 +2028,29 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole) {
                         }
                         OutlinedTextField(details, { details = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل إضافية للطلب") }, minLines = 3)
                         Button(
-                            enabled = !busy && governorate.isNotBlank() && propertyType.isNotBlank() && (budget.toDoubleOrNull()?.let { it > 0 } == true),
+                            enabled = !busy && governorate.isNotBlank() && address.isNotBlank() && propertyType.isNotBlank() && (budget.toDoubleOrNull()?.let { it > 0 } == true) && (budgetMin.isBlank() || (budgetMin.toDoubleOrNull()?.let { it >= 0 && it <= (budget.toDoubleOrNull() ?: 0.0) } == true)) && (propertyType != "محل تجاري" || areaM2.toDoubleOrNull()?.let { it > 0 } == true),
                             modifier = Modifier.fillMaxWidth(),
                             onClick = {
                                 scope.launch {
                                     busy = true
-                                    val body = JSONObject()
-                                        .put("request_kind", requestKind)
-                                        .put("property_type", propertyType.trim())
-                                        .put("governorate", governorate)
-                                        .put("city", governorate)
-                                        .put("area_name", areaName.trim())
-                                        .put("area_m2", areaM2.toDoubleOrNull())
-                                        .put("budget_max", budget.toDoubleOrNull())
-                                        .put("rooms_count", rooms.toIntOrNull())
-                                        .put("currency", budgetCurrency)
-                                        .put("details", details.trim())
+                                    val spec = JSONObject().put("floor", floor.trim()).put("rooms_text", rooms.trim())
+                                        .put("finishing", finishing.trim()).put("deed_type", deedType.trim())
+                                        .put("has_nassiya", hasNassiya).put("has_utilities", hasUtilities)
+                                    val summary = listOf("العنوان: " + address, "الطابق: " + floor, "المساحة: " + areaM2,
+                                        "عدد الغرف: " + rooms, "الإكساء: " + finishing, "الطابو: " + deedType,
+                                        "نصية: " + (hasNassiya?.let { if (it) "نعم" else "لا" } ?: ""),
+                                        "منافع: " + (hasUtilities?.let { if (it) "نعم" else "لا" } ?: ""),
+                                        "السلفة حتى: " + advanceMax, details.trim()).filter { it.substringAfter(": ").isNotBlank() }.joinToString("\n")
+                                    val body = JSONObject().put("request_kind", requestKind).put("property_type", propertyType)
+                                        .put("governorate", governorate).put("city", governorate).put("area_name", address.trim())
+                                        .put("address", address.trim()).put("floor", floor.trim()).put("area_m2", areaM2.toDoubleOrNull())
+                                        .put("rooms_count", null).put("rooms_text", rooms.trim()).put("budget_min", budgetMin.toDoubleOrNull())
+                                        .put("budget_max", budget.toDoubleOrNull()).put("currency", budgetCurrency)
+                                        .put("advance_max", advanceMax.toDoubleOrNull()).put("specifications", spec).put("details", summary)
                                     val response = AqariApi.createReverseRequest(context, body)
                                     message = response.optString("message", response.optString("_error", "تعذر نشر الطلب"))
                                     if (response.optBoolean("success")) {
-                                        budget = ""; areaM2 = ""; rooms = ""; details = ""; areaName = ""
+                                        budget = ""; budgetMin = ""; areaM2 = ""; rooms = ""; details = ""; address = ""; floor = ""; finishing = ""; deedType = ""; advanceMax = ""; hasNassiya = null; hasUtilities = null; areaName = ""
                                         reload()
                                     }
                                     busy = false
@@ -2079,17 +2115,19 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole) {
                         if (row.optString("offer_status").isNotBlank()) Text("حالة العرض: " + row.optString("offer_status"), color = AqariMuted, fontSize = 11.sp)
                         if (row.optString("offer_description").isNotBlank()) Text(row.optString("offer_description"), color = AqariMuted, fontSize = 12.sp)
                         if (row.optString("buyer_phone").isNotBlank()) {
-                            OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
-                                val phone = row.optString("buyer_phone").filter { it.isDigit() || it == '+' }
-                                if (phone.count { it.isDigit() } >= 7) runCatching {
-                                    context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + phone)))
-                                }
-                            }) {
-                                Icon(Icons.Outlined.Call, contentDescription = null)
-                                Spacer(Modifier.width(6.dp))
-                                Text("التواصل مع صاحب الطلب")
+                            val buyerPhone = row.optString("buyer_phone").filter { it.isDigit() || it == '+' }
+                            val buyerName = row.optString("buyer_name").ifBlank { "المشتري" }
+                            val whatsappText = "مرحباً " + buyerName + "، أنا ممثل المكتب العقاري الذي قدّم العرض على منصة عقاري AI. وصلني أنك اطلعت على عرضنا ووافقت عليه عبر منصة عقاري AI.\nتفاصيل طلبك: " + row.optString("property_type") + " - " + row.optString("request_kind") + "، " + row.optString("governorate") + "، " + row.optString("area_name") + "، الميزانية " + row.optString("budget_min") + " إلى " + row.optString("budget_max") + " " + row.optString("currency") + "، " + row.optString("details") + "\nتفاصيل عرض مكتبنا: السعر " + row.optString("price") + " " + row.optString("offer_currency") + "، " + row.optString("offer_description") + "\nنتواصل معك لاستكمال التفاصيل. شكراً لثقتك بعقاري AI."
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(modifier = Modifier.weight(1f), onClick = {
+                                    val link = "https://wa.me/" + buyerPhone + "?text=" + java.net.URLEncoder.encode(whatsappText, "UTF-8")
+                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }
+                                }) { Icon(Icons.Outlined.Chat, null); Spacer(Modifier.width(5.dp)); Text("واتساب") }
+                                OutlinedButton(modifier = Modifier.weight(1f), onClick = {
+                                    if (buyerPhone.count { it.isDigit() } >= 7) runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + buyerPhone))) }
+                                }) { Icon(Icons.Outlined.Call, null); Spacer(Modifier.width(5.dp)); Text("اتصال") }
                             }
-                        } else Text("تظهر بيانات التواصل بعد قبول عرضك من صاحب الطلب.", color = AqariMuted, fontSize = 11.sp)
+                        } else Text("تظهر بيانات التواصل بعد قبول عرضك من المشتري.", color = AqariMuted, fontSize = 11.sp)
                     } else if (role == AccountRole.BUSINESS) {
                         if (closed) {
                             Text("تم إغلاق الطلب، ولا يمكن تقديم عرض جديد.", color = AqariMuted, fontSize = 12.sp)
