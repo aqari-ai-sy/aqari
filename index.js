@@ -2573,6 +2573,7 @@ app.post('/api/reverse-requests',requireSession,requireReverseAccount,requireRev
  if(!['دمشق','ريف دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','الحسكة','دير الزور','الرقة','السويداء','درعا','القنيطرة'].includes(governorate)||!['شراء','استئجار'].includes(kind)||!['شقة','محل تجاري'].includes(type)||!Number.isFinite(budget)||budget<=0)return res.status(400).json({error:'حدد المحافظة ونوع الطلب والعقار والميزانية بشكل صحيح'});
  if(!Number.isFinite(budgetMin)||budgetMin<0||budgetMin>budget)return res.status(400).json({error:'حدد الحد الأدنى والأعلى للميزانية بشكل صحيح'});
  if(shop&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'حدد مساحة المحل بالمتر المربع'});
+ if(!shop&&kind==='شراء'&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'حدد مساحة الشقة بالمتر المربع'});
  if([area,advance].some(v=>v!==null&&(!Number.isFinite(v)||v<0)))return res.status(400).json({error:'تحقق من المساحة والسلفة'});
  if(!address)return res.status(400).json({error:'اكتب عنوان العقار المطلوب'});
  if(!shop&&(!floor.trim()||!roomsText||!finishing))return res.status(400).json({error:'حدد الطابق وعدد الغرف والإكساء للشقة'});
