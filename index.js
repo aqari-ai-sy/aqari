@@ -422,6 +422,14 @@ const marketSchemaReady = (async () => {
 // public utility routes while a suspended user's existing token is still stored.
 app.use(async (req, res, next) => {
   if (!req.path.startsWith('/api/') || req.path.startsWith('/api/admin/')) return next();
+  try {
+    const hash=deviceFingerprint(req);
+    if(hash){
+      await duplicateAccountsSchemaReady;
+      const blocked=await pool.query('SELECT reason FROM account_device_controls WHERE device_hash=$1 AND blocked=TRUE',[hash]);
+      if(blocked.rowCount)return res.status(403).json({error:'تم تقييد هذا الجهاز من إدارة عقاري AI'+(blocked.rows[0].reason?': '+blocked.rows[0].reason:''),code:'DEVICE_BLOCKED'});
+    }
+  } catch(error) { console.error('Device Block Check Error:',error.message); return res.status(503).json({error:'تعذر التحقق من حالة الجهاز حالياً'}); }
   if (['/api/login', '/api/register', '/api/send-otp', '/api/reset-password'].includes(req.path)) return next();
 
   const header = String(req.headers.authorization || '');
