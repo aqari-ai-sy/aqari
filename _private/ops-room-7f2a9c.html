@@ -525,6 +525,21 @@ function openDuplicateDeviceDialog(mode,item){
   submit.onclick=async()=>{if(!item.blocked&&!reason.value.trim()){noticeBox.textContent='اكتب سبب الحظر أولاً.';noticeBox.style.display='block';return}submit.disabled=true;try{await call('/api/admin/duplicate-accounts/'+item.device_hash+'/control',{method:'POST',body:JSON.stringify({blocked:!item.blocked,reason:reason.value.trim(),durationHours:item.blocked?null:(duration.value==='permanent'?null:Number(duration.value))})});overlay.removeAttribute('data-open');await loadDuplicateAccounts()}catch(e){noticeBox.textContent=e.message;noticeBox.style.display='block'}finally{submit.disabled=false}};
  }
 }
+function openSharedIpDialog(mode,item){
+ const phones=item.phones||[];
+ if(!phones.length){alert('لا توجد أرقام مرتبطة بعنوان IP هذا.');return}
+ const overlay=document.getElementById('duplicateActionOverlay')||(()=>{const x=el('div','duplicate-action-overlay');x.id='duplicateActionOverlay';x.innerHTML='<section class="duplicate-action-card" role="dialog" aria-modal="true"><button type="button" class="duplicate-action-close">×</button><h2 id="duplicateActionTitle"></h2><p class="muted duplicate-action-target"></p><div class="duplicate-action-fields"></div><div class="actions"><button type="button" class="primary duplicate-action-submit"></button><button type="button" class="secondary duplicate-action-cancel">إلغاء</button></div><div class="notice duplicate-action-notice"></div></section>';document.body.append(x);x.addEventListener('click',e=>{if(e.target===x||e.target.closest('.duplicate-action-close')||e.target.closest('.duplicate-action-cancel'))x.removeAttribute('data-open')});return x})();
+ overlay.dataset.open='1';const title=overlay.querySelector('#duplicateActionTitle'),target=overlay.querySelector('.duplicate-action-target'),fields=overlay.querySelector('.duplicate-action-fields'),submit=overlay.querySelector('.duplicate-action-submit'),noticeBox=overlay.querySelector('.duplicate-action-notice');
+ fields.replaceChildren();noticeBox.textContent='';noticeBox.style.display='none';target.textContent='الأرقام المستهدفة: '+phones.join(' ، ');
+ const add=(label,node)=>{const w=el('label','duplicate-action-label',label);w.append(node);fields.append(w)};
+ let message,reason,duration;
+ if(mode==='warn'){
+  title.textContent='تحذير للحسابات على عنوان IP المشترك';message=el('textarea','');message.rows=7;message.maxLength=2000;message.value=$('duplicateWarningTemplate').value||'تنبيه من إدارة عقاري AI: رصد النظام استخدام عدة حسابات من عنوان IP مشترك. إذا كانت الحسابات تخص أشخاصاً مختلفين أو تستخدمون شبكة مشتركة، يرجى تجاهل هذا التنبيه والتواصل مع الإدارة عند الحاجة.';add('نص التحذير (يمكن تعديله)',message);submit.textContent='إرسال التحذير';
+ }else{
+  title.textContent='حظر الحسابات المرتبطة بعنوان IP';reason=el('input','');reason.placeholder='سبب الإجراء الإداري';add('سبب الحظر',reason);duration=el('select','');[['1','ساعة واحدة'],['6','6 ساعات'],['24','24 ساعة'],['72','3 أيام'],['168','أسبوع'],['720','شهر'],['2160','3 أشهر'],['8760','سنة'],['permanent','دائم']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;duration.append(o)});add('مدة الحظر',duration);submit.textContent='تأكيد الحظر';
+ }
+ submit.onclick=async()=>{try{submit.disabled=true;const body=mode==='warn'?{message:message.value}:{reason:reason.value,durationHours:duration.value==='permanent'?null:Number(duration.value)};await call('/api/admin/duplicate-accounts/ip/'+item.ip_hash+'/'+mode,{method:'POST',body:JSON.stringify(body)});noticeBox.style.display='block';noticeBox.textContent=mode==='warn'?'تم إرسال التحذير للحسابات المحددة.':'تم تطبيق الحظر على الحسابات المحددة.';await loadDuplicateAccounts()}catch(e){noticeBox.style.display='block';noticeBox.textContent=e.message}finally{submit.disabled=false}};
+}
 async function loadDuplicateAccounts(){
  const host=$('duplicateDevicesList'),ipHost=$('duplicateIpCandidates');host.textContent='جاري تحميل الحسابات...';
  try{
@@ -540,7 +555,14 @@ async function loadDuplicateAccounts(){
    adminCard(host,'جهاز · '+(item.blocked?'محظور':'غير محظور'),meta,actions);
   });
   if(!(d.sharedIpCandidates||[]).length)ipHost.textContent='لا توجد عناوين IP مشتركة بين حسابات مختلفة.';
-  (d.sharedIpCandidates||[]).forEach(item=>adminCard(ipHost,'اشتباه IP مشترك','الأرقام: '+(item.phones||[]).join(' ، ')+' · المنصات: '+(item.platforms||[]).join('، ')+' · آخر نشاط: '+new Date(item.last_seen).toLocaleString('ar')+' · هذا ليس دليلاً على جهاز واحد.'));
+  (d.sharedIpCandidates||[]).forEach(item=>{
+   const meta='الأرقام: '+(item.phones||[]).join(' ، ')+' · المنصات: '+(item.platforms||[]).join('، ')+' · آخر نشاط: '+new Date(item.last_seen).toLocaleString('ar')+' · هذا ليس دليلاً على جهاز واحد.';
+   const actions=[
+    adminButton('حظر الحسابات المرتبطة','danger',()=>openSharedIpDialog('control',item)),
+    adminButton('إرسال تحذير','primary',()=>openSharedIpDialog('warn',item))
+   ];
+   adminCard(ipHost,'اشتباه IP مشترك',meta,actions);
+  });
  }catch(e){host.textContent=e.message}
 }
 $('refreshDuplicateAccountsBtn').onclick=loadDuplicateAccounts;setInterval(refreshDuplicateAlert,60000);
