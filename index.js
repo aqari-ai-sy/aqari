@@ -2501,6 +2501,11 @@ async function notifyAppReleaseUsers(releaseId, notificationKind = 'automatic') 
 
 app.get('/api/admin/releases', requireAdmin, async (_req,res) => {
   try {
+    await pool.query(`CREATE TABLE IF NOT EXISTS app_release_download_stats (
+      release_id BIGINT PRIMARY KEY REFERENCES app_releases(id) ON DELETE CASCADE,
+      download_count BIGINT NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`);
     const r=await pool.query(`SELECT r.*, a.filename AS apk_filename, a.file_size AS apk_size, a.sha256 AS apk_sha256, a.uploaded_at AS apk_uploaded_at,
       COALESCE(ds.download_count,0)::bigint AS download_count
       FROM app_releases r LEFT JOIN app_release_assets a ON a.release_id=r.id
