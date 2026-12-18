@@ -39,6 +39,9 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
 import java.io.ByteArrayOutputStream
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -122,6 +125,28 @@ private enum class AppPage(val title: String, val icon: ImageVector) {
 }
 
 private const val SUPPORT_PHONE = "963950509594"
+
+private fun formatRateTimestamp(raw: String): String {
+    val value = raw.trim()
+    if (value.isBlank() || value == "null") return ""
+    val numeric = value.toLongOrNull()
+    val date = if (numeric != null) {
+        java.util.Date(if (numeric < 10_000_000_000L) numeric * 1000L else numeric)
+    } else {
+        val patterns = listOf("yyyy-MM-dd'T'HH:mm:ss.SSSX", "yyyy-MM-dd'T'HH:mm:ssX", "yyyy-MM-dd HH:mm:ss")
+        patterns.firstNotNullOfOrNull { pattern ->
+            runCatching {
+                SimpleDateFormat(pattern, Locale.US).apply {
+                    timeZone = TimeZone.getTimeZone("UTC")
+                    isLenient = false
+                }.parse(value)
+            }.getOrNull()
+        } ?: return value
+    }
+    return SimpleDateFormat("dd/MM/yyyy - HH:mm", Locale.US).apply {
+        timeZone = TimeZone.getTimeZone("Asia/Damascus")
+    }.format(date)
+}
 
 private fun currencyLabel(code: String): String = when (code) {
     "SYP" -> "ليرة سورية قديمة"
@@ -1879,7 +1904,24 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                             Text(label, color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp)
                         }
                     }
-                    Text("أنجزت " + checked.count { it } + " من " + checklist.size + " نقاط.", color = AqariGold, fontSize = 11.sp)
+                    val completedCount = checked.count { it }
+                    val remainingCount = checklist.size - completedCount
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = AqariGold.copy(alpha = 0.10f)),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.28f))
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text("نتيجة الفحص", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(
+                                if (remainingCount == 0) "اكتملت جميع نقاط الفحص." else "تم إنجاز $completedCount من ${checklist.size} نقاط، والمتبقي $remainingCount.",
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontSize = 12.sp
+                            )
+                            Text("نسبة الإنجاز: " + (completedCount * 100 / checklist.size) + "%", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                        }
+                    }
                 }
             }
         }
@@ -1996,8 +2038,12 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                             Text(if (exchangeLoading) "جار تحديث الأسعار..." else "تحديث الأسعار")
                         }
                         if (exchangeError.isNotBlank()) Text(exchangeError, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
-                        val stamp = exchangeData?.optString("timestampUtc").orEmpty()
-                        if (stamp.isNotBlank()) Text("آخر تحديث للمصدر: $stamp", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                        val stamp = exchangeData?.let { data ->
+                            listOf("timestampUtc", "updatedAt", "timestamp", "lastUpdated")
+                                .firstNotNullOfOrNull { key -> data.optString(key).takeIf { it.isNotBlank() && it != "null" } }
+                        }.orEmpty()
+                        val formattedStamp = formatRateTimestamp(stamp)
+                        if (formattedStamp.isNotBlank()) Text("آخر تحديث: $formattedStamp (بتوقيت دمشق)", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                     }
                 }
             }
@@ -2110,16 +2156,13 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                         "عقد استثمار عقاري",
                         "اتفاق تسوية عقارية"
                     )
-                    contractTypes.chunked(2).forEach { group ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            group.forEach { type ->
-                                FilterChip(
-                                    selected = contractType == type,
-                                    onClick = { contractType = type; contractResult = ""; contractExportStatus = "" },
-                                    label = { Text(type) }
-                                )
-                            }
-                        }
+                    contractTypes.forEach { type ->
+                        FilterChip(
+                            selected = contractType == type,
+                            onClick = { contractType = type; contractResult = ""; contractExportStatus = "" },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text(type) }
+                        )
                     }
                     var contractRegion by remember { mutableStateOf("") }
                     OutlinedTextField(contractRegion, { contractRegion = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المدينة / المنطقة (اختياري)") })
