@@ -669,6 +669,31 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
 @media(max-width:700px){#chat .advisor-hero{min-height:0;padding:22px 19px;border-radius:18px}#chat .advisor-hero-mark{flex-basis:95px;height:100px;margin:0 0 0 3px}#chat .advisor-emblem{width:58px;height:58px;border-radius:19px;font-size:29px}#chat .advisor-orbit-one{width:92px;height:92px}#chat .advisor-orbit-two{width:105px;height:66px}#chat .advisor-hero h1{font-size:25px}#chat .advisor-hero p{font-size:11px}#chat .advisor-trust-line{font-size:9px;gap:7px;flex-wrap:wrap}#chat .advisor-workspace{grid-template-columns:1fr}#chat .advisor-tools-panel{position:static;order:2;padding:14px}#chat .advisor-topic-list{grid-template-columns:repeat(2,minmax(0,1fr))}#chat .advisor-topic{padding:9px 7px;gap:7px}#chat .advisor-topic-icon{flex-basis:31px;height:31px}#chat .advisor-topic b{font-size:10px}#chat .advisor-topic small{font-size:8px}#chat .advisor-sessions-card{display:none}#chat .advisor-messages{min-height:300px;max-height:55vh}#chat .advisor-private-label{display:none}}
 @media(max-width:430px){#chat .advisor-hero{padding:18px 14px}#chat .advisor-hero-mark{flex-basis:70px;height:78px}#chat .advisor-emblem{width:48px;height:48px;font-size:24px}#chat .advisor-orbit-one{width:72px;height:72px}#chat .advisor-orbit-two{width:82px;height:52px}#chat .advisor-hero h1{font-size:22px}#chat .advisor-hero p{font-size:10px}#chat .advisor-chat-head{padding:11px}#chat .advisor-chat-context{margin:11px 10px 0;padding:10px}#chat .advisor-messages{padding:14px 11px}#chat .advisor-composer-wrap{padding:9px 9px 6px}#chat .advisor-chat-footer{padding:9px;flex-wrap:wrap}#chat .advisor-chat-footer .sessions-dropdown{flex-basis:100%}#chat .advisor-topic-list{gap:6px}}
 </style>
+
+<style id="aqari-advisor-expanded-workspace">
+#chat .advisor-workspace{grid-template-columns:minmax(0,1.65fr) minmax(245px,270px);gap:15px;align-items:stretch}
+#chat .advisor-chatbox{min-height:min(78vh,900px);display:flex;flex-direction:column}
+#chat .advisor-messages{flex:1;min-height:480px;max-height:calc(100vh - 390px);overflow-y:auto;overscroll-behavior:contain}
+#chat .advisor-chat-footer{justify-content:flex-start}
+#chat .advisor-chat-footer .chat-new-btn{margin:0}
+#chat .advisor-chat-head .chat-sessions-toggle{display:grid;place-items:center;position:relative;width:39px;height:39px;margin-left:7px;border:1px solid #d9b36f55;border-radius:13px;background:#d9b36f12;color:#e6c47e;cursor:pointer}
+#chat .chat-sessions-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#chat .chat-sessions-toggle span{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 4px;display:grid;place-items:center;border-radius:20px;background:#d9b36f;color:#17130c;font-size:9px;font-weight:800}
+#chat .chat-sessions-backdrop{position:fixed;inset:0;z-index:1190;background:#050607a8;backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
+#chat .chat-sessions-backdrop.open{opacity:1;visibility:visible}
+#chat .chat-sessions-drawer{position:fixed;z-index:1191;top:0;bottom:0;left:0;width:min(390px,88vw);padding:0;border:1px solid #d9b36f35;border-left:0;border-radius:0 20px 20px 0;background:linear-gradient(160deg,#1b1e21,#101316);box-shadow:20px 0 65px #0008;transform:translateX(-105%);transition:transform .28s ease;display:flex;flex-direction:column}
+#chat .chat-sessions-drawer.open{transform:translateX(0)}
+#chat .chat-sessions-drawer-head{display:flex;align-items:center;justify-content:space-between;padding:20px 18px;border-bottom:1px solid #ffffff12}
+#chat .chat-sessions-drawer-head b{display:block;color:#f0dfbf;font-size:15px}
+#chat .chat-sessions-drawer-head small{display:block;margin-top:5px;color:#9b9d98;font-size:10px}
+#chat .chat-sessions-drawer-head button{width:35px;height:35px;border:1px solid #ffffff20;border-radius:11px;background:#ffffff08;color:#e7d3ad;font-size:23px;cursor:pointer}
+#chat .chat-sessions-drawer-content{overflow-y:auto;flex:1;padding:12px}
+#chat .chat-sessions-drawer .session-list{display:grid;gap:8px}
+#chat .chat-sessions-drawer .session-item{display:flex;gap:7px;align-items:center;padding:8px;border:1px solid #ffffff12;border-radius:12px;background:#ffffff05}
+#chat .chat-sessions-drawer .session-open{flex:1;min-width:0;text-align:right}
+@media(max-width:900px){#chat .advisor-workspace{grid-template-columns:minmax(0,1fr)}#chat .advisor-chatbox{min-height:74vh}#chat .advisor-messages{min-height:420px;max-height:calc(100vh - 360px)}#chat .advisor-tools-panel{display:none}}
+@media(max-width:600px){#chat .advisor-chatbox{min-height:calc(100dvh - 180px)}#chat .advisor-messages{min-height:calc(100dvh - 450px);max-height:calc(100dvh - 360px)}#chat .advisor-chat-head .chat-sessions-toggle{margin-left:3px}#chat .advisor-chat-head .live-voice-launch{margin-right:3px}}
+</style>
 </head>
 <body>
 <div id="snow-container" aria-hidden="true"></div>
@@ -753,6 +778,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
     <div class="advisor-head-copy"><b>عقاري AI</b><div><span class="online"></span> جاهز للاستشارة</div></div>
     <div class="advisor-head-spacer"></div>
     <span class="advisor-private-label">محادثة خاصة</span>
+    <button type="button" id="chatSessionsToggle" class="chat-sessions-toggle" onclick="openChatSessionsDrawer()" aria-label="المحادثات السابقة" title="المحادثات السابقة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7M4 5v14"/></svg><span id="chatSessionsCount">0</span></button>
     <button type="button" id="liveVoiceBtn" class="live-voice-launch" aria-label="محادثة صوتية مباشرة" title="محادثة صوتية مباشرة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.8c0-.9.7-1.6 1.6-1.6h2.2c.7 0 1.3.5 1.5 1.2l.8 3.1c.2.7-.1 1.4-.7 1.8l-1.5 1.1a14.2 14.2 0 0 0 5.7 5.7l1.1-1.5c.4-.6 1.1-.9 1.8-.7l3.1.8c.7.2 1.2.8 1.2 1.5v2.2c0 .9-.7 1.6-1.6 1.6C10.7 20 4 13.3 4 5.4c0-.3.4-.6 1-.6Z"/></svg></button>
    </div>
    <div class="advisor-chat-context"><span class="advisor-context-icon">✦</span><div><b>أهلاً بك في مستشارك العقاري</b><small>اكتب سؤالك بالتفصيل، أو أرفق صورة لعقد أو مستند حتى نساعدك على فهمه.</small></div></div>
@@ -769,7 +795,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
     </div>
     <div class="composer-caption">Enter للإرسال · Shift + Enter لسطر جديد · التسجيل الصوتي متاح من زر الميكروفون</div>
    </div>
-   <div class="advisor-chat-footer"><button type="button" class="chat-new-btn" onclick="startNewChat()">＋ محادثة جديدة</button><details id="chatSessionsWrap" class="sessions-dropdown"><summary><span class="sessions-summary-icon">◷</span><span class="sessions-summary-title">المحادثات السابقة</span><span id="chatSessionsCount" class="sessions-count">0</span><span class="sessions-chevron">⌄</span></summary><div id="chatSessions" class="session-list"></div></details></div>
+   <div class="advisor-chat-footer"><button type="button" class="chat-new-btn" onclick="startNewChat()">＋ محادثة جديدة</button></div>
   </main>
   <aside class="panel chat-side advisor-tools-panel">
    <div class="advisor-tools-heading"><span>✦</span><div><b>كيف أقدر أساعدك؟</b><small>اختر موضوعاً للبدء</small></div></div>
@@ -783,6 +809,11 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
    <div class="advisor-sessions-card"><div class="advisor-sessions-icon">◷</div><div><b>احتفظ بمتابعة استشاراتك</b><small>تجد محادثاتك السابقة أسفل نافذة الدردشة.</small></div></div>
   </aside>
  </div>
+ <div class="chat-sessions-backdrop" id="chatSessionsBackdrop" onclick="closeChatSessionsDrawer()" aria-hidden="true"></div>
+ <aside class="chat-sessions-drawer" id="chatSessionsDrawer" aria-label="المحادثات السابقة" aria-hidden="true">
+  <div class="chat-sessions-drawer-head"><div><b>المحادثات السابقة</b><small>تابع استشاراتك المحفوظة</small></div><button type="button" onclick="closeChatSessionsDrawer()" aria-label="إغلاق القائمة">×</button></div>
+  <div id="chatSessionsWrap" class="chat-sessions-drawer-content"><div id="chatSessions" class="session-list"></div></div>
+ </aside>
  <div class="chat-image-lightbox" id="chatImageLightbox" hidden onclick="closeChatImagePreview()"><button type="button" aria-label="إغلاق الصورة" onclick="closeChatImagePreview(event)">×</button><img id="chatImageFull" alt="الصورة المرفقة بالحجم الكامل" onclick="event.stopPropagation()"></div>
 </section>
   <section class="page" id="agencies"><div class="agency-hero"><div class="agency-hero-copy"><div class="agency-hero-kicker">AQARI AI · PRIVATE REAL ESTATE DIRECTORY</div><h2>دليل النخبة العقارية</h2><p>وجهتك إلى المكاتب العقارية الموثّقة. أسماء موثوقة، حضور راقٍ، وتواصل مباشر بكل سهولة.</p></div></div><div class="eyebrow">CURATED REAL ESTATE OFFICES</div><h1 class="page-title">دليل المكاتب العقارية</h1><p class="sub">اكتشف المكاتب، قارن حضورها وخدماتها، وتواصل مع المكتب المناسب.</p><div class="agency-toolbar"><div class="agency-search-wrap"><span>⌕</span><input id="agencySearch" type="search" placeholder="ابحث باسم المكتب أو المنطقة..." oninput="filterAgencies()"></div><div class="agency-count" id="agencyCount">جارٍ تحميل الدليل…</div></div><div id="agencyList" class="agency-list"><div class="agency-state"><span class="agency-state-icon">⌂</span><strong>جارٍ تحميل المكاتب العقارية</strong><span>لحظات ونجهّز لك الدليل…</span></div></div></section>
@@ -2154,7 +2185,9 @@ async function handleRegister(){const phone=document.getElementById('regPhone').
 async function handleForgotPassword(){const phone=document.getElementById('forgotPhone').value,code=document.getElementById('forgotOtp').value,newPassword=document.getElementById('forgotPassword').value,error=document.getElementById('forgotError');if(code.length!==6||newPassword.length<6){error.textContent='أدخل رمزاً صحيحاً وكلمة مرور من 6 أحرف على الأقل';error.style.display='block';return}try{await api('/api/reset-password',{method:'POST',body:JSON.stringify({phone:formatPhoneNumber(phone),verificationId:currentVerificationId,code,newPassword})});currentVerificationId=null;switchAuthView('login');toast('تم تغيير كلمة المرور')}catch(e){error.textContent=e.message;error.style.display='block'}}
 async function saveChatHistory(){const user=getCurrentUser();if(!user||!user.phone||!chatHistory.length)return;if(!currentSessionId)currentSessionId='session_'+Date.now();const first=chatHistory.find(m=>m.role==='user');const title=(first&&first.text?first.text:'محادثة بصورة').slice(0,35);try{await api('/api/save-chat',{method:'POST',body:JSON.stringify({phone:user.phone,sessionId:currentSessionId,history:chatHistory,title})});await loadSessionsList()}catch(e){toast('تعذر حفظ المحادثة: '+e.message)}}
 async function loadSessionsList(){const user=getCurrentUser(),box=document.getElementById('chatSessions'),count=document.getElementById('chatSessionsCount');if(!box||!user||!user.phone)return;try{const d=await api('/api/get-sessions',{method:'POST',body:JSON.stringify({phone:user.phone})});box.innerHTML='';const sessions=Array.isArray(d.sessions)?d.sessions:[];if(count)count.textContent=sessions.length;if(!sessions.length){const empty=document.createElement('div');empty.className='sessions-empty';empty.textContent='ما عندك محادثات محفوظة لسا.';box.append(empty);return}sessions.forEach(s=>{const row=document.createElement('div'),open=document.createElement('button'),del=document.createElement('button'),icon=document.createElement('span'),title=document.createElement('span');row.className='session-item';open.type='button';open.className='session-open';icon.className='session-icon';icon.textContent='◷';title.className='session-title';title.textContent=s.title||'محادثة بدون عنوان';open.append(icon,title);open.onclick=()=>openSession(s.id);del.type='button';del.className='session-delete';del.textContent='حذف';del.title='حذف المحادثة';del.onclick=()=>deleteSession(s.id);row.append(open,del);box.append(row)})}catch(e){box.innerHTML='<div class="sessions-empty">تعذر تحميل المحادثات السابقة</div>'}}
-async function openSession(id){const user=getCurrentUser();if(!user)return;try{const d=await api('/api/get-chat',{method:'POST',body:JSON.stringify({phone:user.phone,sessionId:id})});currentSessionId=id;chatHistory=d.history||[];const m=document.getElementById('messages');m.innerHTML='';chatHistory.forEach(x=>addMsg(x.text||'',x.role==='assistant'?'ai':'user'));const dropdown=document.getElementById('chatSessionsWrap');if(dropdown)dropdown.open=false}catch(e){toast('تعذر فتح المحادثة: '+e.message)}}
+function openChatSessionsDrawer(){const drawer=document.getElementById('chatSessionsDrawer'),backdrop=document.getElementById('chatSessionsBackdrop');if(!drawer||!backdrop)return;drawer.classList.add('open');backdrop.classList.add('open');drawer.setAttribute('aria-hidden','false');backdrop.setAttribute('aria-hidden','false');loadSessionsList()}
+function closeChatSessionsDrawer(){const drawer=document.getElementById('chatSessionsDrawer'),backdrop=document.getElementById('chatSessionsBackdrop');if(!drawer||!backdrop)return;drawer.classList.remove('open');backdrop.classList.remove('open');drawer.setAttribute('aria-hidden','true');backdrop.setAttribute('aria-hidden','true')}
+async function openSession(id){const user=getCurrentUser();if(!user)return;try{const d=await api('/api/get-chat',{method:'POST',body:JSON.stringify({phone:user.phone,sessionId:id})});currentSessionId=id;chatHistory=d.history||[];const m=document.getElementById('messages');m.innerHTML='';chatHistory.forEach(x=>addMsg(x.text||'',x.role==='assistant'?'ai':'user'));closeChatSessionsDrawer()}catch(e){toast('تعذر فتح المحادثة: '+e.message)}}
 async function deleteSession(id){const user=getCurrentUser();if(!user||!confirm('حذف هذه المحادثة؟'))return;try{await api('/api/clear-chat',{method:'POST',body:JSON.stringify({phone:user.phone,sessionId:id})});if(currentSessionId===id){currentSessionId=null;chatHistory=[];startNewChat()}loadSessionsList()}catch(e){toast(e.message)}}
 function startNewChat(){chatHistory=[];currentSessionId=null;document.getElementById('messages').innerHTML='';addMsg('أهلاً فيك! 👋 كيف فيني ساعدك؟','ai')}
 let chatImageProcessId=0;
