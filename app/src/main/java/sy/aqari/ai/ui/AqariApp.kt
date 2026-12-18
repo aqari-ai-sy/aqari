@@ -77,7 +77,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.border
+import androidx.compose.foundation.border
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
@@ -639,7 +639,7 @@ fun AqariApp(
 
                             AppPage.CONTRACT_COMPARE, AppPage.CHECKLIST, AppPage.PROPERTY_CARD,
                             AppPage.WHATSAPP_OFFERS, AppPage.EXCHANGE, AppPage.AD_WRITER,
-                            AppPage.CONTRACT_DRAFTS -> ToolsPage(context, page)
+                            AppPage.CONTRACT_DRAFTS, AppPage.CLADDING, AppPage.SHARES -> ToolsPage(context, page)
                             AppPage.ADVISOR -> AdvisorPage(context)
                             AppPage.OFFICES -> OfficesPage(context)
                             AppPage.NOTIFICATIONS -> NotificationsPage(context) { notification ->
