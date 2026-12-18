@@ -2183,19 +2183,36 @@ app.put('/api/admin/duplicate-accounts/warning-template', requireAdmin, async(re
 
 app.get('/api/admin/users', requireAdmin, async (req,res) => {
   try {
+    await accountSuspensionSchemaReady;
     const q=String(req.query.q||'').trim().slice(0,100);
+    await pool.query("UPDATE users SET is_suspended=FALSE,suspension_reason=NULL,suspended_at=NULL,suspended_until=NULL,session_version=session_version+1 WHERE is_suspended=TRUE AND suspended_until IS NOT NULL AND suspended_until<=NOW()");
     const result=await pool.query(
-      "SELECT u.id,u.name,u.phone,u.created_at,u.is_suspended,u.suspension_reason,u.is_business_account,u.business_subscription_expires_at,(SELECT max(cs.updated_at) FROM chat_sessions cs WHERE cs.user_phone=u.phone) AS last_activity FROM users u WHERE ($1='' OR u.phone ILIKE '%'||$1||'%' OR COALESCE(u.name,'') ILIKE '%'||$1||'%') ORDER BY u.created_at DESC LIMIT 250",
+      "SELECT u.id,u.name,u.phone,u.created_at,u.is_suspended,u.suspension_reason,u.suspended_at,u.suspended_until,u.is_business_account,u.business_subscription_expires_at,(SELECT max(cs.updated_at) FROM chat_sessions cs WHERE cs.user_phone=u.phone) AS last_activity FROM users u WHERE ($1='' OR u.phone ILIKE '%'||$1||'%' OR COALESCE(u.name,'') ILIKE '%'||$1||'%') ORDER BY u.created_at DESC LIMIT 250",
       [q]
     );
     res.json({success:true,users:result.rows});
   } catch(error){console.error('Admin Users Error:',error.message);res.status(500).json({error:'تعذر جلب الحسابات'});}
 });
 app.post('/api/admin/users/:id/status', requireAdmin, async (req,res) => {
-  const id=Number(req.params.id), suspended=req.body?.suspended===true, reason=String(req.body?.reason||'').trim().slice(0,500);
+  const id=Number(req.params.id), action=String(req.body?.action||'');
+  const reason=String(req.body?.reason||'').trim().slice(0,500);
   if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'معرّف الحساب غير صالح'});
+  if(!['suspend','ban','unblock'].includes(action))return res.status(400).json({error:'إجراء إداري غير معروف'});
+  if(action!=='unblock'&&reason.length<3)return res.status(400).json({error:'اكتب سبباً واضحاً للتعليق أو الحظر'});
   try {
-    const result=await pool.query('UPDATE users SET is_suspended=$1,suspension_reason=$2,suspended_at=CASE WHEN $1 THEN now() ELSE NULL END,session_version=session_version+1 WHERE id=$3 RETURNING id,is_suspended',[suspended,reason,id]);
+    await accountSuspensionSchemaReady;
+    let result;
+    if(action==='unblock'){
+      result=await pool.query("UPDATE users SET is_suspended=FALSE,suspension_reason=NULL,suspended_at=NULL,suspended_until=NULL,session_version=session_version+1 WHERE id=$1 RETURNING id,is_suspended,suspended_at,suspended_until,suspension_reason",[id]);
+    }else if(action==='ban'){
+      result=await pool.query("UPDATE users SET is_suspended=TRUE,suspension_reason=$2,suspended_at=NOW(),suspended_until=NULL,session_version=session_version+1 WHERE id=$1 RETURNING id,is_suspended,suspended_at,suspended_until,suspension_reason",[id,reason]);
+    }else{
+      const amount=Number(req.body?.amount),unit=String(req.body?.unit||'');
+      if(!Number.isInteger(amount)||amount<1||amount>8760||!['hours','days','weeks'].includes(unit))return res.status(400).json({error:'حدد مدة صحيحة بالساعات أو الأيام أو الأسابيع'});
+      const hours=amount*(unit==='weeks'?168:unit==='days'?24:1);
+      if(hours>8760)return res.status(400).json({error:'مدة التعليق لا يمكن أن تتجاوز سنة'});
+      result=await pool.query("UPDATE users SET is_suspended=TRUE,suspension_reason=$2,suspended_at=NOW(),suspended_until=NOW()+($3::int*INTERVAL '1 hour'),session_version=session_version+1 WHERE id=$1 RETURNING id,is_suspended,suspended_at,suspended_until,suspension_reason",[id,reason,hours]);
+    }
     if(!result.rowCount)return res.status(404).json({error:'الحساب غير موجود'});
     res.json({success:true,user:result.rows[0]});
   } catch(error){console.error('Admin User Status Error:',error.message);res.status(500).json({error:'تعذر تحديث حالة الحساب'});}
