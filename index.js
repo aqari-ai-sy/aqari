@@ -2681,7 +2681,7 @@ app.post('/api/reverse-requests/:id/evaluate',requireSession,requireReverseAccou
 app.get('/api/reverse-requests/available',requireSession,requireReverseAccount,requireReverseAccountType('business'),async(req,res)=>{
  await reverseRequestsSchemaReady;
  try{
-  const r=await pool.query(`SELECT q.id,q.request_kind,q.property_type,q.governorate,q.governorate AS city,q.area_name,q.area_m2,q.rooms_count,q.budget_min,q.budget_max,q.currency,q.details,q.created_at,owner.name AS requester_name,owner.account_type AS requester_type
+  const r=await pool.query(`SELECT q.id,q.request_kind,q.property_type,q.governorate,q.governorate AS city,q.area_name,q.address,q.floor,q.area_m2,q.rooms_count,q.rooms_text,q.finishing,q.deed_type,q.has_nassiya,q.has_utilities,q.advance_max,q.budget_min,q.budget_max,q.currency,q.details,q.created_at,owner.name AS requester_name,owner.account_type AS requester_type
    FROM reverse_property_requests q
    JOIN users owner ON owner.phone=q.buyer_phone
    JOIN users viewer ON viewer.phone=$1
@@ -2765,9 +2765,9 @@ app.post('/api/reverse-requests/:requestId/accept/:offerId',requireSession,requi
   if(!o.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'العرض غير متاح'});}
   await client.query("UPDATE reverse_property_requests SET status='accepted',accepted_offer_id=$1,updated_at=NOW() WHERE id=$2",[offerId,requestId]);
   await client.query("UPDATE reverse_property_offers SET status=CASE WHEN id=$1 THEN 'accepted' ELSE 'not_selected' END WHERE request_id=$2",[offerId,requestId]);
-  const acceptedOffer=await client.query('SELECT price,currency,description FROM reverse_property_offers WHERE id=$1 AND request_id=$2',[offerId,requestId]);
+  const acceptedOffer=await client.query('SELECT price,currency,description,advance_amount FROM reverse_property_offers WHERE id=$1 AND request_id=$2',[offerId,requestId]);
   const accepted=acceptedOffer.rows[0]||{};
-  const notificationDetails='تم قبول عرضكم. تفاصيل العرض: السعر '+accepted.price+' '+accepted.currency+'. التفاصيل: '+(accepted.description||'لا توجد تفاصيل إضافية')+'. رقم تواصل صاحب الطلب متاح الآن ضمن قسم عروضك.';
+  const notificationDetails='تم قبول عرضكم. تفاصيل العرض: السعر '+accepted.price+' '+accepted.currency+'. السلفة: '+(accepted.advance_amount??'غير محددة')+'. التفاصيل: '+(accepted.description||'لا توجد تفاصيل إضافية')+'. رقم تواصل المشتري متاح الآن ضمن قسم عروضك.';
   await client.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id)
    VALUES($1,'تم قبول عرضكم على الطلب العقاري',$2,'reverse_offer_accepted',$3)`,[o.rows[0].office_phone,notificationDetails,requestId]);
   await client.query('COMMIT');res.json({success:true,message:'تمت الموافقة على العرض وإشعار الطرف الآخر.',contact_phone:q.rows[0].buyer_phone});
