@@ -2134,6 +2134,9 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole, onRoleResol
                     if (row.optString("details").isNotBlank()) Text(row.optString("details"), color = AqariMuted, fontSize = 12.sp, lineHeight = 18.sp)
 
                     if (role == AccountRole.BUSINESS && isMyOfferList) {
+                        if (navigationOfferId > 0L && row.optLong("offer_id") == navigationOfferId) {
+                            Text("العرض الذي وافقت عليه", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        }
                         Text("عرض مكتبك: " + row.optString("price") + " " + currencyLabel(row.optString("offer_currency", row.optString("currency"))), color = AqariGold, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                         if (row.optString("offer_status").isNotBlank()) Text("حالة العرض: " + row.optString("offer_status"), color = AqariMuted, fontSize = 11.sp)
                         if (row.optString("offer_description").isNotBlank()) Text(row.optString("offer_description"), color = AqariMuted, fontSize = 12.sp)
@@ -2212,6 +2215,9 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole, onRoleResol
                             val rejected = offerStatus.equals("rejected", true)
                             Card(colors = CardDefaults.cardColors(containerColor = AqariBlack.copy(alpha = 0.55f)), shape = RoundedCornerShape(12.dp)) {
                                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    if (navigationOfferId > 0L && offer.optLong("id") == navigationOfferId) {
+                                        Text("العرض الذي وصلك الإشعار بشأنه", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                    }
                                     Text(offer.optString("office_name", "مكتب عقاري"), color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                     Text(offer.optString("price") + " " + currencyLabel(offer.optString("currency", "USD")), color = AqariText, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                                     if (offer.optString("description").isNotBlank()) Text(offer.optString("description"), color = AqariMuted, fontSize = 12.sp, lineHeight = 18.sp)
