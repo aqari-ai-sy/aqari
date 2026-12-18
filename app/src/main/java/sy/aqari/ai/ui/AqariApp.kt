@@ -686,6 +686,7 @@ private fun featureKeyForPage(page: AppPage): String? = when (page) {
     AppPage.PRIVACY -> "privacy_policy"
     AppPage.TERMS -> "terms_policy"
     AppPage.APP_DOWNLOAD -> "app_download"
+    AppPage.APP_INFO -> null
     AppPage.NOTIFICATIONS -> null
 }
 
