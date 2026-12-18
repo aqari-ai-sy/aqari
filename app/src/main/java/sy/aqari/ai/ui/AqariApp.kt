@@ -2106,7 +2106,7 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole) {
                     }
                     Text(listOf(row.optString("governorate"), row.optString("area_name")).filter { it.isNotBlank() }.joinToString(" · "), color = AqariGold, fontSize = 12.sp)
                     val budgetText = row.optString("budget_max")
-                    if (budgetText.isNotBlank() && budgetText != "null") Text("الميزانية القصوى: " + budgetText + " " + currencyLabel(row.optString("currency")), color = AqariText, fontSize = 12.sp)
+                    if (budgetText.isNotBlank() && budgetText != "null") Text("الميزانية: " + row.optString("budget_min") + " إلى " + budgetText + " " + currencyLabel(row.optString("currency")), color = AqariText, fontSize = 12.sp)
                     if (row.optString("area_m2").isNotBlank() && row.optString("area_m2") != "null") Text("المساحة: " + row.optString("area_m2") + " م²", color = AqariMuted, fontSize = 11.sp)
                     if (row.optString("rooms_count").isNotBlank() && row.optString("rooms_count") != "null") Text("عدد الغرف: " + row.optString("rooms_count"), color = AqariMuted, fontSize = 11.sp)
                     if (row.optString("details").isNotBlank()) Text(row.optString("details"), color = AqariMuted, fontSize = 12.sp, lineHeight = 18.sp)
