@@ -2681,7 +2681,7 @@ app.post('/api/reverse-requests/:id/evaluate',requireSession,requireReverseAccou
 app.get('/api/reverse-requests/available',requireSession,requireReverseAccount,requireReverseAccountType('business'),async(req,res)=>{
  await reverseRequestsSchemaReady;
  try{
-  const r=await pool.query(`SELECT q.id,q.request_kind,q.property_type,q.governorate,q.governorate AS city,q.area_name,q.area_m2,q.rooms_count,q.budget_max,q.currency,q.details,q.created_at,owner.name AS requester_name,owner.account_type AS requester_type
+  const r=await pool.query(`SELECT q.id,q.request_kind,q.property_type,q.governorate,q.governorate AS city,q.area_name,q.area_m2,q.rooms_count,q.budget_min,q.budget_max,q.currency,q.details,q.created_at,owner.name AS requester_name,owner.account_type AS requester_type
    FROM reverse_property_requests q
    JOIN users owner ON owner.phone=q.buyer_phone
    JOIN users viewer ON viewer.phone=$1
