@@ -36,8 +36,10 @@ class AqariFirebaseMessagingService : FirebaseMessagingService() {
             message.data["related_id"]?.let { putExtra("notification_request_id", it) }
             message.data["related_offer_id"]?.let { putExtra("notification_offer_id", it) }
         }
+        val pendingRequestCode = message.data["notification_id"]?.toLongOrNull()
+            ?.rem(Int.MAX_VALUE.toLong())?.toInt() ?: System.currentTimeMillis().toInt()
         val pending = PendingIntent.getActivity(
-            this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            this, pendingRequestCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(this, PushNotifications.CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
