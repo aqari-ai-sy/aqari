@@ -2185,10 +2185,26 @@ private fun ReverseRequestsPage(
                                         .put("specifications", spec).put("details", details.trim())
                                     try {
                                         val response = AqariApi.createReverseRequest(context, body)
-                                        if (response.optBoolean("success")) {
+                                        var posted = response.optBoolean("success")
+                                        if (!posted) {
+                                            // The server may commit the request while the response is lost.
+                                            // Verify the newest saved request before reporting failure or inviting a duplicate.
+                                            val verification = AqariApi.myReverseRequests(context)
+                                            val latest = verification.optJSONArray("requests")?.optJSONObject(0)
+                                            posted = verification.optBoolean("success") && latest != null &&
+                                                latest.optString("request_kind") == requestKind &&
+                                                latest.optString("property_type") == propertyType &&
+                                                latest.optString("governorate") == governorate &&
+                                                latest.optString("address", latest.optString("area_name")) == address.trim() &&
+                                                latest.optString("budget_max") == (budget.toDoubleOrNull()?.toString() ?: "") &&
+                                                latest.optString("currency") == budgetCurrency
+                                        }
+                                        if (posted) {
                                             message = response.optString("message").ifBlank { "تم نشر طلبك بنجاح." }
                                             budget = ""; budgetMin = ""; areaM2 = ""; rooms = ""; details = ""; address = ""; floor = ""; finishing = ""; deedType = ""; advanceMax = ""; hasNassiya = null; hasUtilities = null; areaName = ""
                                             reload()
+                                        } else {
+                                            message = response.optString("_error").ifBlank { response.optString("message", "تعذر نشر الطلب. تحقق من البيانات وحاول مجدداً.") }
                                         }
                                     } catch (e: Exception) {
                                         message = e.message ?: "تعذر نشر الطلب بسبب مشكلة اتصال."
