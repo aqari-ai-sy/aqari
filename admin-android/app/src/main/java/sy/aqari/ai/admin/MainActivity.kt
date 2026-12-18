@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -16,302 +17,824 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
-import org.json.JSONTokener
 import java.util.concurrent.TimeUnit
 
-private val Gold=Color(0xFFD4AF37)
-private val Background=Color(0xFF101114)
-private val SurfaceDark=Color(0xFF1B1D22)
-private val Muted=Color(0xFF9A9DA5)
-private const val API_BASE="https://aqari-backend-b6sk.onrender.com"
+private val Gold = Color(0xFFD6B45A)
+private val GoldDark = Color(0xFF3A321F)
+private val Bg = Color(0xFF0B0D11)
+private val Panel = Color(0xFF171A20)
+private val Panel2 = Color(0xFF222630)
+private val Muted = Color(0xFFA5AAB5)
+private val Green = Color(0xFF65C99A)
+private val Red = Color(0xFFE47C7C)
+private val Blue = Color(0xFF83B8F2)
+private const val API = "https://aqari-backend-b6sk.onrender.com"
 
-private data class AdminSection(val id:String,val title:String,val endpoint:String,val icon:androidx.compose.ui.graphics.vector.ImageVector)
-private val adminSections=listOf(
- AdminSection("ads","إعلانات الصفحة الرئيسية","/api/admin/ads",Icons.Default.Campaign),
- AdminSection("offices","دليل المكاتب العقارية","/api/admin/agencies",Icons.Default.Business),
- AdminSection("banner","الشريط المتحرك","/api/admin/banner",Icons.Default.ViewCarousel),
- AdminSection("popups","النوافذ المنبثقة","/api/admin/popups",Icons.Default.OpenInNew),
- AdminSection("referrals","الإحالات والانتشار","/api/admin/referrals",Icons.Default.Share),
- AdminSection("users","المستخدمون والحسابات","/api/admin/users?q=",Icons.Default.People),
- AdminSection("duplicateAccounts","الحسابات المكررة","/api/admin/duplicate-accounts",Icons.Default.ContentCopy),
- AdminSection("notifications","مركز الإشعارات","/api/admin/notifications",Icons.Default.Notifications),
- AdminSection("businessAccounts","الحسابات التجارية","/api/admin/business-accounts",Icons.Default.Store),
- AdminSection("market","إعلانات السوق","/api/admin/market/properties?status=all",Icons.Default.HomeWork),
- AdminSection("reverseRequests","طلبات المنافسة والعروض","/api/admin/reverse-requests",Icons.Default.Handshake),
- AdminSection("extras","الإضافات","/api/admin/app-effects",Icons.Default.AutoAwesome),
- AdminSection("ai","سجل الذكاء الاصطناعي","/api/admin/ai-activity",Icons.Default.Psychology),
- AdminSection("features","التحكم بالخدمات","/api/admin/features",Icons.Default.Tune),
- AdminSection("claddingPrices","التحكم بأسعار الإكساء","/api/admin/cladding-prices",Icons.Default.Construction),
- AdminSection("complaints","الشكاوى والمقترحات","/api/admin/complaints",Icons.Default.ReportProblem),
- AdminSection("stats","الإحصائيات العامة","/api/admin/stats",Icons.Default.BarChart),
- AdminSection("maintenance","وضع الصيانة","/api/admin/maintenance",Icons.Default.Build),
- AdminSection("audit","سجل العمليات","/api/admin/audit",Icons.Default.History),
- AdminSection("releases","تحديثات التطبيق","/api/admin/releases",Icons.Default.SystemUpdate)
+private data class Section(
+    val id: String, val title: String, val endpoint: String, val responseKey: String,
+    val description: String, val editable: Boolean = false, val icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Default.Dashboard
+)
+
+private val sections = listOf(
+    Section("ads","إعلانات الصفحة الرئيسية","/api/admin/ads","ads","إضافة الإعلانات وتعديلها ونشرها أو إيقافها وحذفها",true,Icons.Default.Campaign),
+    Section("offices","دليل المكاتب العقارية","/api/admin/agencies","agencies","إدارة بيانات المكاتب وشعاراتها وظهورها وتمييزها",true,Icons.Default.Business),
+    Section("banner","الشريط المتحرك","/api/admin/banner","banner","تعديل النص والسرعة والألوان وحالة النشر",true,Icons.Default.ViewCarousel),
+    Section("popups","النوافذ المنبثقة","/api/admin/popups","popups","إنشاء النوافذ وتعديل محتواها ومواعيد ظهورها",true,Icons.Default.OpenInNew),
+    Section("referrals","الإحالات والانتشار","/api/admin/referrals","referrals","إحصاءات رموز الإحالة والزيارات",false,Icons.Default.Share),
+    Section("users","المستخدمون والحسابات","/api/admin/users","users","بحث بالحسابات وإدارة التعليق والحظر والتحويل لتجاري",true,Icons.Default.People),
+    Section("duplicateAccounts","الحسابات المكررة","/api/admin/duplicate-accounts","devices","الأجهزة وعناوين الشبكة المرتبطة بأكثر من حساب",true,Icons.Default.ContentCopy),
+    Section("notifications","مركز الإشعارات","/api/admin/notifications","recent","سجل الإشعارات وإعداداتها وإرسال إشعار جديد",true,Icons.Default.Notifications),
+    Section("businessAccounts","الحسابات التجارية","/api/admin/business-accounts","accounts","إدارة الحسابات التجارية والاشتراكات وأكواد التفعيل",true,Icons.Default.Store),
+    Section("market","إعلانات السوق العقاري","/api/admin/market/properties?status=all","properties","مراجعة العقارات والتحكم بحالات النشر",true,Icons.Default.HomeWork),
+    Section("reverseRequests","طلبات المنافسة والعروض","/api/admin/reverse-requests","requests","إدارة طلبات المشترين وعروض المكاتب",true,Icons.Default.Handshake),
+    Section("extras","الإضافات والتأثيرات","/api/admin/app-effects","appEffects","التحكم بالتأثيرات والموسيقى والإعدادات البصرية",true,Icons.Default.AutoAwesome),
+    Section("ai","سجل الذكاء الاصطناعي","/api/admin/ai-activity","activities","سجل نشاط الذكاء الاصطناعي وصلاحيات المهام",true,Icons.Default.Psychology),
+    Section("features","التحكم بالخدمات","/api/admin/features","features","تفعيل الخدمات أو إيقافها مع رسالة الصيانة",true,Icons.Default.Tune),
+    Section("claddingPrices","أسعار الإكساء","/api/admin/cladding-prices","prices","تعديل أسعار مستويات الإكساء وعملاتها",true,Icons.Default.Construction),
+    Section("complaints","الشكاوى والمقترحات","/api/admin/complaints","complaints","متابعة الرسائل وتغيير الحالة وإضافة الرد الإداري",true,Icons.Default.ReportProblem),
+    Section("stats","الإحصائيات العامة","/api/admin/stats","stats","أرقام المستخدمين والمكاتب والعقارات والزيارات",false,Icons.Default.BarChart),
+    Section("maintenance","وضع الصيانة","/api/admin/maintenance","maintenance","تشغيل أو إيقاف الصيانة وتحديد الرسالة",true,Icons.Default.Build),
+    Section("audit","سجل العمليات","/api/admin/audit","logs","سجل الإجراءات الإدارية ونتائجها",false,Icons.Default.History),
+    Section("releases","تحديثات التطبيق","/api/admin/releases","releases","إدارة إصدارات التطبيق ونشرها وحذفها وإرسال إشعار",true,Icons.Default.SystemUpdate)
 )
 
 private class AdminApi {
- private val client=OkHttpClient.Builder().connectTimeout(25,TimeUnit.SECONDS).readTimeout(45,TimeUnit.SECONDS).writeTimeout(45,TimeUnit.SECONDS).build()
- suspend fun request(path:String,token:String,method:String="GET",body:JSONObject?=null):JSONObject=withContext(Dispatchers.IO) {
-  val builder=Request.Builder().url(API_BASE+path).header("Accept","application/json")
-  if(token.isNotBlank()) builder.header("Authorization","Bearer $token")
-  when(method) {
-   "POST"->builder.post((body?:JSONObject()).toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
-   "PUT"->builder.put((body?:JSONObject()).toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
-   "DELETE"->builder.delete()
-   else->builder.get()
-  }
-  client.newCall(builder.build()).execute().use { response ->
-   val raw=response.body?.string().orEmpty()
-   val json=try{JSONObject(raw)}catch(_:Exception){JSONObject().put("message",raw)}
-   if(!response.isSuccessful) throw IllegalStateException(json.optString("error","فشل الطلب (${response.code})"))
-   json
-  }
- }
+    private val client = OkHttpClient.Builder().connectTimeout(25,TimeUnit.SECONDS).readTimeout(60,TimeUnit.SECONDS).writeTimeout(60,TimeUnit.SECONDS).build()
+    suspend fun request(path:String, token:String, method:String="GET", body:JSONObject?=null):JSONObject = withContext(Dispatchers.IO) {
+        val builder = Request.Builder().url(API + path).header("Accept","application/json")
+        if (token.isNotBlank()) builder.header("Authorization","Bearer " + token)
+        when(method) {
+            "POST" -> builder.post((body ?: JSONObject()).toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+            "PUT" -> builder.put((body ?: JSONObject()).toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+            "DELETE" -> builder.delete()
+            else -> builder.get()
+        }
+        client.newCall(builder.build()).execute().use { response ->
+            val raw = response.body?.string().orEmpty()
+            val json = try { JSONObject(raw) } catch (_:Exception) { JSONObject().put("message",raw) }
+            if (!response.isSuccessful) throw IllegalStateException(json.optString("error","فشل الطلب (" + response.code + ")"))
+            json
+        }
+    }
 }
 
-class MainActivity:ComponentActivity() {
- override fun onCreate(savedInstanceState:Bundle?) {
-  super.onCreate(savedInstanceState)
-  val prefs=getSharedPreferences("aqari_admin_session",MODE_PRIVATE)
-  setContent {
-   MaterialTheme(colorScheme=darkColorScheme(primary=Gold,secondary=Gold,background=Background,surface=SurfaceDark,onPrimary=Color.Black,onBackground=Color.White,onSurface=Color.White)) {
-    AdminRoot(prefs.getString("token","").orEmpty(),{v->prefs.edit().putString("token",v).apply()})
-   }
-  }
- }
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState:Bundle?) {
+        super.onCreate(savedInstanceState)
+        val prefs = getSharedPreferences("aqari_admin_session",MODE_PRIVATE)
+        setContent {
+            MaterialTheme(colorScheme=darkColorScheme(primary=Gold,secondary=Gold,background=Bg,surface=Panel,onPrimary=Color.Black,onBackground=Color.White,onSurface=Color.White)) {
+                AdminApp(prefs.getString("token","").orEmpty()) { prefs.edit().putString("token",it).apply() }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AdminRoot(initialToken:String,onToken:(String)->Unit) {
- var token by remember{mutableStateOf(initialToken)}
- var selected by remember{mutableStateOf(adminSections.first())}
- var loginError by remember{mutableStateOf("")}
- var loading by remember{mutableStateOf(false)}
- var username by remember{mutableStateOf("")}
- var password by remember{mutableStateOf("")}
- val api=remember{AdminApi()}
- val scope=rememberCoroutineScope()
- val drawerState=rememberDrawerState(DrawerValue.Closed)
- if(token.isBlank()) {
-  LoginScreen(username,password,{username=it},{password=it},loading,loginError) {
-   loading=true;loginError=""
-   scope.launch {
-    try {
-     val result=api.request("/api/admin/login","","POST",JSONObject().put("username",username.trim()).put("password",password))
-     val newToken=result.optString("token")
-     if(newToken.isBlank()) throw IllegalStateException(result.optString("error","بيانات الدخول غير صحيحة"))
-     token=newToken;onToken(newToken);password=""
-    } catch(e:Exception){loginError=e.message?:"تعذر تسجيل الدخول"} finally{loading=false}
-   }
-  }
- } else {
-  ModalNavigationDrawer(drawerState=drawerState,drawerContent={
-   ModalDrawerSheet(modifier=Modifier.width(310.dp),drawerContainerColor=SurfaceDark) {
-    Text("عقاري AI",color=Gold,fontSize=25.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(20.dp))
-    Text("لوحة الإدارة",color=Muted,modifier=Modifier.padding(start=20.dp,bottom=12.dp))
-    HorizontalDivider(color=Color.DarkGray)
-    LazyColumn {
-     items(adminSections){section->
-      NavigationDrawerItem(
-       icon={Icon(section.icon,null,tint=if(selected.id==section.id) Gold else Muted)},
-       label={Text(section.title)},selected=selected.id==section.id,
-       onClick={selected=section;scope.launch{drawerState.close()}},
-       colors=NavigationDrawerItemDefaults.colors(selectedContainerColor=Color(0xFF38301B),selectedTextColor=Gold,unselectedTextColor=Color.White),
-       modifier=Modifier.padding(horizontal=10.dp,vertical=2.dp))
-     }
-     item {
-      NavigationDrawerItem(icon={Icon(Icons.Default.Logout,null,tint=Color(0xFFE57373))},label={Text("تسجيل الخروج",color=Color(0xFFE57373))},selected=false,onClick={token="";onToken("")},modifier=Modifier.padding(10.dp))
-     }
-    }
-   }
-  }) {
-   Scaffold(containerColor=Background,topBar={
-    CenterAlignedTopAppBar(title={Text(selected.title,fontWeight=FontWeight.Bold,color=Color.White,fontSize=18.sp)},
-     navigationIcon={IconButton(onClick={scope.launch{drawerState.open()}}){Icon(Icons.Default.Menu,null,tint=Gold)}},
-     actions={IconButton(onClick={selected=adminSections.first()}){Icon(Icons.Default.Dashboard,null,tint=Gold)}},
-     colors=TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor=SurfaceDark))
-   }){padding->SectionScreen(selected,token,api,Modifier.padding(padding))}
-  }
- }
-}
+private fun AdminApp(initialToken:String, saveToken:(String)->Unit) {
+    var token by remember { mutableStateOf(initialToken) }
+    var section by remember { mutableStateOf(sections.first()) }
+    var refresh by remember { mutableIntStateOf(0) }
+    var drawer by remember { mutableStateOf(false) }
+    var username by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var loginError by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val api = remember { AdminApi() }
+    val scope = rememberCoroutineScope()
 
-@Composable
-private fun LoginScreen(username:String,password:String,onUser:(String)->Unit,onPass:(String)->Unit,loading:Boolean,error:String,onLogin:()->Unit) {
- Box(Modifier.fillMaxSize().background(Background).padding(24.dp),contentAlignment=Alignment.Center) {
-  Column(Modifier.fillMaxWidth().background(SurfaceDark,RoundedCornerShape(24.dp)).padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-   Icon(Icons.Default.AdminPanelSettings,null,tint=Gold,modifier=Modifier.size(54.dp))
-   Spacer(Modifier.height(12.dp))
-   Text("إدارة عقاري AI",fontSize=25.sp,fontWeight=FontWeight.Bold,color=Gold)
-   Text("تسجيل الدخول إلى لوحة التحكم",color=Muted,modifier=Modifier.padding(top=6.dp,bottom=24.dp))
-   OutlinedTextField(username,onUser,label={Text("اسم المستخدم")},singleLine=true,modifier=Modifier.fillMaxWidth())
-   Spacer(Modifier.height(12.dp))
-   OutlinedTextField(password,onPass,label={Text("كلمة المرور")},singleLine=true,modifier=Modifier.fillMaxWidth())
-   if(error.isNotBlank()) Text(error,color=Color(0xFFFF7777),modifier=Modifier.padding(top=12.dp))
-   Spacer(Modifier.height(20.dp))
-   Button(onClick=onLogin,enabled=!loading&&username.isNotBlank()&&password.isNotBlank(),modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Color.Black)) {
-    if(loading) CircularProgressIndicator(modifier=Modifier.size(18.dp),strokeWidth=2.dp,color=Color.Black) else Text("تسجيل الدخول",fontWeight=FontWeight.Bold)
-   }
-  }
- }
-}
-
-@Composable
-private fun SectionScreen(section:AdminSection,token:String,api:AdminApi,modifier:Modifier=Modifier) {
- var data by remember(section.id){mutableStateOf(JSONObject())}
- var busy by remember(section.id){mutableStateOf(false)}
- var error by remember(section.id){mutableStateOf("")}
- val scope=rememberCoroutineScope()
- val releaseList=remember(data){data.optJSONArray("releases") ?: data.optJSONObject("data")?.optJSONArray("releases") ?: JSONArray()}
- fun refresh(){busy=true;error="";scope.launch{try{data=api.request(section.endpoint,token)}catch(e:Exception){error=e.message?:"تعذر تحميل البيانات"}finally{busy=false}}}
- LaunchedEffect(section.id){refresh()}
- LazyColumn(modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-  item {
-   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
-    Column(Modifier.weight(1f)){Text(section.title,color=Gold,fontSize=21.sp,fontWeight=FontWeight.Bold);Text("إدارة مباشرة عبر خادم عقاري AI",color=Muted,fontSize=12.sp)}
-    FilledTonalButton(onClick={refresh()},enabled=!busy){Icon(Icons.Default.Refresh,null);Spacer(Modifier.width(6.dp));Text("تحديث")}
-   }
-  }
-  if(busy)item{LinearProgressIndicator(Modifier.fillMaxWidth(),color=Gold)}
-  if(error.isNotBlank())item{AdminCard{Text(error,color=Color(0xFFFF7777));TextButton(onClick={refresh()}){Text("إعادة المحاولة")}}}
-  if(section.id=="releases") {
-   item{Text("سجل الإصدارات",color=Color.White,fontWeight=FontWeight.Bold,fontSize=17.sp)}
-   items(releaseList.length()){index->
-    val release=releaseList.optJSONObject(index)?:JSONObject()
-    ReleaseCard(release,token,api){refresh()}
-   }
-  } else {
-   item {
-    if (data.length() == 0) {
-     AdminCard { Text("لا توجد بيانات لعرضها حالياً.", color=Muted) }
+    if (token.isBlank()) {
+        LoginPage(username,password,loginError,busy,{username=it},{password=it}) {
+            busy=true; loginError=""
+            scope.launch {
+                try {
+                    val result=api.request("/api/admin/login","", "POST",JSONObject().put("username",username.trim()).put("password",password))
+                    val newToken=result.optString("token")
+                    if(newToken.isBlank()) throw IllegalStateException("لم يصل رمز الدخول من الخادم")
+                    token=newToken; saveToken(newToken); password=""
+                } catch(e:Exception) { loginError=e.message ?: "تعذر تسجيل الدخول" }
+                finally { busy=false }
+            }
+        }
     } else {
-     JsonDataCards(data)
+        ModalNavigationDrawer(
+            drawerState=rememberDrawerState(if(drawer) DrawerValue.Open else DrawerValue.Closed),
+            drawerContent={
+                ModalDrawerSheet(modifier=Modifier.width(320.dp),drawerContainerColor=Panel) {
+                    Column(Modifier.padding(20.dp)) {
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Surface(color=GoldDark,shape=RoundedCornerShape(14.dp),modifier=Modifier.size(48.dp)) {
+                                Box(contentAlignment=Alignment.Center) { Icon(Icons.Default.HomeWork,null,tint=Gold,modifier=Modifier.size(28.dp)) }
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text("عقاري AI",color=Gold,fontSize=23.sp,fontWeight=FontWeight.Bold)
+                                Text("لوحة الإدارة",color=Muted,fontSize=12.sp)
+                            }
+                        }
+                        Spacer(Modifier.height(16.dp))
+                        Text("إدارة كاملة مرتبطة بالموقع والخادم",color=Muted,fontSize=12.sp)
+                    }
+                    HorizontalDivider(color=Panel2)
+                    LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(vertical=8.dp)) {
+                        items(sections,key={it.id}) { item ->
+                            NavigationDrawerItem(
+                                icon={Icon(item.icon,null,tint=if(section.id==item.id) Gold else Muted)},
+                                label={Text(item.title,fontWeight=if(section.id==item.id) FontWeight.Bold else FontWeight.Normal)},
+                                selected=section.id==item.id,
+                                onClick={section=item;drawer=false},
+                                colors=NavigationDrawerItemDefaults.colors(selectedContainerColor=GoldDark,selectedTextColor=Gold,unselectedTextColor=Color.White),
+                                modifier=Modifier.padding(horizontal=10.dp,vertical=2.dp)
+                            )
+                        }
+                    }
+                    HorizontalDivider(color=Panel2)
+                    NavigationDrawerItem(
+                        icon={Icon(Icons.Default.Logout,null,tint=Red)},
+                        label={Text("تسجيل الخروج",color=Red)},
+                        selected=false,
+                        onClick={token="";saveToken("");drawer=false},
+                        modifier=Modifier.padding(10.dp)
+                    )
+                }
+            }
+        ) {
+            Scaffold(
+                containerColor=Bg,
+                topBar={
+                    CenterAlignedTopAppBar(
+                        title={Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                            Text(section.title,color=Color.White,fontSize=16.sp,fontWeight=FontWeight.Bold)
+                            Text("عقاري AI · إدارة الموقع",color=Muted,fontSize=10.sp)
+                        }},
+                        navigationIcon={IconButton(onClick={drawer=true}){Icon(Icons.Default.Menu,null,tint=Gold)}},
+                        actions={IconButton(onClick={refresh++}){Icon(Icons.Default.Refresh,null,tint=Gold)}},
+                        colors=TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor=Panel)
+                    )
+                }
+            ) { padding ->
+                SectionPage(section,token,api,refresh,Modifier.padding(padding))
+            }
+        }
     }
-   }
-  }
- }
 }
 
+@Composable
+private fun LoginPage(user:String,pass:String,error:String,busy:Boolean,onUser:(String)->Unit,onPass:(String)->Unit,onLogin:()->Unit) {
+    Box(Modifier.fillMaxSize().background(Bg).padding(22.dp),contentAlignment=Alignment.Center) {
+        Column(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(24.dp)).padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+            Surface(color=GoldDark,shape=RoundedCornerShape(18.dp),modifier=Modifier.size(68.dp)) {
+                Box(contentAlignment=Alignment.Center){Icon(Icons.Default.AdminPanelSettings,null,tint=Gold,modifier=Modifier.size(38.dp))}
+            }
+            Spacer(Modifier.height(14.dp))
+            Text("عقاري AI",color=Gold,fontSize=28.sp,fontWeight=FontWeight.Bold)
+            Text("لوحة الإدارة",color=Color.White,fontSize=18.sp,fontWeight=FontWeight.SemiBold)
+            Text("سجّل الدخول لإدارة المنصة",color=Muted,fontSize=12.sp,modifier=Modifier.padding(top=6.dp,bottom=22.dp))
+            OutlinedTextField(user,onUser,label={Text("اسم المستخدم")},singleLine=true,modifier=Modifier.fillMaxWidth())
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(pass,onPass,label={Text("كلمة المرور")},singleLine=true,visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
+            if(error.isNotBlank()) Text(error,color=Red,fontSize=12.sp,modifier=Modifier.padding(top=10.dp))
+            Spacer(Modifier.height(18.dp))
+            Button(onClick=onLogin,enabled=!busy&&user.isNotBlank()&&pass.isNotBlank(),modifier=Modifier.fillMaxWidth().height(52.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Color.Black)) {
+                if(busy) CircularProgressIndicator(modifier=Modifier.size(18.dp),strokeWidth=2.dp,color=Color.Black)
+                else Text("دخول آمن",fontWeight=FontWeight.Bold)
+            }
+        }
+    }
+}
 
-private val arabicFieldNames = mapOf(
- "id" to "الرقم", "name" to "الاسم", "title" to "العنوان", "description" to "الوصف",
- "message" to "الرسالة", "status" to "الحالة", "type" to "النوع", "created_at" to "تاريخ الإنشاء",
- "updated_at" to "آخر تحديث", "phone" to "رقم الهاتف", "email" to "البريد الإلكتروني",
- "username" to "اسم المستخدم", "role" to "الصلاحية", "active" to "مفعّل",
- "enabled" to "مفعّل", "published" to "منشور", "approved" to "مقبول",
- "suspended" to "موقوف", "verified" to "موثّق", "price" to "السعر",
- "currency" to "العملة", "address" to "العنوان", "office_name" to "اسم المكتب",
- "owner_name" to "اسم المالك", "property_title" to "اسم العقار", "property_type" to "نوع العقار",
- "governorate" to "المحافظة", "area" to "المنطقة", "details" to "التفاصيل",
- "version" to "الإصدار", "release_type" to "نوع الإصدار", "notes" to "ملاحظات",
- "apk_filename" to "ملف التطبيق", "apk_size" to "حجم الملف", "download_count" to "مرات التحميل",
- "count" to "العدد", "total" to "الإجمالي", "read" to "مقروء", "read_at" to "تاريخ القراءة",
- "category" to "التصنيف", "subject" to "الموضوع", "admin_reply" to "رد الإدارة",
- "notification_type" to "نوع الإشعار", "recipient_phone" to "رقم المستلم",
- "budget_min" to "أقل ميزانية", "budget_max" to "أعلى ميزانية", "rooms_count" to "عدد الغرف",
- "area_m2" to "المساحة", "payment_method" to "طريقة الدفع", "offers" to "العروض",
- "properties" to "العقارات", "users" to "المستخدمون", "agencies" to "المكاتب",
- "ads" to "الإعلانات", "complaints" to "الشكاوى", "settings" to "الإعدادات",
- "recent" to "أحدث السجلات", "logs" to "سجل العمليات", "requests" to "الطلبات",
- "data" to "البيانات", "results" to "النتائج", "items" to "العناصر",
- "releases" to "الإصدارات", "stats" to "الإحصائيات", "maintenance" to "الصيانة"
+@Composable
+private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,modifier:Modifier=Modifier) {
+    var data by remember(section.id) { mutableStateOf(JSONObject()) }
+    var loading by remember(section.id) { mutableStateOf(false) }
+    var error by remember(section.id) { mutableStateOf("") }
+    var query by remember(section.id) { mutableStateOf("") }
+    var editor by remember { mutableStateOf<JSONObject?>(null) }
+    var editorTitle by remember { mutableStateOf("") }
+    var notice by remember { mutableStateOf("") }
+    var actionBusy by remember { mutableStateOf(false) }
+    val scope= rememberCoroutineScope()
+
+    suspend fun load() {
+        loading=true;error=""
+        try {
+            val path=when(section.id) {
+                "users" -> "/api/admin/users?q=" + java.net.URLEncoder.encode(query,"UTF-8")
+                else -> section.endpoint
+            }
+            data=api.request(path,token)
+        } catch(e:Exception) { error=e.message ?: "تعذر تحميل البيانات" }
+        finally { loading=false }
+    }
+
+    LaunchedEffect(section.id,refresh,query.takeIf { section.id=="users" }) { load() }
+
+    suspend fun send(path:String,body:JSONObject,method:String="POST") {
+        actionBusy=true;notice=""
+        try {
+            val result=api.request(path,token,method,body)
+            notice=result.optString("message","تم تنفيذ العملية بنجاح.")
+            load()
+        } catch(e:Exception) { notice=e.message ?: "تعذر تنفيذ العملية" }
+        finally { actionBusy=false }
+    }
+
+    val records=remember(data,section.id) { extractRecords(data,section.responseKey) }
+    LazyColumn(modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        item {
+            Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                Text(section.title,color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
+                Text(section.description,color=Muted,fontSize=12.sp)
+                Row(verticalAlignment=Alignment.CenterVertically) {
+                    Surface(color=GoldDark,shape=RoundedCornerShape(20.dp)) {
+                        Text(if(section.editable) "إدارة وتعديل مباشر" else "عرض البيانات",color=Gold,fontSize=10.sp,modifier=Modifier.padding(horizontal=10.dp,vertical=6.dp))
+                    }
+                    Spacer(Modifier.weight(1f))
+                    if(section.editable && section.id in setOf("ads","offices","popups","releases")) {
+                        Button(onClick={
+                            editor=defaultRecord(section.id)
+                            editorTitle="إضافة جديد"
+                        },colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Color.Black),contentPadding=PaddingValues(horizontal=12.dp,vertical=7.dp)) {
+                            Icon(Icons.Default.Add,null,modifier=Modifier.size(16.dp));Spacer(Modifier.width(5.dp));Text("إضافة")
+                        }
+                    }
+                }
+            }
+        }
+        if(section.id=="users") {
+            item {
+                OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("ابحث بالاسم أو رقم الهاتف")},leadingIcon={Icon(Icons.Default.Search,null)})
+            }
+        }
+        if(section.id=="notifications") {
+            item {
+                NotificationComposer(actionBusy) { title,message,audience,phone ->
+                    scope.launch { send("/api/admin/notifications/send",JSONObject().put("title",title).put("message",message).put("audience",audience).put("phone",phone)) }
+                }
+            }
+            val settings=data.optJSONArray("settings") ?: JSONArray()
+            items(settings.length()) { i ->
+                val row=settings.optJSONObject(i) ?: JSONObject()
+                ToggleCard(displayName(row.optString("notification_type")),row.optBoolean("enabled")) { enabled ->
+                    val map=JSONObject().put(row.optString("notification_type"),enabled)
+                    scope.launch { send("/api/admin/notifications/settings",JSONObject().put("settings",map)) }
+                }
+            }
+        }
+        if(section.id=="banner" && data.has("banner")) {
+            item { BannerEditor(data.optJSONObject("banner") ?: JSONObject(),actionBusy) { body -> scope.launch { send("/api/admin/banner",body) } } }
+        }
+        if(section.id=="maintenance" && data.has("maintenance")) {
+            item { MaintenanceEditor(data.optJSONObject("maintenance") ?: JSONObject(),actionBusy) { body -> scope.launch { send("/api/admin/maintenance",body) } } }
+        }
+        if(section.id=="claddingPrices" && data.has("prices")) {
+            item { CladdingEditor(data.optJSONObject("prices") ?: JSONObject(),actionBusy) { body -> scope.launch { send("/api/admin/cladding-prices",body) } } }
+        }
+        if(section.id=="ai" && data.has("controls")) {
+            item { AiControlsEditor(data.optJSONObject("controls") ?: JSONObject(),actionBusy) { body -> scope.launch { send("/api/admin/ai-controls",body) } } }
+            item {
+                OutlinedButton(onClick={scope.launch{send("/api/admin/ai-activity/read",JSONObject())}},modifier=Modifier.fillMaxWidth()) { Text("تحديد كل التنبيهات كمقروءة") }
+            }
+        }
+        if(section.id=="extras" && data.has("appEffects")) {
+            item {
+                JsonSettingsEditor("إعدادات الإضافات والتأثيرات",data.optJSONObject("appEffects") ?: JSONObject(),actionBusy) { body ->
+                    scope.launch { send("/api/admin/app-effects",body) }
+                }
+            }
+        }
+        if(section.id=="features") {
+            items(records.length()) { i ->
+                val item=records.optJSONObject(i) ?: JSONObject()
+                FeatureCard(item,actionBusy) { body -> scope.launch { send("/api/admin/features",body) } }
+            }
+        }
+        if(section.id=="complaints") {
+            items(records.length()) { i ->
+                val item=records.optJSONObject(i) ?: JSONObject()
+                ComplaintCard(item,actionBusy) { body -> scope.launch { send("/api/admin/complaints/" + item.optString("id"),body) } }
+            }
+        }
+        if(section.id=="stats") {
+            val stats=data.optJSONObject("stats")
+            if(stats!=null) {
+                val flattened=flatten(stats)
+                items(flattened) { pair -> MetricCard(displayName(pair.first),pair.second) }
+            }
+        }
+        if(section.id=="businessAccounts") {
+            item {
+                BusinessCodeCreator(actionBusy) { duration,uses,validity ->
+                    scope.launch { send("/api/admin/business-codes",JSONObject().put("duration_days",duration).put("max_uses",uses).put("validity_days",validity)) }
+                }
+            }
+            val codes=data.optJSONArray("codes") ?: JSONArray()
+            items(codes.length()) { i ->
+                val code=codes.optJSONObject(i) ?: JSONObject()
+                RecordCard("كود تفعيل",code,section.id,
+                    onEdit=null,
+                    onDelete={scope.launch{send("/api/admin/business-codes/"+code.optString("id"),JSONObject(),"DELETE")}},
+                    onToggle={active->scope.launch{send("/api/admin/business-codes/"+code.optString("id")+"/status",JSONObject().put("active",active))}},
+                    onAction=null
+                )
+            }
+        }
+        if(loading) item { LoadingCard() }
+        if(error.isNotBlank()) item { ErrorCard(error) { scope.launch { load() } } }
+        if(notice.isNotBlank()) item { NoticeCard(notice) }
+        if(!loading && error.isBlank() && records.length()==0 && section.id !in setOf("banner","maintenance","claddingPrices","extras","ai","notifications","stats")) {
+            item { EmptyCard("لا توجد سجلات في هذا القسم حالياً.") }
+        }
+        items(records.length()) { i ->
+            val item=records.optJSONObject(i) ?: JSONObject()
+            val recordTitle=recordTitle(section.id,item,i)
+            RecordCard(
+                recordTitle,item,section.id,
+                onEdit=if(section.id in setOf("ads","offices","popups","releases")) {
+                    { editor=JSONObject(item.toString());editorTitle="تعديل " + recordTitle }
+                } else null,
+                onDelete=when(section.id) {
+                    "ads","offices","popups" -> { { scope.launch {
+                        val path=section.endpoint
+                        send(path,JSONObject().put("action","delete").put("id",item.opt("id")))
+                    } } }
+                    "releases" -> { { scope.launch { send("/api/admin/releases/"+item.optString("id"),JSONObject(),"DELETE") } } }
+                    "businessAccounts" -> { { scope.launch { send("/api/admin/business-accounts/"+item.optString("id"),JSONObject(),"DELETE") } } }
+                    else -> null
+                },
+                onToggle=when(section.id) {
+                    "ads" -> { { active -> scope.launch {
+                        val payload=JSONObject(item.toString()).put("action","save").put("active",active).put("reset_expiration",false)
+                        send("/api/admin/ads",payload)
+                    } } }
+                    "offices" -> { { active -> scope.launch {
+                        send("/api/admin/agencies",JSONObject(item.toString()).put("action","save").put("is_verified",active))
+                    } } }
+                    "popups" -> { { active -> scope.launch {
+                        send("/api/admin/popups",JSONObject(item.toString()).put("action","save").put("active",active))
+                    } } }
+                    "users" -> { { active -> scope.launch {
+                        val action=if(active) "unblock" else "ban"
+                        send("/api/admin/users/"+item.optString("id")+"/status",JSONObject().put("action",action).put("reason","إجراء إداري من تطبيق الإدارة"))
+                    } } }
+                    "businessAccounts" -> { { active -> scope.launch {
+                        val action=if(active) "unblock" else "ban"
+                        send("/api/admin/business-accounts/"+item.optString("id")+"/control",JSONObject().put("action",action).put("reason","إجراء إداري من تطبيق الإدارة"))
+                    } } }
+                    else -> null
+                },
+                onAction=when(section.id) {
+                    "market" -> { { action -> scope.launch {
+                        send("/api/admin/market/properties",JSONObject().put("action","status").put("id",item.opt("id")).put("status",action))
+                    } } }
+                    "releases" -> { { _ -> scope.launch { send("/api/admin/releases/"+item.optString("id")+"/notify",JSONObject()) } } }
+                    "reverseRequests" -> { { action -> scope.launch {
+                        send("/api/admin/reverse-requests/"+item.optString("id")+"/action",JSONObject().put("action",action))
+                    } } }
+                    "ai" -> { { _ -> scope.launch { send("/api/admin/ai-activity/read",JSONObject()) } } }
+                    else -> null
+                }
+            )
+        }
+    }
+
+    if(editor!=null) {
+        RecordEditorDialog(editorTitle,editor!!,actionBusy,{editor=null}) { edited ->
+            val path=section.endpoint
+            val payload=edited.put("action","save")
+            scope.launch {
+                val endpoint=if(section.id=="releases") "/api/admin/releases" else path
+                send(endpoint,payload)
+                editor=null
+            }
+        }
+    }
+}
+
+private fun extractRecords(data:JSONObject,key:String):JSONArray {
+    val direct=data.optJSONArray(key)
+    if(direct!=null) return direct
+    if(key=="devices") {
+        val arr=JSONArray()
+        val a=data.optJSONArray("devices") ?: JSONArray()
+        val b=data.optJSONArray("ipCandidates") ?: JSONArray()
+        for(i in 0 until a.length()) arr.put(a.opt(i))
+        for(i in 0 until b.length()) arr.put(b.opt(i))
+        return arr
+    }
+    if(key=="recent" && data.optJSONArray("recent")!=null) return data.optJSONArray("recent")!!
+    return JSONArray()
+}
+
+private fun recordTitle(section:String,o:JSONObject,index:Int):String {
+    val keys=when(section) {
+        "ads"->listOf("title","tag")
+        "offices"->listOf("name")
+        "popups"->listOf("title")
+        "users","businessAccounts"->listOf("name","phone")
+        "market"->listOf("title")
+        "reverseRequests"->listOf("title","buyer_name")
+        "complaints"->listOf("subject","name")
+        "releases"->listOf("version","title")
+        "ai"->listOf("title","owner_name")
+        else->listOf("name","title","code","action","message")
+    }
+    for(k in keys) if(o.has(k)&&o.optString(k).isNotBlank()) return o.optString(k)
+    return "سجل " + (index+1)
+}
+
+@Composable
+private fun RecordCard(title:String,item:JSONObject,section:String,onEdit:(()->Unit)?,onDelete:(()->Unit)?,onToggle:((Boolean)->Unit)?,onAction:((String)->Unit)?) {
+    val id=item.optString("id")
+    val active=when {
+        item.has("active")->item.optBoolean("active")
+        item.has("is_verified")->item.optBoolean("is_verified")
+        item.has("is_suspended")->!item.optBoolean("is_suspended")
+        else->false
+    }
+    Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Panel)) {
+        Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment=Alignment.Top) {
+                Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                    Text(title,color=Color.White,fontSize=15.sp,fontWeight=FontWeight.Bold)
+                    val subtitle=listOf("phone","region","status","category","created_at").firstNotNullOfOrNull { k ->
+                        item.optString(k).takeIf { it.isNotBlank() && it!="null" }
+                    }
+                    if(subtitle!=null) Text(subtitle,color=Muted,fontSize=11.sp)
+                }
+                val state=when {
+                    item.optBoolean("is_suspended")->"موقوف"
+                    item.has("active")->if(active)"مفعّل" else "متوقف"
+                    item.has("is_verified")->if(active)"ظاهر" else "مخفي"
+                    item.has("status")->displayStatus(item.optString("status"))
+                    else->""
+                }
+                if(state.isNotBlank()) StatusPill(state)
+            }
+            HorizontalDivider(color=Panel2)
+            val skip=setOf("id","token","password","password_hash","secret","html","raw","attachment_data_url","images","details")
+            item.keys().asSequence().filterNot { it in skip || it.startsWith("_") }.take(24).forEach { key ->
+                val value=item.opt(key)
+                if(value!=null && value!==JSONObject.NULL && value !is JSONObject && value !is JSONArray) {
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.Top) {
+                        Text(displayName(key),color=Muted,fontSize=10.sp,modifier=Modifier.weight(0.9f))
+                        Text(formatValue(key,value),color=Color.White,fontSize=11.sp,modifier=Modifier.weight(1.1f))
+                    }
+                }
+            }
+            if(onEdit!=null || onDelete!=null || onToggle!=null || onAction!=null) {
+                HorizontalDivider(color=Panel2)
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalAlignment=Alignment.CenterVertically) {
+                    if(onEdit!=null) OutlinedButton(onClick=onEdit,contentPadding=PaddingValues(horizontal=9.dp,vertical=5.dp)) { Icon(Icons.Default.Edit,null,modifier=Modifier.size(14.dp));Text("تعديل",fontSize=11.sp) }
+                    if(onToggle!=null) OutlinedButton(onClick={onToggle(!active)},contentPadding=PaddingValues(horizontal=9.dp,vertical=5.dp)) { Text(if(active)"إيقاف" else "تفعيل",fontSize=11.sp) }
+                    if(onDelete!=null) OutlinedButton(onClick=onDelete,colors=ButtonDefaults.outlinedButtonColors(contentColor=Red),contentPadding=PaddingValues(horizontal=9.dp,vertical=5.dp)) { Icon(Icons.Default.Delete,null,modifier=Modifier.size(14.dp));Text("حذف",fontSize=11.sp) }
+                }
+                if(onAction!=null) {
+                    when(section) {
+                        "market" -> Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                            listOf("approved" to "نشر","rejected" to "رفض","hidden" to "إخفاء","sold" to "مباع","rented" to "مؤجر").forEach { (v,t) ->
+                                TextButton(onClick={onAction(v)}) { Text(t,fontSize=10.sp) }
+                            }
+                        }
+                        "reverseRequests" -> Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                            listOf("close_request" to "إغلاق","suspend_request" to "تعليق","activate_request" to "تفعيل","delete_request" to "حذف الطلب").forEach { (v,t) ->
+                                TextButton(onClick={onAction(v)}) { Text(t,fontSize=10.sp) }
+                            }
+                        }
+                        "releases" -> TextButton(onClick={onAction("notify")}) { Text("إرسال إشعار التحديث",fontSize=11.sp) }
+                        "ai" -> TextButton(onClick={onAction("read")}) { Text("تحديد كمقروء",fontSize=11.sp) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecordEditorDialog(title:String,source:JSONObject,busy:Boolean,onDismiss:()->Unit,onSave:(JSONObject)->Unit) {
+    val edited=remember(source) { JSONObject(source.toString()) }
+    val keys=edited.keys().asSequence().filterNot { it in setOf("token","password","password_hash","created_at","updated_at","released_at","apk_sha256","apk_uploaded_at","download_count") || it.startsWith("_") }.toList()
+    AlertDialog(
+        onDismissRequest=onDismiss,
+        title={Text(title,color=Gold,fontWeight=FontWeight.Bold)},
+        text={
+            LazyColumn(modifier=Modifier.fillMaxWidth().heightIn(max=520.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                items(keys) { key ->
+                    val value=edited.opt(key)
+                    if(value is Boolean) {
+                        var checked by remember(key) { mutableStateOf(value) }
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Text(displayName(key),color=Color.White,modifier=Modifier.weight(1f))
+                            Switch(checked,{checked=it;edited.put(key,it)})
+                        }
+                    } else if(value !is JSONObject && value !is JSONArray) {
+                        var text by remember(key) { mutableStateOf(if(value==null||value===JSONObject.NULL) "" else value.toString()) }
+                        OutlinedTextField(text,{text=it;edited.put(key,coerceValue(value,text))},label={Text(displayName(key))},modifier=Modifier.fillMaxWidth(),singleLine=false)
+                    } else {
+                        var text by remember(key) { mutableStateOf(value.toString()) }
+                        OutlinedTextField(text,{text=it},label={Text(displayName(key)+" (JSON)")},modifier=Modifier.fillMaxWidth(),minLines=2)
+                        TextButton(onClick={try{if(value is JSONObject) edited.put(key,JSONObject(text)) else edited.put(key,JSONArray(text))}catch(_:Exception) {}}) { Text("تطبيق قيمة JSON") }
+                    }
+                }
+            }
+        },
+        confirmButton={Button(onClick={onSave(edited)},enabled=!busy,colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Color.Black)){Text("حفظ التغييرات")}},
+        dismissButton={TextButton(onClick=onDismiss){Text("إلغاء")}},
+        containerColor=Panel
+    )
+}
+
+private fun coerceValue(old:Any?,text:String):Any {
+    if(old is Int || old is Long) return text.toLongOrNull() ?: 0
+    if(old is Double || old is Float) return text.toDoubleOrNull() ?: 0.0
+    if(old is Boolean) return text.equals("true",true)
+    return text
+}
+
+@Composable
+private fun BannerEditor(value:JSONObject,busy:Boolean,onSave:(JSONObject)->Unit) {
+    var message by remember(value) { mutableStateOf(value.optString("message")) }
+    var speed by remember(value) { mutableStateOf(value.optString("speed_seconds","20")) }
+    var enabled by remember(value) { mutableStateOf(value.optBoolean("enabled")) }
+    var bg by remember(value) { mutableStateOf(value.optString("background_color","#251b11")) }
+    var fg by remember(value) { mutableStateOf(value.optString("text_color","#f4d99e")) }
+    EditorCard("إعدادات الشريط المتحرك") {
+        OutlinedTextField(message,{message=it},label={Text("نص الشريط")},modifier=Modifier.fillMaxWidth(),minLines=2)
+        OutlinedTextField(speed,{speed=it},label={Text("سرعة الحركة بالثواني")},modifier=Modifier.fillMaxWidth())
+        OutlinedTextField(bg,{bg=it},label={Text("لون الخلفية HEX أو transparent")},modifier=Modifier.fillMaxWidth())
+        OutlinedTextField(fg,{fg=it},label={Text("لون النص HEX")},modifier=Modifier.fillMaxWidth())
+        CheckLine("الشريط مفعّل",enabled){enabled=it}
+        SaveButton(busy){onSave(JSONObject().put("message",message).put("speed_seconds",speed.toIntOrNull()?:20).put("enabled",enabled).put("background_color",bg).put("text_color",fg))}
+    }
+}
+
+@Composable
+private fun MaintenanceEditor(value:JSONObject,busy:Boolean,onSave:(JSONObject)->Unit) {
+    var enabled by remember(value) { mutableStateOf(value.optBoolean("enabled")) }
+    var message by remember(value) { mutableStateOf(value.optString("message")) }
+    EditorCard("وضع الصيانة") {
+        CheckLine("تفعيل وضع الصيانة",enabled){enabled=it}
+        OutlinedTextField(message,{message=it},label={Text("رسالة الصيانة للزوار")},modifier=Modifier.fillMaxWidth(),minLines=3)
+        SaveButton(busy){onSave(JSONObject().put("enabled",enabled).put("message",message))}
+    }
+}
+
+@Composable
+private fun CladdingEditor(value:JSONObject,busy:Boolean,onSave:(JSONObject)->Unit) {
+    val levels=listOf("ordinary" to "عادي","medium" to "متوسط","premium" to "ممتاز","super_deluxe" to "سوبر ديلوكس")
+    val fields=remember(value) { levels.associate { it.first to (value.optJSONObject(it.first) ?: JSONObject()) } }
+    val prices=remember(value) { levels.associate { it.first to mutableStateOf(fields[it.first]?.optString("price").orEmpty()) } }
+    val currencies=remember(value) { levels.associate { it.first to mutableStateOf(fields[it.first]?.optString("currency","USD") ?: "USD") } }
+    EditorCard("أسعار الإكساء") {
+        levels.forEach { (key,label) ->
+            Text(label,color=Gold,fontWeight=FontWeight.Bold)
+            OutlinedTextField(prices[key]!!.value,{prices[key]!!.value=it},label={Text("السعر")},modifier=Modifier.fillMaxWidth())
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected=currencies[key]!!.value=="USD",onClick={currencies[key]!!.value="USD"},label={Text("دولار")})
+                FilterChip(selected=currencies[key]!!.value=="SYP",onClick={currencies[key]!!.value="SYP"},label={Text("ليرة سورية")})
+            }
+        }
+        SaveButton(busy) {
+            val body=JSONObject()
+            levels.forEach { (key,_) -> body.put(key,JSONObject().put("price",prices[key]!!.value.toDoubleOrNull()?:0.0).put("currency",currencies[key]!!.value)) }
+            onSave(body)
+        }
+    }
+}
+
+@Composable
+private fun AiControlsEditor(value:JSONObject,busy:Boolean,onSave:(JSONObject)->Unit) {
+    var edit by remember(value) { mutableStateOf(value.optBoolean("allowEdit")) }
+    var delete by remember(value) { mutableStateOf(value.optBoolean("allowDelete")) }
+    EditorCard("صلاحيات مهام الذكاء الاصطناعي") {
+        CheckLine("السماح بالتعديل",edit){edit=it}
+        CheckLine("السماح بالحذف",delete){delete=it}
+        SaveButton(busy){onSave(JSONObject().put("allowEdit",edit).put("allowDelete",delete))}
+    }
+}
+
+@Composable
+private fun JsonSettingsEditor(title:String,value:JSONObject,busy:Boolean,onSave:(JSONObject)->Unit) {
+    var raw by remember(value) { mutableStateOf(value.toString(2)) }
+    EditorCard(title) {
+        OutlinedTextField(raw,{raw=it},modifier=Modifier.fillMaxWidth().heightIn(min=160.dp,max=420.dp),label={Text("إعدادات JSON")},minLines=8)
+        SaveButton(busy){try{onSave(JSONObject(raw))}catch(_:Exception) {}}
+    }
+}
+
+@Composable
+private fun FeatureCard(value:JSONObject,busy:Boolean,onSave:(JSONObject)->Unit) {
+    var enabled by remember(value) { mutableStateOf(value.optBoolean("enabled")) }
+    var message by remember(value) { mutableStateOf(value.optString("maintenance_message")) }
+    EditorCard(value.optString("label","خدمة")) {
+        Text(if(enabled)"الخدمة متاحة" else "الخدمة متوقفة",color=if(enabled) Green else Red)
+        CheckLine("تفعيل الخدمة",enabled){enabled=it}
+        OutlinedTextField(message,{message=it},label={Text("رسالة الصيانة عند الإيقاف")},modifier=Modifier.fillMaxWidth(),minLines=2)
+        SaveButton(busy){onSave(JSONObject().put("feature_key",value.optString("feature_key")).put("enabled",enabled).put("maintenance_message",message))}
+    }
+}
+
+@Composable
+private fun ComplaintCard(value:JSONObject,busy:Boolean,onSave:(JSONObject)->Unit) {
+    var status by remember(value) { mutableStateOf(value.optString("status","new")) }
+    var reply by remember(value) { mutableStateOf(value.optString("admin_reply")) }
+    EditorCard(value.optString("subject","شكوى أو مقترح") + " · #" + value.optString("id")) {
+        Text(value.optString("message"),color=Color.White)
+        Text((value.optString("name")+" · "+value.optString("phone")),color=Muted,fontSize=11.sp)
+        Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+            listOf("new" to "جديدة","in_progress" to "قيد المعالجة","resolved" to "تمت","closed" to "مغلقة").forEach { (v,l) ->
+                FilterChip(selected=status==v,onClick={status=v},label={Text(l,fontSize=10.sp)})
+            }
+        }
+        OutlinedTextField(reply,{reply=it},label={Text("الرد الإداري")},modifier=Modifier.fillMaxWidth(),minLines=2)
+        SaveButton(busy){onSave(JSONObject().put("status",status).put("admin_reply",reply))}
+    }
+}
+
+@Composable
+private fun NotificationComposer(busy:Boolean,onSend:(String,String,String,String)->Unit) {
+    var title by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
+    var audience by remember { mutableStateOf("all") }
+    var phone by remember { mutableStateOf("") }
+    EditorCard("إرسال إشعار جديد") {
+        OutlinedTextField(title,{title=it},label={Text("عنوان الإشعار")},modifier=Modifier.fillMaxWidth())
+        OutlinedTextField(message,{message=it},label={Text("نص الإشعار")},modifier=Modifier.fillMaxWidth(),minLines=3)
+        listOf("all" to "الجميع","personal" to "شخصي","business" to "تجاري","specific" to "رقم محدد").forEach { (v,l) ->
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                RadioButton(audience==v,{audience=v})
+                Text(l,color=Color.White,fontSize=12.sp)
+            }
+        }
+        if(audience=="specific") OutlinedTextField(phone,{phone=it},label={Text("رقم الهاتف")},modifier=Modifier.fillMaxWidth())
+        SaveButton(busy){onSend(title,message,audience,phone)}
+    }
+}
+
+@Composable
+private fun BusinessCodeCreator(busy:Boolean,onCreate:(Int,Int,Int)->Unit) {
+    var duration by remember { mutableStateOf("30") }
+    var uses by remember { mutableStateOf("1") }
+    var validity by remember { mutableStateOf("30") }
+    EditorCard("إنشاء كود تفعيل تجاري") {
+        OutlinedTextField(duration,{duration=it},label={Text("مدة التفعيل بالأيام")},modifier=Modifier.fillMaxWidth())
+        OutlinedTextField(uses,{uses=it},label={Text("عدد الاستخدامات")},modifier=Modifier.fillMaxWidth())
+        OutlinedTextField(validity,{validity=it},label={Text("صلاحية الكود بالأيام")},modifier=Modifier.fillMaxWidth())
+        SaveButton(busy){onCreate(duration.toIntOrNull()?:0,uses.toIntOrNull()?:0,validity.toIntOrNull()?:0)}
+    }
+}
+
+@Composable
+private fun ToggleCard(title:String,value:Boolean,onToggle:(Boolean)->Unit) {
+    Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(14.dp)).padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
+        Text(title,color=Color.White,modifier=Modifier.weight(1f),fontSize=12.sp)
+        Switch(value,onToggle)
+    }
+}
+
+@Composable
+private fun EditorCard(title:String,content:@Composable ColumnScope.()->Unit) {
+    Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Panel)) {
+        Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+            Text(title,color=Gold,fontSize=15.sp,fontWeight=FontWeight.Bold)
+            content()
+        }
+    }
+}
+
+@Composable
+private fun CheckLine(label:String,checked:Boolean,onChange:(Boolean)->Unit) {
+    Row(verticalAlignment=Alignment.CenterVertically) {
+        Checkbox(checked,onChange,colors=CheckboxDefaults.colors(checkedColor=Gold))
+        Text(label,color=Color.White,fontSize=12.sp)
+    }
+}
+
+@Composable
+private fun SaveButton(busy:Boolean,onClick:()->Unit) {
+    Button(onClick=onClick,enabled=!busy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Color.Black)) {
+        if(busy) CircularProgressIndicator(modifier=Modifier.size(17.dp),strokeWidth=2.dp,color=Color.Black)
+        else { Icon(Icons.Default.Save,null,modifier=Modifier.size(16.dp));Spacer(Modifier.width(6.dp));Text("حفظ ونشر التغييرات",fontWeight=FontWeight.Bold) }
+    }
+}
+
+@Composable
+private fun MetricCard(title:String,value:String) {
+    Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(14.dp)).padding(14.dp),horizontalArrangement=Arrangement.SpaceBetween) {
+        Text(title,color=Muted,fontSize=12.sp)
+        Text(value,color=Gold,fontWeight=FontWeight.Bold,fontSize=15.sp)
+    }
+}
+
+@Composable
+private fun LoadingCard() {
+    Row(Modifier.fillMaxWidth().padding(20.dp),horizontalArrangement=Arrangement.Center,verticalAlignment=Alignment.CenterVertically) {
+        CircularProgressIndicator(color=Gold,modifier=Modifier.size(20.dp),strokeWidth=2.dp);Spacer(Modifier.width(10.dp));Text("جارٍ تحميل البيانات...",color=Muted)
+    }
+}
+
+@Composable
+private fun ErrorCard(message:String,onRetry:()->Unit) {
+    EditorCard("تعذر تحميل البيانات") { Text(message,color=Red);Button(onClick=onRetry){Text("إعادة المحاولة")} }
+}
+
+@Composable
+private fun EmptyCard(message:String) {
+    EditorCard("لا توجد سجلات") { Text(message,color=Muted) }
+}
+
+@Composable
+private fun NoticeCard(message:String) {
+    EditorCard("نتيجة العملية") { Text(message,color=Color.White,fontSize=12.sp) }
+}
+
+@Composable
+private fun StatusPill(text:String) {
+    val good=text.contains("منشور")||text.contains("ظاهر")||text.contains("مفعّل")||text.contains("approved")||text.contains("resolved")
+    Surface(color=(if(good) Green else Blue).copy(alpha=0.14f),shape=RoundedCornerShape(30.dp)) {
+        Text(text,color=if(good) Green else Blue,fontSize=10.sp,modifier=Modifier.padding(horizontal=9.dp,vertical=5.dp))
+    }
+}
+
+private fun defaultRecord(section:String):JSONObject = when(section) {
+    "ads" -> JSONObject().put("tag","إعلان").put("title","").put("description","").put("button_text","اعرف المزيد").put("target_url","https://").put("active",true).put("sort_order",0).put("duration_days",30)
+    "offices" -> JSONObject().put("name","").put("phone","").put("alternate_phone","").put("whatsapp","").put("region","").put("address","").put("contact_person","").put("email","").put("website","").put("facebook_url","").put("instagram_url","").put("map_url","").put("working_hours","").put("description","").put("is_verified",true).put("is_featured",false)
+    "popups" -> JSONObject().put("title","").put("message","").put("image_url","").put("button_text","اعرف المزيد").put("target_url","").put("page_scope","all").put("delay_seconds",2).put("duration_seconds",10).put("repeat_interval_seconds",20).put("frequency","once_per_session").put("active",true)
+    "releases" -> JSONObject().put("version","").put("title","").put("notes","").put("release_type","stable").put("published",true)
+    else -> JSONObject()
+}
+
+private fun flatten(o:JSONObject,prefix:String=""):List<Pair<String,String>> {
+    val result=mutableListOf<Pair<String,String>>()
+    o.keys().forEach { k ->
+        val v=o.opt(k)
+        val label=if(prefix.isBlank()) displayName(k) else prefix+" · "+displayName(k)
+        if(v is JSONObject) result.addAll(flatten(v,label))
+        else if(v !is JSONArray) result.add(label to formatValue(k,v))
+    }
+    return result
+}
+
+private fun displayStatus(s:String):String = when(s) {
+    "pending"->"بانتظار المراجعة";"approved"->"منشور";"rejected"->"مرفوض";"hidden"->"مخفي";"sold"->"مباع";"rented"->"مؤجر";"open"->"مفتوح";"closed"->"مغلق";"accepted"->"مقبول";"new"->"جديد";"in_progress"->"قيد المعالجة";"resolved"->"تمت المعالجة";else->s
+}
+
+private val labels=mapOf(
+    "id" to "المعرّف","name" to "الاسم","title" to "العنوان","description" to "الوصف","message" to "الرسالة",
+    "status" to "الحالة","type" to "النوع","created_at" to "تاريخ الإنشاء","updated_at" to "آخر تحديث",
+    "phone" to "الهاتف","alternate_phone" to "هاتف بديل","whatsapp" to "واتساب","email" to "البريد الإلكتروني",
+    "username" to "اسم المستخدم","role" to "الصلاحية","active" to "التفعيل","enabled" to "التفعيل",
+    "published" to "النشر","approved" to "القبول","verified" to "التوثيق","is_verified" to "التوثيق",
+    "is_featured" to "مميّز","is_suspended" to "حالة الحساب","price" to "السعر","currency" to "العملة",
+    "address" to "العنوان","office_name" to "اسم المكتب","owner_name" to "اسم المالك","property_title" to "العقار",
+    "property_type" to "نوع العقار","governorate" to "المحافظة","region" to "المنطقة","area_m2" to "المساحة م²",
+    "details" to "التفاصيل","version" to "الإصدار","release_type" to "نوع الإصدار","notes" to "ملاحظات الإصدار",
+    "download_count" to "مرات التحميل","count" to "العدد","total" to "الإجمالي","category" to "التصنيف",
+    "subject" to "الموضوع","admin_reply" to "رد الإدارة","recipient_phone" to "رقم المستلم","recipient_name" to "اسم المستلم",
+    "buyer_name" to "اسم المشتري","buyer_phone" to "هاتف المشتري","requester_type" to "نوع الحساب","offers" to "العروض",
+    "properties" to "العقارات","users" to "المستخدمون","agencies" to "المكاتب","ads" to "الإعلانات",
+    "complaints" to "الشكاوى","settings" to "الإعدادات","recent" to "أحدث السجلات","logs" to "سجل العمليات",
+    "requests" to "الطلبات","data" to "البيانات","results" to "النتائج","items" to "العناصر","releases" to "الإصدارات",
+    "stats" to "الإحصائيات","maintenance" to "الصيانة","tag" to "التصنيف الإعلاني","button_text" to "نص الزر",
+    "target_url" to "رابط الوجهة","sort_order" to "ترتيب الظهور","duration_days" to "مدة العرض بالأيام",
+    "expires_at" to "تاريخ الانتهاء","contact_person" to "الشخص المسؤول","website" to "الموقع الإلكتروني",
+    "facebook_url" to "فيسبوك","instagram_url" to "إنستغرام","map_url" to "رابط الخريطة","working_hours" to "ساعات العمل",
+    "last_activity" to "آخر نشاط","business_subscription_expires_at" to "انتهاء الاشتراك التجاري",
+    "suspension_reason" to "سبب الإيقاف","suspended_until" to "الإيقاف حتى","account_type" to "نوع الحساب",
+    "unique_visits" to "الزيارات الفريدة","total_visits" to "إجمالي الزيارات","unread" to "غير المقروء",
+    "action" to "العملية","method" to "طريقة التنفيذ","route" to "المسار","status_code" to "رمز الاستجابة",
+    "admin_username" to "المسؤول","ip_address" to "عنوان الشبكة","feature_key" to "معرّف الخدمة",
+    "feature" to "الخدمة","label" to "اسم الخدمة","maintenance_message" to "رسالة الصيانة",
+    "price_per_meter" to "سعر المتر","level" to "المستوى","property_id" to "رقم العقار",
+    "request_id" to "رقم الطلب","offer_id" to "رقم العرض","sort_order" to "ترتيب الظهور",
+    "image_url" to "رابط الصورة","page_scope" to "مكان الظهور","delay_seconds" to "تأخير الظهور",
+    "duration_seconds" to "مدة الظهور","repeat_interval_seconds" to "فاصل التكرار","frequency" to "تكرار الظهور",
+    "background_color" to "لون الخلفية","text_color" to "لون النص","speed_seconds" to "سرعة الحركة",
+    "is_business_account" to "حساب تجاري","contact_name" to "اسم جهة التواصل","contact_phone" to "هاتف التواصل"
 )
 
-private fun displayFieldName(key: String): String =
- arabicFieldNames[key] ?: key.replace('_', ' ').replaceFirstChar { it.uppercase() }
+private fun displayName(key:String):String = labels[key] ?: key.replace('_',' ').replaceFirstChar { it.uppercase() }
 
-@Composable
-private fun JsonDataCards(data: JSONObject) {
- val ignored = setOf("token", "access_token", "password", "secret", "authorization", "stack", "html", "raw")
- Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-  val keys = data.keys().asSequence().filter { it !in ignored && !it.startsWith("_") }.toList()
-  if (keys.isEmpty() && data.has("_data")) {
-   JsonValueCard("البيانات", data.opt("_data"), 0)
-  } else {
-   keys.forEach { key -> JsonValueCard(displayFieldName(key), data.opt(key), 0) }
-  }
- }
-}
-
-@Composable
-private fun JsonValueCard(label: String, value: Any?, depth: Int) {
- if (depth > 5 || value == null || value === JSONObject.NULL) return
- when (value) {
-  is JSONObject -> {
-   val keys = value.keys().asSequence().filterNot { it in setOf("token", "password", "secret", "authorization", "stack", "html", "raw") }.toList()
-   if (keys.isEmpty()) return
-   AdminCard {
-    Text(label, color = Gold, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-    keys.forEach { key -> JsonValueCard(displayFieldName(key), value.opt(key), depth + 1) }
-   }
-  }
-  is JSONArray -> {
-   AdminCard {
-    Text(label + " (" + value.length() + ")", color = Gold, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-    if (value.length() == 0) Text("لا توجد عناصر حالياً", color = Muted, fontSize = 13.sp)
-    for (i in 0 until value.length()) {
-     val item = value.opt(i)
-     when (item) {
-      is JSONObject -> JsonValueCard("عنصر " + (i + 1), item, depth + 1)
-      is JSONArray -> JsonValueCard("مجموعة " + (i + 1), item, depth + 1)
-      else -> Text("• " + (item?.toString() ?: "—"), color = Color.White, fontSize = 14.sp)
-     }
-    }
-   }
-  }
-  else -> {
-   val raw = value.toString()
-   val shown = when {
-    value is Boolean -> if (value) "نعم" else "لا"
-    raw == "null" || raw.isBlank() -> "—"
-    else -> raw
-   }
-   Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
-    Text(label, color = Muted, fontSize = 13.sp, modifier = Modifier.weight(0.9f))
-    Text(shown, color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1.1f))
-   }
-  }
- }
-}
-
-@Composable
-private fun ReleaseCard(release:JSONObject,token:String,api:AdminApi,onChanged:()->Unit) {
- var deleting by remember{mutableStateOf(false)}
- var message by remember{mutableStateOf("")}
- val scope=rememberCoroutineScope()
- val id=release.optLong("id")
- AdminCard {
-  Text("الإصدار ${release.optString("version")}",color=Gold,fontWeight=FontWeight.Bold,fontSize=18.sp)
-  Text(release.optString("title"),color=Color.White,fontWeight=FontWeight.SemiBold)
-  Text(if(release.optBoolean("published"))"منشور" else "مسودة",color=Muted,fontSize=12.sp)
-  if(release.optString("apk_filename").isNotBlank())Text("APK: ${release.optString("apk_filename")}",color=Muted,fontSize=12.sp)
-  if(release.optString("notes").isNotBlank())Text(release.optString("notes"),color=Color.LightGray,fontSize=13.sp)
-  if(message.isNotBlank())Text(message,color=Color(0xFFFF7777),fontSize=12.sp)
-  Spacer(Modifier.height(8.dp))
-  Button(onClick={
-   deleting=true;message=""
-   scope.launch{try{api.request("/api/admin/releases/$id",token,"DELETE");onChanged()}catch(e:Exception){message=e.message?:"فشل الحذف"}finally{deleting=false}}
-  },enabled=!deleting,colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF7A2929))){
-   if(deleting)CircularProgressIndicator(Modifier.size(16.dp),strokeWidth=2.dp,color=Color.White)else Icon(Icons.Default.Delete,null)
-   Spacer(Modifier.width(6.dp));Text("حذف الإصدار")
-  }
- }
-}
-
-@Composable
-private fun AdminCard(content:@Composable ColumnScope.()->Unit) {
- Card(modifier=Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=SurfaceDark),elevation=CardDefaults.cardElevation(2.dp)){
-  Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp),content=content)
- }
+private fun formatValue(key:String,value:Any?):String {
+    if(value==null||value===JSONObject.NULL) return "—"
+    if(value is Boolean) return if(value) "نعم" else "لا"
+    val raw=value.toString()
+    if(raw=="USD") return "دولار"
+    if(raw=="SYP") return "ليرة سورية"
+    if(raw=="SYP_NEW") return "ليرة سورية جديدة"
+    if(raw=="SYP_OLD") return "ليرة سورية قديمة"
+    return displayStatus(raw)
 }
