@@ -2204,7 +2204,7 @@ app.post('/api/admin/duplicate-accounts/:hash/warn', requireAdmin, async(req,res
 app.post('/api/admin/duplicate-accounts/ip/:hash/warn', requireAdmin, async(req,res)=>{
  const hash=String(req.params.hash||''),message=String(req.body?.message||'').trim().slice(0,2000);
  if(!/^[a-f0-9]{64}$/.test(hash)||message.length<5)return res.status(400).json({error:'بيانات التحذير غير صالحة'});
- try{await duplicateAccountsSchemaReady;const r=await pool.query('SELECT DISTINCT phone FROM account_ip_activity WHERE ip_hash=$1',[hash]);if(!r.rowCount)return res.status(404).json({error:'لا توجد حسابات مسجلة على عنوان IP هذا'});for(const x of r.rows)await pool.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type) VALUES($1,'تحذير من إدارة عقاري AI',$2,'account_warning')",[x.phone,message]);res.json({success:true,sent_count:r.rowCount});}
+ try{await duplicateAccountsSchemaReady;const r=await pool.query('SELECT DISTINCT phone FROM (SELECT phone FROM account_ip_activity WHERE ip_hash=$1 UNION SELECT phone FROM account_device_activity WHERE ip_hash=$1) shared_ip_phones',[hash]);if(!r.rowCount)return res.status(404).json({error:'لا توجد حسابات مسجلة على عنوان IP هذا'});for(const x of r.rows)await pool.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type) VALUES($1,'تحذير من إدارة عقاري AI',$2,'account_warning')",[x.phone,message]);res.json({success:true,sent_count:r.rowCount});}
  catch(e){console.error('Shared IP warning:',e.message);res.status(500).json({error:'تعذر إرسال التحذير'});}
 });
 app.post('/api/admin/duplicate-accounts/ip/:hash/control', requireAdmin, async(req,res)=>{
