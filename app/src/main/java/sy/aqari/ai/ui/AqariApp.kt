@@ -1874,135 +1874,305 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
 private fun ReverseRequestsPage(context: Context, role: AccountRole) {
     val rows = remember { mutableStateListOf<JSONObject>() }
     var loading by remember { mutableStateOf(true) }
+    var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
+    var message by remember { mutableStateOf("") }
     var requestKind by remember { mutableStateOf("شراء") }
     var propertyType by remember { mutableStateOf("شقة") }
     var governorate by remember { mutableStateOf("") }
     var areaName by remember { mutableStateOf("") }
     var areaM2 by remember { mutableStateOf("") }
+    var rooms by remember { mutableStateOf("") }
     var budget by remember { mutableStateOf("") }
     var budgetCurrency by remember { mutableStateOf("USD") }
-    var rooms by remember { mutableStateOf("2") }
-    var details by remember { mutableStateOf("") }
     var offerPrice by remember { mutableStateOf("") }
+    var offerCurrency by remember { mutableStateOf("USD") }
     var offerDescription by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("") }
+    var details by remember { mutableStateOf("") }
     var businessView by remember { mutableStateOf("available") }
     val scope = rememberCoroutineScope()
+
     suspend fun reload() {
         loading = true
+        error = ""
+        val response = runCatching {
+            when {
+                role == AccountRole.PERSONAL -> AqariApi.myReverseRequests(context)
+                businessView == "offers" -> AqariApi.myOffers(context)
+                else -> AqariApi.availableReverseRequests(context)
+            }
+        }.getOrElse {
+            error = it.message ?: "تعذر الاتصال بالخادم"
+            loading = false
+            return
+        }
+        val key = if (role == AccountRole.BUSINESS && businessView == "offers") "offers" else "requests"
+        val list = response.optJSONArray(key)
         rows.clear()
-        val r = if (role == AccountRole.PERSONAL) AqariApi.myReverseRequests(context)
-            else if (businessView == "offers") AqariApi.myOffers(context) else AqariApi.availableReverseRequests(context)
-        val list = r.optJSONArray(if (role == AccountRole.BUSINESS && businessView == "offers") "offers" else "requests") ?: JSONArray()
-        for (i in 0 until list.length()) list.optJSONObject(i)?.let { rows.add(it) }
-        error = r.optString("_error")
+        if (list != null) for (i in 0 until list.length()) list.optJSONObject(i)?.let { rows.add(it) }
+        error = response.optString("_error").takeIf { it.isNotBlank() }.orEmpty()
+        if (!response.optBoolean("success", error.isBlank()) && error.isBlank()) {
+            error = response.optString("message", "تعذر تحميل البيانات")
+        }
         loading = false
     }
+
     LaunchedEffect(role, businessView) {
-        if (role == AccountRole.PERSONAL && governorate.isBlank() && AqariApi.hasSession(context)) {
+        if (!AqariApi.hasSession(context)) {
+            error = "سجّل الدخول أولاً لاستخدام خدمة الطلبات والعروض."
+            loading = false
+            return@LaunchedEffect
+        }
+        if (role == AccountRole.PERSONAL && governorate.isBlank()) {
             val profile = AqariApi.profile(context)
             if (profile.optBoolean("success")) governorate = profile.optString("governorate")
         }
         reload()
     }
-    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
-        item { Text("طلبات المنافسة والعروض", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
-        item { Text(if (role == AccountRole.PERSONAL) "انشر طلب شراء أو استئجار، وستصل الطلبات للمكاتب في محافظتك." else "طلبات المشترين وعروض مكتبك ضمن المحافظة المحددة في ملفك الشخصي.", color = AqariMuted, fontSize = 12.sp) }
-        if (role == AccountRole.BUSINESS) item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = businessView == "available", onClick = { businessView = "available" }, label = { Text("الطلبات المتاحة") })
-                FilterChip(selected = businessView == "offers", onClick = { businessView = "offers" }, label = { Text("عروضي") })
+
+    fun currencyLabel(code: String): String = when (code) {
+        "SYP" -> "ليرة سورية"
+        "SYP_NEW" -> "ليرة سورية جديدة"
+        "USD" -> "دولار"
+        else -> code
+    }
+
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(bottom = 28.dp)
+    ) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("اطلب وخليهم يتنافسوا", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    if (role == AccountRole.PERSONAL)
+                        "انشر احتياجك العقاري واستقبل عروض المكاتب وقارن بينها واختر الأنسب."
+                    else
+                        "استعرض طلبات المشترين المطابقة لمحافظتك وقدّم عرضاً واضحاً ومنافساً.",
+                    color = AqariMuted, fontSize = 12.sp, lineHeight = 19.sp
+                )
             }
         }
+
+        if (role == AccountRole.BUSINESS) item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = businessView == "available", onClick = { businessView = "available"; message = "" }, label = { Text("الطلبات المتاحة") })
+                FilterChip(selected = businessView == "offers", onClick = { businessView = "offers"; message = "" }, label = { Text("عروضي") })
+            }
+        }
+
         if (role == AccountRole.PERSONAL) {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
-                    Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("نشر طلب جديد", color = AqariText, fontWeight = FontWeight.Bold)
+                Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("انشر طلباً جديداً", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilterChip(selected = requestKind == "شراء", onClick = { requestKind = "شراء" }, label = { Text("شراء") })
                             FilterChip(selected = requestKind == "استئجار", onClick = { requestKind = "استئجار" }, label = { Text("استئجار") })
                         }
-                        OutlinedTextField(propertyType, { propertyType = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نوع العقار") })
+                        OutlinedTextField(propertyType, { propertyType = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نوع العقار") }, singleLine = true)
                         GovernoratePicker(governorate, { governorate = it }, "المحافظة المطلوبة")
-                        OutlinedTextField(areaName, { areaName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المنطقة أو الحي") })
-                        OutlinedTextField(areaM2, { areaM2 = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المساحة المطلوبة (م²)") })
-                        OutlinedTextField(budget, { budget = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الميزانية القصوى") })
-                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        OutlinedTextField(areaName, { areaName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المنطقة أو الحي") }, singleLine = true)
+                        OutlinedTextField(areaM2, { areaM2 = it.filter { ch -> ch.isDigit() || ch == '.' } }, modifier = Modifier.fillMaxWidth(), label = { Text("المساحة المطلوبة بالمتر المربع") }, singleLine = true)
+                        OutlinedTextField(rooms, { rooms = it.filter { ch -> ch.isDigit() } }, modifier = Modifier.fillMaxWidth(), label = { Text("عدد الغرف (اختياري)") }, singleLine = true)
+                        OutlinedTextField(budget, { budget = it.filter { ch -> ch.isDigit() || ch == '.' } }, modifier = Modifier.fillMaxWidth(), label = { Text("الميزانية القصوى") }, singleLine = true)
+                        Text("عملة الميزانية", color = AqariMuted, fontSize = 12.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             listOf("USD" to "دولار", "SYP" to "ليرة سورية", "SYP_NEW" to "ليرة جديدة").forEach { (code, label) ->
-                                FilterChip(selected = budgetCurrency == code, onClick = { budgetCurrency = code }, label = { Text(label) })
+                                FilterChip(selected = budgetCurrency == code, onClick = { budgetCurrency = code }, label = { Text(label, fontSize = 10.sp) })
                             }
                         }
-                        OutlinedTextField(rooms, { rooms = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عدد الغرف") })
-                        OutlinedTextField(details, { details = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل الطلب") }, minLines = 3)
-                        Button(enabled = governorate.isNotBlank() && budget.toDoubleOrNull() != null, modifier = Modifier.fillMaxWidth(), onClick = {
-                            scope.launch {
-                                val body = JSONObject().put("request_kind", requestKind).put("property_type", propertyType)
-                                    .put("governorate", governorate).put("city", governorate).put("area_name", areaName)
-                                    .put("area_m2", areaM2.toDoubleOrNull()).put("budget_max", budget.toDoubleOrNull())
-                                    .put("rooms_count", rooms.toIntOrNull()).put("currency", budgetCurrency).put("details", details)
-                                val r = AqariApi.createReverseRequest(context, body)
-                                message = r.optString("message", r.optString("_error", "تعذر نشر الطلب"))
-                                if (r.optBoolean("success")) { budget = ""; details = ""; reload() }
+                        OutlinedTextField(details, { details = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل إضافية للطلب") }, minLines = 3)
+                        Button(
+                            enabled = !busy && governorate.isNotBlank() && propertyType.isNotBlank() && (budget.toDoubleOrNull()?.let { it > 0 } == true),
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
+                                scope.launch {
+                                    busy = true
+                                    val body = JSONObject()
+                                        .put("request_kind", requestKind)
+                                        .put("property_type", propertyType.trim())
+                                        .put("governorate", governorate)
+                                        .put("city", governorate)
+                                        .put("area_name", areaName.trim())
+                                        .put("area_m2", areaM2.toDoubleOrNull())
+                                        .put("budget_max", budget.toDoubleOrNull())
+                                        .put("rooms_count", rooms.toIntOrNull())
+                                        .put("currency", budgetCurrency)
+                                        .put("details", details.trim())
+                                    val response = AqariApi.createReverseRequest(context, body)
+                                    message = response.optString("message", response.optString("_error", "تعذر نشر الطلب"))
+                                    if (response.optBoolean("success")) {
+                                        budget = ""; areaM2 = ""; rooms = ""; details = ""; areaName = ""
+                                        reload()
+                                    }
+                                    busy = false
+                                }
                             }
-                        }) { Text("نشر الطلب واستقبال العروض") }
+                        ) {
+                            if (busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                            else Text("نشر الطلب واستقبال عروض المكاتب")
+                        }
                     }
                 }
             }
+            item { Text("طلباتي المنشورة", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 17.sp) }
         }
-        if (loading) item { Text("جار تحميل الطلبات...", color = AqariMuted) }
-        if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error) }
-        if (!loading && rows.isEmpty() && error.isBlank()) item { Text("لا توجد طلبات متاحة حالياً.", color = AqariMuted) }
-        items(rows.size) { i ->
-            val row = rows[i]
-            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(16.dp)) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text(row.optString("property_type") + " · " + row.optString("request_kind"), color = AqariText, fontWeight = FontWeight.Bold)
-                    Text(row.optString("governorate") + " · ميزانية " + row.optString("budget_max") + " " + row.optString("currency"), color = AqariGold, fontSize = 11.sp)
-                    Text(row.optString("details"), color = AqariMuted, fontSize = 12.sp)
-                    if (role == AccountRole.BUSINESS && businessView == "offers") {
-                        Text("عرضك: " + row.optString("price") + " " + row.optString("offer_currency") + " · " + row.optString("offer_status"), color = AqariGold, fontSize = 12.sp)
-                        Text(row.optString("offer_description"), color = AqariMuted, fontSize = 12.sp)
+
+        if (loading) item {
+            Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(color = AqariGold, modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                Spacer(Modifier.width(10.dp))
+                Text("جار تحميل البيانات...", color = AqariMuted, fontSize = 12.sp)
+            }
+        }
+        if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+        if (!loading && rows.isEmpty() && error.isBlank()) item {
+            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Icon(Icons.Outlined.Inbox, contentDescription = null, tint = AqariGold, modifier = Modifier.size(30.dp))
+                    Text(
+                        if (role == AccountRole.PERSONAL) "ما عندك طلبات منشورة حالياً."
+                        else if (businessView == "offers") "ما قدمت أي عروض حتى الآن."
+                        else "ما في طلبات متاحة ضمن نطاق مكتبك حالياً.",
+                        color = AqariMuted, textAlign = TextAlign.Center, fontSize = 13.sp
+                    )
+                }
+            }
+        }
+
+        items(rows.size, key = { index -> rows[index].optLong("id", index.toLong()) }) { index ->
+            val row = rows[index]
+            val requestId = row.optLong("id")
+            val isMyOfferList = role == AccountRole.BUSINESS && businessView == "offers"
+            val offers = row.optJSONArray("offers") ?: JSONArray()
+            val status = row.optString("status", row.optString("request_status", "open"))
+            val closed = status.equals("accepted", true) || status.equals("closed", true) ||
+                status.equals("completed", true) || row.optBoolean("is_closed", false)
+
+            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(17.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Text(row.optString("property_type", "طلب عقاري") + " · " + row.optString("request_kind"), color = AqariText, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text(if (closed) "تم حسم الطلب" else "مفتوح", color = if (closed) AqariMuted else AqariGold, fontSize = 10.sp)
+                    }
+                    Text(listOf(row.optString("governorate"), row.optString("area_name")).filter { it.isNotBlank() }.joinToString(" · "), color = AqariGold, fontSize = 12.sp)
+                    val budgetText = row.optString("budget_max")
+                    if (budgetText.isNotBlank() && budgetText != "null") Text("الميزانية القصوى: " + budgetText + " " + currencyLabel(row.optString("currency")), color = AqariText, fontSize = 12.sp)
+                    if (row.optString("area_m2").isNotBlank() && row.optString("area_m2") != "null") Text("المساحة: " + row.optString("area_m2") + " م²", color = AqariMuted, fontSize = 11.sp)
+                    if (row.optString("rooms_count").isNotBlank() && row.optString("rooms_count") != "null") Text("عدد الغرف: " + row.optString("rooms_count"), color = AqariMuted, fontSize = 11.sp)
+                    if (row.optString("details").isNotBlank()) Text(row.optString("details"), color = AqariMuted, fontSize = 12.sp, lineHeight = 18.sp)
+
+                    if (role == AccountRole.BUSINESS && isMyOfferList) {
+                        Text("عرض مكتبك: " + row.optString("price") + " " + currencyLabel(row.optString("offer_currency", row.optString("currency"))), color = AqariGold, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        if (row.optString("offer_status").isNotBlank()) Text("حالة العرض: " + row.optString("offer_status"), color = AqariMuted, fontSize = 11.sp)
+                        if (row.optString("offer_description").isNotBlank()) Text(row.optString("offer_description"), color = AqariMuted, fontSize = 12.sp)
                         if (row.optString("buyer_phone").isNotBlank()) {
-                            OutlinedButton(onClick = {
-                                val phone = row.optString("buyer_phone").filter { it.isDigit() }
-                                runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) }
-                            }) { Text("التواصل مع المشتري بعد قبول العرض") }
-                        }
+                            OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
+                                val phone = row.optString("buyer_phone").filter { it.isDigit() || it == '+' }
+                                if (phone.count { it.isDigit() } >= 7) runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + phone)))
+                                }
+                            }) {
+                                Icon(Icons.Outlined.Call, contentDescription = null)
+                                Spacer(Modifier.width(6.dp))
+                                Text("التواصل مع صاحب الطلب")
+                            }
+                        } else Text("تظهر بيانات التواصل بعد قبول عرضك من صاحب الطلب.", color = AqariMuted, fontSize = 11.sp)
                     } else if (role == AccountRole.BUSINESS) {
-                        OutlinedTextField(offerPrice, { offerPrice = it }, modifier = Modifier.fillMaxWidth(), label = { Text("سعر عرضك") })
-                        OutlinedTextField(offerDescription, { offerDescription = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل العرض") })
-                        Button(enabled = offerPrice.toDoubleOrNull() != null, onClick = {
+                        if (closed) {
+                            Text("تم إغلاق الطلب، ولا يمكن تقديم عرض جديد.", color = AqariMuted, fontSize = 12.sp)
+                        } else {
+                            Text("قدّم سعراً وتفاصيل واضحة ليتمكن صاحب الطلب من مقارنة العروض.", color = AqariMuted, fontSize = 11.sp)
+                            OutlinedTextField(offerPrice, { offerPrice = it.filter { ch -> ch.isDigit() || ch == '.' } }, modifier = Modifier.fillMaxWidth(), label = { Text("سعر العرض") }, singleLine = true)
+                            Text("عملة العرض", color = AqariMuted, fontSize = 12.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                listOf("USD" to "دولار", "SYP" to "ليرة سورية", "SYP_NEW" to "ليرة جديدة").forEach { (code, label) ->
+                                    FilterChip(selected = offerCurrency == code, onClick = { offerCurrency = code }, label = { Text(label, fontSize = 10.sp) })
+                                }
+                            }
+                            OutlinedTextField(offerDescription, { offerDescription = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل العقار والعرض") }, minLines = 2)
+                            Button(enabled = !busy && (offerPrice.toDoubleOrNull()?.let { it > 0 } == true), modifier = Modifier.fillMaxWidth(), onClick = {
+                                scope.launch {
+                                    busy = true
+                                    val response = AqariApi.submitOffer(context, requestId, offerPrice.toDoubleOrNull()!!, offerCurrency, offerDescription.trim())
+                                    message = response.optString("message", response.optString("_error", "تعذر إرسال العرض"))
+                                    if (response.optBoolean("success")) { offerPrice = ""; offerDescription = ""; reload() }
+                                    busy = false
+                                }
+                            }) { Text(if (busy) "جار إرسال العرض..." else "إرسال العرض لصاحب الطلب") }
+                        }
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                            Text("العروض المستلمة", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(offers.length().toString() + " عرض", color = AqariMuted, fontSize = 11.sp)
+                        }
+                        if (offers.length() == 0) Text("بانتظار عروض المكاتب العقارية.", color = AqariMuted, fontSize = 12.sp)
+                        for (offerIndex in 0 until offers.length()) {
+                            val offer = offers.optJSONObject(offerIndex) ?: continue
+                            val offerStatus = offer.optString("status", offer.optString("offer_status", "pending"))
+                            val accepted = offerStatus.equals("accepted", true) || offer.optBoolean("is_accepted", false)
+                            val rejected = offerStatus.equals("rejected", true)
+                            Card(colors = CardDefaults.cardColors(containerColor = AqariBlack.copy(alpha = 0.55f)), shape = RoundedCornerShape(12.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(offer.optString("office_name", "مكتب عقاري"), color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text(offer.optString("price") + " " + currencyLabel(offer.optString("currency", "USD")), color = AqariText, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                    if (offer.optString("description").isNotBlank()) Text(offer.optString("description"), color = AqariMuted, fontSize = 12.sp, lineHeight = 18.sp)
+                                    when {
+                                        accepted -> Text("هذا هو العرض الذي اخترته.", color = AqariGold, fontSize = 11.sp)
+                                        rejected -> Text("لم يتم اختيار هذا العرض.", color = AqariMuted, fontSize = 11.sp)
+                                        closed -> Text("أُغلق الطلب بعد حسم الاختيار.", color = AqariMuted, fontSize = 11.sp)
+                                        else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Button(enabled = !busy, modifier = Modifier.weight(1f), onClick = {
+                                                scope.launch {
+                                                    busy = true
+                                                    val response = AqariApi.acceptOffer(context, requestId, offer.optLong("id"))
+                                                    message = response.optString("message", response.optString("_error", "تعذر اعتماد العرض"))
+                                                    if (response.optBoolean("success")) reload()
+                                                    busy = false
+                                                }
+                                            }) { Text("اختيار العرض") }
+                                            OutlinedButton(enabled = !busy, onClick = {
+                                                scope.launch {
+                                                    busy = true
+                                                    val response = AqariApi.rejectOffer(context, requestId, offer.optLong("id"))
+                                                    message = response.optString("message", response.optString("_error", "تعذر تحديث العرض"))
+                                                    if (response.optBoolean("success")) reload()
+                                                    busy = false
+                                                }
+                                            }) { Text("رفض") }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (!closed) OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
                             scope.launch {
-                                val r = AqariApi.submitOffer(context, row.optLong("id"), offerPrice.toDoubleOrNull()!!, "USD", offerDescription)
-                                message = r.optString("message", r.optString("_error"))
-                                if (r.optBoolean("success")) { offerPrice = ""; offerDescription = ""; reload() }
+                                busy = true
+                                val response = AqariApi.deleteReverseRequest(context, requestId)
+                                message = response.optString("message", response.optString("_error", "تعذر حذف الطلب"))
+                                if (response.optBoolean("success")) reload()
+                                busy = false
                             }
-                        }) { Text("إرسال العرض للمشتري") }
-                    } else if (role == AccountRole.PERSONAL) {
-                        OutlinedButton(onClick = {
-                            scope.launch {
-                                val r = AqariApi.deleteReverseRequest(context, row.optLong("id"))
-                                message = r.optString("message", r.optString("_error", "تعذر حذف الطلب"))
-                                reload()
-                            }
-                        }) { Text("حذف الطلب", color = MaterialTheme.colorScheme.error) }
-                        val offers = row.optJSONArray("offers") ?: JSONArray()
-                        for (j in 0 until offers.length()) {
-                            val offer = offers.optJSONObject(j) ?: continue
-                            Text("عرض من " + offer.optString("office_name") + " · " + offer.optString("price") + " " + offer.optString("currency"), color = AqariGold, fontSize = 11.sp)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Button(onClick = { scope.launch { message = AqariApi.acceptOffer(context, row.optLong("id"), offer.optLong("id")).optString("message", "تم إرسال الطلب") ; reload() } }) { Text("قبول العرض") }
-                                OutlinedButton(onClick = { scope.launch { message = AqariApi.rejectOffer(context, row.optLong("id"), offer.optLong("id")).optString("message", "تم إرسال الطلب"); reload() } }) { Text("رفض") }
-                            }
+                        }) {
+                            Icon(Icons.Outlined.DeleteOutline, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text("حذف الطلب")
                         }
                     }
                 }
             }
         }
-        if (message.isNotBlank()) item { Text(message, color = AqariGold, fontSize = 12.sp) }
-        item { OutlinedButton(onClick = { scope.launch { reload() } }) { Text("تحديث الطلبات") } }
+
+        if (message.isNotBlank()) item { Text(message, color = AqariGold, fontSize = 12.sp, lineHeight = 18.sp) }
+        item {
+            OutlinedButton(onClick = { scope.launch { reload() } }, modifier = Modifier.fillMaxWidth(), enabled = !loading && !busy) {
+                Icon(Icons.Outlined.Refresh, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text("تحديث الطلبات والعروض")
+            }
+        }
     }
 }
 
