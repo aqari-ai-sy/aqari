@@ -287,6 +287,48 @@ const userGovernorateSchemaReady = pool.query("ALTER TABLE users ADD COLUMN IF N
   .then(() => console.log('✅ User governorate storage ready'))
   .catch(error => { console.error('❌ User governorate schema failed:', error.message); throw error; });
 
+
+const duplicateAccountsSchemaReady = pool.query(`
+ CREATE TABLE IF NOT EXISTS account_device_activity (
+  id BIGSERIAL PRIMARY KEY, device_hash TEXT NOT NULL, phone TEXT NOT NULL,
+  platform VARCHAR(20) NOT NULL DEFAULT 'unknown', ip_hash TEXT NOT NULL DEFAULT '',
+  last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(), UNIQUE(device_hash,phone)
+ );
+ CREATE INDEX IF NOT EXISTS account_device_activity_device_idx ON account_device_activity(device_hash);
+ CREATE INDEX IF NOT EXISTS account_device_activity_ip_idx ON account_device_activity(ip_hash);
+ CREATE TABLE IF NOT EXISTS account_device_controls (
+  device_hash TEXT PRIMARY KEY, blocked BOOLEAN NOT NULL DEFAULT FALSE,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), reason TEXT NOT NULL DEFAULT ''
+ );
+ CREATE TABLE IF NOT EXISTS duplicate_account_settings (
+  setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL DEFAULT ''
+ );
+`).then(async()=>{
+ await pool.query("INSERT INTO duplicate_account_settings(setting_key,setting_value) VALUES('warning_template',$1) ON CONFLICT(setting_key) DO NOTHING",['تنبيه من إدارة عقاري AI: رصد النظام استخدام أكثر من رقم هاتف من الجهاز نفسه. نرجو الالتزام باستخدام حساب واحد فقط. في حال تكرار المخالفة، قد يتم تقييد الوصول إلى الحسابات المرتبطة بهذا الجهاز. إذا كنت تعتقد أن هذا التنبيه وصل إليك عن طريق الخطأ، يرجى التواصل مع الإدارة.']);
+ console.log('✅ Duplicate account monitoring schema ready');
+}).catch(error=>{console.error('❌ Duplicate account schema failed:',error.message);throw error;});
+function deviceFingerprint(req){
+ const raw=String(req.headers['x-aqari-device-id']||'').trim().slice(0,180);
+ return raw.length>=12?crypto.createHash('sha256').update(raw).digest('hex'):'';
+}
+function platformOf(req){const p=String(req.headers['x-aqari-platform']||'unknown').toLowerCase();return ['android','web'].includes(p)?p:'unknown';}
+function ipFingerprint(req){return crypto.createHash('sha256').update(requestIp(req)).digest('hex');}
+async function recordAccountDevice(req,phone){
+ const hash=deviceFingerprint(req); if(!hash||!phone)return;
+ await duplicateAccountsSchemaReady;
+ await pool.query(`INSERT INTO account_device_activity(device_hash,phone,platform,ip_hash,last_seen)
+ VALUES($1,$2,$3,$4,NOW()) ON CONFLICT(device_hash,phone) DO UPDATE SET
+ platform=EXCLUDED.platform,ip_hash=EXCLUDED.ip_hash,last_seen=NOW()`,
+ [hash,String(phone),platformOf(req),ipFingerprint(req)]);
+}
+async function denyBlockedDevice(req,res){
+ const hash=deviceFingerprint(req); if(!hash)return false;
+ await duplicateAccountsSchemaReady;
+ const q=await pool.query('SELECT reason FROM account_device_controls WHERE device_hash=$1 AND blocked=TRUE',[hash]);
+ if(!q.rowCount)return false;
+ res.status(403).json({error:'تم تقييد هذا الجهاز من إدارة عقاري AI'+(q.rows[0].reason?': '+q.rows[0].reason:''),code:'DEVICE_BLOCKED'});
+ return true;
+}
 const accountSuspensionSchemaReady = pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_until TIMESTAMPTZ')
   .then(() => console.log('✅ Timed account suspension storage ready'))
   .catch(error => { console.error('❌ Timed account suspension schema failed:', error.message); throw error; });
@@ -754,6 +796,7 @@ async function verifyOtpChallenge(verificationId, phone, purpose, code) {
 }
 
 app.post('/api/register', async (req, res) => {
+  try { if(await denyBlockedDevice(req,res)) return; } catch(e){ return res.status(503).json({error:'تعذر التحقق من حالة الجهاز'}); }
   const { phone, verificationId, code, password, name } = req.body;
   const accountType=String(req.body?.accountType||'personal').trim();
   const governorate=String(req.body?.governorate||'').trim();
@@ -779,6 +822,7 @@ app.post('/api/register', async (req, res) => {
 
     const createdUser = await pool.query('SELECT id, phone FROM users WHERE phone=$1', [phone]);
     if (!createdUser.rowCount) throw new Error('Created account could not be reloaded');
+    await recordAccountDevice(req, phone);
     res.json({ success: true, message: 'تم إنشاء الحساب بنجاح', phone, name: name.trim(), governorate, accountType, isBusinessAccount:false, businessConversionUsed:false, token: issueToken(createdUser.rows[0]) });
   } catch (error) {
     console.error('Register Error:', error.response?.data || error.message);
@@ -787,6 +831,7 @@ app.post('/api/register', async (req, res) => {
 });
 
 app.post('/api/login', async (req, res) => {
+  try { if(await denyBlockedDevice(req,res)) return; } catch(e){ return res.status(503).json({error:'تعذر التحقق من حالة الجهاز'}); }
   const { phone, password } = req.body;
   const ip = requestIp(req);
   if (!allowedByRateLimit('login-ip:' + ip, 10, 15 * 60 * 1000) || !allowedByRateLimit('login-phone:' + String(phone || ''), 8, 15 * 60 * 1000)) return res.status(429).json({ error: 'محاولات تسجيل دخول كثيرة. انتظر قليلاً ثم حاول مجدداً.' });
@@ -800,6 +845,7 @@ app.post('/api/login', async (req, res) => {
     const match = await bcrypt.compare(password, user.password_hash);
     if (!match) return res.status(400).json({ error: 'رقم الهاتف أو كلمة المرور غير صحيحة' });
     if (user.is_suspended) return res.status(403).json(accountSuspensionPayload(user));
+    await recordAccountDevice(req, user.phone);
 
     res.json({ success: true, message: 'تم تسجيل الدخول', phone: user.phone, name: user.name || null, governorate:user.governorate||'', accountType:user.account_type||'personal', isBusinessAccount:user.is_business_account===true&&(!user.business_subscription_expires_at||new Date(user.business_subscription_expires_at).getTime()>Date.now()), businessConversionUsed:user.business_conversion_used===true, businessSubscriptionExpiresAt:user.business_subscription_expires_at||null, token: issueToken(user) });
   } catch (error) {
@@ -2073,7 +2119,61 @@ app.post('/api/complaints', async (req,res) => {
   } catch(error){console.error('Complaint Submit Error:',error.message);res.status(500).json({error:'تعذر إرسال الرسالة حالياً'});}
 });
 
-app.get('/api/admin/users', requireAdmin, async (req,res) => {
+
+app.get('/api/admin/duplicate-accounts', requireAdmin, async(req,res)=>{
+ try{
+  await duplicateAccountsSchemaReady;
+  const groups=await pool.query(`
+   SELECT device_hash, array_agg(DISTINCT phone ORDER BY phone) AS phones,
+    array_agg(DISTINCT platform ORDER BY platform) AS platforms,
+    COUNT(DISTINCT phone)::int AS phone_count, MAX(last_seen) AS last_seen,
+    COUNT(DISTINCT ip_hash)::int AS ip_count,
+    (SELECT blocked FROM account_device_controls c WHERE c.device_hash=a.device_hash) AS blocked
+   FROM account_device_activity a GROUP BY device_hash
+   HAVING COUNT(DISTINCT phone)>1 ORDER BY MAX(last_seen) DESC LIMIT 250
+  `);
+  const ipGroups=await pool.query(`
+   SELECT ip_hash, array_agg(DISTINCT phone ORDER BY phone) AS phones,
+    array_agg(DISTINCT platform ORDER BY platform) AS platforms,
+    COUNT(DISTINCT phone)::int AS phone_count, MAX(last_seen) AS last_seen
+   FROM account_device_activity WHERE ip_hash<>'' GROUP BY ip_hash
+   HAVING COUNT(DISTINCT phone)>1 ORDER BY MAX(last_seen) DESC LIMIT 100
+  `);
+  const setting=await pool.query("SELECT setting_value FROM duplicate_account_settings WHERE setting_key='warning_template'");
+  res.set('Cache-Control','no-store');
+  res.json({success:true,devices:groups.rows,sharedIpCandidates:ipGroups.rows,warningTemplate:setting.rows[0]?.setting_value||''});
+ }catch(e){console.error('Duplicate Accounts Admin:',e.message);res.status(500).json({error:'تعذر تحميل الحسابات المكررة'});}
+});
+app.post('/api/admin/duplicate-accounts/:hash/control', requireAdmin, async(req,res)=>{
+ const hash=String(req.params.hash||''); const blocked=req.body?.blocked===true; const reason=String(req.body?.reason||'').trim().slice(0,500);
+ if(!/^[a-f0-9]{64}$/.test(hash))return res.status(400).json({error:'معرّف الجهاز غير صالح'});
+ try{
+  await duplicateAccountsSchemaReady;
+  await pool.query(`INSERT INTO account_device_controls(device_hash,blocked,reason,updated_at) VALUES($1,$2,$3,NOW())
+   ON CONFLICT(device_hash) DO UPDATE SET blocked=EXCLUDED.blocked,reason=EXCLUDED.reason,updated_at=NOW()`,[hash,blocked,reason]);
+  res.json({success:true,blocked});
+ }catch(e){console.error('Duplicate device control:',e.message);res.status(500).json({error:'تعذر تحديث حالة الجهاز'});}
+});
+app.post('/api/admin/duplicate-accounts/:hash/warn', requireAdmin, async(req,res)=>{
+ const hash=String(req.params.hash||''); const message=String(req.body?.message||'').trim().slice(0,2000);
+ if(!/^[a-f0-9]{64}$/.test(hash)||message.length<5)return res.status(400).json({error:'نص التحذير غير صالح'});
+ try{
+  await duplicateAccountsSchemaReady;
+  const phones=await pool.query('SELECT DISTINCT phone FROM account_device_activity WHERE device_hash=$1',[hash]);
+  if(!phones.rowCount)return res.status(404).json({error:'لا توجد أرقام مرتبطة بهذا الجهاز'});
+  const title='تحذير من إدارة عقاري AI';
+  for(const row of phones.rows) await pool.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type) VALUES($1,$2,$3,'account_warning')",[row.phone,title,message]);
+  res.json({success:true,sent_count:phones.rowCount,phones:phones.rows.map(x=>x.phone)});
+ }catch(e){console.error('Duplicate device warning:',e.message);res.status(500).json({error:'تعذر إرسال التحذير'});}
+});
+app.put('/api/admin/duplicate-accounts/warning-template', requireAdmin, async(req,res)=>{
+ const message=String(req.body?.message||'').trim().slice(0,2000);
+ if(message.length<5)return res.status(400).json({error:'اكتب نموذج تحذير صالحاً'});
+ try{await duplicateAccountsSchemaReady;await pool.query("INSERT INTO duplicate_account_settings(setting_key,setting_value) VALUES('warning_template',$1) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value",[message]);res.json({success:true});}
+ catch(e){res.status(500).json({error:'تعذر حفظ نموذج التحذير'});}
+});
+
+app.get('/api/admin/users', requireAdminapp.get('/api/admin/users', requireAdmin, async (req,res) => {
   try {
     const q=String(req.query.q||'').trim().slice(0,100);
     const result=await pool.query(
