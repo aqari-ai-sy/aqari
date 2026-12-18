@@ -1049,8 +1049,9 @@ app.get('/api/get-rate', async (req, res) => {
   }
   try {
     const response = await axios.get('https://lirascope.syria-cloud.sy/api/v1/rates/latest', { timeout: 10000 });
-    rateCache = { data: response.data, ts: now };
-    res.json(response.data);
+    const payload = { ...response.data, aqariFetchedAt: new Date(now).toISOString() };
+    rateCache = { data: payload, ts: now };
+    res.json(payload);
   } catch (error) {
     console.error('Rate fetch error:', error.message);
     if (rateCache.data) return res.json(rateCache.data);
@@ -1710,21 +1711,16 @@ function normalizeSiteEffects(raw = {}) {
   musicButtonEnabled:source.musicButtonEnabled!==false,activeTrackId:selected?.id||'',musicTracks:tracks,updatedAt:source.updatedAt||null};
 }
 
-const DEFAULT_CLADDING_PRICES = {
-  ordinary: { price: 100, currency: 'USD' },
-  medium: { price: 150, currency: 'USD' },
-  premium: { price: 220, currency: 'USD' },
-  super_deluxe: { price: 300, currency: 'USD' }
-};
 function normalizeCladdingPrices(source={}) {
-  const defaults=DEFAULT_CLADDING_PRICES, result={};
-  for (const key of Object.keys(defaults)) {
-    const item=source?.[key]||defaults[key];
-    const price=Number(item?.price);
-    const currency=String(item?.currency||defaults[key].currency).toUpperCase();
+  const keys=['ordinary','medium','premium','super_deluxe'], result={};
+  for (const key of keys) {
+    const item=source?.[key]||{};
+    const rawPrice=item.price;
+    const price=rawPrice===null||rawPrice===undefined||rawPrice===''?NaN:Number(rawPrice);
+    const currency=String(item.currency||'USD').toUpperCase();
     result[key]={
-      price:Number.isFinite(price)&&price>0&&price<=1000000000000?price:defaults[key].price,
-      currency:['USD','SYP'].includes(currency)?currency:defaults[key].currency
+      price:Number.isFinite(price)&&price>0&&price<=1000000000000?price:null,
+      currency:['USD','SYP'].includes(currency)?currency:'USD'
     };
   }
   result.updatedAt=source?.updatedAt||null;
