@@ -103,7 +103,6 @@ private enum class AppPage(val title: String, val icon: ImageVector) {
     MY_LISTINGS("منشوراتي", Icons.Outlined.Inventory2),
     REFERRALS("دعوة الأصدقاء", Icons.Outlined.Share),
     SUPPORT("تواصل معنا", Icons.Outlined.SupportAgent),
-    COST("حاسبة التكاليف", Icons.Outlined.Calculate),
     CLADDING("حاسبة الإكساء", Icons.Outlined.Calculate),
     SHARES("حاسبة الأسهم", Icons.Outlined.Calculate),
     CONTRACT_COMPARE("مقارنة العقود والبنود", Icons.Outlined.CompareArrows),
@@ -329,7 +328,7 @@ fun AqariApp(
             AppPage.OFFICES -> "agencies"
             AppPage.MY_ADS -> "myads"
             AppPage.EXCHANGE -> "exchange"
-            AppPage.TOOLS, AppPage.LEGAL_TOOLS, AppPage.COST, AppPage.CLADDING, AppPage.SHARES,
+            
             AppPage.CONTRACT_COMPARE, AppPage.CHECKLIST, AppPage.PROPERTY_CARD, AppPage.WHATSAPP_OFFERS,
             AppPage.AD_WRITER, AppPage.CONTRACT_DRAFTS -> "tools"
             else -> "other"
@@ -386,7 +385,7 @@ fun AqariApp(
     val navigationGroups = listOf(
         "القائمة الرئيسية" to listOf(AppPage.HOME, AppPage.ADVISOR, AppPage.OFFICES, AppPage.REVERSE, AppPage.NOTIFICATIONS, AppPage.MARKET),
         "الأدوات العقارية" to listOf(
-            AppPage.COST, AppPage.CLADDING, AppPage.SHARES, AppPage.CONTRACT_COMPARE,
+
             AppPage.CHECKLIST, AppPage.PROPERTY_CARD, AppPage.WHATSAPP_OFFERS,
             AppPage.EXCHANGE, AppPage.AD_WRITER, AppPage.CONTRACT_DRAFTS
         ),
@@ -556,7 +555,7 @@ fun AqariApp(
                                 },
                                 onAccountDeleted = { page = AppPage.HOME }
                             )
-                            AppPage.COST, AppPage.CLADDING, AppPage.SHARES,
+
                             AppPage.CONTRACT_COMPARE, AppPage.CHECKLIST, AppPage.PROPERTY_CARD,
                             AppPage.WHATSAPP_OFFERS, AppPage.EXCHANGE, AppPage.AD_WRITER,
                             AppPage.CONTRACT_DRAFTS -> ToolsPage(context, page)
@@ -682,7 +681,6 @@ private fun featureKeyForPage(page: AppPage): String? = when (page) {
     AppPage.TOOLS, AppPage.LEGAL_TOOLS -> "property_tools"
     AppPage.PROPERTY_CARD -> "property_card"
     AppPage.CONTRACT_COMPARE -> "property_compare"
-    AppPage.COST -> "cost_calculator"
     AppPage.CLADDING -> "cladding_calculator"
     AppPage.SHARES -> "shares_calculator"
     AppPage.CHECKLIST -> "property_checklist"
@@ -1694,10 +1692,6 @@ private fun LegalToolsPage(onOpen: (AppPage) -> Unit) {
 @Composable
 private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
     // A separate route renders only its own calculator or utility.
-    var area by remember { mutableStateOf("100") }
-    var rate by remember { mutableStateOf("150") }
-    var extra by remember { mutableStateOf("10") }
-    var total by remember { mutableStateOf("") }
     var exchangeData by remember { mutableStateOf<JSONObject?>(null) }
     var exchangeError by remember { mutableStateOf("") }
     var exchangeLoading by remember { mutableStateOf(false) }
@@ -1737,21 +1731,6 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
     }
     LazyColumn(modifier = Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text(focusPage.title, color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
-        if (focusPage == AppPage.COST) item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("حاسبة التكاليف", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    OutlinedTextField(area, { area = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المساحة بالمتر المربع") })
-                    OutlinedTextField(rate, { rate = it }, modifier = Modifier.fillMaxWidth(), label = { Text("التكلفة لكل متر") })
-                    OutlinedTextField(extra, { extra = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نسبة احتياط إضافية %") })
-                    Button(onClick = {
-                        val a = area.toDoubleOrNull(); val r = rate.toDoubleOrNull(); val e = extra.toDoubleOrNull()
-                        total = if (a != null && r != null && e != null && a > 0 && r >= 0 && e >= 0) String.format(java.util.Locale.US, "أساسي: %.0f · احتياط: %.0f · الإجمالي: %.0f", a*r, a*r*e/100, a*r*(1+e/100)) else "تحقق من القيم"
-                    }) { Text("احسب") }
-                    if (total.isNotBlank()) Text("التكلفة التقديرية: " + total, color = AqariGold)
-                }
-            }
-        }
         if (focusPage == AppPage.CLADDING) item {
             var claddingArea by remember { mutableStateOf("") }
             var claddingLevel by remember { mutableStateOf("ordinary") }
