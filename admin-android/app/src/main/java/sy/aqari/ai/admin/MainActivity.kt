@@ -494,6 +494,7 @@ private fun RecordCard(title:String,item:JSONObject,section:String,onEdit:(()->U
         item.has("is_suspended")->!item.optBoolean("is_suspended")
         else->false
     }
+    var confirmDelete by remember(item.optString("id")) { mutableStateOf(false) }
     Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Panel)) {
         Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment=Alignment.Top) {
@@ -543,7 +544,7 @@ private fun RecordCard(title:String,item:JSONObject,section:String,onEdit:(()->U
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalAlignment=Alignment.CenterVertically) {
                     if(onEdit!=null) OutlinedButton(onClick=onEdit,contentPadding=PaddingValues(horizontal=9.dp,vertical=5.dp)) { Icon(Icons.Default.Edit,null,modifier=Modifier.size(14.dp));Text("تعديل",fontSize=11.sp) }
                     if(onToggle!=null) OutlinedButton(onClick={onToggle(!active)},contentPadding=PaddingValues(horizontal=9.dp,vertical=5.dp)) { Text(if(active)"إيقاف" else "تفعيل",fontSize=11.sp) }
-                    if(onDelete!=null) OutlinedButton(onClick=onDelete,colors=ButtonDefaults.outlinedButtonColors(contentColor=Red),contentPadding=PaddingValues(horizontal=9.dp,vertical=5.dp)) { Icon(Icons.Default.Delete,null,modifier=Modifier.size(14.dp));Text("حذف",fontSize=11.sp) }
+                    if(onDelete!=null) OutlinedButton(onClick={confirmDelete=true},colors=ButtonDefaults.outlinedButtonColors(contentColor=Red),contentPadding=PaddingValues(horizontal=9.dp,vertical=5.dp)) { Icon(Icons.Default.Delete,null,modifier=Modifier.size(14.dp));Text("حذف",fontSize=11.sp) }
                 }
                 if(onAction!=null) {
                     when(section) {
@@ -558,6 +559,7 @@ private fun RecordCard(title:String,item:JSONObject,section:String,onEdit:(()->U
                             }
                         }
                         "duplicateAccounts" -> TextButton(onClick={onAction("warn")}) { Text("إرسال تحذير للحسابات المرتبطة",fontSize=10.sp) }
+                        "users","businessAccounts" -> TextButton(onClick={onAction("suspend")}) { Text("تعليق لمدة 24 ساعة",fontSize=10.sp) }
                         "releases" -> TextButton(onClick={onAction("notify")}) { Text("إرسال إشعار التحديث",fontSize=11.sp) }
                         "ai" -> TextButton(onClick={onAction("read")}) { Text("تحديد كمقروء",fontSize=11.sp) }
                     }
