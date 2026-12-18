@@ -2432,7 +2432,8 @@ const reverseRequestsSchemaReady = (async () => {
       city VARCHAR(100) NOT NULL DEFAULT '',
       area_name VARCHAR(120) NOT NULL DEFAULT '',
       area_m2 NUMERIC(12,2),
-      rooms_count INTEGER,
+      rooms_count INTEGER
+       rooms_text TEXT NOT NULL DEFAULT '', address TEXT NOT NULL DEFAULT '', floor TEXT NOT NULL DEFAULT '', finishing TEXT NOT NULL DEFAULT '', deed_type TEXT NOT NULL DEFAULT '', has_nassiya BOOLEAN, has_utilities BOOLEAN, advance_max NUMERIC(18,2), specifications JSONB NOT NULL DEFAULT '{}'::jsonb,,
       area_min NUMERIC(12,2),
       area_max NUMERIC(12,2),
       budget_min NUMERIC(18,2),
@@ -2449,6 +2450,15 @@ const reverseRequestsSchemaReady = (async () => {
   await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS area_name VARCHAR(120) NOT NULL DEFAULT ''");
   await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS area_m2 NUMERIC(12,2)");
   await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS rooms_count INTEGER");
+  await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS rooms_text TEXT NOT NULL DEFAULT ''");
+  await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS address TEXT NOT NULL DEFAULT ''");
+  await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS floor TEXT NOT NULL DEFAULT ''");
+  await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS finishing TEXT NOT NULL DEFAULT ''");
+  await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS deed_type TEXT NOT NULL DEFAULT ''");
+  await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS has_nassiya BOOLEAN");
+  await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS has_utilities BOOLEAN");
+  await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS advance_max NUMERIC(18,2)");
+  await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS specifications JSONB NOT NULL DEFAULT '{}'::jsonb");
   await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS admin_suspended BOOLEAN NOT NULL DEFAULT FALSE");
   await pool.query("UPDATE reverse_property_requests SET city=governorate WHERE governorate<>'' AND city IS DISTINCT FROM governorate");
   await pool.query(`
@@ -2550,27 +2560,25 @@ function requireReverseAccountType(expected){
 app.post('/api/reverse-requests',requireSession,requireReverseAccount,requireReverseAccountType('personal'),async(req,res)=>{
  await reverseRequestsSchemaReady;
  const b=req.body||{},kind=String(b.request_kind||'شراء'),type=String(b.property_type||'').trim().slice(0,60);
- const governorate=String(b.governorate||'').trim(),city=governorate,areaName=String(b.area_name||'').trim().slice(0,120);
- const area=b.area_m2===''||b.area_m2==null?null:Number(b.area_m2);
- const rooms=b.rooms_count===''||b.rooms_count==null?null:Number(b.rooms_count);
- const budget=b.budget_max===''||b.budget_max==null?null:Number(b.budget_max);
- const currency=String(b.currency||'USD').slice(0,12),details=String(b.details||'').trim().slice(0,2000);
- const agricultural=type==='أرض زراعية',shop=type==='محل تجاري',rental=kind==='استئجار';
- if(!['دمشق','ريف دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','الحسكة','دير الزور','الرقة','السويداء','درعا','القنيطرة'].includes(governorate)||!['شراء','استئجار'].includes(kind)||!type||!Number.isFinite(budget)||budget<=0)return res.status(400).json({error:'حدد المحافظة ونوع الطلب والعقار والميزانية بشكل صحيح'});
- if(!agricultural&&!shop&&!rental&&(!Number.isInteger(rooms)||rooms<1||rooms>100))return res.status(400).json({error:'حدد عدد الغرف المطلوبة'});
- if((agricultural||shop)&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'حدد المساحة المطلوبة بالمتر المربع'});
- if(!agricultural&&!shop&&!rental&&area!==null&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'المساحة غير صحيحة'});
- if(agricultural&&!details)return res.status(400).json({error:'اكتب وصف الأرض الزراعية والمواصفات المطلوبة'});
- if([area,rooms].some(v=>v!==null&&!Number.isFinite(v)))return res.status(400).json({error:'تحقق من المساحة وعدد الغرف'});
+ const governorate=String(b.governorate||'').trim(),city=governorate,address=String(b.address||b.area_name||'').trim().slice(0,200);
+ const area=b.area_m2===''||b.area_m2==null?null:Number(b.area_m2),budgetMin=b.budget_min===''||b.budget_min==null?null:Number(b.budget_min);
+ const budget=b.budget_max===''||b.budget_max==null?null:Number(b.budget_max),advance=b.advance_max===''||b.advance_max==null?null:Number(b.advance_max);
+ const roomsText=String(b.rooms_text||'').trim().slice(0,120),currency=String(b.currency||'USD').slice(0,12),details=String(b.details||'').trim().slice(0,3000);
+ const spec=b.specifications&&typeof b.specifications==='object'&&!Array.isArray(b.specifications)?b.specifications:{};
+ const floor=String(b.floor||spec.floor||'').slice(0,80),finishing=String(spec.finishing||'').slice(0,120),deedType=String(spec.deed_type||'').slice(0,120);
+ const hasNassiya=typeof spec.has_nassiya==='boolean'?spec.has_nassiya:null,hasUtilities=typeof spec.has_utilities==='boolean'?spec.has_utilities:null;
+ const shop=type==='محل تجاري';
+ if(!['دمشق','ريف دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','الحسكة','دير الزور','الرقة','السويداء','درعا','القنيطرة'].includes(governorate)||!['شراء','استئجار'].includes(kind)||!['شقة','محل تجاري'].includes(type)||!Number.isFinite(budget)||budget<=0)return res.status(400).json({error:'حدد المحافظة ونوع الطلب والعقار والميزانية بشكل صحيح'});
+ if(budgetMin!==null&&(!Number.isFinite(budgetMin)||budgetMin<0||budgetMin>budget))return res.status(400).json({error:'الحد الأدنى للميزانية غير صحيح'});
+ if(shop&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'حدد مساحة المحل بالمتر المربع'});
+ if([area,advance].some(v=>v!==null&&(!Number.isFinite(v)||v<0)))return res.status(400).json({error:'تحقق من المساحة والسلفة'});
+ if(!address)return res.status(400).json({error:'اكتب عنوان العقار المطلوب'});
  try{
-  const r=await pool.query(`INSERT INTO reverse_property_requests(buyer_phone,request_kind,property_type,governorate,city,area_name,area_m2,rooms_count,budget_max,currency,details)
-   VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id,status,created_at`,
-   [req.authPhone,kind,type,governorate,city,areaName,area,rooms,budget,currency,details]);
+  const r=await pool.query(`INSERT INTO reverse_property_requests (buyer_phone,request_kind,property_type,governorate,city,area_name,area_m2,rooms_count,rooms_text,address,floor,finishing,deed_type,has_nassiya,has_utilities,advance_max,specifications,budget_min,budget_max,currency,details)
+   VALUES($1,$2,$3,$4,$5,$6,$7,NULL,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17,$18,$19,$20) RETURNING id,status,created_at`,
+   [req.authPhone,kind,type,governorate,city,address,area,roomsText,address,floor,finishing,deedType,hasNassiya,hasUtilities,advance,JSON.stringify(spec),budgetMin,budget,currency,details]);
   const oppositeRole=req.reverseAccountType==='business'?'personal':'business';
-  await pool.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id)
-   SELECT phone,'طلب عقاري جديد في محافظتك',$2,'reverse_request_new',$3 FROM users
-   WHERE account_type=$1 AND governorate=$4 AND phone<>$5
-   AND ($1<>'business' OR (is_business_account=TRUE AND (business_subscription_expires_at IS NULL OR business_subscription_expires_at>NOW())))`,
+  await pool.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id) SELECT phone,'طلب عقاري جديد في محافظتك',$2,'reverse_request_new',$3 FROM users WHERE account_type=$1 AND governorate=$4 AND phone<>$5 AND ($1<>'business' OR (is_business_account=TRUE AND (business_subscription_expires_at IS NULL OR business_subscription_expires_at>NOW())))`,
    [oppositeRole,'يوجد طلب '+kind+' جديد على '+type+' في محافظة '+governorate+'. افتح قسم طلبات المنافسة والعروض للاطلاع عليه.',r.rows[0].id,governorate,req.authPhone]);
   res.status(201).json({success:true,request:r.rows[0],message:'تم نشر طلبك بنجاح. سيظهر تلقائياً للطرف الآخر في محافظة '+governorate+'، وسيصله إشعار بالطلب.'});
  }catch(error){console.error('Reverse Request Create Error:',error.message);res.status(500).json({error:'تعذر نشر الطلب حالياً'});}
