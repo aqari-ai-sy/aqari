@@ -73,7 +73,7 @@ private class AdminApi {
   client.newCall(builder.build()).execute().use { response ->
    val raw=response.body?.string().orEmpty()
    val json=try{JSONObject(raw)}catch(_:Exception){JSONObject().put("message",raw)}
-   if(!response.isSuccessful) throw IllegalStateException(json.optString("error","فشل الطلب (\${response.code})"))
+   if(!response.isSuccessful) throw IllegalStateException(json.optString("error","فشل الطلب (${response.code})"))
    json
   }
  }
@@ -210,10 +210,10 @@ private fun ReleaseCard(release:JSONObject,token:String,api:AdminApi,onChanged:(
  val scope=rememberCoroutineScope()
  val id=release.optLong("id")
  AdminCard {
-  Text("الإصدار \${release.optString("version")}",color=Gold,fontWeight=FontWeight.Bold,fontSize=18.sp)
+  Text("الإصدار ${release.optString("version")}",color=Gold,fontWeight=FontWeight.Bold,fontSize=18.sp)
   Text(release.optString("title"),color=Color.White,fontWeight=FontWeight.SemiBold)
   Text(if(release.optBoolean("published"))"منشور" else "مسودة",color=Muted,fontSize=12.sp)
-  if(release.optString("apk_filename").isNotBlank())Text("APK: \${release.optString("apk_filename")}",color=Muted,fontSize=12.sp)
+  if(release.optString("apk_filename").isNotBlank())Text("APK: ${release.optString("apk_filename")}",color=Muted,fontSize=12.sp)
   if(release.optString("notes").isNotBlank())Text(release.optString("notes"),color=Color.LightGray,fontSize=13.sp)
   if(message.isNotBlank())Text(message,color=Color(0xFFFF7777),fontSize=12.sp)
   Spacer(Modifier.height(8.dp))
