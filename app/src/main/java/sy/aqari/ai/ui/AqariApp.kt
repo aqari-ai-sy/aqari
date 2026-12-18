@@ -258,6 +258,7 @@ fun AqariApp(
     var page by remember {
         mutableStateOf(
             if (notificationNavigationRequest > 0 && notificationType.startsWith("reverse_")) AppPage.REVERSE
+            else if (notificationNavigationRequest > 0 && notificationType.contains("update", ignoreCase = true)) AppPage.APP_DOWNLOAD
             else if (notificationNavigationRequest > 0) AppPage.NOTIFICATIONS else AppPage.HOME
         )
     }
@@ -284,7 +285,11 @@ fun AqariApp(
             deepLinkRequestId = if (legacyOfferNotification) 0L else notificationRequestId
             deepLinkOfferId = if (legacyOfferNotification) notificationRequestId else notificationOfferId
             deepLinkType = notificationType
-            page = if (notificationType.startsWith("reverse_")) AppPage.REVERSE else AppPage.NOTIFICATIONS
+            page = when {
+                notificationType.startsWith("reverse_") -> AppPage.REVERSE
+                notificationType.contains("update", ignoreCase = true) -> AppPage.APP_DOWNLOAD
+                else -> AppPage.NOTIFICATIONS
+            }
         }
     }
     val context = LocalContext.current
@@ -463,7 +468,7 @@ fun AqariApp(
         }
     }
     val navigationGroups = listOf(
-        "القائمة الرئيسية" to listOf(AppPage.HOME, AppPage.ADVISOR, AppPage.OFFICES, AppPage.REVERSE, AppPage.NOTIFICATIONS, AppPage.MARKET),
+        "القائمة الرئيسية" to listOf(AppPage.HOME, AppPage.ADVISOR, AppPage.OFFICES, AppPage.REVERSE, AppPage.MARKET),
         "الأدوات العقارية" to listOf(
             AppPage.CLADDING, AppPage.SHARES, AppPage.CHECKLIST, AppPage.PROPERTY_CARD,
             AppPage.WHATSAPP_OFFERS, AppPage.EXCHANGE, AppPage.AD_WRITER, AppPage.CONTRACT_DRAFTS
@@ -642,14 +647,23 @@ fun AqariApp(
                             AppPage.OFFICES -> OfficesPage(context)
                             AppPage.NOTIFICATIONS -> NotificationsPage(context) { notification ->
                                 val type = notification.optString("notification_type")
-                                if (type.startsWith("reverse_")) {
-                                    val relatedId = notification.optLong("related_id")
-                                    val relatedOfferId = notification.optLong("related_offer_id")
-                                    val legacyOfferNotification = type == "reverse_offer_received" && relatedOfferId == 0L
-                                    deepLinkRequestId = if (legacyOfferNotification) 0L else relatedId
-                                    deepLinkOfferId = if (legacyOfferNotification) relatedId else relatedOfferId
-                                    deepLinkType = type
-                                    page = AppPage.REVERSE
+                                val titleAndMessage = (notification.optString("title") + " " + notification.optString("message")).lowercase()
+                                when {
+                                    type.startsWith("reverse_") -> {
+                                        val relatedId = notification.optLong("related_id")
+                                        val relatedOfferId = notification.optLong("related_offer_id")
+                                        val legacyOfferNotification = type == "reverse_offer_received" && relatedOfferId == 0L
+                                        deepLinkRequestId = if (legacyOfferNotification) 0L else relatedId
+                                        deepLinkOfferId = if (legacyOfferNotification) relatedId else relatedOfferId
+                                        deepLinkType = type
+                                        page = AppPage.REVERSE
+                                    }
+                                    type.contains("update", ignoreCase = true) || titleAndMessage.contains("تحديث التطبيق") || titleAndMessage.contains("إصدار جديد") -> page = AppPage.APP_DOWNLOAD
+                                    type.contains("profile", ignoreCase = true) || type.contains("account", ignoreCase = true) -> page = AppPage.PROFILE
+                                    type.contains("listing", ignoreCase = true) || titleAndMessage.contains("إعلانك") || titleAndMessage.contains("عقارك") -> page = AppPage.MY_LISTINGS
+                                    type.contains("office", ignoreCase = true) || titleAndMessage.contains("مكتب") -> page = AppPage.OFFICES
+                                    type.contains("market", ignoreCase = true) || type.contains("property", ignoreCase = true) || titleAndMessage.contains("السوق العقاري") -> page = AppPage.MARKET
+                                    else -> page = AppPage.NOTIFICATIONS
                                 }
                             }
                             AppPage.REVERSE -> ReverseRequestsPage(
