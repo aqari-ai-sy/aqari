@@ -326,7 +326,7 @@ async function recordAccountDevice(req,phone){
 async function denyBlockedDevice(req,res){
  const hash=deviceFingerprint(req); if(!hash)return false;
  await duplicateAccountsSchemaReady;
- const q=await pool.query('SELECT reason FROM account_device_controls WHERE device_hash=$1 AND blocked=TRUE',[hash]);
+ const q=await pool.query('SELECT reason FROM account_device_controls WHERE device_hash=$1 AND blocked=TRUE AND (blocked_until IS NULL OR blocked_until>NOW())',[hash]);
  if(!q.rowCount)return false;
  res.status(403).json({error:'تم تقييد هذا الجهاز من إدارة عقاري AI'+(q.rows[0].reason?': '+q.rows[0].reason:''),code:'DEVICE_BLOCKED'});
  return true;
