@@ -132,7 +132,7 @@ private fun AqariSplashScreen() {
     )
     Box(Modifier.fillMaxSize()) {
         Image(
-            painter = painterResource(id = R.drawable.aqari_splash),
+            painter = painterResource(id = R.drawable.splash_screen),
             contentDescription = "شاشة بداية عقاري AI",
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
