@@ -27,6 +27,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
 import java.util.concurrent.TimeUnit
 
 private val Gold=Color(0xFFD4AF37)
@@ -168,12 +169,12 @@ private fun LoginScreen(username:String,password:String,onUser:(String)->Unit,on
 
 @Composable
 private fun SectionScreen(section:AdminSection,token:String,api:AdminApi,modifier:Modifier=Modifier) {
- var data by remember(section.id){mutableStateOf("اضغط تحديث لتحميل البيانات.")}
+ var data by remember(section.id){mutableStateOf(JSONObject())}
  var busy by remember(section.id){mutableStateOf(false)}
  var error by remember(section.id){mutableStateOf("")}
  val scope=rememberCoroutineScope()
- val releaseList=remember(data){try{JSONObject(data).optJSONArray("releases")?:JSONArray()}catch(_:Exception){JSONArray()}}
- fun refresh(){busy=true;error="";scope.launch{try{data=api.request(section.endpoint,token).toString(2)}catch(e:Exception){error=e.message?:"تعذر تحميل البيانات"}finally{busy=false}}}
+ val releaseList=remember(data){data.optJSONArray("releases") ?: data.optJSONObject("data")?.optJSONArray("releases") ?: JSONArray()}
+ fun refresh(){busy=true;error="";scope.launch{try{data=api.request(section.endpoint,token)}catch(e:Exception){error=e.message?:"تعذر تحميل البيانات"}finally{busy=false}}}
  LaunchedEffect(section.id){refresh()}
  LazyColumn(modifier.fillMaxSize().padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
   item {
@@ -191,14 +192,95 @@ private fun SectionScreen(section:AdminSection,token:String,api:AdminApi,modifie
     ReleaseCard(release,token,api){refresh()}
    }
   } else {
-   item{AdminCard{
-    Text("بيانات القسم",color=Gold,fontWeight=FontWeight.Bold,fontSize=16.sp);Spacer(Modifier.height(8.dp))
-    Text(data,color=Color(0xFFE4E4E4),fontSize=12.sp,lineHeight=18.sp)
-   }}
-   item{AdminCard{
-    Text("حالة التطوير",color=Gold,fontWeight=FontWeight.Bold)
-    Text("تم ربط قراءة بيانات هذا القسم بالخادم. يجري استكمال نماذج الإضافة والتعديل والإجراءات الخاصة بكل قسم.",color=Muted,fontSize=13.sp)
-   }}
+   item {
+    if (data.length() == 0) {
+     AdminCard { Text("لا توجد بيانات لعرضها حالياً.", color=Muted) }
+    } else {
+     JsonDataCards(data)
+    }
+   }
+  }
+ }
+}
+
+
+private val arabicFieldNames = mapOf(
+ "id" to "الرقم", "name" to "الاسم", "title" to "العنوان", "description" to "الوصف",
+ "message" to "الرسالة", "status" to "الحالة", "type" to "النوع", "created_at" to "تاريخ الإنشاء",
+ "updated_at" to "آخر تحديث", "phone" to "رقم الهاتف", "email" to "البريد الإلكتروني",
+ "username" to "اسم المستخدم", "role" to "الصلاحية", "active" to "مفعّل",
+ "enabled" to "مفعّل", "published" to "منشور", "approved" to "مقبول",
+ "suspended" to "موقوف", "verified" to "موثّق", "price" to "السعر",
+ "currency" to "العملة", "address" to "العنوان", "office_name" to "اسم المكتب",
+ "owner_name" to "اسم المالك", "property_title" to "اسم العقار", "property_type" to "نوع العقار",
+ "governorate" to "المحافظة", "area" to "المنطقة", "details" to "التفاصيل",
+ "version" to "الإصدار", "release_type" to "نوع الإصدار", "notes" to "ملاحظات",
+ "apk_filename" to "ملف التطبيق", "apk_size" to "حجم الملف", "download_count" to "مرات التحميل",
+ "count" to "العدد", "total" to "الإجمالي", "read" to "مقروء", "read_at" to "تاريخ القراءة",
+ "category" to "التصنيف", "subject" to "الموضوع", "admin_reply" to "رد الإدارة",
+ "notification_type" to "نوع الإشعار", "recipient_phone" to "رقم المستلم",
+ "budget_min" to "أقل ميزانية", "budget_max" to "أعلى ميزانية", "rooms_count" to "عدد الغرف",
+ "area_m2" to "المساحة", "payment_method" to "طريقة الدفع", "offers" to "العروض",
+ "properties" to "العقارات", "users" to "المستخدمون", "agencies" to "المكاتب",
+ "ads" to "الإعلانات", "complaints" to "الشكاوى", "settings" to "الإعدادات",
+ "recent" to "أحدث السجلات", "logs" to "سجل العمليات", "requests" to "الطلبات",
+ "data" to "البيانات", "results" to "النتائج", "items" to "العناصر",
+ "releases" to "الإصدارات", "stats" to "الإحصائيات", "maintenance" to "الصيانة"
+)
+
+private fun displayFieldName(key: String): String =
+ arabicFieldNames[key] ?: key.replace('_', ' ').replaceFirstChar { it.uppercase() }
+
+@Composable
+private fun JsonDataCards(data: JSONObject) {
+ val ignored = setOf("token", "access_token", "password", "secret", "authorization", "stack", "html", "raw")
+ Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+  val keys = data.keys().asSequence().filter { it !in ignored && !it.startsWith("_") }.toList()
+  if (keys.isEmpty() && data.has("_data")) {
+   JsonValueCard("البيانات", data.opt("_data"), 0)
+  } else {
+   keys.forEach { key -> JsonValueCard(displayFieldName(key), data.opt(key), 0) }
+  }
+ }
+}
+
+@Composable
+private fun JsonValueCard(label: String, value: Any?, depth: Int) {
+ if (depth > 5 || value == null || value === JSONObject.NULL) return
+ when (value) {
+  is JSONObject -> {
+   val keys = value.keys().asSequence().filterNot { it in setOf("token", "password", "secret", "authorization", "stack", "html", "raw") }.toList()
+   if (keys.isEmpty()) return
+   AdminCard {
+    Text(label, color = Gold, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+    keys.forEach { key -> JsonValueCard(displayFieldName(key), value.opt(key), depth + 1) }
+   }
+  }
+  is JSONArray -> {
+   AdminCard {
+    Text(label + " (" + value.length() + ")", color = Gold, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+    if (value.length() == 0) Text("لا توجد عناصر حالياً", color = Muted, fontSize = 13.sp)
+    for (i in 0 until value.length()) {
+     val item = value.opt(i)
+     when (item) {
+      is JSONObject -> JsonValueCard("عنصر " + (i + 1), item, depth + 1)
+      is JSONArray -> JsonValueCard("مجموعة " + (i + 1), item, depth + 1)
+      else -> Text("• " + (item?.toString() ?: "—"), color = Color.White, fontSize = 14.sp)
+     }
+    }
+   }
+  }
+  else -> {
+   val raw = value.toString()
+   val shown = when {
+    value is Boolean -> if (value) "نعم" else "لا"
+    raw == "null" || raw.isBlank() -> "—"
+    else -> raw
+   }
+   Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Top) {
+    Text(label, color = Muted, fontSize = 13.sp, modifier = Modifier.weight(0.9f))
+    Text(shown, color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1.1f))
+   }
   }
  }
 }
