@@ -2046,7 +2046,7 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole, onRoleResol
                         }
                         OutlinedTextField(details, { details = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل إضافية للطلب") }, minLines = 3)
                         Button(
-                            enabled = !busy && governorate.isNotBlank() && address.isNotBlank() && (budget.toDoubleOrNull()?.let { it > 0 } == true) && (budgetMin.toDoubleOrNull()?.let { it >= 0 && it <= (budget.toDoubleOrNull() ?: 0.0) } == true) && (if (propertyType == "شقة") floor.isNotBlank() && rooms.isNotBlank() && finishing.isNotBlank() && (requestKind != "شراء" || areaM2.toDoubleOrNull()?.let { it > 0 } == true) else areaM2.toDoubleOrNull()?.let { it > 0 } == true && hasNassiya != null && hasUtilities != null && (requestKind != "شراء" || deedType.isNotBlank()))
+                            enabled = !busy && governorate.isNotBlank() && address.isNotBlank() && (budget.toDoubleOrNull()?.let { it > 0 } == true) && (budgetMin.toDoubleOrNull()?.let { it >= 0 && it <= (budget.toDoubleOrNull() ?: 0.0) } == true) && (if (propertyType == "شقة") floor.isNotBlank() && rooms.isNotBlank() && finishing.isNotBlank() && (requestKind != "شراء" || areaM2.toDoubleOrNull()?.let { it > 0 } == true) else finishing.isNotBlank() && areaM2.toDoubleOrNull()?.let { it > 0 } == true && hasNassiya != null && hasUtilities != null && (requestKind != "شراء" || deedType.isNotBlank()))
                             modifier = Modifier.fillMaxWidth(),
                             onClick = {
                                 scope.launch {
@@ -2168,10 +2168,13 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole, onRoleResol
                             Button(enabled = !busy && (offerPrice.toDoubleOrNull()?.let { it > 0 } == true), modifier = Modifier.fillMaxWidth(), onClick = {
                                 scope.launch {
                                     busy = true
-                                    val response = AqariApi.submitOffer(context, requestId, offerPrice.toDoubleOrNull()!!, offerCurrency, offerDescription.trim(), offerAdvance.toDoubleOrNull())
-                                    message = response.optString("message", response.optString("_error", "تعذر إرسال العرض"))
-                                    if (response.optBoolean("success")) { offerPrice = ""; offerAdvance = ""; offerDescription = ""; reload() }
-                                    busy = false
+                                    try {
+                                        val response = AqariApi.submitOffer(context, requestId, offerPrice.toDoubleOrNull()!!, offerCurrency, offerDescription.trim(), offerAdvance.toDoubleOrNull())
+                                        message = response.optString("message", response.optString("_error", "تعذر إرسال العرض"))
+                                        if (response.optBoolean("success")) { offerPrice = ""; offerAdvance = ""; offerDescription = ""; reload() }
+                                    } catch (e: Exception) {
+                                        message = e.message ?: "تعذر إرسال العرض بسبب مشكلة اتصال."
+                                    } finally { busy = false }
                                 }
                             }) { Text(if (busy) "جار إرسال العرض..." else "إرسال العرض لصاحب الطلب") }
                         }
@@ -2199,19 +2202,25 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole, onRoleResol
                                             Button(enabled = !busy, modifier = Modifier.weight(1f), onClick = {
                                                 scope.launch {
                                                     busy = true
-                                                    val response = AqariApi.acceptOffer(context, requestId, offer.optLong("id"))
-                                                    message = response.optString("message", response.optString("_error", "تعذر اعتماد العرض"))
-                                                    if (response.optBoolean("success")) reload()
-                                                    busy = false
+                                                    try {
+                                                        val response = AqariApi.acceptOffer(context, requestId, offer.optLong("id"))
+                                                        message = response.optString("message", response.optString("_error", "تعذر اعتماد العرض"))
+                                                        if (response.optBoolean("success")) reload()
+                                                    } catch (e: Exception) {
+                                                        message = e.message ?: "تعذر اعتماد العرض بسبب مشكلة اتصال."
+                                                    } finally { busy = false }
                                                 }
                                             }) { Text("اختيار العرض") }
                                             OutlinedButton(enabled = !busy, onClick = {
                                                 scope.launch {
                                                     busy = true
-                                                    val response = AqariApi.rejectOffer(context, requestId, offer.optLong("id"))
-                                                    message = response.optString("message", response.optString("_error", "تعذر تحديث العرض"))
-                                                    if (response.optBoolean("success")) reload()
-                                                    busy = false
+                                                    try {
+                                                        val response = AqariApi.rejectOffer(context, requestId, offer.optLong("id"))
+                                                        message = response.optString("message", response.optString("_error", "تعذر تحديث العرض"))
+                                                        if (response.optBoolean("success")) reload()
+                                                    } catch (e: Exception) {
+                                                        message = e.message ?: "تعذر تحديث العرض بسبب مشكلة اتصال."
+                                                    } finally { busy = false }
                                                 }
                                             }) { Text("رفض") }
                                         }
@@ -2222,10 +2231,13 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole, onRoleResol
                         if (!closed) OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
                             scope.launch {
                                 busy = true
-                                val response = AqariApi.deleteReverseRequest(context, requestId)
-                                message = response.optString("message", response.optString("_error", "تعذر حذف الطلب"))
-                                if (response.optBoolean("success")) reload()
-                                busy = false
+                                try {
+                                    val response = AqariApi.deleteReverseRequest(context, requestId)
+                                    message = response.optString("message", response.optString("_error", "تعذر حذف الطلب"))
+                                    if (response.optBoolean("success")) reload()
+                                } catch (e: Exception) {
+                                    message = e.message ?: "تعذر حذف الطلب بسبب مشكلة اتصال."
+                                } finally { busy = false }
                             }
                         }) {
                             Icon(Icons.Outlined.DeleteOutline, contentDescription = null)
