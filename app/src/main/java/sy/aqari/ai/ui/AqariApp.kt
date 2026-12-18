@@ -1935,6 +1935,7 @@ private fun ReverseRequestsPage(
     context: Context,
     role: AccountRole,
     onRoleResolved: (String, Boolean) -> Unit,
+    onLoginRequired: () -> Unit,
     navigationRequestId: Long = 0L,
     navigationOfferId: Long = 0L,
     navigationType: String = ""
@@ -1980,14 +1981,22 @@ private fun ReverseRequestsPage(
     suspend fun reload() {
         loading = true
         error = ""
-        val response = runCatching {
-            when {
-                role == AccountRole.PERSONAL -> AqariApi.myReverseRequests(context)
-                businessView != "available" -> AqariApi.myOffers(context)
-                else -> AqariApi.availableReverseRequests(context)
-            }
-        }.getOrElse {
+        suspend fun fetchRows(): JSONObject = when {
+            role == AccountRole.PERSONAL -> AqariApi.myReverseRequests(context)
+            businessView != "available" -> AqariApi.myOffers(context)
+            else -> AqariApi.availableReverseRequests(context)
+        }
+        var response = runCatching { fetchRows() }.getOrElse {
             error = it.message ?: "تعذر الاتصال بالخادم"
+            loading = false
+            return
+        }
+        if (!response.optBoolean("success") || response.has("_error")) {
+            kotlinx.coroutines.delay(900L)
+            response = runCatching { fetchRows() }.getOrElse { response }
+        }
+        if (!response.optBoolean("success") || response.has("_error")) {
+            error = response.optString("_error").ifBlank { response.optString("message", "تعذر تحميل البيانات") }
             loading = false
             return
         }
@@ -2062,6 +2071,24 @@ private fun ReverseRequestsPage(
         "SYP_NEW" -> "ليرة سورية جديدة"
         "USD" -> "دولار"
         else -> if (code.isBlank() || code == "null") "دولار" else code
+    }
+
+    if (!AqariApi.hasSession(context)) {
+        Column(
+            Modifier.fillMaxSize().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text("اطلب وخليهم يتنافسوا", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "هذه الخدمة متاحة للأعضاء المسجلين في عقاري AI. بعد تسجيل الدخول يمكنك نشر طلبك واستقبال عروض المكاتب ومقارنتها، أو استعراض طلبات المشترين وتقديم عروضك المناسبة ضمن محافظتك.",
+                color = AqariMuted, fontSize = 13.sp, lineHeight = 21.sp, textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(18.dp))
+            Button(onClick = onLoginRequired) { Text("تسجيل الدخول للمتابعة") }
+        }
+        return
     }
 
     LazyColumn(
@@ -2157,8 +2184,8 @@ private fun ReverseRequestsPage(
                                         .put("specifications", spec).put("details", details.trim())
                                     try {
                                         val response = AqariApi.createReverseRequest(context, body)
-                                        message = response.optString("message", response.optString("_error", "تعذر نشر الطلب"))
                                         if (response.optBoolean("success")) {
+                                            message = response.optString("message").ifBlank { "تم نشر طلبك بنجاح." }
                                             budget = ""; budgetMin = ""; areaM2 = ""; rooms = ""; details = ""; address = ""; floor = ""; finishing = ""; deedType = ""; advanceMax = ""; hasNassiya = null; hasUtilities = null; areaName = ""
                                             reload()
                                         }
@@ -2341,13 +2368,13 @@ private fun ReverseRequestsPage(
                                                     busy = true
                                                     try {
                                                         val response = AqariApi.rejectOffer(context, requestId, offer.optLong("id"))
-                                                        message = response.optString("message", response.optString("_error", "تعذر تحديث العرض"))
+                                                        message = response.optString("message", response.optString("_error", "تعذر رفض العرض"))
                                                         if (response.optBoolean("success")) reload()
                                                     } catch (e: Exception) {
                                                         message = e.message ?: "تعذر تحديث العرض بسبب مشكلة اتصال."
                                                     } finally { busy = false }
                                                 }
-                                            }) { Text("رفض") }
+                                            }) { Text("رفض وحذف العرض") }
                                         }
                                     }
                                 }
