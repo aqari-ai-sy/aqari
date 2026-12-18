@@ -116,6 +116,7 @@ private enum class AppPage(val title: String, val icon: ImageVector) {
     MY_ADS("إعلاناتكم", Icons.Outlined.Campaign),
     COMPLAINTS("الشكاوى والمقترحات", Icons.Outlined.ReportProblem),
     APP_DOWNLOAD("تحميل التطبيق", Icons.Outlined.Download),
+    APP_INFO("معلومات التطبيق", Icons.Outlined.Info),
     PRIVACY("سياسة الخصوصية", Icons.Outlined.Info),
     TERMS("سياسة الاستخدام", Icons.Outlined.Info),
     LEGAL_TOOLS("الأدوات العقارية القانونية", Icons.Outlined.Gavel)
@@ -202,7 +203,7 @@ fun AqariApp(
     var commercialActivationConfirmed by remember { mutableStateOf(accountPrefs.getBoolean("business_active", false)) }
     var showPublishGate by remember { mutableStateOf(false) }
     var showTicker by remember { mutableStateOf(true) }
-    var darkMode by remember { mutableStateOf(true) }
+    var darkMode by remember(context) { mutableStateOf(context.getSharedPreferences("aqari-native-preferences", Context.MODE_PRIVATE).getBoolean("dark_mode", true)) }
     var tickerText by remember { mutableStateOf("عقاري AI — المستشار العقاري الذكي") }
     var tickerSpeedSeconds by remember { mutableStateOf(20f) }
     var tickerBackgroundColor by remember { mutableStateOf(Color(0xFF171511)) }
@@ -379,6 +380,7 @@ fun AqariApp(
         ),
         "الدعم والمساعدة" to listOf(AppPage.SUPPORT, AppPage.COMPLAINTS, AppPage.MY_ADS, AppPage.MY_LISTINGS),
         "حسابك" to listOf(AppPage.PROFILE, AppPage.REFERRALS, AppPage.APP_DOWNLOAD),
+        "حول التطبيق" to listOf(AppPage.APP_INFO),
         "المعلومات القانونية" to listOf(AppPage.PRIVACY, AppPage.TERMS)
     )
 
@@ -466,12 +468,24 @@ fun AqariApp(
                                     Text("عقاري AI", color = AqariGold, fontSize = 21.sp, fontWeight = FontWeight.Black)
                                     Text("المستشار العقاري الذكي", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                                 }
-                                if (musicEnabled && musicButtonEnabled && !musicDisabled) {
+                                if (musicEnabled && musicButtonEnabled) {
                                     IconButton(onClick = {
-                                        if (musicPlaying) musicController.pause() else musicController.play()
+                                        if (musicPlaying) musicController.pause() else {
+                                            if (musicDisabled) {
+                                                musicDisabled = false
+                                                preferenceStore.edit().putBoolean("disable_background_music", false).apply()
+                                            }
+                                            musicController.play()
+                                        }
                                     }) {
                                         Icon(if (musicPlaying) Icons.Outlined.PauseCircle else Icons.Outlined.MusicNote, "تشغيل أو إيقاف الموسيقى", tint = AqariGold)
                                     }
+                                }
+                                IconButton(onClick = {
+                                    darkMode = !darkMode
+                                    preferenceStore.edit().putBoolean("dark_mode", darkMode).apply()
+                                }) {
+                                    Icon(if (darkMode) Icons.Outlined.LightMode else Icons.Outlined.DarkMode, "تبديل الوضع الليلي والنهاري", tint = AqariGold)
                                 }
                                 IconButton(onClick = { page = AppPage.NOTIFICATIONS }) { Icon(Icons.Outlined.Notifications, "الإشعارات", tint = MaterialTheme.colorScheme.onSurface) }
                                 IconButton(onClick = { page = AppPage.PROFILE }) {
@@ -501,7 +515,10 @@ fun AqariApp(
                             AppPage.PROFILE -> ProfilePage(
                                 context, role, commercialActivationConfirmed, darkMode,
                                 devicePerformance, musicDisabled, fontSize,
-                                onRoleChange = { role = it }, onThemeChange = { darkMode = it },
+                                onRoleChange = { role = it }, onThemeChange = {
+                                    darkMode = it
+                                    preferenceStore.edit().putBoolean("dark_mode", it).apply()
+                                },
                                 onDevicePerformanceChange = {
                                     devicePerformance = it
                                     preferenceStore.edit().putString("device_performance", it).apply()
@@ -563,6 +580,7 @@ fun AqariApp(
                             AppPage.MY_ADS -> MyAdsPage(context)
                             AppPage.COMPLAINTS -> ComplaintsPage(context)
                             AppPage.APP_DOWNLOAD -> AppDownloadPage(context)
+                            AppPage.APP_INFO -> AppInfoPage()
                             AppPage.PRIVACY -> LegalInfoPage("سياسة الخصوصية", PRIVACY_POLICY_TEXT)
                             AppPage.TERMS -> LegalInfoPage("سياسة الاستخدام والشروط", TERMS_OF_USE_TEXT)
                         }
@@ -1941,7 +1959,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("أسعار الصرف في سوريا", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Text("السعر الرسمي للمصرف المركزي وسعر السوق الموازية، مع عرض الليرة السورية الجديدة والقديمة.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 19.sp)
+                        Text("سعر صرف الدولار لدى المصرف المركزي وسعر السوق الموازية، مع إمكانية عرض القيمة بالليرة السورية الجديدة أو القديمة.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 19.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                             FilterChip(selected = !showOldCurrency, onClick = { showOldCurrency = false }, label = { Text("ليرة سورية جديدة") })
                             FilterChip(selected = showOldCurrency, onClick = { showOldCurrency = true }, label = { Text("ليرة سورية قديمة") })
@@ -1997,8 +2015,8 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                         OutlinedTextField(convertAmount, { convertAmount = it.filter { ch -> ch.isDigit() || ch == '.' } }, modifier = Modifier.fillMaxWidth(), label = { Text(if (conversionMode == "usd_to_syp") "المبلغ بالدولار" else if (showOldCurrency) "المبلغ بالليرة القديمة" else "المبلغ بالليرة الجديدة") }, singleLine = true)
                         if (converted != null) {
                             Text(
-                                if (conversionMode == "usd_to_syp") "الناتج: " + String.format(java.util.Locale.US, "%,.2f", converted) + if (showOldCurrency) " ليرة سورية قديمة" else " ليرة سورية جديدة"
-                                else "الناتج: " + String.format(java.util.Locale.US, "%,.4f", converted) + " دولار",
+                                if (conversionMode == "usd_to_syp") "الناتج: " + (if (showOldCurrency) String.format(java.util.Locale.US, "%.0f", converted) else String.format(java.util.Locale.US, "%.2f", converted)) + if (showOldCurrency) " ليرة سورية قديمة" else " ليرة سورية جديدة"
+                                else "الناتج: " + String.format(java.util.Locale.US, "%.4f", converted) + " دولار",
                                 color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 17.sp
                             )
                         } else Text("أدخل مبلغاً صحيحاً وانتظر تحميل سعر الدولار.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
@@ -2061,17 +2079,16 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
 
 @Composable
 private fun ExchangeRatesCard(title: String, rates: JSONArray, displayFactor: Double) {
-    val currencyNames = mapOf(
-        "USD" to "دولار أمريكي", "EUR" to "يورو", "TRY" to "ليرة تركية",
-        "SAR" to "ريال سعودي", "AED" to "درهم إماراتي", "GBP" to "جنيه إسترليني",
-        "EGP" to "جنيه مصري", "JOD" to "دينار أردني", "KWD" to "دينار كويتي",
-        "QAR" to "ريال قطري", "LBP" to "ليرة لبنانية", "IQD" to "دينار عراقي"
-    )
+    val dollarRates = (0 until rates.length()).mapNotNull { rates.optJSONObject(it) }
+        .filter { it.optString("currency").equals("USD", true) }
+    fun formatRate(value: Double): String = if (displayFactor == 100.0)
+        String.format(java.util.Locale.US, "%.0f", value)
+    else String.format(java.util.Locale.US, "%.2f", value)
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            if (rates.length() == 0) {
-                Text("لا تتوفر بيانات حالياً.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            if (dollarRates.isEmpty()) {
+                Text("لا تتوفر بيانات سعر الدولار حالياً.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             } else {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("العملة", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
@@ -2079,20 +2096,19 @@ private fun ExchangeRatesCard(title: String, rates: JSONArray, displayFactor: Do
                     Text("مبيع", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                     Text("وسطي", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                 }
-                for (i in 0 until rates.length()) {
-                    val entry = rates.optJSONObject(i) ?: continue
-                    val code = entry.optString("currency")
+                for ((i, entry) in dollarRates.withIndex()) {
+                    val code = "USD"
                     val buy = entry.optDouble("buy", 0.0) * displayFactor
                     val sell = entry.optDouble("sell", 0.0) * displayFactor
                     val mid = entry.optDouble("mid", 0.0) * displayFactor
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1.25f)) {
-                            Text(currencyNames[code] ?: code, color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Text("دولار", color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                             Text(code, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp)
                         }
-                        Text(String.format(java.util.Locale.US, "%,.2f", buy), color = MaterialTheme.colorScheme.onSurface, fontSize = 10.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-                        Text(String.format(java.util.Locale.US, "%,.2f", sell), color = MaterialTheme.colorScheme.onSurface, fontSize = 10.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
-                        Text(String.format(java.util.Locale.US, "%,.2f", mid), color = AqariGold, fontSize = 10.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
+                        Text(formatRate(buy), color = MaterialTheme.colorScheme.onSurface, fontSize = 10.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                        Text(formatRate(sell), color = MaterialTheme.colorScheme.onSurface, fontSize = 10.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                        Text(formatRate(mid), color = AqariGold, fontSize = 10.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
                     }
                     if (i < rates.length() - 1) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
@@ -2196,11 +2212,28 @@ private fun ReverseRequestsPage(
     }
 
     val visibleRows = rows.filter { row ->
-        role != AccountRole.PERSONAL || personalView != "offers" ||
-            (row.optJSONArray("offers")?.length() ?: 0) > 0
+        when {
+            role != AccountRole.PERSONAL -> true
+            personalView == "create" -> false
+            personalView == "offers" -> {
+                val rowOffers = row.optJSONArray("offers") ?: JSONArray()
+                (0 until rowOffers.length()).any { index ->
+                    val candidate = rowOffers.optJSONObject(index)
+                    candidate != null && !candidate.optString("status", candidate.optString("offer_status", "pending"))
+                        .equals("not_selected", true) && !candidate.optString("status", candidate.optString("offer_status", "pending"))
+                        .equals("rejected", true)
+                }
+            }
+            else -> true
+        }
     }
 
     LaunchedEffect(role, businessView, personalView) {
+        if (role == AccountRole.PERSONAL && personalView == "create") {
+            loading = false
+            error = ""
+            return@LaunchedEffect
+        }
         if (!AqariApi.hasSession(context)) {
             error = "سجّل الدخول أولاً لاستخدام خدمة الطلبات والعروض."
             loading = false
@@ -2286,10 +2319,12 @@ private fun ReverseRequestsPage(
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text("اطلب وخليهم يتنافسوا", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    if (role == AccountRole.PERSONAL && personalView == "offers")
+                    if (role == AccountRole.PERSONAL && personalView == "create")
+                        "أدخل تفاصيل العقار والميزانية لنشر طلبك واستقبال عروض المكاتب."
+                    else if (role == AccountRole.PERSONAL && personalView == "offers")
                         "راجع عروض المكاتب التي وصلتك على طلباتك، ثم اختر العرض الأنسب أو ارفضه."
                     else if (role == AccountRole.PERSONAL)
-                        "انشر احتياجك العقاري وتابع طلباتك المنشورة من دون عرض تفاصيل المكاتب هنا."
+                        "تابع الطلبات التي نشرتها فقط، من دون عرض العروض الواردة هنا."
                     else
                         "استعرض طلبات المشترين المطابقة لمحافظتك وقدّم عرضاً واضحاً ومنافساً.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 19.sp
@@ -2298,9 +2333,28 @@ private fun ReverseRequestsPage(
         }
 
         if (role == AccountRole.PERSONAL) item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = personalView == "requests", onClick = { personalView = "requests"; message = "" }, label = { Text("طلباتي") }, modifier = Modifier.weight(1f))
-                FilterChip(selected = personalView == "offers", onClick = { personalView = "offers"; message = "" }, label = { Text("العروض التي وصلتني") }, modifier = Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                listOf(
+                    Triple("create", "إنشاء طلب", Icons.Outlined.AddCircleOutline),
+                    Triple("requests", "طلباتي", Icons.Outlined.ListAlt),
+                    Triple("offers", "العروض التي وصلتني", Icons.Outlined.LocalOffer)
+                ).forEach { (tab, label, icon) ->
+                    Card(
+                        modifier = Modifier.weight(1f).clickable { personalView = tab; message = ""; error = "" },
+                        shape = RoundedCornerShape(13.dp),
+                        border = if (personalView == tab) BorderStroke(1.5.dp, AqariGold) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        colors = CardDefaults.cardColors(containerColor = if (personalView == tab) AqariGold.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surface)
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 11.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(icon, contentDescription = null, tint = if (personalView == tab) AqariGold else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(21.dp))
+                            Text(label, color = if (personalView == tab) AqariGold else MaterialTheme.colorScheme.onSurface, fontSize = 10.sp, textAlign = TextAlign.Center, lineHeight = 13.sp, maxLines = 2)
+                        }
+                    }
+                }
             }
         }
 
@@ -2312,7 +2366,7 @@ private fun ReverseRequestsPage(
             }
         }
 
-        if (role == AccountRole.PERSONAL && personalView == "requests") {
+        if (role == AccountRole.PERSONAL && personalView == "create") {
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -2396,6 +2450,7 @@ private fun ReverseRequestsPage(
                                         }
                                         if (posted) {
                                             message = response.optString("message").ifBlank { "تم نشر طلبك بنجاح." }
+                                            personalView = "requests"
                                             budget = ""; budgetMin = ""; areaM2 = ""; rooms = ""; details = ""; address = ""; floor = ""; finishing = ""; deedType = ""; advanceMax = ""; hasNassiya = null; hasUtilities = null; areaName = ""
                                             reload()
                                         } else {
@@ -2416,7 +2471,7 @@ private fun ReverseRequestsPage(
                 }
             }
         }
-        if (role == AccountRole.PERSONAL) item {
+        if (role == AccountRole.PERSONAL && personalView != "create") item {
             Text(if (personalView == "requests") "طلباتي المنشورة" else "العروض التي وصلتني", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 17.sp)
         }
 
@@ -2428,7 +2483,7 @@ private fun ReverseRequestsPage(
             }
         }
         if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-        if (!loading && visibleRows.isEmpty() && error.isBlank()) item {
+        if (!loading && visibleRows.isEmpty() && error.isBlank() && !(role == AccountRole.PERSONAL && personalView == "create")) item {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(14.dp)) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Icon(Icons.Outlined.Inbox, contentDescription = null, tint = AqariGold, modifier = Modifier.size(30.dp))
@@ -2449,6 +2504,11 @@ private fun ReverseRequestsPage(
             val requestId = row.optLong("id")
             val isMyOfferList = role == AccountRole.BUSINESS && businessView != "available"
             val offers = row.optJSONArray("offers") ?: JSONArray()
+            val visibleOffers = (0 until offers.length()).mapNotNull { offerIndex -> offers.optJSONObject(offerIndex) }
+                .filter { offer ->
+                    val offerStatus = offer.optString("status", offer.optString("offer_status", "pending"))
+                    !offerStatus.equals("not_selected", true) && !offerStatus.equals("rejected", true)
+                }
             val status = row.optString("status", row.optString("request_status", "open"))
             val closed = status.equals("accepted", true) || status.equals("closed", true) ||
                 status.equals("completed", true) || row.optBoolean("is_closed", false)
@@ -2545,11 +2605,10 @@ private fun ReverseRequestsPage(
                     } else if (role == AccountRole.PERSONAL && personalView == "offers") {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                             Text("العروض المستلمة", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            Text(offers.length().toString() + " عرض", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                            Text(visibleOffers.size.toString() + " عرض", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                         }
-                        if (offers.length() == 0) Text("بانتظار عروض المكاتب العقارية.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                        for (offerIndex in 0 until offers.length()) {
-                            val offer = offers.optJSONObject(offerIndex) ?: continue
+                        if (visibleOffers.isEmpty()) Text("بانتظار عروض المكاتب العقارية.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                        for (offer in visibleOffers) {
                             val offerStatus = offer.optString("status", offer.optString("offer_status", "pending"))
                             val accepted = offerStatus.equals("accepted", true) || offer.optBoolean("is_accepted", false)
                             val rejected = offerStatus.equals("rejected", true)
@@ -2577,7 +2636,7 @@ private fun ReverseRequestsPage(
                                                         message = e.message ?: "تعذر اعتماد العرض بسبب مشكلة اتصال."
                                                     } finally { busy = false }
                                                 }
-                                            }) { Text("اختيار العرض") }
+                                            }) { Text("قبول الطلب وإظهار رقمي") }
                                             OutlinedButton(enabled = !busy, onClick = {
                                                 scope.launch {
                                                     busy = true
@@ -2589,7 +2648,7 @@ private fun ReverseRequestsPage(
                                                         message = e.message ?: "تعذر تحديث العرض بسبب مشكلة اتصال."
                                                     } finally { busy = false }
                                                 }
-                                            }) { Text("رفض وحذف العرض") }
+                                            }) { Text("رفض الطلب") }
                                         }
                                     }
                                 }
@@ -2701,17 +2760,39 @@ private fun ProfilePage(
             avatarBusy = false
         }
     }
-    LaunchedEffect(Unit) {
-        if (AqariApi.hasSession(context)) {
-            val r = AqariApi.profile(context)
-            if (r.optBoolean("success")) {
-                profile = r; governorate = r.optString("governorate"); newName = r.optString("name")
-                onAuthStateChanged(r.optString("accountType", "personal"), r.optBoolean("isBusinessAccount"))
-            } else error = r.optString("_error")
+    suspend fun refreshProfile() {
+        if (!AqariApi.hasSession(context)) {
+            profile = null
+            loading = false
+            return
         }
+        loading = true
+        val r = runCatching { AqariApi.profile(context) }.getOrNull()
+        if (r?.optBoolean("success") == true) {
+            profile = r
+            governorate = r.optString("governorate")
+            newName = r.optString("name")
+            onAuthStateChanged(r.optString("accountType", "personal"), r.optBoolean("isBusinessAccount"))
+            error = ""
+        } else {
+            error = r?.optString("_error")?.takeIf { it.isNotBlank() } ?: "تعذر تحديث بيانات الملف الشخصي."
+        }
+        loading = false
     }
+    LaunchedEffect(Unit) { refreshProfile() }
     LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text("حسابي", color = AqariGold, fontSize = 25.sp, fontWeight = FontWeight.Bold) }
+        if (AqariApi.hasSession(context)) item {
+            OutlinedButton(
+                enabled = !loading,
+                onClick = { scope.launch { refreshProfile() } },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Outlined.Refresh, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text(if (loading) "جار تحديث الملف الشخصي..." else "تحديث الملف الشخصي")
+            }
+        }
         if (!AqariApi.hasSession(context)) {
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
@@ -3046,17 +3127,24 @@ private fun ProfilePage(
             }
             item { OutlinedButton(onClick = { AqariApi.clearSession(context); profile = null; onAuthStateChanged("personal", false); onRoleChange(AccountRole.PERSONAL) }, modifier = Modifier.fillMaxWidth()) { Text("تسجيل الخروج") } }
         }
-            item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
-                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Text("معلومات التطبيق", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text("عقاري AI", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                        Text("رقم الإصدار: ${BuildConfig.VERSION_NAME}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-                        Text("صُمّم وطُوّر بواسطة شركة شام العقارية – حماة، سوريا", color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, lineHeight = 20.sp)
-                    }
+        if (error.isNotBlank()) item { Text(error, color = AqariGold, fontSize = 12.sp) }
+    }
+}
+
+@Composable
+private fun AppInfoPage() {
+    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        item { Text("معلومات التطبيق", color = AqariGold, fontSize = 25.sp, fontWeight = FontWeight.Bold) }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("عقاري AI", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text("المستشار العقاري الذكي", color = AqariGold, fontSize = 13.sp)
+                    Text("رقم الإصدار: ${BuildConfig.VERSION_NAME}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                    Text("صُمّم وطُوّر بواسطة شركة شام العقارية – حماة، سوريا", color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, lineHeight = 20.sp)
                 }
             }
-        if (error.isNotBlank()) item { Text(error, color = AqariGold, fontSize = 12.sp) }
+        }
     }
 }
 
