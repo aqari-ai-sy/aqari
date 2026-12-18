@@ -2432,7 +2432,7 @@ const reverseRequestsSchemaReady = (async () => {
       city VARCHAR(100) NOT NULL DEFAULT '',
       area_name VARCHAR(120) NOT NULL DEFAULT '',
       area_m2 NUMERIC(12,2),
-      rooms_count INTEGER
+      rooms_count INTEGER,
        rooms_text TEXT NOT NULL DEFAULT '', address TEXT NOT NULL DEFAULT '', floor TEXT NOT NULL DEFAULT '', finishing TEXT NOT NULL DEFAULT '', deed_type TEXT NOT NULL DEFAULT '', has_nassiya BOOLEAN, has_utilities BOOLEAN, advance_max NUMERIC(18,2), specifications JSONB NOT NULL DEFAULT '{}'::jsonb,
       area_min NUMERIC(12,2),
       area_max NUMERIC(12,2),
