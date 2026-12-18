@@ -1050,8 +1050,8 @@ app.get('/api/get-rate', async (_req, res) => {
     const response = await axios.get('https://lirascope.syria-cloud.sy/api/v1/rates/latest', { timeout: 10000 });
     const fetchedAt = new Date(now).toISOString();
     const payload = response.data && typeof response.data === 'object' && !Array.isArray(response.data)
-      ? { ...response.data, fetchedAt }
-      : { marketRates: [], cbsRates: [], fetchedAt };
+      ? { ...response.data, fetchedAt, aqariFetchedAt: fetchedAt }
+      : { marketRates: [], cbsRates: [], fetchedAt, aqariFetchedAt: fetchedAt };
     rateCache = { data: payload, ts: now };
     return res.json(payload);
   } catch (error) {
