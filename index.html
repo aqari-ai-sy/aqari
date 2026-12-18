@@ -1852,7 +1852,7 @@ async function deleteMyAccount(){
  if(button)button.disabled=true;if(notice)notice.textContent='جارٍ التحقق وحذف الحساب…';
  try{
   await apiOnce('/api/profile/delete',{method:'POST',body:JSON.stringify({password:document.getElementById('deleteAccountPassword').value,confirmOne:document.getElementById('deleteConfirmOne').checked,confirmTwo:document.getElementById('deleteConfirmTwo').checked,phrase:document.getElementById('deleteAccountPhrase').value})});
-  localStorage.removeItem('aqari_user');localStorage.removeItem('aqari_profile_avatar');businessConversionPending=false;refreshProfileIdentity();logout();toast('تم حذف الحساب بنجاح');
+  localStorage.removeItem('aqari_user');localStorage.removeItem('aqari_profile_avatar');businessConversionPending=false;logout();go('home');toast('تم حذف الحساب وتسجيل الخروج والعودة إلى الصفحة الرئيسية بنجاح');
  }catch(e){if(notice)notice.textContent=e.message||'تعذر حذف الحساب';if(button)button.disabled=false;updateDeleteAccountButton()}
 }
 document.getElementById('deleteAccountButton')?.addEventListener('click',deleteMyAccount);
