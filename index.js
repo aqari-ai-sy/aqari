@@ -2473,6 +2473,7 @@ const reverseRequestsSchemaReady = (async () => {
       city VARCHAR(100) NOT NULL DEFAULT '',
       area_m2 NUMERIC(12,2),
       description TEXT NOT NULL DEFAULT '',
+      advance_amount NUMERIC(18,2),
       status VARCHAR(16) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','not_selected')),
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE(request_id, office_phone)
@@ -2491,6 +2492,7 @@ const reverseRequestsSchemaReady = (async () => {
     )
   `);
   await pool.query("ALTER TABLE reverse_property_offers ADD COLUMN IF NOT EXISTS admin_suspended BOOLEAN NOT NULL DEFAULT FALSE");
+  await pool.query("ALTER TABLE reverse_property_offers ADD COLUMN IF NOT EXISTS advance_amount NUMERIC(18,2)");
   await pool.query('CREATE INDEX IF NOT EXISTS reverse_requests_open_idx ON reverse_property_requests(status,created_at DESC)');
   await pool.query('CREATE INDEX IF NOT EXISTS reverse_offers_request_idx ON reverse_property_offers(request_id,created_at DESC)');
   await pool.query('CREATE INDEX IF NOT EXISTS user_notifications_recipient_idx ON user_notifications(recipient_phone,created_at DESC)');
@@ -2693,6 +2695,8 @@ app.get('/api/reverse-requests/my-offers',requireSession,requireReverseAccount,r
  try{
   const r=await pool.query(`SELECT q.id,q.request_kind,q.property_type,q.governorate,q.city,q.area_name,q.area_m2,q.rooms_count,q.area_min,q.area_max,q.budget_min,q.budget_max,q.currency,q.payment_method,q.details,q.status AS request_status,q.accepted_offer_id,
     buyer.name AS buyer_name,buyer.account_type AS requester_type,
+     q.address,q.floor,q.rooms_text,q.finishing,q.deed_type,q.has_nassiya,q.has_utilities,q.advance_max,q.budget_min,
+     o.advance_amount,
     o.id AS offer_id,o.price,o.currency AS offer_currency,o.description AS offer_description,o.status AS offer_status,o.created_at AS offer_created_at,
     CASE WHEN o.status='accepted' AND q.status='accepted' AND q.accepted_offer_id=o.id AND o.admin_suspended=FALSE AND q.admin_suspended=FALSE THEN q.buyer_phone ELSE NULL END AS buyer_phone
    FROM reverse_property_offers o JOIN reverse_property_requests q ON q.id=o.request_id
@@ -2707,14 +2711,16 @@ app.post('/api/reverse-requests/:id/offers',requireSession,requireReverseAccount
  const id=Number(req.params.id),b=req.body||{},price=Number(b.price);
  if(!Number.isSafeInteger(id)||id<1||!Number.isFinite(price)||price<=0)return res.status(400).json({error:'حدد الطلب وسعراً صحيحاً للعرض'});
  const currency=String(b.currency||'USD').slice(0,12),description=String(b.description||'').trim().slice(0,1500);
+ const advance=b.advance_amount===''||b.advance_amount==null?null:Number(b.advance_amount);
+ if(advance!==null&&(!Number.isFinite(advance)||advance<0))return res.status(400).json({error:'قيمة السلفة غير صحيحة'});
  try{
   const q=await pool.query(`SELECT q.id FROM reverse_property_requests q
    JOIN users owner ON owner.phone=q.buyer_phone JOIN users responder ON responder.phone=$2
    WHERE q.id=$1 AND q.status='open' AND q.admin_suspended=FALSE AND q.buyer_phone<>$2
    AND owner.account_type<>responder.account_type AND responder.governorate=q.governorate`,[id,req.authPhone]);
   if(!q.rowCount)return res.status(404).json({error:'الطلب غير متاح أو لم يعد يستقبل عروضاً'});
-  const r=await pool.query(`INSERT INTO reverse_property_offers(request_id,office_phone,price,currency,description)
-   VALUES($1,$2,$3,$4,$5) RETURNING id,status,created_at`,[id,req.authPhone,price,currency,description]);
+  const r=await pool.query(`INSERT INTO reverse_property_offers(request_id,office_phone,price,currency,description,advance_amount)
+   VALUES($1,$2,$3,$4,$5,$6) RETURNING id,status,created_at`,[id,req.authPhone,price,currency,description,advance]);
   await pool.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id)
    SELECT buyer_phone,'وصلك عرض جديد على طلبك العقاري','وصل عرض جديد على طلبك رقم #'||$2||'. افتح قسم طلبات المنافسة والعروض لمراجعته.','reverse_offer_received',$1
    FROM reverse_property_requests WHERE id=$1`,[id,String(r.rows[0].id)]);
