@@ -2069,7 +2069,7 @@ function sendLockedVoice(){if(chatAudioData){voiceState='idle';voiceUi('idle');s
 function voicePointerCancel(){if(voiceState==='starting'){voiceState='cancelled';voiceStopAction='discard';return;}if(voiceState==='recording'){voiceState='cancelled';discardVoiceCapture();}}
 const micControl=document.getElementById('micBtn');if(micControl){micControl.addEventListener('pointerdown',voicePointerDown);micControl.addEventListener('pointermove',voicePointerMove);micControl.addEventListener('pointerup',voicePointerUp);micControl.addEventListener('pointercancel',voicePointerCancel);}
 
-window.aqariCladdingPrices={ordinary:{price:100,currency:'USD'},medium:{price:150,currency:'USD'},premium:{price:220,currency:'USD'},super_deluxe:{price:300,currency:'USD'}};
+window.aqariCladdingPrices={};
 async function calcCladding(){
  const area=Number(document.getElementById('cladArea').value),level=document.getElementById('cladLevel').value,r=document.getElementById('cladResult');
  const button=document.querySelector('#cladding button[onclick="calcCladding()"]');
