@@ -57,7 +57,7 @@ jobs:
 
       - name: Build signed release APK
         env:
-          AQARI_KEYSTORE_PATH: app/aqari-release.jks
+          AQARI_KEYSTORE_PATH: aqari-release.jks
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: gradle :app:assembleRelease --no-daemon --max-workers=2
 
@@ -66,8 +66,12 @@ jobs:
           set -euo pipefail
           APK=app/build/outputs/apk/release/app-release.apk
           test -s "$APK"
-          $ANDROID_HOME/build-tools/35.0.0/apksigner verify --verbose "$APK"
-          aapt dump badging "$APK" | grep -E "package: name='sy.aqari.ai'.*versionCode='20000'.*versionName='2.0.0'"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n1)
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK"
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n1)
+          test -n "$AAPT"
+          "$AAPT" dump badging "$APK" | grep -E "package: name='sy.aqari.ai'.*versionCode='20000'.*versionName='2.0.0'"
 
       - uses: actions/upload-artifact@v4
         with:
