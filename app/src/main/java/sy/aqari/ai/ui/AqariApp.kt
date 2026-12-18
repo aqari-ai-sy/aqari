@@ -2130,7 +2130,7 @@ private fun ReverseRequestsPage(
                             OutlinedTextField(budgetMin, { budgetMin = it.filter { ch -> ch.isDigit() || ch == '.' } }, modifier = Modifier.weight(1f), label = { Text("الميزانية من") }, singleLine = true)
                             OutlinedTextField(budget, { budget = it.filter { ch -> ch.isDigit() || ch == '.' } }, modifier = Modifier.weight(1f), label = { Text("إلى") }, singleLine = true)
                         }
-                        if (requestKind == "استئجار") OutlinedTextField(advanceMax, { advanceMax = it.filter { ch -> ch.isDigit() || ch == '.' } }, modifier = Modifier.fillMaxWidth(), label = { Text("إمكانية دفع سلفة لغاية") }, singleLine = true)
+                        if (requestKind == "استئجار") OutlinedTextField(advanceMax, { advanceMax = it }, modifier = Modifier.fillMaxWidth(), label = { Text("السلفة") }, singleLine = true)
                         Text("عملة الميزانية", color = AqariMuted, fontSize = 12.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             listOf("USD" to "دولار", "SYP" to "ليرة سورية قديمة", "SYP_NEW" to "ليرة سورية جديدة").forEach { (code, label) ->
@@ -2153,7 +2153,7 @@ private fun ReverseRequestsPage(
                                         .put("area_m2", if (propertyType == "شقة" && requestKind == "استئجار") null else areaM2.toDoubleOrNull())
                                         .put("rooms_count", null).put("rooms_text", rooms.trim()).put("budget_min", budgetMin.toDoubleOrNull())
                                         .put("budget_max", budget.toDoubleOrNull()).put("currency", budgetCurrency)
-                                        .put("advance_max", if (requestKind == "استئجار") advanceMax.toDoubleOrNull() else null)
+                                        .put("advance_max", if (requestKind == "استئجار") advanceMax.trim().take(120).ifBlank { null } else null)
                                         .put("specifications", spec).put("details", details.trim())
                                     try {
                                         val response = AqariApi.createReverseRequest(context, body)
@@ -2231,7 +2231,7 @@ private fun ReverseRequestsPage(
                         Text("عرض مكتبك: " + row.optString("price") + " " + currencyLabel(row.optString("offer_currency", row.optString("currency"))), color = AqariGold, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                         if (row.optString("offer_status").isNotBlank()) Text("حالة العرض: " + row.optString("offer_status"), color = AqariMuted, fontSize = 11.sp)
                         if (row.optString("offer_description").isNotBlank()) Text(row.optString("offer_description"), color = AqariMuted, fontSize = 12.sp)
-                        if (row.optString("advance_amount").isNotBlank() && row.optString("advance_amount") != "null") Text("السلفة: " + row.optString("advance_amount") + " " + currencyLabel(row.optString("offer_currency", row.optString("currency"))), color = AqariMuted, fontSize = 12.sp)
+                        if (row.optString("advance_amount").isNotBlank() && row.optString("advance_amount") != "null") Text("السلفة: " + row.optString("advance_amount"), color = AqariMuted, fontSize = 12.sp)
                         val contactUnlocked = row.optString("offer_status").equals("accepted", true) &&
                             row.optString("request_status").equals("accepted", true) &&
                             row.optLong("accepted_offer_id") == row.optLong("offer_id") &&
@@ -2256,15 +2256,12 @@ private fun ReverseRequestsPage(
                             if (!row.isNull("has_utilities")) addRequestDetail("المنافع", if (row.optBoolean("has_utilities")) "نعم" else "لا")
                             val budgetCurrencyLabel = currencyLabel(row.optString("currency"))
                             addRequestDetail("الميزانية", "من " + row.optString("budget_min") + " إلى " + row.optString("budget_max") + " " + budgetCurrencyLabel)
-                            val possibleAdvance = row.optString("advance_max")
-                                .takeUnless { it.isBlank() || it == "null" }
-                                ?.let { "$it $budgetCurrencyLabel" }.orEmpty()
-                            addRequestDetail("السلفة الممكنة", possibleAdvance)
+                            val possibleAdvance = row.optString("advance_max").takeUnless { it.isBlank() || it == "null" }.orEmpty()
+                            addRequestDetail("السلفة", possibleAdvance)
                             addRequestDetail("تفاصيل إضافية", row.optString("details"))
                             val offerCurrencyLabel = currencyLabel(row.optString("offer_currency", row.optString("currency")))
                             val offerAdvanceText = row.optString("advance_amount")
-                                .takeUnless { it.isBlank() || it == "null" }
-                                ?.let { "$it $offerCurrencyLabel" } ?: "غير محددة"
+                                .takeUnless { it.isBlank() || it == "null" } ?: "غير محددة"
                             val whatsappText = "مرحباً " + buyerName + "، معك المكتب العقاري الذي قدّم العرض على طلبك عبر منصة عقاري AI. وصلنا إشعار موافقتك على عرضنا، ويسعدنا التواصل معك لاستكمال التفاصيل.\n\nتفاصيل طلبك:\n" + requestDetails.joinToString("\n") + "\n\nتفاصيل العرض الذي وافقت عليه:\nالسعر: " + row.optString("price") + " " + offerCurrencyLabel + "\nالسلفة: " + offerAdvanceText + "\nالتفاصيل: " + row.optString("offer_description").ifBlank { "لا توجد تفاصيل إضافية" }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(modifier = Modifier.weight(1f), onClick = {
@@ -2288,13 +2285,13 @@ private fun ReverseRequestsPage(
                                     FilterChip(selected = offerCurrency == code, onClick = { offerCurrency = code }, label = { Text(label, fontSize = 10.sp) })
                                 }
                             }
-                            OutlinedTextField(offerAdvance, { offerAdvance = it.filter { ch -> ch.isDigit() || ch == '.' } }, modifier = Modifier.fillMaxWidth(), label = { Text("السلفة") }, singleLine = true)
+                            OutlinedTextField(offerAdvance, { offerAdvance = it }, modifier = Modifier.fillMaxWidth(), label = { Text("السلفة") }, singleLine = true)
                             OutlinedTextField(offerDescription, { offerDescription = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل العرض") }, minLines = 2)
                             Button(enabled = !busy && (offerPrice.toDoubleOrNull()?.let { it > 0 } == true), modifier = Modifier.fillMaxWidth(), onClick = {
                                 scope.launch {
                                     busy = true
                                     try {
-                                        val response = AqariApi.submitOffer(context, requestId, offerPrice.toDoubleOrNull()!!, offerCurrency, offerDescription.trim(), offerAdvance.toDoubleOrNull())
+                                        val response = AqariApi.submitOffer(context, requestId, offerPrice.toDoubleOrNull()!!, offerCurrency, offerDescription.trim(), offerAdvance.trim().take(120).ifBlank { null })
                                         message = response.optString("message", response.optString("_error", "تعذر إرسال العرض"))
                                         if (response.optBoolean("success")) { offerPrice = ""; offerAdvance = ""; offerDescription = ""; reload() }
                                     } catch (e: Exception) {
@@ -2608,32 +2605,58 @@ private fun ProfilePage(
             }
             if (role == AccountRole.BUSINESS) {
                 item {
-                    OutlinedButton(onClick = {
+                    OutlinedButton(enabled = !loading, onClick = {
                         scope.launch {
+                            loading = true
                             val r = AqariApi.setAccountType(context, "personal")
-                            if (r.optBoolean("success")) { onAuthStateChanged("personal", false); onRoleChange(AccountRole.PERSONAL); error = "تم التحويل إلى الحساب الشخصي." }
-                            else error = r.optString("_error", r.optString("error"))
+                            if (r.optBoolean("success")) {
+                                val active = r.optBoolean("isBusinessAccount")
+                                onAuthStateChanged("personal", active)
+                                onRoleChange(AccountRole.PERSONAL)
+                                val p = AqariApi.profile(context); if (p.optBoolean("success")) profile = p
+                                error = "تم التحويل إلى الحساب الشخصي."
+                            } else error = r.optString("_error", r.optString("error"))
+                            loading = false
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text("التحويل إلى الحساب الشخصي") }
                 }
-            }
-            item {
-                Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(18.dp)) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("تفعيل الحساب التجاري", color = AqariText, fontWeight = FontWeight.Bold)
-                        OutlinedTextField(activationCode, { activationCode = it }, modifier = Modifier.fillMaxWidth(), label = { Text("كود التفعيل") })
-                        Button(enabled = activationCode.isNotBlank() && !loading, modifier = Modifier.fillMaxWidth(), onClick = {
-                            scope.launch {
-                                loading = true
-                                val r = AqariApi.activateBusiness(context, activationCode, true)
-                                if (r.optBoolean("success")) {
-                                    onAuthStateChanged("business", true); onRoleChange(AccountRole.BUSINESS)
-                                    error = r.optString("message"); activationCode = ""
-                                    val p = AqariApi.profile(context); if (p.optBoolean("success")) profile = p
-                                } else error = r.optString("_error", r.optString("error"))
-                                loading = false
-                            }
-                        }) { Text("تفعيل العضوية") }
+            } else if (activated) {
+                item {
+                    OutlinedButton(enabled = !loading, onClick = {
+                        scope.launch {
+                            loading = true
+                            val r = AqariApi.setAccountType(context, "business")
+                            if (r.optBoolean("success")) {
+                                val active = r.optBoolean("isBusinessAccount")
+                                onAuthStateChanged("business", active)
+                                onRoleChange(AccountRole.BUSINESS)
+                                val p = AqariApi.profile(context); if (p.optBoolean("success")) profile = p
+                                error = "تم التحويل إلى الحساب التجاري."
+                            } else error = r.optString("_error", r.optString("error"))
+                            loading = false
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("التحويل إلى الحساب التجاري") }
+                }
+            } else {
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(18.dp)) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("تفعيل الحساب التجاري", color = AqariText, fontWeight = FontWeight.Bold)
+                            OutlinedTextField(activationCode, { activationCode = it.uppercase() }, modifier = Modifier.fillMaxWidth(), label = { Text("كود التفعيل") })
+                            Button(enabled = activationCode.isNotBlank() && !loading, modifier = Modifier.fillMaxWidth(), onClick = {
+                                scope.launch {
+                                    loading = true
+                                    val r = AqariApi.activateBusiness(context, activationCode, true)
+                                    if (r.optBoolean("success")) {
+                                        onAuthStateChanged("business", r.optBoolean("isBusinessAccount"))
+                                        onRoleChange(AccountRole.BUSINESS)
+                                        error = r.optString("message"); activationCode = ""
+                                        val p = AqariApi.profile(context); if (p.optBoolean("success")) profile = p
+                                    } else error = r.optString("_error", r.optString("error"))
+                                    loading = false
+                                }
+                            }) { Text("تفعيل والتحويل إلى الحساب التجاري") }
+                        }
                     }
                 }
             }
