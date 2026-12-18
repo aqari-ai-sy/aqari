@@ -1421,11 +1421,6 @@ private fun AdvisorPage(context: Context) {
 
     if (showLiveCallCard) {
         androidx.compose.ui.window.Dialog(onDismissRequest = { if (!liveActive) showLiveCallCard = false }) {
-            val scale by androidx.compose.animation.core.animateFloatAsState(
-                targetValue = 1f + liveAudioLevel.coerceIn(0f, 1f) * 0.22f,
-                animationSpec = tween(90),
-                label = "call-audio-reactive-scale"
-            )
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF101113)),
