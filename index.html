@@ -743,9 +743,9 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
    <div class="tool-card"><div class="tool-icon">٪</div><h4>حاسبة الأسهم العقارية</h4><p>حوّل بين مساحة العقار وعدد الأسهم.</p><button class="btn" onclick="go('shares')">افتح الأداة ←</button></div>
    <div class="tool-card"><div class="tool-icon">✓</div><h4>قائمة فحص قبل الشراء</h4><p>تابع عناصر التحقق قبل إتمام الصفقة.</p><button class="btn" onclick="go('checklist')">افتح الأداة ←</button></div>
   </div></section>
-  <section class="page" id="cladding"><div class="eyebrow">RENOVATION ESTIMATOR</div><h1 class="page-title">حاسبة الإكساء</h1><p class="sub">أدخل المساحة واختر مستوى الإكساء لعرض التكلفة وفق الأسعار المعتمدة.</p><div class="panel" style="max-width:620px"><div class="form-grid"><div class="field"><label>المساحة (م²)</label><input id="cladArea" type="number" min="1" step="0.01" placeholder="مثلاً 120"></div><div class="field"><label>مستوى الإكساء</label><select id="cladLevel"><option value="ordinary">عادي</option><option value="medium">متوسط</option><option value="premium">ممتاز</option><option value="super_deluxe">سوبر ديلوكس</option></select></div></div><button class="btn gold" style="margin-top:14px" onclick="calcCladding()">احسب التكلفة</button><div class="result" id="cladResult"></div></div></section>
+  <section class="page" id="cladding"><div class="eyebrow">RENOVATION ESTIMATOR</div><h1 class="page-title">حاسبة الإكساء</h1><p class="sub">أدخل المساحة واختر مستوى الإكساء لعرض التكلفة وفق الأسعار المعتمدة.</p><div class="panel" style="max-width:620px"><div class="form-grid"><div class="field"><label>المساحة (م²)</label><input id="cladArea" type="number" min="1" step="0.01" placeholder="مثلاً 120"></div><div class="field"><label>مستوى الإكساء</label><select id="cladLevel"><option value="ordinary">عادي</option><option value="medium">متوسط</option><option value="premium">ممتاز</option><option value="super_deluxe">سوبر ديلوكس</option></select></div></div><div id="cladLivePrice" class="muted" style="margin-top:12px" aria-live="polite">جار تحميل السعر المحدث من الخادم…</div><button class="btn gold" style="margin-top:14px" onclick="calcCladding()">احسب التكلفة</button><div class="result" id="cladResult"></div></div></section>
 <section class="page" id="shares"><div class="eyebrow">PROPERTY SHARES</div><h1 class="page-title">حاسبة الأسهم العقارية</h1><p class="sub">احسب مساحة السهم أو عدد الأسهم من المساحة الإجمالية.</p><div class="panel" style="max-width:620px"><div class="form-grid"><div class="field"><label>المساحة الإجمالية (م²)</label><input id="shareTotalArea" type="number" min="1"></div><div class="field"><label>عدد الأسهم الإجمالي</label><input id="shareTotalUnits" type="number" min="1"></div><div class="field"><label>أدخل قيمة</label><input id="shareInput" type="number" min="0.01"></div><div class="field"><label>نوع الإدخال</label><select id="shareMode"><option value="area">مساحة بالمتر المربع</option><option value="shares">عدد الأسهم</option></select></div></div><button class="btn gold" style="margin-top:14px" onclick="calcShares()">احسب</button><div class="result" id="shareResult"></div></div></section>
-<section class="page" id="checklist"><div class="eyebrow">DUE DILIGENCE</div><h1 class="page-title">قائمة فحص العقار</h1><p class="sub">علّم على ما تحققت منه قبل الشراء أو الاستئجار.</p><div class="panel" style="max-width:760px"><div id="checkItems" style="display:grid;gap:12px"><label><input class="check-item" type="checkbox" onchange="updateChecklistResult()"> مطابقة هوية المالك وصفته القانونية</label><label><input class="check-item" type="checkbox" onchange="updateChecklistResult()"> الاطلاع على سند الملكية والطابو والقيود</label><label><input class="check-item" type="checkbox" onchange="updateChecklistResult()"> التحقق من الرهون والحجوزات والإشارات</label><label><input class="check-item" type="checkbox" onchange="updateChecklistResult()"> التأكد من المساحة والحدود والوصف</label><label><input class="check-item" type="checkbox" onchange="updateChecklistResult()"> فحص سلامة البناء والرطوبة والتمديدات</label><label><input class="check-item" type="checkbox" onchange="updateChecklistResult()"> مراجعة فواتير الخدمات والالتزامات</label><label><input class="check-item" type="checkbox" onchange="updateChecklistResult()"> توثيق السعر وطريقة الدفع والتسليم</label><label><input class="check-item" type="checkbox" onchange="updateChecklistResult()"> مراجعة العقد مع محامٍ مختص</label></div><div class="result" id="checkResult"></div><p class="muted">هذه القائمة للتذكير ولا تغني عن تدقيق المستندات لدى الجهات المختصة.</p></div></section>
+<section class="page" id="checklist"><div class="eyebrow">DUE DILIGENCE</div><h1 class="page-title">قائمة فحص العقار</h1><p class="sub">علّم على ما تحققت منه قبل الشراء أو الاستئجار.</p><div class="panel" style="max-width:760px"><div id="checkItems" style="display:grid;gap:12px"><label><input class="check-item" type="checkbox" onchange="updateChecklistResult()"> مطابقة هوية المالك وصفته القانونية</label><label><input class="check-item" type="checkbox" onchange="updateChecklistResult()"> الاطلاع على سند الملكية والطابو والقيود</label><label><input class="check-item" type="checkbox" onchange="updateChecklistResult()"> التحقق من الرهون والحجوزات والإشارات</label><label><input class="check-item" type="checkbox" onchange="updateChecklistResult()"> التأكد من المساحة والحدود والوصف</label><label><input class="check-item" type="checkbox" onchange="updateChecklistResult()"> فحص سلامة البناء والرطوبة والتمديدات</label><label><input class="check-item" type="checkbox" onchange="updateChecklistResult()"> مراجعة فواتير الخدمات والالتزامات</label><label><input class="check-item" type="checkbox" onchange="updateChecklistResult()"> توثيق السعر وطريقة الدفع والتسليم</label><label><input class="check-item" type="checkbox" onchange="updateChecklistResult()"> مراجعة العقد مع محامٍ مختص</label></div><div class="result" id="checkResult" role="status" aria-live="polite"></div><p class="muted">هذه القائمة للتذكير ولا تغني عن تدقيق المستندات لدى الجهات المختصة.</p></div></section>
   <section class="page" id="card"><div class="eyebrow">PROPERTY CARD STUDIO</div><h1 class="page-title">مصمّم بطاقة العقار</h1><p class="sub">أدخل بيانات العقار وشاهد معاينة فورية للبطاقة.</p><div class="panel"><div class="form-grid">
    <div class="field"><label>عنوان العقار</label><input id="cTitle" placeholder="مثلاً: شقة سكنية" oninput="updateCard()"></div><div class="field"><label>المنطقة</label><input id="cArea" placeholder="المدينة والمنطقة" oninput="updateCard()"></div>
    <div class="field"><label>السعر</label><input id="cPrice" placeholder="أدخل السعر" oninput="updateCard()"></div><div class="field"><label>المساحة (م²)</label><input id="cSize" type="number" placeholder="المساحة" oninput="updateCard()"></div>
@@ -2070,6 +2070,34 @@ function voicePointerCancel(){if(voiceState==='starting'){voiceState='cancelled'
 const micControl=document.getElementById('micBtn');if(micControl){micControl.addEventListener('pointerdown',voicePointerDown);micControl.addEventListener('pointermove',voicePointerMove);micControl.addEventListener('pointerup',voicePointerUp);micControl.addEventListener('pointercancel',voicePointerCancel);}
 
 window.aqariCladdingPrices={};
+function formatAqariTimestamp(raw){
+ if(raw===null||raw===undefined||raw==='')return '';
+ const value=String(raw).trim(),numeric=Number(value);
+ const date=Number.isFinite(numeric)&&value!==''?new Date(numeric<10000000000?numeric*1000:numeric):new Date(value);
+ if(Number.isNaN(date.getTime()))return '';
+ return new Intl.DateTimeFormat('ar-SY',{timeZone:'Asia/Damascus',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(date);
+}
+async function refreshCladdingPrices(){
+ const preview=document.getElementById('cladLivePrice');
+ try{
+  const response=await fetch(BACKEND_URL+'/api/cladding-prices',{cache:'no-store',headers:{'Cache-Control':'no-cache','Pragma':'no-cache'}});
+  const data=await response.json();
+  if(!response.ok||data.success!==true||!data.prices)throw new Error(data.error||'تعذر جلب الأسعار المحدثة.');
+  window.aqariCladdingPrices=data.prices;
+  const level=document.getElementById('cladLevel')?.value||'ordinary',selected=data.prices[level];
+  if(preview){
+   if(selected&&Number.isFinite(Number(selected.price))&&Number(selected.price)>0){
+    const currency=selected.currency==='SYP'?'ليرة سورية':'دولار',stamp=formatAqariTimestamp(data.prices.updatedAt);
+    preview.textContent='سعر المتر المعتمد: '+Number(selected.price).toLocaleString('ar')+' '+currency+(stamp?' · آخر تحديث: '+stamp+' بتوقيت دمشق':'');
+   }else preview.textContent='سعر هذا المستوى غير مضبوط في لوحة الإدارة.';
+  }
+  return data.prices;
+ }catch(error){
+  if(preview)preview.textContent='تعذر تحميل السعر المحدث من الخادم: '+(error.message||'تحقق من الاتصال.');
+  return null;
+ }
+}
+document.getElementById('cladLevel')?.addEventListener('change',()=>refreshCladdingPrices());
 async function calcCladding(){
  const area=Number(document.getElementById('cladArea').value),level=document.getElementById('cladLevel').value,r=document.getElementById('cladResult');
  const button=document.querySelector('#cladding button[onclick="calcCladding()"]');
@@ -2078,25 +2106,18 @@ async function calcCladding(){
  if(button){button.disabled=true;button.textContent='جار جلب أحدث سعر…'}
  r.textContent='جار جلب أحدث سعر من خادم عقاري AI…';
  try{
-  const response=await fetch(BACKEND_URL+'/api/cladding-prices',{cache:'no-store',headers:{'Cache-Control':'no-cache'}});
-  const data=await response.json();
-  if(!response.ok||data.success!==true||!data.prices)throw new Error(data.error||'تعذر جلب الأسعار المحدثة.');
-  window.aqariCladdingPrices=data.prices;
-  const selected=data.prices[level];
+  const prices=await refreshCladdingPrices(),selected=prices?.[level];
   if(!selected||!Number.isFinite(Number(selected.price))||Number(selected.price)<=0)throw new Error('سعر هذا المستوى غير مضبوط في لوحة الإدارة.');
-  const perMeter=Number(selected.price),total=area*perMeter,currency=selected.currency==='SYP'?'ليرة سورية':'دولار';
-  r.textContent='سعر المتر: '+perMeter.toLocaleString('ar')+' '+currency+' — الإجمالي: '+total.toLocaleString('ar')+' '+currency;
- }catch(error){
-  r.textContent='تعذر تحميل أحدث سعر من الخادم: '+(error.message||'تحقق من الاتصال وحاول مجدداً.');
- }finally{
-  if(button){button.disabled=false;button.textContent='احسب التكلفة'}
- }
+  const perMeter=Number(selected.price),total=area*perMeter,currency=selected.currency==='SYP'?'ليرة سورية':'دولار',stamp=formatAqariTimestamp(prices.updatedAt);
+  r.textContent='سعر المتر: '+perMeter.toLocaleString('ar')+' '+currency+' — الإجمالي: '+total.toLocaleString('ar')+' '+currency+(stamp?' — آخر تحديث: '+stamp+' بتوقيت دمشق':'');
+ }catch(error){r.textContent='تعذر تحميل أحدث سعر من الخادم: '+(error.message||'تحقق من الاتصال وحاول مجدداً.')}
+ finally{if(button){button.disabled=false;button.textContent='احسب التكلفة'}}
 }
 function calcShares(){const area=Number(document.getElementById('shareTotalArea').value),units=Number(document.getElementById('shareTotalUnits').value),value=Number(document.getElementById('shareInput').value),mode=document.getElementById('shareMode').value;if(area<=0||units<=0||value<=0){toast('أدخل جميع القيم بشكل صحيح');return}const one=area/units;const result=mode==='area'?(value/one).toFixed(4)+' سهم':(value*one).toFixed(2)+' م²';const r=document.getElementById('shareResult');r.style.display='block';r.textContent='مساحة السهم الواحد: '+one.toFixed(2)+' م² — النتيجة: '+result+' — النسبة: '+((mode==='area'?value:value*one)/area*100).toFixed(2)+'%'}
 function updateChecklistResult(){const items=[...document.querySelectorAll('.check-item')],done=items.filter(x=>x.checked).length,pct=items.length?Math.round(done/items.length*100):0;const r=document.getElementById('checkResult');r.style.display='block';r.textContent='أنجزت '+done+' من '+items.length+' ('+pct+'%). '+(pct===100?'اكتملت القائمة، مع ضرورة مراجعة المستندات رسمياً.':'ما زالت هناك نقاط تحتاج إلى تحقق.')}
 updateChecklistResult();
 const savedFont=localStorage.getItem('aqari-font-size');if(savedFont)setFontSize(savedFont);loadLatestAppRelease();loadProfileAvatar();refreshProfileIdentity();configureReverseRole();const activeUser=getCurrentUser();if(activeUser&&activeUser.token)showUserProfile(activeUser.phone,activeUser.name,activeUser.token);if(activeUser&&activeUser.token)loadUserNotifications();else if(activeUser)localStorage.removeItem('aqari_user');checkBackend();loadSiteFeatureConfig();window.setInterval(loadSiteFeatureConfig,20000);loadAgencies();loadHomepageAds();
-loadSitePopups();fetchLiraScopeRate();
+loadSitePopups();fetchLiraScopeRate();refreshCladdingPrices();window.setInterval(refreshCladdingPrices,20000);updateChecklistResult();
 </script>
 
 <script id="aqari-seasonal-snow">
