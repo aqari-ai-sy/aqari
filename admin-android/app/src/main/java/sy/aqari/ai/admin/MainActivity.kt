@@ -223,6 +223,7 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
     var data by remember(section.id) { mutableStateOf(JSONObject()) }
     var loading by remember(section.id) { mutableStateOf(false) }
     var error by remember(section.id) { mutableStateOf("") }
+    var businessCodes by remember(section.id) { mutableStateOf(JSONArray()) }
     var query by remember(section.id) { mutableStateOf("") }
     var editor by remember { mutableStateOf<JSONObject?>(null) }
     var editorTitle by remember { mutableStateOf("") }
@@ -238,6 +239,7 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
                 else -> section.endpoint
             }
             data=api.request(path,token)
+            if(section.id=="businessAccounts") businessCodes=api.request("/api/admin/business-codes",token).optJSONArray("codes") ?: JSONArray()
         } catch(e:Exception) { error=e.message ?: "تعذر تحميل البيانات" }
         finally { loading=false }
     }
@@ -343,7 +345,7 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
                     scope.launch { send("/api/admin/business-codes",JSONObject().put("duration_days",duration).put("max_uses",uses).put("validity_days",validity)) }
                 }
             }
-            val codes=data.optJSONArray("codes") ?: JSONArray()
+            val codes=businessCodes
             items(codes.length()) { i ->
                 val code=codes.optJSONObject(i) ?: JSONObject()
                 RecordCard("كود تفعيل",code,section.id,
