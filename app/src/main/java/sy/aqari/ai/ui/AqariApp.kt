@@ -1525,7 +1525,7 @@ private fun AdvisorPage(context: Context) {
         androidx.compose.ui.window.Dialog(onDismissRequest = { if (!liveActive) showLiveCallCard = false }) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF101113)),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 shape = RoundedCornerShape(26.dp),
                 border = androidx.compose.foundation.BorderStroke(1.dp, AqariGold.copy(alpha = 0.6f))
             ) {
@@ -1576,8 +1576,8 @@ private fun AdvisorPage(context: Context) {
                         DropdownMenu(
                             expanded = showVoiceMenu,
                             onDismissRequest = { showVoiceMenu = false },
-                            modifier = Modifier.background(Color(0xFF171719)),
-                            containerColor = Color(0xFF171719)
+                            modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant),
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant
                         ) {
                             LIVE_VOICE_OPTIONS.forEach { (voice, label) ->
                                 DropdownMenuItem(
