@@ -95,10 +95,15 @@ async function requireBusinessAccount(req, res, next) {
 }
 
 function requireOwnPhone(req, res) {
-  if (!req.body.phone || req.body.phone !== req.authPhone) {
+  const requestedPhone = String(req.body?.phone || '').trim();
+  if (requestedPhone && requestedPhone !== req.authPhone) {
     res.status(403).json({ error: 'غير مصرح بالوصول إلى هذه المحادثات' });
     return false;
   }
+  // The authenticated session is authoritative. An omitted phone means
+  // the current account, not an authorization failure for an empty inbox.
+  if (!req.body || typeof req.body !== 'object') req.body = {};
+  req.body.phone = req.authPhone;
   return true;
 }
 
@@ -2648,7 +2653,7 @@ app.delete('/api/reverse-requests/:id',requireSession,requireReverseAccount,requ
 app.get('/api/reverse-requests/mine',requireSession,requireReverseAccount,requireReverseAccountType('personal'),async(req,res)=>{
  await reverseRequestsSchemaReady;
  try{
-  const r=await pool.query(`SELECT q.*,COALESCE((SELECT json_agg(json_build_object('id',o.id,'office_name',u.name,'price',o.price,'currency',o.currency,'description',o.description,'status',o.status,'created_at',o.created_at) ORDER BY o.created_at DESC) FROM reverse_property_offers o JOIN users u ON u.phone=o.office_phone WHERE o.request_id=q.id AND o.admin_suspended=FALSE),'[]'::json) AS offers
+  const r=await pool.query(`SELECT q.*,COALESCE((SELECT json_agg(json_build_object('id',o.id,'office_name',u.name,'price',o.price,'currency',o.currency,'description',o.description,'status',o.status,'created_at',o.created_at) ORDER BY o.created_at DESC) FROM reverse_property_offers o JOIN users u ON u.phone=o.office_phone WHERE o.request_id=q.id AND o.admin_suspended=FALSE AND o.status<>'not_selected'),'[]'::json) AS offers
    FROM reverse_property_requests q WHERE q.buyer_phone=$1 AND q.admin_suspended=FALSE ORDER BY q.created_at DESC LIMIT 100`,[req.authPhone]);
   res.set('Cache-Control','no-store');res.json({success:true,requests:r.rows});
  }catch(error){console.error('Reverse My Requests Error:',error.message);res.status(500).json({error:'تعذر تحميل طلباتك'});}
@@ -2754,7 +2759,7 @@ app.post('/api/reverse-requests/:requestId/reject/:offerId',requireSession,requi
   if(!o.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'العرض غير متاح'});}
   await client.query("UPDATE reverse_property_offers SET status='not_selected' WHERE id=$1",[offerId]);
   await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id,related_offer_id) VALUES($1,'لم يتم اختيار عرضكم','اختار صاحب الطلب عرضاً آخر أو رفض عرضكم على الطلب رقم #'||$2,'reverse_offer_rejected',$3,$4)",[o.rows[0].office_phone,String(requestId),requestId,offerId]);
-  await client.query('COMMIT');res.json({success:true,message:'تم رفض العرض وإشعار المكتب.'});
+  await client.query('COMMIT');res.json({success:true,message:'تم رفض العرض وإزالته من قائمة عروضك وإشعار المكتب.'});
  }catch(error){if(client)await client.query('ROLLBACK').catch(()=>{});console.error('Reverse Offer Reject Error:',error.message);res.status(500).json({error:'تعذر رفض العرض حالياً'});}
  finally{if(client)client.release();}
 });
