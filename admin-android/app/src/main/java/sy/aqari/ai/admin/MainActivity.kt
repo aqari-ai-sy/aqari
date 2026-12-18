@@ -109,6 +109,8 @@ private fun AdminApp(initialToken:String, saveToken:(String)->Unit) {
     var section by remember { mutableStateOf(sections.first()) }
     var refresh by remember { mutableIntStateOf(0) }
     var drawer by remember { mutableStateOf(false) }
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    LaunchedEffect(drawer) { if (drawer) drawerState.open() else drawerState.close() }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var loginError by remember { mutableStateOf("") }
@@ -131,7 +133,7 @@ private fun AdminApp(initialToken:String, saveToken:(String)->Unit) {
         }
     } else {
         ModalNavigationDrawer(
-            drawerState=rememberDrawerState(if(drawer) DrawerValue.Open else DrawerValue.Closed),
+            drawerState=drawerState,
             drawerContent={
                 ModalDrawerSheet(modifier=Modifier.width(320.dp),drawerContainerColor=Panel) {
                     Column(Modifier.padding(20.dp)) {
@@ -263,7 +265,7 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
                         Text(if(section.editable) "إدارة وتعديل مباشر" else "عرض البيانات",color=Gold,fontSize=10.sp,modifier=Modifier.padding(horizontal=10.dp,vertical=6.dp))
                     }
                     Spacer(Modifier.weight(1f))
-                    if(section.editable && section.id in setOf("ads","offices","popups","releases")) {
+                    if(section.editable && section.id in setOf("ads","offices","popups","market","releases")) {
                         Button(onClick={
                             editor=defaultRecord(section.id)
                             editorTitle="إضافة جديد"
@@ -363,7 +365,7 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
             val recordTitle=recordTitle(section.id,item,i)
             RecordCard(
                 recordTitle,item,section.id,
-                onEdit=if(section.id in setOf("ads","offices","popups","releases")) {
+                onEdit=if(section.id in setOf("ads","offices","popups","market","releases")) {
                     { editor=JSONObject(item.toString());editorTitle="تعديل " + recordTitle }
                 } else null,
                 onDelete=when(section.id) {
@@ -371,6 +373,7 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
                         val path=section.endpoint
                         send(path,JSONObject().put("action","delete").put("id",item.opt("id")))
                     } } }
+                    "market" -> { { scope.launch { send("/api/admin/market/properties",JSONObject().put("action","delete").put("id",item.opt("id"))) } } }
                     "releases" -> { { scope.launch { send("/api/admin/releases/"+item.optString("id"),JSONObject(),"DELETE") } } }
                     "businessAccounts" -> { { scope.launch { send("/api/admin/business-accounts/"+item.optString("id"),JSONObject(),"DELETE") } } }
                     else -> null
@@ -526,7 +529,7 @@ private fun RecordCard(title:String,item:JSONObject,section:String,onEdit:(()->U
 @Composable
 private fun RecordEditorDialog(title:String,source:JSONObject,busy:Boolean,onDismiss:()->Unit,onSave:(JSONObject)->Unit) {
     val edited=remember(source) { JSONObject(source.toString()) }
-    val keys=edited.keys().asSequence().filterNot { it in setOf("token","password","password_hash","created_at","updated_at","released_at","apk_sha256","apk_uploaded_at","download_count") || it.startsWith("_") }.toList()
+    val keys=edited.keys().asSequence().filterNot { it in setOf("id","token","password","password_hash","created_at","updated_at","released_at","apk_sha256","apk_uploaded_at","download_count") || it.startsWith("_") }.toList()
     AlertDialog(
         onDismissRequest=onDismiss,
         title={Text(title,color=Gold,fontWeight=FontWeight.Bold)},
@@ -774,6 +777,7 @@ private fun defaultRecord(section:String):JSONObject = when(section) {
     "offices" -> JSONObject().put("name","").put("phone","").put("alternate_phone","").put("whatsapp","").put("region","").put("address","").put("contact_person","").put("email","").put("website","").put("facebook_url","").put("instagram_url","").put("map_url","").put("working_hours","").put("description","").put("is_verified",true).put("is_featured",false)
     "popups" -> JSONObject().put("title","").put("message","").put("image_url","").put("button_text","اعرف المزيد").put("target_url","").put("page_scope","all").put("delay_seconds",2).put("duration_seconds",10).put("repeat_interval_seconds",20).put("frequency","once_per_session").put("active",true)
     "releases" -> JSONObject().put("version","").put("title","").put("notes","").put("release_type","stable").put("published",true)
+    "market" -> JSONObject().put("title","").put("property_type","شقة").put("listing_type","بيع").put("governorate","").put("city","").put("address","").put("area_m2",0).put("price",0).put("currency","USD").put("description","").put("contact_name","").put("contact_phone","").put("whatsapp","").put("images",JSONArray())
     else -> JSONObject()
 }
 
