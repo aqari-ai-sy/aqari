@@ -2240,9 +2240,12 @@ private fun ReverseRequestsPage(
                         } == true))
             }
             if (targetIndex >= 0) {
-                val baseIndex = (if (role == AccountRole.PERSONAL) {
-                    if (personalView == "requests") 4 else 3
-                } else 2) + (if (loading) 1 else 0) + (if (error.isNotBlank()) 1 else 0)
+                val baseIndex = 1 +
+                    (if (role == AccountRole.PERSONAL) 1 else 1) +
+                    (if (role == AccountRole.PERSONAL && personalView == "requests") 1 else 0) +
+                    (if (role == AccountRole.PERSONAL) 1 else 0) +
+                    (if (loading) 1 else 0) +
+                    (if (error.isNotBlank()) 1 else 0)
                 listState.animateScrollToItem(baseIndex + targetIndex)
             }
         }
