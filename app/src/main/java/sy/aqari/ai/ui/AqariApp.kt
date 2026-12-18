@@ -681,7 +681,7 @@ private fun HomePage(context: Context, role: AccountRole, commercialActivated: B
                             onClick = { onOpen(AppPage.ADVISOR) },
                             modifier = Modifier.weight(1.15f),
                             shape = RoundedCornerShape(14.dp)
-                        ) { Text("استشر المساعد الذكي ✧", fontSize = 12.sp, maxLines = 1) }
+                        ) { Text("ابدأ استشارتك ✧", fontSize = 12.sp, maxLines = 1) }
                         OutlinedButton(
                             onClick = { onOpen(AppPage.MARKET) },
                             modifier = Modifier.weight(0.85f),
@@ -692,10 +692,22 @@ private fun HomePage(context: Context, role: AccountRole, commercialActivated: B
             }
         }
 
-        if (ads.isNotEmpty()) {
-            item {
-                Text("الإعلانات", color = AqariGold, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        // Four original quick-access tiles remain directly below the main consultation action.
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                HomeIntroFeature("استشارات عقارية", "قانونية وذكية", Icons.Outlined.Gavel, Modifier.weight(1f))
+                HomeIntroFeature("فهم العقود", "وتبسيط البنود", Icons.Outlined.Description, Modifier.weight(1f))
             }
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                HomeIntroFeature("أدوات عقارية", "للحساب والمقارنة", Icons.Outlined.Calculate, Modifier.weight(1f))
+                HomeIntroFeature("معلومات مالية", "أسعار صرف محدثة", Icons.Outlined.CurrencyExchange, Modifier.weight(1f))
+            }
+        }
+
+        if (ads.isNotEmpty()) {
+            item { Text("الإعلانات المميزة", color = AqariGold, fontSize = 19.sp, fontWeight = FontWeight.Bold) }
             items(ads) { ad ->
                 Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(18.dp)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -714,10 +726,7 @@ private fun HomePage(context: Context, role: AccountRole, commercialActivated: B
         }
 
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = AqariSurfaceAlt),
-                shape = RoundedCornerShape(22.dp)
-            ) {
+            Card(colors = CardDefaults.cardColors(containerColor = AqariSurfaceAlt), shape = RoundedCornerShape(22.dp)) {
                 Row(
                     Modifier.fillMaxWidth().padding(18.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -736,38 +745,24 @@ private fun HomePage(context: Context, role: AccountRole, commercialActivated: B
         }
 
         item {
-            Text("كيف يساعدك عقاري AI؟", color = AqariGold, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-        }
-        item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                HomeIntroFeature(
-                    "استشارات عقارية",
-                    "قانونية وذكية",
-                    Icons.Outlined.Gavel,
-                    Modifier.weight(1f)
-                )
-                HomeIntroFeature(
-                    "فهم العقود",
-                    "وتبسيط البنود",
-                    Icons.Outlined.Description,
-                    Modifier.weight(1f)
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("كيف يساعدك عقاري AI؟", color = AqariGold, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text("مساحة عملك القانونية العقارية", color = AqariMuted, fontSize = 13.sp)
             }
         }
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                HomeIntroFeature(
-                    "أدوات عقارية",
-                    "للحساب والمقارنة",
-                    Icons.Outlined.Calculate,
-                    Modifier.weight(1f)
-                )
-                HomeIntroFeature(
-                    "معلومات مالية",
-                    "أسعار صرف محدثة",
-                    Icons.Outlined.CurrencyExchange,
-                    Modifier.weight(1f)
-                )
+            HomeFeature("⚖  فهم العقد العقاري", "بسّط صياغة العقد وافهم الالتزامات والحقوق قبل التوقيع.", Icons.Outlined.Gavel) {
+                onOpen(AppPage.ADVISOR)
+            }
+        }
+        item {
+            HomeFeature("⌕  مراجعة البنود والمخاطر", "اكتشف البنود الغامضة والنقاط التي تحتاج إلى تحقق قانوني.", Icons.Outlined.FindInPage) {
+                onOpen(AppPage.CONTRACT_COMPARE)
+            }
+        }
+        item {
+            HomeFeature("▤  تجهيز مسودة عقد", "رتّب البيانات الأساسية في مسودة أولية قابلة للمراجعة.", Icons.Outlined.Description) {
+                onOpen(AppPage.CONTRACT_DRAFTS)
             }
         }
     }
@@ -776,23 +771,19 @@ private fun HomePage(context: Context, role: AccountRole, commercialActivated: B
 @Composable
 private fun HomeIntroFeature(title: String, detail: String, icon: ImageVector, modifier: Modifier = Modifier) {
     Card(
-        modifier = modifier,
+        modifier = modifier.aspectRatio(1f),
         colors = CardDefaults.cardColors(containerColor = AqariSurface),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(22.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
     ) {
         Column(
-            Modifier.fillMaxWidth().heightIn(min = 132.dp).padding(horizontal = 13.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.End
         ) {
-            Box(
-                Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(AqariGold.copy(alpha = 0.13f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, null, tint = AqariGold, modifier = Modifier.size(22.dp))
-            }
-            Text(title, color = AqariText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Text(detail, color = AqariMuted, fontSize = 11.sp, lineHeight = 17.sp)
+            Text(title, color = AqariMuted, fontSize = 12.sp, textAlign = TextAlign.End, maxLines = 2)
+            Spacer(Modifier.height(12.dp))
+            Text(detail, color = AqariGold, fontSize = 19.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
         }
     }
 }
