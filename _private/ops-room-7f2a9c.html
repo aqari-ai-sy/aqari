@@ -321,7 +321,7 @@ const $=id=>document.getElementById(id);
 function notice(id,msg,error=false){const n=$(id);n.textContent=msg;n.className='notice'+(error?' error':'');n.style.display='block'}
 async function call(path,options={}){const headers={'Content-Type':'application/json',...(options.headers||{})};if(adminToken)headers.Authorization='Bearer '+adminToken;const method=String(options.method||'GET').toUpperCase();const retryable=method==='GET'||(method==='POST'&&path==='/api/admin/features');const maxAttempts=retryable?5:1;let lastError;for(let attempt=0;attempt<maxAttempts;attempt++){try{const r=await fetch(API+path,{...options,headers,cache:'no-store'});const d=await r.json().catch(()=>({error:'استجابة غير مفهومة'}));if(!r.ok){if(r.status===401){adminToken='';sessionStorage.removeItem('aqari_admin_token');showLogin()}throw new Error(d.error||'حدث خطأ')}return d}catch(e){lastError=e;const networkFailure=e instanceof TypeError||e.name==='AbortError';if(!networkFailure||attempt===maxAttempts-1)break;await new Promise(resolve=>setTimeout(resolve,[1800,5000,10000,15000][attempt]||15000));}}throw lastError||new Error('تعذر الاتصال بالخادم')}
 function showLogin(){$('loginBox').classList.remove('hidden');$('adminBox').classList.add('hidden')}
-function showAdmin(){$('loginBox').classList.add('hidden');$('adminBox').classList.remove('hidden');switchTab('ads');refreshAdminBell()}
+function showAdmin(){$('loginBox').classList.add('hidden');$('adminBox').classList.remove('hidden');switchTab('ads');refreshAdminBell();refreshDuplicateAlert()}
 const adminSections=['ads','offices','banner','popups','referrals','users','duplicateAccounts','notifications','businessAccounts','market','reverseRequests','extras','ai','features','claddingPrices','complaints','stats','maintenance','audit','releases'];
 function closeSidebar(){document.body.classList.remove('sidebar-open');$('sidebarToggle')?.setAttribute('aria-expanded','false')}function switchTab(which){adminSections.forEach(name=>{const section=$(name+'Section'),tab=$('tab'+name[0].toUpperCase()+name.slice(1));if(section)section.classList.toggle('hidden',name!==which);if(tab)tab.classList.toggle('active',name===which)});closeSidebar();if(which==='ads')loadAds();if(which==='offices')loadOffices();if(which==='banner')loadBanner();if(which==='popups')loadPopups();if(which==='referrals')loadReferrals();if(which==='users')loadUsers();if(which==='duplicateAccounts')loadDuplicateAccounts();if(which==='notifications')loadAdminNotifications();if(which==='businessAccounts'){loadBusinessCodes();loadBusinessAccounts();}if(which==='market')loadMarket();if(which==='reverseRequests')loadAdminReverseRequests();if(which==='extras')loadExtras();if(which==='ai')loadAiActivity();if(which==='features')loadFeatures();if(which==='claddingPrices')loadCladdingPrices();if(which==='complaints')loadComplaints();if(which==='stats')loadStats();if(which==='maintenance')loadMaintenance();if(which==='audit')loadAudit();if(which==='releases')loadReleases()}
 adminSections.forEach(name=>{const tab=$('tab'+name[0].toUpperCase()+name.slice(1));if(tab)tab.onclick=()=>switchTab(name)});$('sidebarToggle').onclick=()=>{const open=!document.body.classList.contains('sidebar-open');document.body.classList.toggle('sidebar-open',open);$('sidebarToggle').setAttribute('aria-expanded',String(open))};$('sidebarBackdrop').onclick=closeSidebar;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSidebar()});
@@ -480,6 +480,21 @@ async function loadBusinessAccounts(){
 }
 $('refreshBusinessAccountsBtn').onclick=()=>{loadBusinessCodes();loadBusinessAccounts()};
 
+let duplicateAlertCount=-1;
+async function refreshDuplicateAlert(){
+ if(!adminToken)return;
+ try{
+  const d=await call('/api/admin/duplicate-accounts');
+  const count=(d.devices||[]).length;
+  const tab=$('tabDuplicateAccounts');
+  if(tab)tab.textContent=count?'الحسابات المكررة ('+count+')':'الحسابات المكررة';
+  if(duplicateAlertCount>=0&&count>duplicateAlertCount){
+   const added=count-duplicateAlertCount;
+   alert('تنبيه من عقاري AI: تم رصد '+added+' حالة/حالات حسابات مكررة جديدة. راجع قسم الحسابات المكررة.');
+  }
+  duplicateAlertCount=count;
+ }catch(_){}
+}
 async function loadDuplicateAccounts(){
  const host=$('duplicateDevicesList'),ipHost=$('duplicateIpCandidates');host.textContent='جاري تحميل الحسابات...';
  try{
@@ -499,7 +514,7 @@ async function loadDuplicateAccounts(){
   (d.sharedIpCandidates||[]).forEach(item=>adminCard(ipHost,'اشتباه IP مشترك','الأرقام: '+(item.phones||[]).join(' ، ')+' · المنصات: '+(item.platforms||[]).join('، ')+' · آخر نشاط: '+new Date(item.last_seen).toLocaleString('ar')+' · هذا ليس دليلاً على جهاز واحد.'));
  }catch(e){host.textContent=e.message}
 }
-$('refreshDuplicateAccountsBtn').onclick=loadDuplicateAccounts;
+$('refreshDuplicateAccountsBtn').onclick=loadDuplicateAccounts;setInterval(refreshDuplicateAlert,60000);
 $('saveDuplicateWarningTemplateBtn').onclick=async()=>{try{await call('/api/admin/duplicate-accounts/warning-template',{method:'PUT',body:JSON.stringify({message:$('duplicateWarningTemplate').value})});notice('duplicateAccountsNotice','تم حفظ نموذج التحذير الافتراضي.')}catch(e){notice('duplicateAccountsNotice',e.message)}};
 async function loadUsers(){async function loadUsers(){
  const host=$('usersList');host.textContent='جاري تحميل الحسابات...';
