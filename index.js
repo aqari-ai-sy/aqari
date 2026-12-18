@@ -95,13 +95,9 @@ async function requireBusinessAccount(req, res, next) {
 }
 
 function requireOwnPhone(req, res) {
-  const requestedPhone = String(req.body?.phone || '').trim();
-  if (requestedPhone && requestedPhone !== req.authPhone) {
-    res.status(403).json({ error: 'غير مصرح بالوصول إلى هذه المحادثات' });
-    return false;
-  }
-  // The authenticated session is authoritative. An omitted phone means
-  // the current account, not an authorization failure for an empty inbox.
+  // Never trust a client-supplied phone for private conversation queries.
+  // Bind every request to the verified session, including legacy clients
+  // that send an outdated or missing phone value.
   if (!req.body || typeof req.body !== 'object') req.body = {};
   req.body.phone = req.authPhone;
   return true;
@@ -2904,8 +2900,14 @@ async function sendFcmTokens(tokens, title, body, data) {
   const batch=tokens.slice(i,i+500);
   const result=await firebaseMessaging.sendEachForMulticast({
    tokens:batch,
-   notification:{title:String(title||'عقاري AI').slice(0,160),body:String(body||'').slice(0,1800)},
-   data:Object.fromEntries(Object.entries(data||{}).map(([k,v])=>[k,String(v)]))
+   android:{priority:'high'},
+   // Data-only delivery ensures Android receives onMessageReceived and
+   // builds the notification with the request/offer deep-link PendingIntent.
+   data:Object.fromEntries(Object.entries({
+    ...(data||{}),
+    title:String(title||'عقاري AI').slice(0,160),
+    message:String(body||'').slice(0,1800)
+   }).map(([k,v])=>[k,String(v??'')]))
   });
   const invalid=[];
   result.responses.forEach((item,index)=>{
