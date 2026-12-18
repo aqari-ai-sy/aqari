@@ -1707,19 +1707,91 @@ function normalizeSiteEffects(raw = {}) {
   musicButtonEnabled:source.musicButtonEnabled!==false,activeTrackId:selected?.id||'',musicTracks:tracks,updatedAt:source.updatedAt||null};
 }
 
+const DEFAULT_CLADDING_PRICES = {
+  ordinary: { price: 100, currency: 'USD' },
+  medium: { price: 150, currency: 'USD' },
+  premium: { price: 220, currency: 'USD' },
+  super_deluxe: { price: 300, currency: 'USD' }
+};
+function normalizeCladdingPrices(source={}) {
+  const defaults=DEFAULT_CLADDING_PRICES, result={};
+  for (const key of Object.keys(defaults)) {
+    const item=source?.[key]||defaults[key];
+    const price=Number(item?.price);
+    const currency=String(item?.currency||defaults[key].currency).toUpperCase();
+    result[key]={
+      price:Number.isFinite(price)&&price>0&&price<=1000000000000?price:defaults[key].price,
+      currency:['USD','SYP'].includes(currency)?currency:defaults[key].currency
+    };
+  }
+  result.updatedAt=source?.updatedAt||null;
+  return result;
+}
+app.get('/api/cladding-prices', async (_req,res)=>{
+  try {
+    const r=await pool.query("SELECT setting_value,updated_at FROM site_settings WHERE setting_key='cladding_prices'");
+    const prices=normalizeCladdingPrices(r.rows[0]?.setting_value||{});
+    prices.updatedAt=r.rows[0]?.updated_at||null;
+    res.set('Cache-Control','no-store');
+    res.json({success:true,prices});
+  } catch(error) {
+    console.error('Cladding Prices Read Error:',error.message);
+    res.status(503).json({error:'تعذر تحميل أسعار الإكساء حالياً'});
+  }
+});
+app.get('/api/admin/cladding-prices', requireAdmin, async (_req,res)=>{
+  try {
+    const r=await pool.query("SELECT setting_value,updated_at FROM site_settings WHERE setting_key='cladding_prices'");
+    const prices=normalizeCladdingPrices(r.rows[0]?.setting_value||{});
+    prices.updatedAt=r.rows[0]?.updated_at||null;
+    res.set('Cache-Control','no-store');
+    res.json({success:true,prices});
+  } catch(error) {
+    console.error('Admin Cladding Prices Read Error:',error.message);
+    res.status(500).json({error:'تعذر تحميل أسعار الإكساء'});
+  }
+});
+app.post('/api/admin/cladding-prices', requireAdmin, async (req,res)=>{
+  const keys=['ordinary','medium','premium','super_deluxe'];
+  const prices={};
+  for (const key of keys) {
+    const raw=req.body?.[key], price=Number(raw?.price), currency=String(raw?.currency||'').toUpperCase();
+    if (!raw || !Number.isFinite(price) || price<=0 || price>1000000000000 || !['USD','SYP'].includes(currency)) {
+      return res.status(400).json({error:'تحقق من سعر وعملة كل مستوى من مستويات الإكساء الأربعة.'});
+    }
+    prices[key]={price,currency};
+  }
+  prices.updatedAt=new Date().toISOString();
+  try {
+    const r=await pool.query(
+      "INSERT INTO site_settings(setting_key,setting_value,updated_at) VALUES('cladding_prices',$1::jsonb,now()) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_at=now() RETURNING setting_value,updated_at",
+      [JSON.stringify(prices)]
+    );
+    const saved=normalizeCladdingPrices(r.rows[0]?.setting_value||prices);
+    saved.updatedAt=r.rows[0]?.updated_at||null;
+    res.set('Cache-Control','no-store');
+    res.json({success:true,prices:saved,message:'تم حفظ أسعار الإكساء.'});
+  } catch(error) {
+    console.error('Admin Cladding Prices Save Error:',error.message);
+    res.status(500).json({error:'تعذر حفظ أسعار الإكساء'});
+  }
+});
+
 app.get('/api/site/config', async (_req,res)=>{
  try{
   await siteFeatureAdminSchemaReady;
   const [flags,maintenance,appEffects]=await Promise.all([
    pool.query('SELECT feature_key,enabled,maintenance_message FROM site_feature_flags'),
    pool.query("SELECT setting_value FROM site_settings WHERE setting_key='maintenance'"),
-   pool.query("SELECT setting_value FROM site_settings WHERE setting_key='app_effects'")
+   pool.query("SELECT setting_value FROM site_settings WHERE setting_key='app_effects'"),
+   pool.query("SELECT setting_value,updated_at FROM site_settings WHERE setting_key='cladding_prices'")
   ]);
   const featureFlags={},featureMessages={};
   flags.rows.forEach(row=>{featureFlags[row.feature_key]=row.enabled;featureMessages[row.feature_key]=row.maintenance_message||'';});
   const value=maintenance.rows[0]?.setting_value||{},effects=normalizeSiteEffects(appEffects.rows[0]?.setting_value||{});
+  const claddingPrices=normalizeCladdingPrices((await pool.query("SELECT setting_value FROM site_settings WHERE setting_key='cladding_prices'")).rows[0]?.setting_value||{});
   res.set('Cache-Control','no-store');
-  res.json({success:true,features:featureFlags,featureMessages,maintenance:{enabled:value.enabled===true,message:value.message||''},appEffects:effects});
+  res.json({success:true,features:featureFlags,featureMessages,maintenance:{enabled:value.enabled===true,message:value.message||''},appEffects:effects,claddingPrices});
  }catch(error){console.error('Site Config Error:',error.message);res.status(503).json({error:'تعذر تحميل إعدادات الموقع'});}
 });
 app.post('/api/admin/music-upload',requireAdmin,async(req,res)=>{
