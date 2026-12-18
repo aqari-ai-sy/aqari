@@ -2366,8 +2366,8 @@ loadSitePopups();fetchLiraScopeRate();refreshCladdingPrices();window.setInterval
   document.body.appendChild(overlay);
   overlay.querySelector('button')?.focus();
  }
- try{const saved=localStorage.getItem(KEY);if(saved==='strong'||saved==='weak')choice=saved;else{choice='strong';localStorage.setItem(KEY,'strong')}}catch(_){choice='strong'}
- if(choice==='strong')start();else stop();
+ choice='strong';try{localStorage.setItem(KEY,'strong')}catch(_){}
+ start();
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(choice==='strong')start()});
 
  const FIREWORKS_AUDIO_URL="https://cdn.creativeclaw.co/u/27df214d/audio/585681a9-c7d7-42e4-857c-5d1d6e5f4fed.mp3";
