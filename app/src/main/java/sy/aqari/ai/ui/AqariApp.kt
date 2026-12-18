@@ -158,9 +158,10 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
     LaunchedEffect(notificationNavigationRequest) {
         if (notificationNavigationRequest > 0) page = AppPage.NOTIFICATIONS
     }
-    var role by remember { mutableStateOf(AccountRole.PERSONAL) }
-    // This stays false until the server confirms a valid commercial activation.
-    var commercialActivationConfirmed by remember { mutableStateOf(false) }
+    val accountPrefs = remember(context) { context.getSharedPreferences("aqari-account-state", Context.MODE_PRIVATE) }
+    var role by remember { mutableStateOf(if (accountPrefs.getString("account_type", "personal") == "business") AccountRole.BUSINESS else AccountRole.PERSONAL) }
+    // Server profile is authoritative; persisted role avoids the wrong-role flash after relaunch.
+    var commercialActivationConfirmed by remember { mutableStateOf(accountPrefs.getBoolean("business_active", false)) }
     var showPublishGate by remember { mutableStateOf(false) }
     var showTicker by remember { mutableStateOf(true) }
     var darkMode by remember { mutableStateOf(true) }
@@ -196,6 +197,14 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
         else if (musicMode == "auto") musicController.play()
     }
     LaunchedEffect(Unit) {
+        if (AqariApi.hasSession(context)) runCatching { AqariApi.profile(context) }.getOrNull()?.let { profile ->
+            if (profile.optBoolean("success")) {
+                val type = profile.optString("accountType", "personal")
+                role = if (type == "business") AccountRole.BUSINESS else AccountRole.PERSONAL
+                commercialActivationConfirmed = profile.optBoolean("isBusinessAccount")
+                accountPrefs.edit().putString("account_type", type).putBoolean("business_active", commercialActivationConfirmed).apply()
+            }
+        }
         val banner = AqariApi.request(context, "/api/banner")
         val bannerData = banner.optJSONObject("banner")
         if (bannerData != null) {
@@ -448,6 +457,7 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
                                 onAuthStateChanged = { type, active ->
                                     role = if (type == "business") AccountRole.BUSINESS else AccountRole.PERSONAL
                                     commercialActivationConfirmed = active
+                                    accountPrefs.edit().putString("account_type", type).putBoolean("business_active", active).apply()
                                     PushNotifications.register(context)
                                 },
                                 onAccountDeleted = { page = AppPage.HOME }
