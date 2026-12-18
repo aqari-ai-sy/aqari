@@ -2729,10 +2729,14 @@ app.post('/api/reverse-requests/:id/offers',requireSession,requireReverseAccount
   if(!q.rowCount)return res.status(404).json({error:'الطلب غير متاح أو لم يعد يستقبل عروضاً'});
   const r=await pool.query(`INSERT INTO reverse_property_offers(request_id,office_phone,price,currency,description,advance_amount)
    VALUES($1,$2,$3,$4,$5,$6) RETURNING id,status,created_at`,[id,req.authPhone,price,currency,description,advance]);
-  await pool.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id,related_offer_id)
-   SELECT buyer_phone,'وصلك عرض جديد على طلبك العقاري','وصل عرض جديد على طلبك رقم #'||$1||'. افتح قسم طلبات المنافسة والعروض لمراجعته.','reverse_offer_received',$1,$2
-   FROM reverse_property_requests WHERE id=$1`,[id,r.rows[0].id]);
-  res.status(201).json({success:true,offer:r.rows[0],message:'تم إرسال عرضك بنجاح، وتم إشعار صاحب الطلب.'});
+  try{
+   await pool.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id,related_offer_id)
+    SELECT buyer_phone,'وصلك عرض جديد على طلبك العقاري','وصل عرض جديد على طلبك رقم #'||($1::bigint)::text||'. افتح قسم طلبات المنافسة والعروض لمراجعته.','reverse_offer_received',$1::bigint,$2::bigint
+    FROM reverse_property_requests WHERE id=$1::bigint`,[id,r.rows[0].id]);
+  }catch(notificationError){
+   console.error('Reverse Offer Notification Error:',notificationError.message);
+  }
+  res.status(201).json({success:true,offer:r.rows[0],message:'تم إرسال عرضك بنجاح.'});
  }catch(error){if(error.code==='23505')return res.status(409).json({error:'سبق أن قدمت عرضاً على هذا الطلب'});console.error('Reverse Offer Create Error:',error.message);res.status(500).json({error:'تعذر إرسال العرض حالياً'});}
 });
 
