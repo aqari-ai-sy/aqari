@@ -388,7 +388,7 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
                     "businessAccounts" -> { { scope.launch { send("/api/admin/business-accounts/"+item.optString("id"),JSONObject(),"DELETE") } } }
                     else -> null
                 },
-                onToggle=when(section.id) {
+                onToggle=if(section.id=="duplicateAccounts" && item.optString("_kind")=="ip") null else when(section.id) {
                     "ads" -> { { active -> scope.launch {
                         val payload=JSONObject(item.toString()).put("action","save").put("active",active).put("reset_expiration",false)
                         send("/api/admin/ads",payload)
@@ -426,11 +426,15 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
                         if(parts.size>1) body.put("offer_id",parts[1].toLongOrNull() ?: 0)
                         send("/api/admin/reverse-requests/"+item.optString("id")+"/action",body)
                     } } }
-                    "duplicateAccounts" -> { { _ -> scope.launch {
+                    "duplicateAccounts" -> { { action -> scope.launch {
                         val isIp=item.optString("_kind")=="ip"
-                        val path=if(isIp) "/api/admin/duplicate-accounts/ip/"+item.optString("ip_hash")+"/warn" else "/api/admin/duplicate-accounts/"+item.optString("device_hash")+"/warn"
-                        val message=item.optString("_warningTemplate").ifBlank { "تنبيه من إدارة عقاري AI: رصد النظام نشاطاً مشتركاً بين عدة حسابات. يرجى مراجعة سياسة استخدام الحسابات." }
-                        send(path,JSONObject().put("message",message))
+                        if(action=="block_ip" && isIp) {
+                            send("/api/admin/duplicate-accounts/ip/"+item.optString("ip_hash")+"/control",JSONObject().put("reason","حظر إداري بسبب مشاركة عنوان الشبكة").put("durationHours",JSONObject.NULL))
+                        } else {
+                            val path=if(isIp) "/api/admin/duplicate-accounts/ip/"+item.optString("ip_hash")+"/warn" else "/api/admin/duplicate-accounts/"+item.optString("device_hash")+"/warn"
+                            val message=item.optString("_warningTemplate").ifBlank { "تنبيه من إدارة عقاري AI: رصد النظام نشاطاً مشتركاً بين عدة حسابات. يرجى مراجعة سياسة استخدام الحسابات." }
+                            send(path,JSONObject().put("message",message))
+                        }
                     } } }
                     "ai" -> { { _ -> scope.launch { send("/api/admin/ai-activity/read",JSONObject()) } } }
                     else -> null
@@ -558,7 +562,10 @@ private fun RecordCard(title:String,item:JSONObject,section:String,onEdit:(()->U
                                 TextButton(onClick={onAction(v)}) { Text(t,fontSize=10.sp) }
                             }
                         }
-                        "duplicateAccounts" -> TextButton(onClick={onAction("warn")}) { Text("إرسال تحذير للحسابات المرتبطة",fontSize=10.sp) }
+                        "duplicateAccounts" -> Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
+                            if(item.optString("_kind")=="ip") TextButton(onClick={onAction("block_ip")}) { Text("حظر الحسابات المرتبطة",color=Red,fontSize=10.sp) }
+                            TextButton(onClick={onAction("warn")}) { Text("إرسال تحذير",fontSize=10.sp) }
+                        }
                         "users","businessAccounts" -> TextButton(onClick={onAction("suspend")}) { Text("تعليق لمدة 24 ساعة",fontSize=10.sp) }
                         "releases" -> TextButton(onClick={onAction("notify")}) { Text("إرسال إشعار التحديث",fontSize=11.sp) }
                         "ai" -> TextButton(onClick={onAction("read")}) { Text("تحديد كمقروء",fontSize=11.sp) }
