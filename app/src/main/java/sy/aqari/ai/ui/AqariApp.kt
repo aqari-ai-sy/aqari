@@ -465,9 +465,8 @@ fun AqariApp(
     val navigationGroups = listOf(
         "القائمة الرئيسية" to listOf(AppPage.HOME, AppPage.ADVISOR, AppPage.OFFICES, AppPage.REVERSE, AppPage.NOTIFICATIONS, AppPage.MARKET),
         "الأدوات العقارية" to listOf(
-
-            AppPage.CHECKLIST, AppPage.PROPERTY_CARD, AppPage.WHATSAPP_OFFERS,
-            AppPage.EXCHANGE, AppPage.AD_WRITER, AppPage.CONTRACT_DRAFTS
+            AppPage.CLADDING, AppPage.SHARES, AppPage.CHECKLIST, AppPage.PROPERTY_CARD,
+            AppPage.WHATSAPP_OFFERS, AppPage.EXCHANGE, AppPage.AD_WRITER, AppPage.CONTRACT_DRAFTS
         ),
         "الدعم والمساعدة" to listOf(AppPage.SUPPORT, AppPage.COMPLAINTS, AppPage.MY_ADS, AppPage.MY_LISTINGS),
         "حسابك" to listOf(AppPage.PROFILE, AppPage.REFERRALS, AppPage.APP_DOWNLOAD),
