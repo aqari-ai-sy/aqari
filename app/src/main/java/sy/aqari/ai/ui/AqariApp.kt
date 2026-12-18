@@ -756,7 +756,7 @@ private fun HomePage(context: Context, role: AccountRole, commercialActivated: B
             }
         }
         item {
-            HomeFeature("⌕  مراجعة البنود والمخاطر", "اكتشف البنود الغامضة والنقاط التي تحتاج إلى تحقق قانوني.", Icons.Outlined.FindInPage) {
+            HomeFeature("⌕  مراجعة البنود والمخاطر", "اكتشف البنود الغامضة والنقاط التي تحتاج إلى تحقق قانوني.", Icons.Outlined.Search) {
                 onOpen(AppPage.CONTRACT_COMPARE)
             }
         }
