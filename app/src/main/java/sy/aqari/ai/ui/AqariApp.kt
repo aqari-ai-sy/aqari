@@ -165,13 +165,18 @@ fun AqariApp(
             else if (notificationNavigationRequest > 0) AppPage.NOTIFICATIONS else AppPage.HOME
         )
     }
-    var deepLinkRequestId by remember { mutableLongStateOf(notificationRequestId) }
-    var deepLinkOfferId by remember { mutableLongStateOf(notificationOfferId) }
+    var deepLinkRequestId by remember {
+        mutableLongStateOf(if (notificationType == "reverse_offer_received" && notificationOfferId == 0L) 0L else notificationRequestId)
+    }
+    var deepLinkOfferId by remember {
+        mutableLongStateOf(if (notificationType == "reverse_offer_received" && notificationOfferId == 0L) notificationRequestId else notificationOfferId)
+    }
     var deepLinkType by remember { mutableStateOf(notificationType) }
     LaunchedEffect(notificationNavigationRequest, notificationRequestId, notificationOfferId, notificationType) {
         if (notificationNavigationRequest > 0) {
-            deepLinkRequestId = notificationRequestId
-            deepLinkOfferId = notificationOfferId
+            val legacyOfferNotification = notificationType == "reverse_offer_received" && notificationOfferId == 0L
+            deepLinkRequestId = if (legacyOfferNotification) 0L else notificationRequestId
+            deepLinkOfferId = if (legacyOfferNotification) notificationRequestId else notificationOfferId
             deepLinkType = notificationType
             page = if (notificationType.startsWith("reverse_")) AppPage.REVERSE else AppPage.NOTIFICATIONS
         }
@@ -489,8 +494,11 @@ fun AqariApp(
                             AppPage.NOTIFICATIONS -> NotificationsPage(context) { notification ->
                                 val type = notification.optString("notification_type")
                                 if (type.startsWith("reverse_")) {
-                                    deepLinkRequestId = notification.optLong("related_id")
-                                    deepLinkOfferId = notification.optLong("related_offer_id")
+                                    val relatedId = notification.optLong("related_id")
+                                    val relatedOfferId = notification.optLong("related_offer_id")
+                                    val legacyOfferNotification = type == "reverse_offer_received" && relatedOfferId == 0L
+                                    deepLinkRequestId = if (legacyOfferNotification) 0L else relatedId
+                                    deepLinkOfferId = if (legacyOfferNotification) relatedId else relatedOfferId
                                     deepLinkType = type
                                     page = AppPage.REVERSE
                                 }
@@ -2035,7 +2043,13 @@ private fun ReverseRequestsPage(
 
     LaunchedEffect(navigationRequestId, rows.size, loading, role, error) {
         if (navigationRequestId > 0L && !loading && rows.isNotEmpty()) {
-            val targetIndex = rows.indexOfFirst { it.optLong("id") == navigationRequestId }
+            val targetIndex = rows.indexOfFirst { row ->
+                row.optLong("id") == navigationRequestId ||
+                    (navigationRequestId == 0L && navigationType == "reverse_offer_received" && navigationOfferId > 0L &&
+                        (row.optJSONArray("offers")?.let { offers ->
+                            (0 until offers.length()).any { offers.optJSONObject(it)?.optLong("id") == navigationOfferId }
+                        } == true))
+            }
             if (targetIndex >= 0) {
                 val baseIndex = (if (role == AccountRole.PERSONAL) 3 else 2) + if (error.isNotBlank()) 1 else 0
                 listState.animateScrollToItem(baseIndex + targetIndex)
