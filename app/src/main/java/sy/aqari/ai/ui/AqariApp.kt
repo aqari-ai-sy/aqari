@@ -510,6 +510,7 @@ fun AqariApp(
                                     commercialActivationConfirmed = active
                                     accountPrefs.edit().putString("account_type", type).putBoolean("business_active", active).apply()
                                 },
+                                onLoginRequired = { page = AppPage.PROFILE },
                                 navigationRequestId = deepLinkRequestId,
                                 navigationOfferId = deepLinkOfferId,
                                 navigationType = deepLinkType
