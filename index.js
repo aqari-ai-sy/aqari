@@ -35,8 +35,9 @@ const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 // Signed, expiring account tokens for private chat-session endpoints.
 const TOKEN_SECRET = process.env.SESSION_SECRET || process.env.DATABASE_URL;
-function issueToken(phone) {
-  const payload = Buffer.from(JSON.stringify({ phone, exp: Date.now() + 30 * 24 * 60 * 60 * 1000 })).toString('base64url');
+function issueToken(account) {
+  if (!account?.id || !account?.phone) throw new Error('Cannot issue account token without account id and phone');
+  const payload = Buffer.from(JSON.stringify({ uid: String(account.id), phone: account.phone, exp: Date.now() + 30 * 24 * 60 * 60 * 1000 })).toString('base64url');
   const signature = crypto.createHmac('sha256', TOKEN_SECRET).update(payload).digest('base64url');
   return payload + '.' + signature;
 }
@@ -68,12 +69,12 @@ async function requireSession(req, res, next) {
   if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) return res.status(401).json({ error: 'جلسة غير صالحة' });
   try {
     const payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
-    if (!payload.phone || !payload.exp || payload.exp < Date.now()) return res.status(401).json({ error: 'انتهت الجلسة، سجّل الدخول مجدداً' });
+    if (!payload.uid || !payload.phone || !payload.exp || payload.exp < Date.now()) return res.status(401).json({ error: 'الجلسة قديمة أو غير صالحة. سجّل الدخول مجدداً' });
     await accountSuspensionSchemaReady;
     await userGovernorateSchemaReady;
     await pool.query('UPDATE users SET is_suspended=FALSE,suspension_reason=NULL,suspended_at=NULL,suspended_until=NULL WHERE phone=$1 AND is_suspended=TRUE AND suspended_until IS NOT NULL AND suspended_until<=NOW()', [payload.phone]);
-    const account = await pool.query('SELECT id,name,phone,is_suspended,suspended_at,suspended_until,suspension_reason FROM users WHERE phone=$1', [payload.phone]);
-    if (!account.rowCount) return res.status(401).json({ error: 'الحساب غير موجود' });
+    const account = await pool.query('SELECT id,name,phone,is_suspended,suspended_at,suspended_until,suspension_reason FROM users WHERE id=$1 AND phone=$2', [payload.uid, payload.phone]);
+    if (!account.rowCount) return res.status(401).json({ error: 'الحساب غير موجود أو أن الجلسة لا تخص هذا الحساب' });
     if (account.rows[0].is_suspended) return res.status(403).json(accountSuspensionPayload(account.rows[0]));
     req.authPhone = payload.phone;
     return next();
@@ -115,11 +116,11 @@ async function optionalSession(req, res, next) {
   if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) return res.status(401).json({ error: 'جلسة غير صالحة' });
   try {
     const payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
-    if (!payload.phone || !payload.exp || payload.exp < Date.now()) return res.status(401).json({ error: 'انتهت الجلسة، سجّل الدخول مجدداً' });
+    if (!payload.uid || !payload.phone || !payload.exp || payload.exp < Date.now()) return res.status(401).json({ error: 'الجلسة قديمة أو غير صالحة. سجّل الدخول مجدداً' });
     await accountSuspensionSchemaReady;
     await pool.query('UPDATE users SET is_suspended=FALSE,suspension_reason=NULL,suspended_at=NULL,suspended_until=NULL WHERE phone=$1 AND is_suspended=TRUE AND suspended_until IS NOT NULL AND suspended_until<=NOW()', [payload.phone]);
-    const account = await pool.query('SELECT is_suspended,suspended_at,suspended_until,suspension_reason FROM users WHERE phone=$1', [payload.phone]);
-    if (!account.rowCount) return res.status(401).json({ error: 'الحساب غير موجود' });
+    const account = await pool.query('SELECT id,is_suspended,suspended_at,suspended_until,suspension_reason FROM users WHERE id=$1 AND phone=$2', [payload.uid, payload.phone]);
+    if (!account.rowCount) return res.status(401).json({ error: 'الحساب غير موجود أو أن الجلسة لا تخص هذا الحساب' });
     if (account.rows[0].is_suspended) return res.status(403).json(accountSuspensionPayload(account.rows[0]));
     req.authPhone = payload.phone;
     if (req.body?.phone && req.body.phone !== req.authPhone) return res.status(403).json({ error: 'رقم الحساب لا يطابق الجلسة المسجلة' });
@@ -394,8 +395,8 @@ app.use(async (req, res, next) => {
     }
 
     const payload = JSON.parse(Buffer.from(parts[0], 'base64url').toString('utf8'));
-    if (!payload.phone || !payload.exp || payload.exp < Date.now()) {
-      return res.status(401).json({ error: 'انتهت الجلسة، سجّل الدخول مجدداً' });
+    if (!payload.uid || !payload.phone || !payload.exp || payload.exp < Date.now()) {
+      return res.status(401).json({ error: 'الجلسة قديمة أو غير صالحة. سجّل الدخول مجدداً' });
     }
 
     await accountSuspensionSchemaReady;
@@ -404,8 +405,8 @@ app.use(async (req, res, next) => {
       [payload.phone]
     );
     const result = await pool.query(
-      'SELECT id,name,phone,is_suspended,suspended_at,suspended_until,suspension_reason FROM users WHERE phone=$1 LIMIT 1',
-      [payload.phone]
+      'SELECT id,name,phone,is_suspended,suspended_at,suspended_until,suspension_reason FROM users WHERE id=$1 AND phone=$2 LIMIT 1',
+      [payload.uid, payload.phone]
     );
     if (!result.rowCount) return res.status(401).json({ error: 'الحساب غير موجود' });
     if (result.rows[0].is_suspended) {
@@ -768,11 +769,13 @@ app.post('/api/register', async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
     await pool.query(
-      'INSERT INTO users (phone, name, password_hash, account_type, is_business_account, governorate) VALUES ($1, $2, $3, $4, false, $5)',
+      'INSERT INTO users (phone, name, password_hash, account_type, is_business_account, governorate) VALUES ($1, $2, $3, $4, false, $5) RETURNING id, phone',
       [phone, name.trim(), hashedPassword, accountType, governorate]
     );
 
-    res.json({ success: true, message: 'تم إنشاء الحساب بنجاح', phone, name: name.trim(), governorate, accountType, isBusinessAccount:false, businessConversionUsed:false, token: issueToken(phone) });
+    const createdUser = await pool.query('SELECT id, phone FROM users WHERE phone=$1', [phone]);
+    if (!createdUser.rowCount) throw new Error('Created account could not be reloaded');
+    res.json({ success: true, message: 'تم إنشاء الحساب بنجاح', phone, name: name.trim(), governorate, accountType, isBusinessAccount:false, businessConversionUsed:false, token: issueToken(createdUser.rows[0]) });
   } catch (error) {
     console.error('Register Error:', error.response?.data || error.message);
     res.status(500).json({ error: 'حدث خطأ أثناء إنشاء الحساب. قد يكون الرمز خاطئاً.' });
@@ -794,7 +797,7 @@ app.post('/api/login', async (req, res) => {
     if (!match) return res.status(400).json({ error: 'رقم الهاتف أو كلمة المرور غير صحيحة' });
     if (user.is_suspended) return res.status(403).json(accountSuspensionPayload(user));
 
-    res.json({ success: true, message: 'تم تسجيل الدخول', phone: user.phone, name: user.name || null, governorate:user.governorate||'', accountType:user.account_type||'personal', isBusinessAccount:user.is_business_account===true&&(!user.business_subscription_expires_at||new Date(user.business_subscription_expires_at).getTime()>Date.now()), businessConversionUsed:user.business_conversion_used===true, businessSubscriptionExpiresAt:user.business_subscription_expires_at||null, token: issueToken(user.phone) });
+    res.json({ success: true, message: 'تم تسجيل الدخول', phone: user.phone, name: user.name || null, governorate:user.governorate||'', accountType:user.account_type||'personal', isBusinessAccount:user.is_business_account===true&&(!user.business_subscription_expires_at||new Date(user.business_subscription_expires_at).getTime()>Date.now()), businessConversionUsed:user.business_conversion_used===true, businessSubscriptionExpiresAt:user.business_subscription_expires_at||null, token: issueToken(user) });
   } catch (error) {
     console.error('Login Error:', error);
     res.status(500).json({ error: 'حدث خطأ بالسيرفر' });
@@ -819,8 +822,8 @@ app.post('/api/update-name', async (req, res) => {
     const updatedPhone = String(newPhone || phone).trim();
     if (updatedPhone !== phone && !await verifyOtpChallenge(verificationId, updatedPhone, 'phone_change', code)) return res.status(400).json({ error: 'تحقق من رقم الهاتف الجديد باستخدام رمز التحقق أولاً.' });
     if (updatedName.length < 2 || !updatedPhone) return res.status(400).json({ error: 'تحقق من الاسم ورقم الهاتف' });
-    const updated = await pool.query('UPDATE users SET name = $1, phone = $2 WHERE phone = $3 RETURNING phone, name', [updatedName, updatedPhone, phone]);
-    res.json({ success: true, message: 'تم تحديث بيانات الحساب بنجاح', name: updated.rows[0].name, phone: updated.rows[0].phone, token: issueToken(updated.rows[0].phone) });
+    const updated = await pool.query('UPDATE users SET name = $1, phone = $2 WHERE phone = $3 RETURNING id, phone, name', [updatedName, updatedPhone, phone]);
+    res.json({ success: true, message: 'تم تحديث بيانات الحساب بنجاح', name: updated.rows[0].name, phone: updated.rows[0].phone, token: issueToken(updated.rows[0]) });
   } catch (error) {
     if (error.code === '23505') return res.status(409).json({ error: 'رقم الهاتف مستخدم بالفعل لحساب آخر' });
     console.error('Update Account Error:', error);
