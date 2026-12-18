@@ -469,7 +469,11 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
                             AppPage.ADVISOR -> AdvisorPage(context)
                             AppPage.OFFICES -> OfficesPage(context)
                             AppPage.NOTIFICATIONS -> NotificationsPage(context)
-                            AppPage.REVERSE -> ReverseRequestsPage(context, role)
+                            AppPage.REVERSE -> ReverseRequestsPage(context, role) { type, active ->
+                                role = if (type == "business") AccountRole.BUSINESS else AccountRole.PERSONAL
+                                commercialActivationConfirmed = active
+                                accountPrefs.edit().putString("account_type", type).putBoolean("business_active", active).apply()
+                            }
                             AppPage.MY_LISTINGS -> MyListingsPage(context)
                             AppPage.REFERRALS -> ReferralsPage(context)
                             AppPage.SUPPORT -> SupportPage(context)
@@ -1881,7 +1885,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
 }
 
 @Composable
-private fun ReverseRequestsPage(context: Context, role: AccountRole) {
+private fun ReverseRequestsPage(context: Context, role: AccountRole, onRoleResolved: (String, Boolean) -> Unit) {
     val rows = remember { mutableStateListOf<JSONObject>() }
     var loading by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
@@ -1942,10 +1946,23 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole) {
             loading = false
             return@LaunchedEffect
         }
-        if (role == AccountRole.PERSONAL && governorate.isBlank()) {
-            val profile = AqariApi.profile(context)
-            if (profile.optBoolean("success")) governorate = profile.optString("governorate")
+        loading = true
+        val profile = runCatching { AqariApi.profile(context) }.getOrNull()
+        if (profile == null || !profile.optBoolean("success")) {
+            error = profile?.optString("_error")?.takeIf { it.isNotBlank() } ?: "تعذر التحقق من نوع الحساب. حاول تحديث الصفحة."
+            loading = false
+            return@LaunchedEffect
         }
+        val serverType = profile.optString("accountType", "personal")
+        val serverActive = profile.optBoolean("isBusinessAccount")
+        onRoleResolved(serverType, serverActive)
+        if (serverType == "business") {
+            if (role != AccountRole.BUSINESS) { loading = false; return@LaunchedEffect }
+        } else if (role != AccountRole.PERSONAL) {
+            loading = false
+            return@LaunchedEffect
+        }
+        if (governorate.isBlank()) governorate = profile.optString("governorate")
         reload()
     }
 
@@ -2048,13 +2065,18 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole) {
                                         .put("rooms_count", null).put("rooms_text", rooms.trim()).put("budget_min", budgetMin.toDoubleOrNull())
                                         .put("budget_max", budget.toDoubleOrNull()).put("currency", budgetCurrency)
                                         .put("advance_max", advanceMax.toDoubleOrNull()).put("specifications", spec).put("details", summary)
-                                    val response = AqariApi.createReverseRequest(context, body)
-                                    message = response.optString("message", response.optString("_error", "تعذر نشر الطلب"))
-                                    if (response.optBoolean("success")) {
-                                        budget = ""; budgetMin = ""; areaM2 = ""; rooms = ""; details = ""; address = ""; floor = ""; finishing = ""; deedType = ""; advanceMax = ""; hasNassiya = null; hasUtilities = null; areaName = ""
-                                        reload()
+                                    try {
+                                        val response = AqariApi.createReverseRequest(context, body)
+                                        message = response.optString("message", response.optString("_error", "تعذر نشر الطلب"))
+                                        if (response.optBoolean("success")) {
+                                            budget = ""; budgetMin = ""; areaM2 = ""; rooms = ""; details = ""; address = ""; floor = ""; finishing = ""; deedType = ""; advanceMax = ""; hasNassiya = null; hasUtilities = null; areaName = ""
+                                            reload()
+                                        }
+                                    } catch (e: Exception) {
+                                        message = e.message ?: "تعذر نشر الطلب بسبب مشكلة اتصال."
+                                    } finally {
+                                        busy = false
                                     }
-                                    busy = false
                                 }
                             }
                         ) {
@@ -2118,7 +2140,7 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole) {
                         if (row.optString("buyer_phone").isNotBlank()) {
                             val buyerPhone = row.optString("buyer_phone").filter { it.isDigit() }
                             val buyerName = row.optString("buyer_name").ifBlank { "المشتري" }
-                            val whatsappText = "مرحباً " + buyerName + "، أنا ممثل المكتب العقاري الذي قدّم العرض على منصة عقاري AI. وصلني أنك اطلعت على عرضنا ووافقت عليه عبر منصة عقاري AI.\nتفاصيل طلبك: " + row.optString("property_type") + " - " + row.optString("request_kind") + "، " + row.optString("governorate") + "، " + row.optString("area_name") + "، الميزانية " + row.optString("budget_min") + " إلى " + row.optString("budget_max") + " " + row.optString("currency") + "، " + row.optString("details") + "\nتفاصيل عرض مكتبنا: السعر " + row.optString("price") + " " + row.optString("offer_currency") + "، " + row.optString("offer_description") + "، السلفة: " + row.optString("advance_amount") + "\nنتواصل معك لاستكمال التفاصيل. شكراً لثقتك بعقاري AI."
+                            val whatsappText = "مرحباً " + buyerName + "، أنا ممثل المكتب العقاري الذي قدّم العرض على منصة عقاري AI. وصلنا أنك وافقت على عرض مكتبنا عبر منصة عقاري AI، ويسعدنا التواصل معك لاستكمال التفاصيل.\nتفاصيل طلبك: " + row.optString("property_type") + " - " + row.optString("request_kind") + "، " + row.optString("governorate") + "، " + row.optString("area_name") + "، الميزانية " + row.optString("budget_min") + " إلى " + row.optString("budget_max") + " " + row.optString("currency") + "، " + row.optString("details") + "\nتفاصيل عرض مكتبنا: السعر " + row.optString("price") + " " + row.optString("offer_currency") + "، " + row.optString("offer_description") + "، السلفة: " + row.optString("advance_amount") + "\nنتواصل معك لاستكمال التفاصيل. شكراً لثقتك بعقاري AI."
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(modifier = Modifier.weight(1f), onClick = {
                                     val link = "https://wa.me/" + buyerPhone + "?text=" + java.net.URLEncoder.encode(whatsappText, "UTF-8")
