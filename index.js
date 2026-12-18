@@ -298,12 +298,14 @@ const duplicateAccountsSchemaReady = pool.query(`
  CREATE INDEX IF NOT EXISTS account_device_activity_ip_idx ON account_device_activity(ip_hash);
  CREATE TABLE IF NOT EXISTS account_device_controls (
   device_hash TEXT PRIMARY KEY, blocked BOOLEAN NOT NULL DEFAULT FALSE,
+  blocked_until TIMESTAMPTZ,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), reason TEXT NOT NULL DEFAULT ''
  );
  CREATE TABLE IF NOT EXISTS duplicate_account_settings (
   setting_key TEXT PRIMARY KEY, setting_value TEXT NOT NULL DEFAULT ''
  );
 `).then(async()=>{
+ await pool.query('ALTER TABLE account_device_controls ADD COLUMN IF NOT EXISTS blocked_until TIMESTAMPTZ');
  await pool.query("INSERT INTO duplicate_account_settings(setting_key,setting_value) VALUES('warning_template',$1) ON CONFLICT(setting_key) DO NOTHING",['تنبيه من إدارة عقاري AI: رصد النظام استخدام أكثر من رقم هاتف من الجهاز نفسه. نرجو الالتزام باستخدام حساب واحد فقط. في حال تكرار المخالفة، قد يتم تقييد الوصول إلى الحسابات المرتبطة بهذا الجهاز. إذا كنت تعتقد أن هذا التنبيه وصل إليك عن طريق الخطأ، يرجى التواصل مع الإدارة.']);
  console.log('✅ Duplicate account monitoring schema ready');
 }).catch(error=>{console.error('❌ Duplicate account schema failed:',error.message);throw error;});
@@ -2136,7 +2138,8 @@ app.get('/api/admin/duplicate-accounts', requireAdmin, async(req,res)=>{
     array_agg(DISTINCT platform ORDER BY platform) AS platforms,
     COUNT(DISTINCT phone)::int AS phone_count, MAX(last_seen) AS last_seen,
     COUNT(DISTINCT ip_hash)::int AS ip_count,
-    (SELECT blocked FROM account_device_controls c WHERE c.device_hash=a.device_hash) AS blocked
+    (SELECT (c.blocked AND (c.blocked_until IS NULL OR c.blocked_until>NOW())) FROM account_device_controls c WHERE c.device_hash=a.device_hash) AS blocked,
+    (SELECT c.blocked_until FROM account_device_controls c WHERE c.device_hash=a.device_hash) AS blocked_until
    FROM account_device_activity a GROUP BY device_hash
    HAVING COUNT(DISTINCT phone)>1 ORDER BY MAX(last_seen) DESC LIMIT 250
   `);
@@ -2154,12 +2157,15 @@ app.get('/api/admin/duplicate-accounts', requireAdmin, async(req,res)=>{
 });
 app.post('/api/admin/duplicate-accounts/:hash/control', requireAdmin, async(req,res)=>{
  const hash=String(req.params.hash||''); const blocked=req.body?.blocked===true; const reason=String(req.body?.reason||'').trim().slice(0,500);
+ const durationHours=req.body?.durationHours===null||req.body?.durationHours===undefined?null:Number(req.body.durationHours);
  if(!/^[a-f0-9]{64}$/.test(hash))return res.status(400).json({error:'معرّف الجهاز غير صالح'});
+ if(blocked&&durationHours!==null&&(!Number.isFinite(durationHours)||durationHours<1||durationHours>8760))return res.status(400).json({error:'مدة الحظر يجب أن تكون بين ساعة وسنة أو دائماً'});
  try{
   await duplicateAccountsSchemaReady;
-  await pool.query(`INSERT INTO account_device_controls(device_hash,blocked,reason,updated_at) VALUES($1,$2,$3,NOW())
-   ON CONFLICT(device_hash) DO UPDATE SET blocked=EXCLUDED.blocked,reason=EXCLUDED.reason,updated_at=NOW()`,[hash,blocked,reason]);
-  res.json({success:true,blocked});
+  const until=blocked&&durationHours!==null?new Date(Date.now()+durationHours*3600000):null;
+  await pool.query(`INSERT INTO account_device_controls(device_hash,blocked,blocked_until,reason,updated_at) VALUES($1,$2,$3,$4,NOW())
+   ON CONFLICT(device_hash) DO UPDATE SET blocked=EXCLUDED.blocked,blocked_until=EXCLUDED.blocked_until,reason=EXCLUDED.reason,updated_at=NOW()`,[hash,blocked,until,reason]);
+  res.json({success:true,blocked,blocked_until:until});
  }catch(e){console.error('Duplicate device control:',e.message);res.status(500).json({error:'تعذر تحديث حالة الجهاز'});}
 });
 app.post('/api/admin/duplicate-accounts/:hash/warn', requireAdmin, async(req,res)=>{
