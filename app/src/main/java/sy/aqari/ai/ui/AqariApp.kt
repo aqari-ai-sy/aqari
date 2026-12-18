@@ -2269,10 +2269,21 @@ private fun ProfilePage(
                                 scope.launch {
                                     loading = true
                                     val r = AqariApi.deleteAccount(context, deletePassword, deleteConfirmOne, deleteConfirmTwo, deletePhrase)
-                                    error = r.optString("message", r.optString("_error", "تعذر حذف الحساب"))
-                                    if (r.optBoolean("success")) {
-                                        AqariApi.clearSession(context); profile = null
-                                        onAuthStateChanged("personal", false); onRoleChange(AccountRole.PERSONAL)
+                                    val deleteSucceeded = r.optBoolean("success")
+                                    val responseMessage = r.optString("message", r.optString("_error", "تعذر حذف الحساب"))
+                                    val messageIndicatesExpiredSession = responseMessage.contains("جلسة") &&
+                                        (responseMessage.contains("قديمة") || responseMessage.contains("غير صالحة") || responseMessage.contains("انتهت"))
+                                    val mustLogout = deleteSucceeded || r.optInt("_http_status") == 401 || messageIndicatesExpiredSession
+                                    if (mustLogout) {
+                                        // Account deletion ends the local session exactly like an explicit logout.
+                                        AqariApi.clearSession(context)
+                                        profile = null
+                                        onAuthStateChanged("personal", false)
+                                        onRoleChange(AccountRole.PERSONAL)
+                                        error = if (deleteSucceeded) "تم حذف الحساب وتسجيل الخروج تلقائياً."
+                                            else "الجلسة غير صالحة؛ تم تسجيل الخروج. سجّل الدخول مجدداً."
+                                    } else {
+                                        error = responseMessage
                                     }
                                     loading = false
                                 }
