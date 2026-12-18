@@ -158,6 +158,7 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
     LaunchedEffect(notificationNavigationRequest) {
         if (notificationNavigationRequest > 0) page = AppPage.NOTIFICATIONS
     }
+    val context = LocalContext.current
     val accountPrefs = remember(context) { context.getSharedPreferences("aqari-account-state", Context.MODE_PRIVATE) }
     var role by remember { mutableStateOf(if (accountPrefs.getString("account_type", "personal") == "business") AccountRole.BUSINESS else AccountRole.PERSONAL) }
     // Server profile is authoritative; persisted role avoids the wrong-role flash after relaunch.
@@ -177,7 +178,6 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
     var maintenanceMessage by remember { mutableStateOf("") }
     var activePopup by remember { mutableStateOf<JSONObject?>(null) }
     val seenPopupSession = remember { mutableSetOf<String>() }
-    val context = LocalContext.current
     val preferenceStore = remember(context) { context.getSharedPreferences("aqari-native-preferences", Context.MODE_PRIVATE) }
     var devicePerformance by remember { mutableStateOf(preferenceStore.getString("device_performance", "strong") ?: "strong") }
     var musicDisabled by remember { mutableStateOf(preferenceStore.getBoolean("disable_background_music", false)) }
