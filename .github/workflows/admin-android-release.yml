@@ -1,4 +1,4 @@
-name: Aqari Admin Android 2.0.0 Release
+name: Aqari Admin Android 2.0.1 Debug
 on:
   push:
     branches: [admin-android-native-2.0.0]
@@ -36,11 +36,11 @@ jobs:
           fi
       - name: Build admin APK
         working-directory: admin-android
-        run: gradle --no-daemon :app:assembleRelease
+        run: gradle --no-daemon :app:assembleDebug
       - name: Upload admin APK
         uses: actions/upload-artifact@v4
         with:
-          name: aqari-admin-2.0.0-release-apk
-          path: admin-android/app/build/outputs/apk/release/app-release.apk
+          name: aqari-admin-2.0.1-debug-apk
+          path: admin-android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
