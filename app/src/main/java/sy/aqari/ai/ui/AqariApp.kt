@@ -2936,7 +2936,7 @@ private fun ProfilePage(
                     }
                 }
             }
-            if (role == AccountRole.PERSONAL && !activated) item {
+            if (!activated) item {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("تفعيل الحساب التجاري", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
