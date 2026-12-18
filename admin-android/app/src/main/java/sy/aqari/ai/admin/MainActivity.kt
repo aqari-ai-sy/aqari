@@ -601,10 +601,7 @@ private fun JsonValueRows(label:String,value:Any?,key:String,depth:Int) {
                 if(value.length()>30) Text("تم عرض أول 30 عنصراً",color=Muted,fontSize=10.sp)
             }
         }
-        else -> Row(Modifier.fillMaxWidth().padding(vertical=3.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.Top) {
-            Text(label,color=Muted,fontSize=10.sp,modifier=Modifier.weight(0.9f))
-            Text(formatValue(key,value),color=Color.White,fontSize=11.sp,modifier=Modifier.weight(1.1f))
-        }
+        else -> InfoValueCard(label,formatValue(key,value))
     }
 }
 
@@ -737,8 +734,9 @@ private fun ComplaintCard(value:JSONObject,busy:Boolean,onSave:(JSONObject)->Uni
     var status by remember(value) { mutableStateOf(value.optString("status","new")) }
     var reply by remember(value) { mutableStateOf(value.optString("admin_reply")) }
     EditorCard(value.optString("subject","شكوى أو مقترح") + " · #" + value.optString("id")) {
-        Text(value.optString("message"),color=Color.White)
-        Text((value.optString("name")+" · "+value.optString("phone")),color=Muted,fontSize=11.sp)
+        InfoValueCard("نص الشكوى أو المقترح",value.optString("message").ifBlank { "—" })
+        InfoValueCard("صاحب الرسالة",value.optString("name").ifBlank { "—" })
+        InfoValueCard("رقم الهاتف",value.optString("phone").ifBlank { "—" })
         Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
             listOf("new" to "جديدة","in_progress" to "قيد المعالجة","resolved" to "تمت","closed" to "مغلقة").forEach { (v,l) ->
                 FilterChip(selected=status==v,onClick={status=v},label={Text(l,fontSize=10.sp)})
@@ -793,9 +791,18 @@ private fun BusinessCodeCreator(busy:Boolean,onCreate:(Int,Int,Int)->Unit) {
 
 @Composable
 private fun ToggleCard(title:String,value:Boolean,onToggle:(Boolean)->Unit) {
-    Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(14.dp)).padding(12.dp),verticalAlignment=Alignment.CenterVertically) {
-        Text(title,color=Color.White,modifier=Modifier.weight(1f),fontSize=12.sp)
-        Switch(value,onToggle)
+    Card(
+        modifier=Modifier.fillMaxWidth(),
+        shape=RoundedCornerShape(14.dp),
+        colors=CardDefaults.cardColors(containerColor=Panel)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(14.dp),
+            verticalAlignment=Alignment.CenterVertically
+        ) {
+            Text(title,color=Color.White,modifier=Modifier.weight(1f),fontSize=13.sp,fontWeight=FontWeight.SemiBold)
+            Switch(value,onToggle)
+        }
     }
 }
 
@@ -827,9 +834,23 @@ private fun SaveButton(busy:Boolean,onClick:()->Unit) {
 
 @Composable
 private fun MetricCard(title:String,value:String) {
-    Row(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(14.dp)).padding(14.dp),horizontalArrangement=Arrangement.SpaceBetween) {
-        Text(title,color=Muted,fontSize=12.sp)
-        Text(value,color=Gold,fontWeight=FontWeight.Bold,fontSize=15.sp)
+    InfoValueCard(title,value,highlight=true)
+}
+
+@Composable
+private fun InfoValueCard(title:String,value:String,highlight:Boolean=false) {
+    Card(
+        modifier=Modifier.fillMaxWidth(),
+        shape=RoundedCornerShape(14.dp),
+        colors=CardDefaults.cardColors(containerColor=Panel2)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(13.dp),
+            verticalArrangement=Arrangement.spacedBy(6.dp)
+        ) {
+            Text(title,color=Muted,fontSize=11.sp,fontWeight=FontWeight.Medium)
+            Text(value,color=if(highlight) Gold else Color.White,fontSize=14.sp,fontWeight=FontWeight.SemiBold)
+        }
     }
 }
 
