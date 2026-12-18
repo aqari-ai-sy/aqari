@@ -63,7 +63,7 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
 <section id="adminBox" class="hidden">
 <button class="secondary sidebar-toggle" id="sidebarToggle" type="button" aria-label="فتح القائمة الجانبية" aria-expanded="false" aria-controls="adminSidebar"><span aria-hidden="true">☰</span></button><div class="panel top"><div><h2 style="margin:0">مركز إدارة عقاري AI</h2><div class="muted">إدارة الإعلانات ودليل المكاتب من مكان واحد.</div></div><div class="actions" style="margin:0"><button class="secondary" id="adminBellBtn" type="button" aria-label="إشعارات الإدارة">🔔 <span id="adminBellCount" class="status off">0</span></button><button class="secondary" id="logoutBtn">تسجيل الخروج</button></div></div><div class="admin-layout"><aside class="admin-sidebar" id="adminSidebar"><div class="admin-sidebar-title">أقسام الإدارة</div><nav class="tabs" aria-label="أقسام لوحة الإدارة">
 <button class="tab active" id="tabAds">إعلانات الصفحة الرئيسية</button><button class="tab" id="tabOffices">دليل المكاتب العقارية</button><button class="tab" id="tabBanner">الشريط المتحرك</button><button class="tab" id="tabPopups">النوافذ المنبثقة</button><button class="tab" id="tabReferrals">الإحالات والانتشار</button>
-<button class="tab" id="tabUsers">المستخدمون والحسابات</button><button class="tab" id="tabNotifications">مركز الإشعارات</button><button class="tab" id="tabBusinessAccounts">الحسابات التجارية</button><button class="tab" id="tabMarket">إعلانات السوق</button><button class="tab" id="tabReverseRequests">طلبات المنافسة والعروض</button><button type="button" class="tab" id="tabExtras">الإضافات</button><button class="tab" id="tabAi">سجل الذكاء الاصطناعي</button><button class="tab" id="tabFeatures">التحكم بالخدمات</button><button class="tab" id="tabCladdingPrices">التحكم بأسعار الإكساء</button><button class="tab" id="tabComplaints">الشكاوى والمقترحات</button><button class="tab" id="tabStats">الإحصائيات العامة</button><button class="tab" id="tabMaintenance">وضع الصيانة</button><button class="tab" id="tabAudit">سجل العمليات</button><button class="tab" id="tabReleases">تحديثات التطبيق</button>
+<button class="tab" id="tabUsers">المستخدمون والحسابات</button><button class="tab" id="tabDuplicateAccounts">الحسابات المكررة</button><button class="tab" id="tabNotifications">مركز الإشعارات</button><button class="tab" id="tabBusinessAccounts">الحسابات التجارية</button><button class="tab" id="tabMarket">إعلانات السوق</button><button class="tab" id="tabReverseRequests">طلبات المنافسة والعروض</button><button type="button" class="tab" id="tabExtras">الإضافات</button><button class="tab" id="tabAi">سجل الذكاء الاصطناعي</button><button class="tab" id="tabFeatures">التحكم بالخدمات</button><button class="tab" id="tabCladdingPrices">التحكم بأسعار الإكساء</button><button class="tab" id="tabComplaints">الشكاوى والمقترحات</button><button class="tab" id="tabStats">الإحصائيات العامة</button><button class="tab" id="tabMaintenance">وضع الصيانة</button><button class="tab" id="tabAudit">سجل العمليات</button><button class="tab" id="tabReleases">تحديثات التطبيق</button>
 </nav></aside><button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="إغلاق القائمة"></button><div class="admin-content">
 <div id="adsSection">
 <div class="panel">
@@ -158,7 +158,14 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
   <div id="bannerNotice" class="notice"></div>
  </div>
 </div>
-<div id="usersSection" class="hidden">
+<div id="duplicateAccountsSection" class="hidden">
+ <div class="panel">
+  <div class="top"><div><h2>الحسابات المكررة</h2><p class="muted">يعرض الأجهزة التي سجلت الدخول بأكثر من رقم. تشابه IP مؤشر اشتباه وليس إثباتاً ولا يؤدي إلى الحظر.</p></div><button class="secondary" id="refreshDuplicateAccountsBtn">تحديث</button></div>
+  <h3>نموذج التحذير الافتراضي</h3><textarea id="duplicateWarningTemplate" rows="5"></textarea>
+  <div class="actions"><button class="primary" id="saveDuplicateWarningTemplateBtn">حفظ نموذج التحذير</button></div><div id="duplicateAccountsNotice" class="notice"></div>
+  <h3 style="margin-top:22px">أجهزة مرتبطة بأكثر من رقم</h3><div id="duplicateDevicesList" class="muted">جاري التحميل...</div>
+  <h3 style="margin-top:22px">اشتباه بسبب عنوان IP مشترك</h3><div id="duplicateIpCandidates" class="muted">جاري التحميل...</div>
+ </div></div><div id="usersSection" class="hidden">
  <div class="panel"><div class="top"><div><h2>المستخدمون والحسابات</h2><p class="muted">عرض الحسابات الشخصية وإيقافها أو إعادة تفعيلها. إدارة التفعيل التجاري موجودة في قسم مستقل.</p></div><button class="secondary" id="refreshUsersBtn">تحديث</button></div><input id="userSearch" placeholder="ابحث بالاسم أو رقم الهاتف..." style="margin:12px 0"><div id="usersList" class="muted">جاري تحميل الحسابات...</div></div>
 </div>
 <div id="businessAccountsSection" class="hidden">
@@ -315,8 +322,8 @@ function notice(id,msg,error=false){const n=$(id);n.textContent=msg;n.className=
 async function call(path,options={}){const headers={'Content-Type':'application/json',...(options.headers||{})};if(adminToken)headers.Authorization='Bearer '+adminToken;const method=String(options.method||'GET').toUpperCase();const retryable=method==='GET'||(method==='POST'&&path==='/api/admin/features');const maxAttempts=retryable?5:1;let lastError;for(let attempt=0;attempt<maxAttempts;attempt++){try{const r=await fetch(API+path,{...options,headers,cache:'no-store'});const d=await r.json().catch(()=>({error:'استجابة غير مفهومة'}));if(!r.ok){if(r.status===401){adminToken='';sessionStorage.removeItem('aqari_admin_token');showLogin()}throw new Error(d.error||'حدث خطأ')}return d}catch(e){lastError=e;const networkFailure=e instanceof TypeError||e.name==='AbortError';if(!networkFailure||attempt===maxAttempts-1)break;await new Promise(resolve=>setTimeout(resolve,[1800,5000,10000,15000][attempt]||15000));}}throw lastError||new Error('تعذر الاتصال بالخادم')}
 function showLogin(){$('loginBox').classList.remove('hidden');$('adminBox').classList.add('hidden')}
 function showAdmin(){$('loginBox').classList.add('hidden');$('adminBox').classList.remove('hidden');switchTab('ads');refreshAdminBell()}
-const adminSections=['ads','offices','banner','popups','referrals','users','notifications','businessAccounts','market','reverseRequests','extras','ai','features','claddingPrices','complaints','stats','maintenance','audit','releases'];
-function closeSidebar(){document.body.classList.remove('sidebar-open');$('sidebarToggle')?.setAttribute('aria-expanded','false')}function switchTab(which){adminSections.forEach(name=>{const section=$(name+'Section'),tab=$('tab'+name[0].toUpperCase()+name.slice(1));if(section)section.classList.toggle('hidden',name!==which);if(tab)tab.classList.toggle('active',name===which)});closeSidebar();if(which==='ads')loadAds();if(which==='offices')loadOffices();if(which==='banner')loadBanner();if(which==='popups')loadPopups();if(which==='referrals')loadReferrals();if(which==='users')loadUsers();if(which==='notifications')loadAdminNotifications();if(which==='businessAccounts'){loadBusinessCodes();loadBusinessAccounts();}if(which==='market')loadMarket();if(which==='reverseRequests')loadAdminReverseRequests();if(which==='extras')loadExtras();if(which==='ai')loadAiActivity();if(which==='features')loadFeatures();if(which==='claddingPrices')loadCladdingPrices();if(which==='complaints')loadComplaints();if(which==='stats')loadStats();if(which==='maintenance')loadMaintenance();if(which==='audit')loadAudit();if(which==='releases')loadReleases()}
+const adminSections=['ads','offices','banner','popups','referrals','users','duplicateAccounts','notifications','businessAccounts','market','reverseRequests','extras','ai','features','claddingPrices','complaints','stats','maintenance','audit','releases'];
+function closeSidebar(){document.body.classList.remove('sidebar-open');$('sidebarToggle')?.setAttribute('aria-expanded','false')}function switchTab(which){adminSections.forEach(name=>{const section=$(name+'Section'),tab=$('tab'+name[0].toUpperCase()+name.slice(1));if(section)section.classList.toggle('hidden',name!==which);if(tab)tab.classList.toggle('active',name===which)});closeSidebar();if(which==='ads')loadAds();if(which==='offices')loadOffices();if(which==='banner')loadBanner();if(which==='popups')loadPopups();if(which==='referrals')loadReferrals();if(which==='users')loadUsers();if(which==='duplicateAccounts')loadDuplicateAccounts();if(which==='notifications')loadAdminNotifications();if(which==='businessAccounts'){loadBusinessCodes();loadBusinessAccounts();}if(which==='market')loadMarket();if(which==='reverseRequests')loadAdminReverseRequests();if(which==='extras')loadExtras();if(which==='ai')loadAiActivity();if(which==='features')loadFeatures();if(which==='claddingPrices')loadCladdingPrices();if(which==='complaints')loadComplaints();if(which==='stats')loadStats();if(which==='maintenance')loadMaintenance();if(which==='audit')loadAudit();if(which==='releases')loadReleases()}
 adminSections.forEach(name=>{const tab=$('tab'+name[0].toUpperCase()+name.slice(1));if(tab)tab.onclick=()=>switchTab(name)});$('sidebarToggle').onclick=()=>{const open=!document.body.classList.contains('sidebar-open');document.body.classList.toggle('sidebar-open',open);$('sidebarToggle').setAttribute('aria-expanded',String(open))};$('sidebarBackdrop').onclick=closeSidebar;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSidebar()});
 $('loginBtn').onclick=async()=>{const b=$('loginBtn');b.disabled=true;try{const d=await call('/api/admin/login',{method:'POST',body:JSON.stringify({username:$('username').value,password:$('password').value})});adminToken=d.token;sessionStorage.setItem('aqari_admin_token',adminToken);$('password').value='';showAdmin()}catch(e){notice('loginNotice',e.message,true)}finally{b.disabled=false}};
 $('logoutBtn').onclick=()=>{adminToken='';sessionStorage.removeItem('aqari_admin_token');showLogin()};
@@ -473,7 +480,28 @@ async function loadBusinessAccounts(){
 }
 $('refreshBusinessAccountsBtn').onclick=()=>{loadBusinessCodes();loadBusinessAccounts()};
 
-async function loadUsers(){
+async function loadDuplicateAccounts(){
+ const host=$('duplicateDevicesList'),ipHost=$('duplicateIpCandidates');host.textContent='جاري تحميل الحسابات...';
+ try{
+  const d=await call('/api/admin/duplicate-accounts');$('duplicateWarningTemplate').value=d.warningTemplate||'';
+  host.replaceChildren();ipHost.replaceChildren();
+  if(!(d.devices||[]).length)host.textContent='لا توجد أجهزة مؤكدة مرتبطة بأكثر من رقم حتى الآن.';
+  (d.devices||[]).forEach(item=>{
+   const meta='أرقام الهواتف: '+(item.phones||[]).join(' ، ')+' · المنصات: '+(item.platforms||[]).join('، ')+' · آخر نشاط: '+new Date(item.last_seen).toLocaleString('ar');
+   const actions=[
+    adminButton(item.blocked?'إلغاء حظر الجهاز':'حظر الجهاز',item.blocked?'secondary':'danger',async()=>{const reason=item.blocked?'':(prompt('سبب الحظر:')||'');if(!item.blocked&&!reason)return;try{await call('/api/admin/duplicate-accounts/'+item.device_hash+'/control',{method:'POST',body:JSON.stringify({blocked:!item.blocked,reason})});await loadDuplicateAccounts()}catch(e){alert(e.message)}}),
+    adminButton('السماح بالجهاز','secondary',async()=>{try{await call('/api/admin/duplicate-accounts/'+item.device_hash+'/control',{method:'POST',body:JSON.stringify({blocked:false,reason:''})});await loadDuplicateAccounts()}catch(e){alert(e.message)}}),
+    adminButton('إرسال تحذير','primary',async()=>{const message=prompt('راجع نص التحذير أو عدّله قبل الإرسال:',$('duplicateWarningTemplate').value||'');if(!message)return;try{const result=await call('/api/admin/duplicate-accounts/'+item.device_hash+'/warn',{method:'POST',body:JSON.stringify({message})});notice('duplicateAccountsNotice','تم إرسال التحذير إلى '+result.sent_count+' رقم/أرقام: '+(result.phones||[]).join(' ، '))}catch(e){alert(e.message)}})
+   ];
+   adminCard(host,'جهاز · '+(item.blocked?'محظور':'غير محظور'),meta,actions);
+  });
+  if(!(d.sharedIpCandidates||[]).length)ipHost.textContent='لا توجد عناوين IP مشتركة بين حسابات مختلفة.';
+  (d.sharedIpCandidates||[]).forEach(item=>adminCard(ipHost,'اشتباه IP مشترك','الأرقام: '+(item.phones||[]).join(' ، ')+' · المنصات: '+(item.platforms||[]).join('، ')+' · آخر نشاط: '+new Date(item.last_seen).toLocaleString('ar')+' · هذا ليس دليلاً على جهاز واحد.'));
+ }catch(e){host.textContent=e.message}
+}
+$('refreshDuplicateAccountsBtn').onclick=loadDuplicateAccounts;
+$('saveDuplicateWarningTemplateBtn').onclick=async()=>{try{await call('/api/admin/duplicate-accounts/warning-template',{method:'PUT',body:JSON.stringify({message:$('duplicateWarningTemplate').value})});notice('duplicateAccountsNotice','تم حفظ نموذج التحذير الافتراضي.')}catch(e){notice('duplicateAccountsNotice',e.message)}};
+async function loadUsers(){async function loadUsers(){
  const host=$('usersList');host.textContent='جاري تحميل الحسابات...';
  try{const q=encodeURIComponent($('userSearch').value.trim()),d=await call('/api/admin/users?q='+q);host.replaceChildren();
   if(!d.users.length){host.textContent='لا توجد حسابات مطابقة.';return}
