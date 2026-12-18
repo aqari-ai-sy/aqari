@@ -1121,6 +1121,8 @@ private fun AdvisorPage(context: Context) {
     var liveTranscript by remember { mutableStateOf("") }
     var liveActive by remember { mutableStateOf(false) }
     var liveMuted by remember { mutableStateOf(false) }
+    var showLiveCallCard by remember { mutableStateOf(false) }
+    var showVoiceMenu by remember { mutableStateOf(false) }
     var selectedVoice by remember { mutableStateOf("Aoede") }
     var isRecording by remember { mutableStateOf(false) }
     var audioRecorder by remember { mutableStateOf<MediaRecorder?>(null) }
@@ -1315,21 +1317,13 @@ private fun AdvisorPage(context: Context) {
                 Text("المستشار القانوني", color = AqariGold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text("استشارات عقارية وفق القوانين السورية", color = AqariMuted, fontSize = 11.sp)
             }
-            TextButton(onClick = {
+            IconButton(onClick = {
                 if (currentPhone.isBlank()) error = "سجّل الدخول لحفظ المحادثات ومزامنتها بين أجهزتك."
                 else { showSavedSessions = true; scope.launch { refreshSavedSessions() } }
-            }) { Text("المحادثات", color = AqariGold) }
-            TextButton(onClick = {
-                if (liveActive) {
-                    liveClient.stop()
-                    liveActive = false
-                } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-                    scope.launch {
-                        runCatching { liveClient.start(selectedVoice); liveActive = true }
-                            .onFailure { liveStatus = it.message ?: "تعذر بدء المكالمة" }
-                    }
-                } else livePermission.launch(Manifest.permission.RECORD_AUDIO)
-            }) { Text(if (liveActive) "إنهاء" else "مكالمة", color = AqariGold) }
+            }) { Icon(Icons.Outlined.History, contentDescription = "المحادثات السابقة", tint = AqariGold) }
+            IconButton(onClick = { showLiveCallCard = true }) {
+                Icon(Icons.Outlined.HeadsetMic, contentDescription = "فتح المكالمة الصوتية", tint = AqariGold)
+            }
         }
         if (liveActive || liveTranscript.isNotBlank()) {
             Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(13.dp)) {
@@ -1419,9 +1413,9 @@ private fun AdvisorPage(context: Context) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                IconButton(enabled = !busy, onClick = { imagePicker.launch("image/*") }) {
-                    Icon(Icons.Outlined.AttachFile, contentDescription = "تحديد صورة", tint = AqariGold)
-                }
+                IconButton(enabled = !busy && (draft.isNotBlank() || imageData.isNotBlank()), onClick = {
+                    scope.launch { sendConversationMessage(draft.trim(), image = imageData) }
+                }) { Icon(Icons.Outlined.Send, contentDescription = "إرسال", tint = AqariGold) }
                 OutlinedTextField(value = draft, onValueChange = { draft = it }, modifier = Modifier.weight(1f), placeholder = { Text("اكتب رسالتك...") }, maxLines = 4, enabled = !busy)
                 Box(
                     Modifier.size(44.dp).clip(CircleShape).background(if (isRecording) MaterialTheme.colorScheme.error else AqariGold.copy(alpha = 0.18f))
@@ -1444,10 +1438,9 @@ private fun AdvisorPage(context: Context) {
                 ) {
                     Icon(Icons.Outlined.Mic, contentDescription = "اضغط مطولاً لتسجيل رسالة صوتية", tint = if (isRecording) Color.White else AqariGold)
                 }
-                IconButton(enabled = !busy && (draft.isNotBlank() || imageData.isNotBlank()), onClick = {
-                    scope.launch { sendConversationMessage(draft.trim(), image = imageData) }
-                }) {
-                    Icon(Icons.Outlined.Send, contentDescription = "إرسال", tint = AqariGold)
+                OutlinedTextField(value = draft, onValueChange = { draft = it }, modifier = Modifier.weight(1f), placeholder = { Text("اكتب رسالتك...") }, maxLines = 4, enabled = !busy)
+                IconButton(enabled = !busy, onClick = { imagePicker.launch("image/*") }) {
+                    Icon(Icons.Outlined.Image, contentDescription = "إرفاق صورة", tint = AqariGold)
                 }
             }
         }
