@@ -485,9 +485,9 @@ async function refreshDuplicateAlert(){
  if(!adminToken)return;
  try{
   const d=await call('/api/admin/duplicate-accounts');
-  const count=(d.devices||[]).length;
+  const cases=(d.devices||[]).length;const count=(d.devices||[]).reduce((sum,x)=>sum+Number(x.phone_count||0),0);
   const tab=$('tabDuplicateAccounts');
-  if(tab)tab.textContent=count?'الحسابات المكررة ('+count+')':'الحسابات المكررة';
+  if(tab)tab.textContent=cases?'الحسابات المكررة ('+cases+')':'الحسابات المكررة';
   if(duplicateAlertCount>=0&&count>duplicateAlertCount){
    const added=count-duplicateAlertCount;
    alert('تنبيه من عقاري AI: تم رصد '+added+' حالة/حالات حسابات مكررة جديدة. راجع قسم الحسابات المكررة.');
