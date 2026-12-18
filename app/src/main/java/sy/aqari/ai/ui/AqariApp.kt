@@ -441,7 +441,7 @@ fun AqariApp(
                                             selectedIconColor = AqariGold,
                                             selectedTextColor = AqariGold,
                                             unselectedTextColor = MaterialTheme.colorScheme.onSurface,
-                                            unselectedIconColor = AqariMuted
+                                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     )
                                 }
@@ -881,7 +881,7 @@ private fun HomeFeature(title: String, detail: String, icon: ImageVector, onClic
                 Text(title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 18.sp)
             }
-            Icon(Icons.Outlined.ChevronLeft, null, tint = AqariMuted)
+            Icon(Icons.Outlined.ChevronLeft, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -1533,7 +1533,7 @@ private fun AdvisorPage(context: Context) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("المستشار العقاري الصوتي", color = AqariGold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         IconButton(onClick = { if (liveActive) { liveClient.stop(); liveActive = false }; showLiveCallCard = false }) {
-                            Icon(Icons.Outlined.Close, contentDescription = "إغلاق", tint = AqariMuted)
+                            Icon(Icons.Outlined.Close, contentDescription = "إغلاق", tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     Text(liveStatus, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, textAlign = TextAlign.Center)
@@ -1581,7 +1581,7 @@ private fun AdvisorPage(context: Context) {
                         ) {
                             LIVE_VOICE_OPTIONS.forEach { (voice, label) ->
                                 DropdownMenuItem(
-                                    text = { Text(label, color = if (selectedVoice == voice) AqariGold else AqariText) },
+                                    text = { Text(label, color = if (selectedVoice == voice) AqariGold else MaterialTheme.colorScheme.onSurface) },
                                     onClick = { selectedVoice = voice; showVoiceMenu = false },
                                     leadingIcon = { if (selectedVoice == voice) Icon(Icons.Outlined.Check, null, tint = AqariGold) }
                                 )
@@ -2457,7 +2457,7 @@ private fun ReverseRequestsPage(
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text(row.optString("property_type", "طلب عقاري") + " · " + row.optString("request_kind"), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        Text(if (closed) "تم حسم الطلب" else "مفتوح", color = if (closed) AqariMuted else AqariGold, fontSize = 10.sp)
+                        Text(if (closed) "تم حسم الطلب" else "مفتوح", color = if (closed) MaterialTheme.colorScheme.onSurfaceVariant else AqariGold, fontSize = 10.sp)
                     }
                     Text(listOf(row.optString("governorate"), row.optString("area_name")).filter { it.isNotBlank() }.joinToString(" · "), color = AqariGold, fontSize = 12.sp)
                     val budgetText = row.optString("budget_max")
