@@ -25,6 +25,15 @@ object AqariApi {
     private const val TOKEN_KEY = "session_token"
     private const val KEY_ALIAS = "aqari.session.aes.v1"
 
+    private fun installationDeviceId(context: Context): String {
+        val prefs = context.getSharedPreferences("aqari_device_identity", Context.MODE_PRIVATE)
+        val existing = prefs.getString("installation_id", null)
+        if (!existing.isNullOrBlank()) return existing
+        val created = java.util.UUID.randomUUID().toString().replace("-", "")
+        prefs.edit().putString("installation_id", created).apply()
+        return created
+    }
+
     private fun secretKey(): SecretKey {
         val store = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         val existing = store.getKey(KEY_ALIAS, null) as? SecretKey
@@ -86,7 +95,7 @@ object AqariApi {
                 requestMethod = method
                 connectTimeout = 12000
                 readTimeout = readTimeoutMs
-                setRequestProperty("Accept", "application/json")
+                setRequestProperty("Accept", "application/json")\n                setRequestProperty("X-Aqari-Device-Id", installationDeviceId(context))\n                setRequestProperty("X-Aqari-Platform", "android")
                 if (body != null) {
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json; charset=utf-8")
