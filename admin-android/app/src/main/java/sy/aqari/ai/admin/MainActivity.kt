@@ -514,15 +514,9 @@ private fun RecordCard(title:String,item:JSONObject,section:String,onEdit:(()->U
                 if(state.isNotBlank()) StatusPill(state)
             }
             HorizontalDivider(color=Panel2)
-            val skip=setOf("id","token","password","password_hash","secret","html","raw","attachment_data_url","images","details")
-            item.keys().asSequence().filterNot { it in skip || it.startsWith("_") }.take(24).forEach { key ->
-                val value=item.opt(key)
-                if(value!=null && value!==JSONObject.NULL && value !is JSONObject && value !is JSONArray) {
-                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.Top) {
-                        Text(displayName(key),color=Muted,fontSize=10.sp,modifier=Modifier.weight(0.9f))
-                        Text(formatValue(key,value),color=Color.White,fontSize=11.sp,modifier=Modifier.weight(1.1f))
-                    }
-                }
+            val skip=setOf("id","token","password","password_hash","secret","html","raw","attachment_data_url")
+            item.keys().asSequence().filterNot { it in skip || it.startsWith("_") || (section=="reverseRequests" && it=="offers") }.take(40).forEach { key ->
+                JsonValueRows(displayName(key),item.opt(key),key,0)
             }
             if(section=="reverseRequests") {
                 val offers=item.optJSONArray("offers") ?: JSONArray()
@@ -569,6 +563,38 @@ private fun RecordCard(title:String,item:JSONObject,section:String,onEdit:(()->U
                     }
                 }
             }
+        }
+    }
+}
+
+
+@Composable
+private fun JsonValueRows(label:String,value:Any?,key:String,depth:Int) {
+    if(value==null || value===JSONObject.NULL || depth>3) return
+    when(value) {
+        is JSONObject -> {
+            Column(Modifier.fillMaxWidth().padding(vertical=4.dp).background(Panel2,RoundedCornerShape(11.dp)).padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                Text(label,color=Gold,fontSize=11.sp,fontWeight=FontWeight.SemiBold)
+                value.keys().asSequence().filterNot { it in setOf("token","password","password_hash","secret","html","raw") || it.startsWith("_") }.forEach { child ->
+                    JsonValueRows(displayName(child),value.opt(child),child,depth+1)
+                }
+            }
+        }
+        is JSONArray -> {
+            Column(Modifier.fillMaxWidth().padding(vertical=4.dp).background(Panel2,RoundedCornerShape(11.dp)).padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                Text(label+" · "+value.length(),color=Gold,fontSize=11.sp,fontWeight=FontWeight.SemiBold)
+                if(value.length()==0) Text("لا توجد عناصر",color=Muted,fontSize=10.sp)
+                for(i in 0 until value.length().coerceAtMost(30)) {
+                    val child=value.opt(i)
+                    if(child is JSONObject) JsonValueRows("عنصر "+(i+1),child,"item",depth+1)
+                    else JsonValueRows((i+1).toString(),child,key,depth+1)
+                }
+                if(value.length()>30) Text("تم عرض أول 30 عنصراً",color=Muted,fontSize=10.sp)
+            }
+        }
+        else -> Row(Modifier.fillMaxWidth().padding(vertical=3.dp),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.Top) {
+            Text(label,color=Muted,fontSize=10.sp,modifier=Modifier.weight(0.9f))
+            Text(formatValue(key,value),color=Color.White,fontSize=11.sp,modifier=Modifier.weight(1.1f))
         }
     }
 }
