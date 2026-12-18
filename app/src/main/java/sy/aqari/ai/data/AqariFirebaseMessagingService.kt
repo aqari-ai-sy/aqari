@@ -11,6 +11,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import sy.aqari.ai.MainActivity
+import sy.aqari.ai.R
 import kotlinx.coroutines.launch
 
 class AqariFirebaseMessagingService : FirebaseMessagingService() {
@@ -42,7 +43,7 @@ class AqariFirebaseMessagingService : FirebaseMessagingService() {
             this, pendingRequestCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(this, PushNotifications.CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
