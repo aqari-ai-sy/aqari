@@ -294,6 +294,11 @@ const duplicateAccountsSchemaReady = pool.query(`
   platform VARCHAR(20) NOT NULL DEFAULT 'unknown', ip_hash TEXT NOT NULL DEFAULT '',
   last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(), UNIQUE(device_hash,phone)
  );
+ CREATE TABLE IF NOT EXISTS account_ip_activity (
+  id BIGSERIAL PRIMARY KEY, ip_hash TEXT NOT NULL, phone TEXT NOT NULL,
+  platform VARCHAR(20) NOT NULL DEFAULT 'unknown',
+  last_seen TIMESTAMPTZ NOT NULL DEFAULT NOW(), UNIQUE(ip_hash,phone)
+ );
  CREATE INDEX IF NOT EXISTS account_device_activity_device_idx ON account_device_activity(device_hash);
  CREATE INDEX IF NOT EXISTS account_device_activity_ip_idx ON account_device_activity(ip_hash);
  CREATE TABLE IF NOT EXISTS account_device_controls (
@@ -316,12 +321,20 @@ function deviceFingerprint(req){
 function platformOf(req){const p=String(req.headers['x-aqari-platform']||'unknown').toLowerCase();return ['android','web'].includes(p)?p:'unknown';}
 function ipFingerprint(req){return crypto.createHash('sha256').update(requestIp(req)).digest('hex');}
 async function recordAccountDevice(req,phone){
- const hash=deviceFingerprint(req); if(!hash||!phone)return;
+ if(!phone)return;
  await duplicateAccountsSchemaReady;
+ const normalizedPhone=String(phone), platform=platformOf(req), ipHash=ipFingerprint(req);
+ // IP activity is recorded independently: a device fingerprint may be unavailable
+ // on some clients, but shared-IP suspicion must still be observable.
+ await pool.query(`INSERT INTO account_ip_activity(ip_hash,phone,platform,last_seen)
+ VALUES($1,$2,$3,NOW()) ON CONFLICT(ip_hash,phone) DO UPDATE SET
+ platform=EXCLUDED.platform,last_seen=NOW()`,[ipHash,normalizedPhone,platform]);
+ const hash=deviceFingerprint(req);
+ if(!hash)return;
  await pool.query(`INSERT INTO account_device_activity(device_hash,phone,platform,ip_hash,last_seen)
  VALUES($1,$2,$3,$4,NOW()) ON CONFLICT(device_hash,phone) DO UPDATE SET
  platform=EXCLUDED.platform,ip_hash=EXCLUDED.ip_hash,last_seen=NOW()`,
- [hash,String(phone),platformOf(req),ipFingerprint(req)]);
+ [hash,normalizedPhone,platform,ipHash]);
 }
 async function denyBlockedDevice(req,res){
  const hash=deviceFingerprint(req); if(!hash)return false;
@@ -2144,11 +2157,19 @@ app.get('/api/admin/duplicate-accounts', requireAdmin, async(req,res)=>{
    HAVING COUNT(DISTINCT phone)>1 ORDER BY MAX(last_seen) DESC LIMIT 250
   `);
   const ipGroups=await pool.query(`
-   SELECT ip_hash, array_agg(DISTINCT phone ORDER BY phone) AS phones,
+   WITH ip_activity AS (
+    SELECT ip_hash,phone,platform,last_seen FROM account_ip_activity
+    UNION ALL
+    SELECT ip_hash,phone,platform,last_seen FROM account_device_activity WHERE ip_hash<>''
+   ), per_account AS (
+    SELECT ip_hash,phone,MAX(platform) AS platform,MAX(last_seen) AS last_seen
+    FROM ip_activity WHERE ip_hash<>'' GROUP BY ip_hash,phone
+   )
+   SELECT ip_hash, array_agg(phone ORDER BY phone) AS phones,
     array_agg(DISTINCT platform ORDER BY platform) AS platforms,
-    COUNT(DISTINCT phone)::int AS phone_count, MAX(last_seen) AS last_seen
-   FROM account_device_activity WHERE ip_hash<>'' GROUP BY ip_hash
-   HAVING COUNT(DISTINCT phone)>1 ORDER BY MAX(last_seen) DESC LIMIT 100
+    COUNT(*)::int AS phone_count, MAX(last_seen) AS last_seen
+   FROM per_account GROUP BY ip_hash
+   HAVING COUNT(*)>1 ORDER BY MAX(last_seen) DESC LIMIT 100
   `);
   const setting=await pool.query("SELECT setting_value FROM duplicate_account_settings WHERE setting_key='warning_template'");
   res.set('Cache-Control','no-store');
