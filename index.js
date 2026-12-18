@@ -2573,6 +2573,7 @@ app.post('/api/reverse-requests',requireSession,requireReverseAccount,requireRev
  if(!['دمشق','ريف دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','الحسكة','دير الزور','الرقة','السويداء','درعا','القنيطرة'].includes(governorate)||!['شراء','استئجار'].includes(kind)||!['شقة','محل تجاري'].includes(type)||!Number.isFinite(budget)||budget<=0)return res.status(400).json({error:'حدد المحافظة ونوع الطلب والعقار والميزانية بشكل صحيح'});
  if(!Number.isFinite(budgetMin)||budgetMin<0||budgetMin>budget)return res.status(400).json({error:'حدد الحد الأدنى والأعلى للميزانية بشكل صحيح'});
  if(shop&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'حدد مساحة المحل بالمتر المربع'});
+ if(!finishing.trim())return res.status(400).json({error:'حدد نوع الإكساء'});
  if(!shop&&kind==='شراء'&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'حدد مساحة الشقة بالمتر المربع'});
  if([area,advance].some(v=>v!==null&&(!Number.isFinite(v)||v<0)))return res.status(400).json({error:'تحقق من المساحة والسلفة'});
  if(!address)return res.status(400).json({error:'اكتب عنوان العقار المطلوب'});
@@ -2584,8 +2585,9 @@ app.post('/api/reverse-requests',requireSession,requireReverseAccount,requireRev
    VALUES($1,$2,$3,$4,$5,$6,$7,NULL,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17,$18,$19,$20) RETURNING id,status,created_at`,
    [req.authPhone,kind,type,governorate,city,address,area,roomsText,address,floor,finishing,deedType,hasNassiya,hasUtilities,advance,JSON.stringify(spec),budgetMin,budget,currency,details]);
   const oppositeRole=req.reverseAccountType==='business'?'personal':'business';
-  await pool.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id) SELECT phone,'طلب عقاري جديد في محافظتك',$2,'reverse_request_new',$3 FROM users WHERE account_type=$1 AND governorate=$4 AND phone<>$5 AND ($1<>'business' OR (is_business_account=TRUE AND (business_subscription_expires_at IS NULL OR business_subscription_expires_at>NOW())))`,
-   [oppositeRole,'يوجد طلب '+kind+' جديد على '+type+' في محافظة '+governorate+'. افتح قسم طلبات المنافسة والعروض للاطلاع عليه.',r.rows[0].id,governorate,req.authPhone]);
+  try{   await pool.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id) SELECT phone,'طلب عقاري جديد في محافظتك',$2,'reverse_request_new',$3 FROM users WHERE account_type=$1 AND governorate=$4 AND phone<>$5 AND ($1<>'business' OR (is_business_account=TRUE AND (business_subscription_expires_at IS NULL OR business_subscription_expires_at>NOW())))`,
+    [oppositeRole,'يوجد طلب '+kind+' جديد على '+type+' في محافظة '+governorate+'. افتح قسم طلبات المنافسة والعروض للاطلاع عليه.',r.rows[0].id,governorate,req.authPhone]);
+  }catch(notificationError){console.error('Reverse Request Notification Error:',notificationError.message);}
   res.status(201).json({success:true,request:r.rows[0],message:'تم نشر طلبك بنجاح. سيظهر تلقائياً للطرف الآخر في محافظة '+governorate+'، وسيصله إشعار بالطلب.'});
  }catch(error){console.error('Reverse Request Create Error:',error.message);res.status(500).json({error:'تعذر نشر الطلب حالياً'});}
 });
