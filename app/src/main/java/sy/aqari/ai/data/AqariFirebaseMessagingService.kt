@@ -33,6 +33,8 @@ class AqariFirebaseMessagingService : FirebaseMessagingService() {
             putExtra("open_notifications", true)
             message.data["notification_id"]?.let { putExtra("notification_id", it) }
             message.data["type"]?.let { putExtra("notification_type", it) }
+            message.data["related_id"]?.let { putExtra("notification_request_id", it) }
+            message.data["related_offer_id"]?.let { putExtra("notification_offer_id", it) }
         }
         val pending = PendingIntent.getActivity(
             this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
