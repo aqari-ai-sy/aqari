@@ -2029,7 +2029,7 @@ private fun ReverseRequestsPage(context: Context, role: AccountRole) {
                         }
                         OutlinedTextField(details, { details = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل إضافية للطلب") }, minLines = 3)
                         Button(
-                            enabled = !busy && governorate.isNotBlank() && address.isNotBlank() && (budget.toDoubleOrNull()?.let { it > 0 } == true) && (budgetMin.toDoubleOrNull()?.let { it >= 0 && it <= (budget.toDoubleOrNull() ?: 0.0) } == true) && if (propertyType == "شقة") floor.isNotBlank() && rooms.isNotBlank() && finishing.isNotBlank() else areaM2.toDoubleOrNull()?.let { it > 0 } == true && hasNassiya != null && hasUtilities != null && (requestKind != "شراء" || deedType.isNotBlank())
+                            enabled = !busy && governorate.isNotBlank() && address.isNotBlank() && (budget.toDoubleOrNull()?.let { it > 0 } == true) && (budgetMin.toDoubleOrNull()?.let { it >= 0 && it <= (budget.toDoubleOrNull() ?: 0.0) } == true) && (if (propertyType == "شقة") floor.isNotBlank() && rooms.isNotBlank() && finishing.isNotBlank() else areaM2.toDoubleOrNull()?.let { it > 0 } == true && hasNassiya != null && hasUtilities != null && (requestKind != "شراء" || deedType.isNotBlank()))
                             modifier = Modifier.fillMaxWidth(),
                             onClick = {
                                 scope.launch {
