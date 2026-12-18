@@ -220,9 +220,9 @@ object AqariApi {
         request(context, "/api/reverse-requests/available", authenticated = true)
     suspend fun myOffers(context: Context): JSONObject =
         request(context, "/api/reverse-requests/my-offers", authenticated = true)
-    suspend fun submitOffer(context: Context, requestId: Long, price: Double, currency: String, description: String): JSONObject =
+    suspend fun submitOffer(context: Context, requestId: Long, price: Double, currency: String, description: String, advance: Double? = null): JSONObject =
         request(context, "/api/reverse-requests/$requestId/offers", "POST",
-            JSONObject().put("price", price).put("currency", currency).put("description", description), true)
+            JSONObject().put("price", price).put("currency", currency).put("description", description).put("advance_amount", advance), true)
     suspend fun acceptOffer(context: Context, requestId: Long, offerId: Long): JSONObject =
         request(context, "/api/reverse-requests/$requestId/accept/$offerId", "POST", JSONObject(), true)
     suspend fun rejectOffer(context: Context, requestId: Long, offerId: Long): JSONObject =
