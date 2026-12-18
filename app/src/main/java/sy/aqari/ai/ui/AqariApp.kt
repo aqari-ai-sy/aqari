@@ -2240,7 +2240,9 @@ private fun ReverseRequestsPage(
                         } == true))
             }
             if (targetIndex >= 0) {
-                val baseIndex = (if (role == AccountRole.PERSONAL) 3 else 2) + if (error.isNotBlank()) 1 else 0
+                val baseIndex = (if (role == AccountRole.PERSONAL) {
+                    if (personalView == "requests") 4 else 3
+                } else 2) + (if (loading) 1 else 0) + (if (error.isNotBlank()) 1 else 0)
                 listState.animateScrollToItem(baseIndex + targetIndex)
             }
         }
@@ -2305,7 +2307,7 @@ private fun ReverseRequestsPage(
             }
         }
 
-        if (role == AccountRole.PERSONAL) {
+        if (role == AccountRole.PERSONAL && personalView == "requests") {
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -2408,7 +2410,9 @@ private fun ReverseRequestsPage(
                     }
                 }
             }
-            item { Text(if (personalView == "requests") "طلباتي المنشورة" else "العروض التي وصلتني", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+        }
+        if (role == AccountRole.PERSONAL) item {
+            Text(if (personalView == "requests") "طلباتي المنشورة" else "العروض التي وصلتني", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 17.sp)
         }
 
         if (loading) item {
@@ -2419,12 +2423,13 @@ private fun ReverseRequestsPage(
             }
         }
         if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-        if (!loading && rows.isEmpty() && error.isBlank()) item {
+        if (!loading && visibleRows.isEmpty() && error.isBlank()) item {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(14.dp)) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Icon(Icons.Outlined.Inbox, contentDescription = null, tint = AqariGold, modifier = Modifier.size(30.dp))
                     Text(
-                        if (role == AccountRole.PERSONAL) "ما عندك طلبات منشورة حالياً."
+                        if (role == AccountRole.PERSONAL && personalView == "offers") "ما وصلتك عروض على طلباتك حتى الآن."
+                        else if (role == AccountRole.PERSONAL) "ما عندك طلبات منشورة حالياً."
                         else if (businessView == "accepted") "ما عندك عروض وافق عليها المشترون حتى الآن."
                         else if (businessView == "offers") "ما قدمت أي عروض حتى الآن."
                         else "ما في طلبات متاحة ضمن نطاق مكتبك حالياً.",
