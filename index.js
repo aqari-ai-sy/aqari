@@ -2535,6 +2535,7 @@ const reverseRequestsSchemaReady = (async () => {
     platform VARCHAR(20) NOT NULL DEFAULT 'android',
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
+  await pool.query("ALTER TABLE user_notifications ADD COLUMN IF NOT EXISTS related_offer_id BIGINT");
   await pool.query("ALTER TABLE user_notifications ADD COLUMN IF NOT EXISTS push_sent_at TIMESTAMPTZ");
   await pool.query("ALTER TABLE user_notifications ADD COLUMN IF NOT EXISTS push_attempts INTEGER NOT NULL DEFAULT 0");
   await pool.query("UPDATE user_notifications SET push_sent_at=NOW() WHERE push_sent_at IS NULL AND created_at < NOW() - INTERVAL '2 minutes'");
@@ -2727,9 +2728,9 @@ app.post('/api/reverse-requests/:id/offers',requireSession,requireReverseAccount
   if(!q.rowCount)return res.status(404).json({error:'الطلب غير متاح أو لم يعد يستقبل عروضاً'});
   const r=await pool.query(`INSERT INTO reverse_property_offers(request_id,office_phone,price,currency,description,advance_amount)
    VALUES($1,$2,$3,$4,$5,$6) RETURNING id,status,created_at`,[id,req.authPhone,price,currency,description,advance]);
-  await pool.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id)
-   SELECT buyer_phone,'وصلك عرض جديد على طلبك العقاري','وصل عرض جديد على طلبك رقم #'||$2||'. افتح قسم طلبات المنافسة والعروض لمراجعته.','reverse_offer_received',$1
-   FROM reverse_property_requests WHERE id=$1`,[id,String(r.rows[0].id)]);
+  await pool.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id,related_offer_id)
+   SELECT buyer_phone,'وصلك عرض جديد على طلبك العقاري','وصل عرض جديد على طلبك رقم #'||$2||'. افتح قسم طلبات المنافسة والعروض لمراجعته.','reverse_offer_received',$1,$3
+   FROM reverse_property_requests WHERE id=$1`,[id,String(r.rows[0].id),r.rows[0].id]);
   res.status(201).json({success:true,offer:r.rows[0],message:'تم إرسال عرضك بنجاح، وتم إشعار صاحب الطلب.'});
  }catch(error){if(error.code==='23505')return res.status(409).json({error:'سبق أن قدمت عرضاً على هذا الطلب'});console.error('Reverse Offer Create Error:',error.message);res.status(500).json({error:'تعذر إرسال العرض حالياً'});}
 });
@@ -2747,7 +2748,7 @@ app.post('/api/reverse-requests/:requestId/reject/:offerId',requireSession,requi
   const o=await client.query("SELECT id,office_phone FROM reverse_property_offers WHERE id=$1 AND request_id=$2 AND status='pending' AND admin_suspended=FALSE FOR UPDATE",[offerId,requestId]);
   if(!o.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'العرض غير متاح'});}
   await client.query("UPDATE reverse_property_offers SET status='not_selected' WHERE id=$1",[offerId]);
-  await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id) VALUES($1,'لم يتم اختيار عرضكم','اختار صاحب الطلب عرضاً آخر أو رفض عرضكم على الطلب رقم #'||$2,'reverse_offer_rejected',$3)",[o.rows[0].office_phone,String(requestId),requestId]);
+  await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id,related_offer_id) VALUES($1,'لم يتم اختيار عرضكم','اختار صاحب الطلب عرضاً آخر أو رفض عرضكم على الطلب رقم #'||$2,'reverse_offer_rejected',$3,$4)",[o.rows[0].office_phone,String(requestId),requestId,offerId]);
   await client.query('COMMIT');res.json({success:true,message:'تم رفض العرض وإشعار المكتب.'});
  }catch(error){if(client)await client.query('ROLLBACK').catch(()=>{});console.error('Reverse Offer Reject Error:',error.message);res.status(500).json({error:'تعذر رفض العرض حالياً'});}
  finally{if(client)client.release();}
@@ -2770,8 +2771,8 @@ app.post('/api/reverse-requests/:requestId/accept/:offerId',requireSession,requi
   const acceptedOffer=await client.query('SELECT price,currency,description,advance_amount FROM reverse_property_offers WHERE id=$1 AND request_id=$2',[offerId,requestId]);
   const accepted=acceptedOffer.rows[0]||{};
   const notificationDetails='تم قبول عرضكم. تفاصيل العرض: السعر '+accepted.price+' '+accepted.currency+'. السلفة: '+(accepted.advance_amount??'غير محددة')+'. التفاصيل: '+(accepted.description||'لا توجد تفاصيل إضافية')+'. رقم تواصل المشتري متاح الآن ضمن قسم عروضك.';
-  await client.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id)
-   VALUES($1,'تم قبول عرضكم على الطلب العقاري',$2,'reverse_offer_accepted',$3)`,[o.rows[0].office_phone,notificationDetails,requestId]);
+  await client.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id,related_offer_id)
+   VALUES($1,'تم قبول عرضكم على الطلب العقاري',$2,'reverse_offer_accepted',$3,$4)`,[o.rows[0].office_phone,notificationDetails,requestId,offerId]);
   await client.query('COMMIT');res.json({success:true,message:'تمت الموافقة على العرض وإشعار الطرف الآخر.',contact_phone:q.rows[0].buyer_phone});
  }catch(error){if(client)await client.query('ROLLBACK').catch(()=>{});console.error('Reverse Offer Accept Error:',error.message);res.status(500).json({error:'تعذر اعتماد العرض حالياً'});}
  finally{if(client)client.release();}
@@ -2871,7 +2872,7 @@ app.post('/api/admin/notifications/device-token',requireAdmin,async(req,res)=>{
 
 app.get('/api/notifications',requireSession,async(req,res)=>{
  await reverseRequestsSchemaReady;
- try{const r=await pool.query('SELECT id,title,message,notification_type,related_id,read_at,created_at FROM user_notifications WHERE recipient_phone=$1 ORDER BY created_at DESC LIMIT 100',[req.authPhone]);res.set('Cache-Control','no-store');res.json({success:true,notifications:r.rows});}
+ try{const r=await pool.query('SELECT id,title,message,notification_type,related_id,related_offer_id,read_at,created_at FROM user_notifications WHERE recipient_phone=$1 ORDER BY created_at DESC LIMIT 100',[req.authPhone]);res.set('Cache-Control','no-store');res.json({success:true,notifications:r.rows});}
  catch(error){console.error('Notifications List Error:',error.message);res.status(500).json({error:'تعذر تحميل الإشعارات'});}
 });
 app.post('/api/notifications/read-all',requireSession,async(req,res)=>{
@@ -2918,13 +2919,19 @@ async function flushPendingPushNotifications(){
    )
    UPDATE user_notifications n SET push_attempts=n.push_attempts+1
    FROM batch WHERE n.id=batch.id
-   RETURNING n.id,n.recipient_phone,n.title,n.message,n.notification_type`);
+   RETURNING n.id,n.recipient_phone,n.title,n.message,n.notification_type,n.related_id,n.related_offer_id`);
   for(const item of pending.rows){
    try{
     const users=await pool.query('SELECT fcm_token FROM aqari_device_tokens WHERE owner_phone=$1',[item.recipient_phone]);
     const admins=await pool.query('SELECT fcm_token FROM aqari_admin_device_tokens');
-    await sendFcmTokens(users.rows.map(x=>x.fcm_token),item.title,item.message,{notification_id:item.id,type:item.notification_type});
-    await sendFcmTokens(admins.rows.map(x=>x.fcm_token),'إشعار جديد في عقاري AI',item.title+': '+item.message,{notification_id:item.id,type:item.notification_type});
+    const pushData={
+     notification_id:item.id,
+     type:item.notification_type,
+     related_id:item.related_id??'',
+     related_offer_id:item.related_offer_id??''
+    };
+    await sendFcmTokens(users.rows.map(x=>x.fcm_token),item.title,item.message,pushData);
+    await sendFcmTokens(admins.rows.map(x=>x.fcm_token),'إشعار جديد في عقاري AI',item.title+': '+item.message,pushData);
     await pool.query('UPDATE user_notifications SET push_sent_at=NOW() WHERE id=$1',[item.id]);
    }catch(error){console.error('FCM Delivery Error:',item.id,error.message);}
   }
