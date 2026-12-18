@@ -2433,7 +2433,7 @@ const reverseRequestsSchemaReady = (async () => {
       area_name VARCHAR(120) NOT NULL DEFAULT '',
       area_m2 NUMERIC(12,2),
       rooms_count INTEGER
-       rooms_text TEXT NOT NULL DEFAULT '', address TEXT NOT NULL DEFAULT '', floor TEXT NOT NULL DEFAULT '', finishing TEXT NOT NULL DEFAULT '', deed_type TEXT NOT NULL DEFAULT '', has_nassiya BOOLEAN, has_utilities BOOLEAN, advance_max NUMERIC(18,2), specifications JSONB NOT NULL DEFAULT '{}'::jsonb,,
+       rooms_text TEXT NOT NULL DEFAULT '', address TEXT NOT NULL DEFAULT '', floor TEXT NOT NULL DEFAULT '', finishing TEXT NOT NULL DEFAULT '', deed_type TEXT NOT NULL DEFAULT '', has_nassiya BOOLEAN, has_utilities BOOLEAN, advance_max NUMERIC(18,2), specifications JSONB NOT NULL DEFAULT '{}'::jsonb,
       area_min NUMERIC(12,2),
       area_max NUMERIC(12,2),
       budget_min NUMERIC(18,2),
@@ -2695,7 +2695,7 @@ app.get('/api/reverse-requests/my-offers',requireSession,requireReverseAccount,r
  try{
   const r=await pool.query(`SELECT q.id,q.request_kind,q.property_type,q.governorate,q.city,q.area_name,q.area_m2,q.rooms_count,q.area_min,q.area_max,q.budget_min,q.budget_max,q.currency,q.payment_method,q.details,q.status AS request_status,q.accepted_offer_id,
     buyer.name AS buyer_name,buyer.account_type AS requester_type,
-     q.address,q.floor,q.rooms_text,q.finishing,q.deed_type,q.has_nassiya,q.has_utilities,q.advance_max,q.budget_min,
+     q.address,q.floor,q.rooms_text,q.finishing,q.deed_type,q.has_nassiya,q.has_utilities,q.advance_max,
      o.advance_amount,
     o.id AS offer_id,o.price,o.currency AS offer_currency,o.description AS offer_description,o.status AS offer_status,o.created_at AS offer_created_at,
     CASE WHEN o.status='accepted' AND q.status='accepted' AND q.accepted_offer_id=o.id AND o.admin_suspended=FALSE AND q.admin_suspended=FALSE THEN q.buyer_phone ELSE NULL END AS buyer_phone
