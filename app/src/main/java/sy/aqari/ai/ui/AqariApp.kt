@@ -119,7 +119,7 @@ private enum class AppPage(val title: String, val icon: ImageVector) {
     CONTRACT_DRAFTS("مسودات العقود", Icons.Outlined.Description),
     MY_ADS("إعلاناتكم", Icons.Outlined.Campaign),
     COMPLAINTS("الشكاوى والمقترحات", Icons.Outlined.ReportProblem),
-    APP_DOWNLOAD("تحميل التطبيق", Icons.Outlined.Download),
+    APP_DOWNLOAD("تحديث التطبيق", Icons.Outlined.SystemUpdate),
     APP_INFO("معلومات التطبيق", Icons.Outlined.Info),
     PRIVACY("سياسة الخصوصية", Icons.Outlined.Info),
     TERMS("سياسة الاستخدام", Icons.Outlined.Info),
@@ -3818,27 +3818,87 @@ private fun LegalInfoPage(title: String, body: String) {
     }
 }
 
+private fun compareVersionNames(remote: String, installed: String): Int {
+    val left = remote.split(Regex("[^0-9]+")).filter { it.isNotBlank() }.map { it.toLongOrNull() ?: 0L }
+    val right = installed.split(Regex("[^0-9]+")).filter { it.isNotBlank() }.map { it.toLongOrNull() ?: 0L }
+    for (index in 0 until maxOf(left.size, right.size)) {
+        val a = left.getOrElse(index) { 0L }
+        val b = right.getOrElse(index) { 0L }
+        if (a != b) return a.compareTo(b)
+    }
+    return 0
+}
+
 @Composable
 private fun AppDownloadPage(context: Context) {
     var release by remember { mutableStateOf<JSONObject?>(null) }
+    var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    LaunchedEffect(Unit) {
+    var checked by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    suspend fun checkForUpdate() {
+        loading = true
+        error = ""
         val response = AqariApi.request(context, "/api/releases/latest")
         release = response.optJSONObject("release")
         if (release == null) error = response.optString("_error", response.optString("error", "لا يوجد إصدار منشور حالياً"))
+        checked = true
+        loading = false
     }
-    Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("تحميل التطبيق عقاري AI", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text("خذ تجربتك العقارية الذكية معك أينما كنت.", color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        if (release != null) {
-            Text("الإصدار " + release!!.optString("version"), color = MaterialTheme.colorScheme.onSurface, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text(release!!.optString("notes"), color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 22.sp)
-            Button(onClick = {
-                val path = release!!.optString("download_url")
-                if (path.startsWith("/")) context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aqari-backend-b6sk.onrender.com$path")))
-            }, modifier = Modifier.fillMaxWidth()) { Text("تحميل أحدث نسخة") }
-        } else if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        else CircularProgressIndicator(color = AqariGold)
+    LaunchedEffect(Unit) { checkForUpdate() }
+    val latest = release?.optString("version").orEmpty()
+    val comparison = if (latest.isNotBlank()) compareVersionNames(latest, BuildConfig.VERSION_NAME) else 0
+    val updateAvailable = release != null && comparison > 0
+    Column(
+        Modifier.fillMaxSize().padding(22.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(Icons.Outlined.SystemUpdate, contentDescription = null, tint = AqariGold, modifier = Modifier.size(52.dp))
+        Text("تحديث التطبيق", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("تحقق من أحدث إصدار لعقاري AI وثبّت التحديث عند توفره.", color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("الإصدار المثبت: ${BuildConfig.VERSION_NAME}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                if (release != null) {
+                    Text("أحدث إصدار منشور: $latest", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text(release!!.optString("title"), color = AqariGold, fontWeight = FontWeight.SemiBold)
+                    if (release!!.optString("notes").isNotBlank()) {
+                        Text(release!!.optString("notes"), color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 22.sp)
+                    }
+                    when {
+                        updateAvailable -> Text("يتوفر تحديث جديد للتطبيق.", color = AqariGold, fontWeight = FontWeight.Bold)
+                        comparison == 0 -> Text("لديك آخر نسخة من عقاري AI.", color = Color(0xFF4CAF80), fontWeight = FontWeight.Bold)
+                        else -> Text("نسختك الحالية أحدث من الإصدار المنشور.", color = Color(0xFF4CAF80), fontWeight = FontWeight.Bold)
+                    }
+                } else if (error.isNotBlank()) {
+                    Text(error, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+                } else if (loading) {
+                    CircularProgressIndicator(color = AqariGold)
+                }
+            }
+        }
+        Button(onClick = { scope.launch { checkForUpdate() } }, enabled = !loading, modifier = Modifier.fillMaxWidth()) {
+            if (loading) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            else Text("التحقق من وجود تحديث")
+        }
+        if (updateAvailable) {
+            Button(
+                onClick = {
+                    val raw = release?.optString("download_url").orEmpty()
+                    val url = if (raw.startsWith("http://") || raw.startsWith("https://")) raw
+                        else "https://aqari-backend-b6sk.onrender.com" + raw
+                    if (url.startsWith("https://")) {
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                            .onFailure { error = "تعذر فتح رابط التحديث: ${it.message.orEmpty()}" }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) { Text("تنزيل وتحديث التطبيق") }
+        }
+        if (checked && release == null && error.isBlank()) {
+            Text("لا يوجد تحديث منشور حالياً.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
