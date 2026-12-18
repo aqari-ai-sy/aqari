@@ -2519,6 +2519,19 @@ app.post('/api/admin/releases', requireAdmin, async (req,res) => {
   } catch(error){res.status(500).json({error:'تعذر حفظ الإصدار'});}
 });
 
+app.delete('/api/admin/releases/:id', requireAdmin, async (req,res) => {
+  const releaseId=Number(req.params.id);
+  if(!Number.isSafeInteger(releaseId)||releaseId<=0)return res.status(400).json({error:'معرّف الإصدار غير صحيح'});
+  try {
+    const deleted=await pool.query('DELETE FROM app_releases WHERE id=$1 RETURNING id,version',[releaseId]);
+    if(!deleted.rowCount)return res.status(404).json({error:'الإصدار المطلوب غير موجود'});
+    return res.json({success:true,deleted:deleted.rows[0],message:'تم حذف الإصدار '+deleted.rows[0].version+' وملف APK المرتبط به بنجاح.'});
+  } catch(error) {
+    console.error('Admin Release Delete Error:',error.message);
+    return res.status(500).json({error:'تعذر حذف الإصدار'});
+  }
+});
+
 app.post('/api/admin/releases/:id/notify', requireAdmin, async (req,res) => {
   const releaseId = Number(req.params.id);
   if (!Number.isSafeInteger(releaseId) || releaseId <= 0) return res.status(400).json({error:'معرّف الإصدار غير صحيح'});
