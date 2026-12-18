@@ -16,6 +16,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -95,8 +98,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val prefs = getSharedPreferences("aqari_admin_session",MODE_PRIVATE)
         setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             MaterialTheme(colorScheme=darkColorScheme(primary=Gold,secondary=Gold,background=Bg,surface=Panel,onPrimary=Color.Black,onBackground=Color.White,onSurface=Color.White)) {
                 AdminApp(prefs.getString("token","").orEmpty()) { prefs.edit().putString("token",it).apply() }
+            }
             }
         }
     }
@@ -307,6 +312,9 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
         if(section.id=="claddingPrices" && data.has("prices")) {
             item { CladdingEditor(data.optJSONObject("prices") ?: JSONObject(),actionBusy) { body -> scope.launch { send("/api/admin/cladding-prices",body) } } }
         }
+        if(section.id=="duplicateAccounts") {
+            item { WarningTemplateEditor(data.optString("warningTemplate"),actionBusy) { value -> scope.launch { send("/api/admin/duplicate-accounts/warning-template",JSONObject().put("message",value),"PUT") } } }
+        }
         if(section.id=="ai" && data.has("controls")) {
             item { AiControlsEditor(data.optJSONObject("controls") ?: JSONObject(),actionBusy) { body -> scope.launch { send("/api/admin/ai-controls",body) } } }
             item {
@@ -445,8 +453,6 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
 }
 
 private fun extractRecords(data:JSONObject,key:String):JSONArray {
-    val direct=data.optJSONArray(key)
-    if(direct!=null) return direct
     if(key=="devices") {
         val arr=JSONArray()
         val a=data.optJSONArray("devices") ?: JSONArray()
@@ -455,6 +461,8 @@ private fun extractRecords(data:JSONObject,key:String):JSONArray {
         for(i in 0 until b.length()) { val row=b.optJSONObject(i) ?: JSONObject(); row.put("_kind","ip"); row.put("_warningTemplate",data.optString("warningTemplate")); arr.put(row) }
         return arr
     }
+    val direct=data.optJSONArray(key)
+    if(direct!=null) return direct
     if(key=="recent" && data.optJSONArray("recent")!=null) return data.optJSONArray("recent")!!
     return JSONArray()
 }
@@ -480,6 +488,7 @@ private fun recordTitle(section:String,o:JSONObject,index:Int):String {
 private fun RecordCard(title:String,item:JSONObject,section:String,onEdit:(()->Unit)?,onDelete:(()->Unit)?,onToggle:((Boolean)->Unit)?,onAction:((String)->Unit)?) {
     val id=item.optString("id")
     val active=when {
+        item.has("blocked")->item.optBoolean("blocked")
         item.has("active")->item.optBoolean("active")
         item.has("is_verified")->item.optBoolean("is_verified")
         item.has("is_suspended")->!item.optBoolean("is_suspended")
@@ -722,6 +731,15 @@ private fun NotificationComposer(busy:Boolean,onSend:(String,String,String,Strin
         }
         if(audience=="specific") OutlinedTextField(phone,{phone=it},label={Text("رقم الهاتف")},modifier=Modifier.fillMaxWidth())
         SaveButton(busy){onSend(title,message,audience,phone)}
+    }
+}
+
+@Composable
+private fun WarningTemplateEditor(initial:String,busy:Boolean,onSave:(String)->Unit) {
+    var value by remember(initial) { mutableStateOf(initial) }
+    EditorCard("نموذج تحذير الحسابات المكررة") {
+        OutlinedTextField(value,{value=it},label={Text("نص التحذير الذي يصل للمستخدمين")},modifier=Modifier.fillMaxWidth(),minLines=3)
+        SaveButton(busy){onSave(value)}
     }
 }
 
