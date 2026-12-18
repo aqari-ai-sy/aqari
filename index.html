@@ -2069,7 +2069,29 @@ function sendLockedVoice(){if(chatAudioData){voiceState='idle';voiceUi('idle');s
 function voicePointerCancel(){if(voiceState==='starting'){voiceState='cancelled';voiceStopAction='discard';return;}if(voiceState==='recording'){voiceState='cancelled';discardVoiceCapture();}}
 const micControl=document.getElementById('micBtn');if(micControl){micControl.addEventListener('pointerdown',voicePointerDown);micControl.addEventListener('pointermove',voicePointerMove);micControl.addEventListener('pointerup',voicePointerUp);micControl.addEventListener('pointercancel',voicePointerCancel);}
 
-window.aqariCladdingPrices={ordinary:{price:100,currency:'USD'},medium:{price:150,currency:'USD'},premium:{price:220,currency:'USD'},super_deluxe:{price:300,currency:'USD'}};function calcCladding(){const area=Number(document.getElementById('cladArea').value),level=document.getElementById('cladLevel').value,prices=window.aqariCladdingPrices||{},selected=prices[level],r=document.getElementById('cladResult');r.style.display='block';if(!Number.isFinite(area)||area<=0){r.textContent='أدخل مساحة صحيحة أكبر من صفر.';return}if(!selected||!Number.isFinite(Number(selected.price))||Number(selected.price)<=0){r.textContent='أسعار الإكساء غير متاحة حالياً. حاول تحديث الصفحة.';return}const perMeter=Number(selected.price),total=area*perMeter,currency=selected.currency==='SYP'?'ليرة سورية':'دولار';r.textContent='سعر المتر: '+perMeter.toLocaleString('ar')+' '+currency+' — الإجمالي: '+total.toLocaleString('ar')+' '+currency}
+window.aqariCladdingPrices={ordinary:{price:100,currency:'USD'},medium:{price:150,currency:'USD'},premium:{price:220,currency:'USD'},super_deluxe:{price:300,currency:'USD'}};
+async function calcCladding(){
+ const area=Number(document.getElementById('cladArea').value),level=document.getElementById('cladLevel').value,r=document.getElementById('cladResult');
+ const button=document.querySelector('#cladding button[onclick="calcCladding()"]');
+ r.style.display='block';
+ if(!Number.isFinite(area)||area<=0){r.textContent='أدخل مساحة صحيحة أكبر من صفر.';return}
+ if(button){button.disabled=true;button.textContent='جار جلب أحدث سعر…'}
+ r.textContent='جار جلب أحدث سعر من خادم عقاري AI…';
+ try{
+  const response=await fetch(BACKEND_URL+'/api/cladding-prices',{cache:'no-store',headers:{'Cache-Control':'no-cache'}});
+  const data=await response.json();
+  if(!response.ok||data.success!==true||!data.prices)throw new Error(data.error||'تعذر جلب الأسعار المحدثة.');
+  window.aqariCladdingPrices=data.prices;
+  const selected=data.prices[level];
+  if(!selected||!Number.isFinite(Number(selected.price))||Number(selected.price)<=0)throw new Error('سعر هذا المستوى غير مضبوط في لوحة الإدارة.');
+  const perMeter=Number(selected.price),total=area*perMeter,currency=selected.currency==='SYP'?'ليرة سورية':'دولار';
+  r.textContent='سعر المتر: '+perMeter.toLocaleString('ar')+' '+currency+' — الإجمالي: '+total.toLocaleString('ar')+' '+currency;
+ }catch(error){
+  r.textContent='تعذر تحميل أحدث سعر من الخادم: '+(error.message||'تحقق من الاتصال وحاول مجدداً.');
+ }finally{
+  if(button){button.disabled=false;button.textContent='احسب التكلفة'}
+ }
+}
 function calcShares(){const area=Number(document.getElementById('shareTotalArea').value),units=Number(document.getElementById('shareTotalUnits').value),value=Number(document.getElementById('shareInput').value),mode=document.getElementById('shareMode').value;if(area<=0||units<=0||value<=0){toast('أدخل جميع القيم بشكل صحيح');return}const one=area/units;const result=mode==='area'?(value/one).toFixed(4)+' سهم':(value*one).toFixed(2)+' م²';const r=document.getElementById('shareResult');r.style.display='block';r.textContent='مساحة السهم الواحد: '+one.toFixed(2)+' م² — النتيجة: '+result+' — النسبة: '+((mode==='area'?value:value*one)/area*100).toFixed(2)+'%'}
 function updateChecklistResult(){const items=[...document.querySelectorAll('.check-item')],done=items.filter(x=>x.checked).length,pct=items.length?Math.round(done/items.length*100):0;const r=document.getElementById('checkResult');r.style.display='block';r.textContent='أنجزت '+done+' من '+items.length+' ('+pct+'%). '+(pct===100?'اكتملت القائمة، مع ضرورة مراجعة المستندات رسمياً.':'ما زالت هناك نقاط تحتاج إلى تحقق.')}
 const savedFont=localStorage.getItem('aqari-font-size');if(savedFont)setFontSize(savedFont);loadLatestAppRelease();loadProfileAvatar();refreshProfileIdentity();configureReverseRole();const activeUser=getCurrentUser();if(activeUser&&activeUser.token)showUserProfile(activeUser.phone,activeUser.name,activeUser.token);if(activeUser&&activeUser.token)loadUserNotifications();else if(activeUser)localStorage.removeItem('aqari_user');checkBackend();loadSiteFeatureConfig();window.setInterval(loadSiteFeatureConfig,20000);loadAgencies();loadHomepageAds();
