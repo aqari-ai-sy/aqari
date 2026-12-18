@@ -63,7 +63,7 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
 <section id="adminBox" class="hidden">
 <button class="secondary sidebar-toggle" id="sidebarToggle" type="button" aria-label="فتح القائمة الجانبية" aria-expanded="false" aria-controls="adminSidebar"><span aria-hidden="true">☰</span></button><div class="panel top"><div><h2 style="margin:0">مركز إدارة عقاري AI</h2><div class="muted">إدارة الإعلانات ودليل المكاتب من مكان واحد.</div></div><div class="actions" style="margin:0"><button class="secondary" id="adminBellBtn" type="button" aria-label="إشعارات الإدارة">🔔 <span id="adminBellCount" class="status off">0</span></button><button class="secondary" id="logoutBtn">تسجيل الخروج</button></div></div><div class="admin-layout"><aside class="admin-sidebar" id="adminSidebar"><div class="admin-sidebar-title">أقسام الإدارة</div><nav class="tabs" aria-label="أقسام لوحة الإدارة">
 <button class="tab active" id="tabAds">إعلانات الصفحة الرئيسية</button><button class="tab" id="tabOffices">دليل المكاتب العقارية</button><button class="tab" id="tabBanner">الشريط المتحرك</button><button class="tab" id="tabPopups">النوافذ المنبثقة</button><button class="tab" id="tabReferrals">الإحالات والانتشار</button>
-<button class="tab" id="tabUsers">المستخدمون والحسابات</button><button class="tab" id="tabNotifications">مركز الإشعارات</button><button class="tab" id="tabBusinessAccounts">الحسابات التجارية</button><button class="tab" id="tabMarket">إعلانات السوق</button><button class="tab" id="tabReverseRequests">طلبات المنافسة والعروض</button><button type="button" class="tab" id="tabExtras">الإضافات</button><button class="tab" id="tabAi">سجل الذكاء الاصطناعي</button><button class="tab" id="tabFeatures">التحكم بالخدمات</button><button class="tab" id="tabComplaints">الشكاوى والمقترحات</button><button class="tab" id="tabStats">الإحصائيات العامة</button><button class="tab" id="tabMaintenance">وضع الصيانة</button><button class="tab" id="tabAudit">سجل العمليات</button><button class="tab" id="tabReleases">الإصدارات والتحديثات</button>
+<button class="tab" id="tabUsers">المستخدمون والحسابات</button><button class="tab" id="tabNotifications">مركز الإشعارات</button><button class="tab" id="tabBusinessAccounts">الحسابات التجارية</button><button class="tab" id="tabMarket">إعلانات السوق</button><button class="tab" id="tabReverseRequests">طلبات المنافسة والعروض</button><button type="button" class="tab" id="tabExtras">الإضافات</button><button class="tab" id="tabAi">سجل الذكاء الاصطناعي</button><button class="tab" id="tabFeatures">التحكم بالخدمات</button><button class="tab" id="tabCladdingPrices">التحكم بأسعار الإكساء</button><button class="tab" id="tabComplaints">الشكاوى والمقترحات</button><button class="tab" id="tabStats">الإحصائيات العامة</button><button class="tab" id="tabMaintenance">وضع الصيانة</button><button class="tab" id="tabAudit">سجل العمليات</button><button class="tab" id="tabReleases">الإصدارات والتحديثات</button>
 </nav></aside><button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="إغلاق القائمة"></button><div class="admin-content">
 <div id="adsSection">
 <div class="panel">
@@ -270,6 +270,23 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
  </div>
 </div>
 <div id="featuresSection" class="hidden"><div class="panel"><div class="top"><div><h2>التحكم بالخدمات</h2><p class="muted">تؤثر المفاتيح على واجهة الموقع وواجهات API المرتبطة بها.</p></div><button class="secondary" id="refreshFeaturesBtn">تحديث</button></div><div id="featuresList" class="module-grid">جاري تحميل الخدمات...</div><div id="featuresNotice" class="notice"></div></div></div>
+<div id="claddingPricesSection" class="hidden">
+ <div class="panel">
+  <div class="top"><div><h2>التحكم بأسعار الإكساء</h2><p class="muted">حدد سعر المتر لكل مستوى، واختر العملة بشكل مستقل لكل مستوى. تُطبّق الأسعار المحفوظة على الموقع والتطبيق.</p></div><button class="secondary" id="refreshCladdingPricesBtn">تحديث الأسعار</button></div>
+  <div class="grid" style="margin-top:12px">
+   <div><label for="claddingOrdinaryPrice">الإكساء العادي — سعر المتر</label><input id="claddingOrdinaryPrice" type="number" min="0.01" step="any" inputmode="decimal"></div>
+   <div><label for="claddingOrdinaryCurrency">العملة</label><select id="claddingOrdinaryCurrency"><option value="USD">دولار</option><option value="SYP">ليرة سورية</option></select></div>
+   <div><label for="claddingMediumPrice">الإكساء المتوسط — سعر المتر</label><input id="claddingMediumPrice" type="number" min="0.01" step="any" inputmode="decimal"></div>
+   <div><label for="claddingMediumCurrency">العملة</label><select id="claddingMediumCurrency"><option value="USD">دولار</option><option value="SYP">ليرة سورية</option></select></div>
+   <div><label for="claddingPremiumPrice">الإكساء الممتاز — سعر المتر</label><input id="claddingPremiumPrice" type="number" min="0.01" step="any" inputmode="decimal"></div>
+   <div><label for="claddingPremiumCurrency">العملة</label><select id="claddingPremiumCurrency"><option value="USD">دولار</option><option value="SYP">ليرة سورية</option></select></div>
+   <div><label for="claddingSuperDeluxePrice">إكساء سوبر ديلوكس — سعر المتر</label><input id="claddingSuperDeluxePrice" type="number" min="0.01" step="any" inputmode="decimal"></div>
+   <div><label for="claddingSuperDeluxeCurrency">العملة</label><select id="claddingSuperDeluxeCurrency"><option value="USD">دولار</option><option value="SYP">ليرة سورية</option></select></div>
+  </div>
+  <div class="actions"><button class="primary" id="saveCladdingPricesBtn">حفظ ونشر الأسعار</button><button class="secondary" id="refreshCladdingPricesBtn2">استعادة الأسعار المحفوظة</button></div>
+  <div id="claddingPricesNotice" class="notice"></div><div id="claddingPricesUpdated" class="muted" style="margin-top:8px"></div>
+ </div>
+</div>
 <div id="complaintsSection" class="hidden"><div class="panel"><div class="top"><div><h2>الشكاوى والمقترحات</h2><p class="muted">رسائل الزوار مع حالة المعالجة والرد الإداري.</p></div><button class="secondary" id="refreshComplaintsBtn">تحديث</button></div><div id="complaintsNotice" class="notice"></div><div id="complaintsList" class="muted">جاري تحميل الرسائل...</div></div></div>
 <div id="statsSection" class="hidden"><div class="panel"><div class="top"><div><h2>الإحصائيات العامة</h2><p class="muted">أرقام فعلية من قاعدة البيانات. الزيارات تُسجّل من الواجهة بعد نشر التحديث.</p></div><button class="secondary" id="refreshStatsBtn">تحديث</button></div><div id="statsGrid" class="module-grid"></div></div></div>
 <div id="notificationsSection" class="hidden">
@@ -298,8 +315,8 @@ function notice(id,msg,error=false){const n=$(id);n.textContent=msg;n.className=
 async function call(path,options={}){const headers={'Content-Type':'application/json',...(options.headers||{})};if(adminToken)headers.Authorization='Bearer '+adminToken;const method=String(options.method||'GET').toUpperCase();const retryable=method==='GET'||(method==='POST'&&path==='/api/admin/features');const maxAttempts=retryable?5:1;let lastError;for(let attempt=0;attempt<maxAttempts;attempt++){try{const r=await fetch(API+path,{...options,headers,cache:'no-store'});const d=await r.json().catch(()=>({error:'استجابة غير مفهومة'}));if(!r.ok){if(r.status===401){adminToken='';sessionStorage.removeItem('aqari_admin_token');showLogin()}throw new Error(d.error||'حدث خطأ')}return d}catch(e){lastError=e;const networkFailure=e instanceof TypeError||e.name==='AbortError';if(!networkFailure||attempt===maxAttempts-1)break;await new Promise(resolve=>setTimeout(resolve,[1800,5000,10000,15000][attempt]||15000));}}throw lastError||new Error('تعذر الاتصال بالخادم')}
 function showLogin(){$('loginBox').classList.remove('hidden');$('adminBox').classList.add('hidden')}
 function showAdmin(){$('loginBox').classList.add('hidden');$('adminBox').classList.remove('hidden');switchTab('ads');refreshAdminBell()}
-const adminSections=['ads','offices','banner','popups','referrals','users','notifications','businessAccounts','market','reverseRequests','extras','ai','features','complaints','stats','maintenance','audit','releases'];
-function closeSidebar(){document.body.classList.remove('sidebar-open');$('sidebarToggle')?.setAttribute('aria-expanded','false')}function switchTab(which){adminSections.forEach(name=>{const section=$(name+'Section'),tab=$('tab'+name[0].toUpperCase()+name.slice(1));if(section)section.classList.toggle('hidden',name!==which);if(tab)tab.classList.toggle('active',name===which)});closeSidebar();if(which==='ads')loadAds();if(which==='offices')loadOffices();if(which==='banner')loadBanner();if(which==='popups')loadPopups();if(which==='referrals')loadReferrals();if(which==='users')loadUsers();if(which==='notifications')loadAdminNotifications();if(which==='businessAccounts'){loadBusinessCodes();loadBusinessAccounts();}if(which==='market')loadMarket();if(which==='reverseRequests')loadAdminReverseRequests();if(which==='extras')loadExtras();if(which==='ai')loadAiActivity();if(which==='features')loadFeatures();if(which==='complaints')loadComplaints();if(which==='stats')loadStats();if(which==='maintenance')loadMaintenance();if(which==='audit')loadAudit();if(which==='releases')loadReleases()}
+const adminSections=['ads','offices','banner','popups','referrals','users','notifications','businessAccounts','market','reverseRequests','extras','ai','features','claddingPrices','complaints','stats','maintenance','audit','releases'];
+function closeSidebar(){document.body.classList.remove('sidebar-open');$('sidebarToggle')?.setAttribute('aria-expanded','false')}function switchTab(which){adminSections.forEach(name=>{const section=$(name+'Section'),tab=$('tab'+name[0].toUpperCase()+name.slice(1));if(section)section.classList.toggle('hidden',name!==which);if(tab)tab.classList.toggle('active',name===which)});closeSidebar();if(which==='ads')loadAds();if(which==='offices')loadOffices();if(which==='banner')loadBanner();if(which==='popups')loadPopups();if(which==='referrals')loadReferrals();if(which==='users')loadUsers();if(which==='notifications')loadAdminNotifications();if(which==='businessAccounts'){loadBusinessCodes();loadBusinessAccounts();}if(which==='market')loadMarket();if(which==='reverseRequests')loadAdminReverseRequests();if(which==='extras')loadExtras();if(which==='ai')loadAiActivity();if(which==='features')loadFeatures();if(which==='claddingPrices')loadCladdingPrices();if(which==='complaints')loadComplaints();if(which==='stats')loadStats();if(which==='maintenance')loadMaintenance();if(which==='audit')loadAudit();if(which==='releases')loadReleases()}
 adminSections.forEach(name=>{const tab=$('tab'+name[0].toUpperCase()+name.slice(1));if(tab)tab.onclick=()=>switchTab(name)});$('sidebarToggle').onclick=()=>{const open=!document.body.classList.contains('sidebar-open');document.body.classList.toggle('sidebar-open',open);$('sidebarToggle').setAttribute('aria-expanded',String(open))};$('sidebarBackdrop').onclick=closeSidebar;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSidebar()});
 $('loginBtn').onclick=async()=>{const b=$('loginBtn');b.disabled=true;try{const d=await call('/api/admin/login',{method:'POST',body:JSON.stringify({username:$('username').value,password:$('password').value})});adminToken=d.token;sessionStorage.setItem('aqari_admin_token',adminToken);$('password').value='';showAdmin()}catch(e){notice('loginNotice',e.message,true)}finally{b.disabled=false}};
 $('logoutBtn').onclick=()=>{adminToken='';sessionStorage.removeItem('aqari_admin_token');showLogin()};
@@ -699,6 +716,47 @@ async function loadFeatures(){
  }catch(e){host.textContent=e.message;notice('featuresNotice','تعذر تحميل إعدادات الخدمات: '+e.message,true)}
 }
 $('refreshFeaturesBtn').onclick=loadFeatures;
+
+const claddingPriceLevels={
+ ordinary:{price:'claddingOrdinaryPrice',currency:'claddingOrdinaryCurrency'},
+ medium:{price:'claddingMediumPrice',currency:'claddingMediumCurrency'},
+ premium:{price:'claddingPremiumPrice',currency:'claddingPremiumCurrency'},
+ super_deluxe:{price:'claddingSuperDeluxePrice',currency:'claddingSuperDeluxeCurrency'}
+};
+async function loadCladdingPrices(){
+ const button=$('refreshCladdingPricesBtn');if(button)button.disabled=true;
+ try{
+  const data=await call('/api/admin/cladding-prices'),prices=data.prices||{};
+  Object.entries(claddingPriceLevels).forEach(([key,ids])=>{
+   const item=prices[key]||{};
+   $(ids.price).value=item.price??'';
+   $(ids.currency).value=item.currency==='SYP'?'SYP':'USD';
+  });
+  $('claddingPricesUpdated').textContent=prices.updatedAt?'آخر حفظ: '+new Date(prices.updatedAt).toLocaleString('ar'):'لم تُحفظ أسعار مخصصة بعد؛ القيم المعروضة هي القيم الافتراضية الحالية.';
+  notice('claddingPricesNotice','تم تحميل أسعار الإكساء.');
+ }catch(error){notice('claddingPricesNotice',error.message,true)}
+ finally{if(button)button.disabled=false}
+}
+async function saveCladdingPrices(){
+ const button=$('saveCladdingPricesBtn');button.disabled=true;
+ try{
+  const payload={};
+  Object.entries(claddingPriceLevels).forEach(([key,ids])=>{
+   const price=Number($(ids.price).value),currency=$(ids.currency).value;
+   if(!Number.isFinite(price)||price<=0||price>1000000000000)throw new Error('أدخل سعراً صحيحاً وأكبر من صفر لكل مستوى.');
+   if(!['USD','SYP'].includes(currency))throw new Error('اختر الدولار أو الليرة السورية لكل مستوى.');
+   payload[key]={price,currency};
+  });
+  const data=await call('/api/admin/cladding-prices',{method:'POST',body:JSON.stringify(payload)});
+  Object.entries(claddingPriceLevels).forEach(([key,ids])=>{$(ids.price).value=data.prices[key].price;$(ids.currency).value=data.prices[key].currency;});
+  $('claddingPricesUpdated').textContent='آخر حفظ: '+new Date(data.prices.updatedAt||Date.now()).toLocaleString('ar');
+  notice('claddingPricesNotice','تم حفظ الأسعار ونشرها للموقع والتطبيق.');
+ }catch(error){notice('claddingPricesNotice',error.message,true)}
+ finally{button.disabled=false}
+}
+$('refreshCladdingPricesBtn').onclick=loadCladdingPrices;
+$('refreshCladdingPricesBtn2').onclick=loadCladdingPrices;
+$('saveCladdingPricesBtn').onclick=saveCladdingPrices;
 
 let reverseAdminData={requests:[]},reverseAdminView='requests';
 function reverseAdminAction(id,action,offerId){
