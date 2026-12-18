@@ -147,7 +147,7 @@ private fun AqariSplashScreen() {
         ) {
             androidx.compose.material3.LinearProgressIndicator(
                 progress = progress,
-                modifier = Modifier.fillMaxWidth().size(height = 5.dp, width = 1.dp),
+                modifier = Modifier.fillMaxWidth().height(5.dp),
                 color = Color(0xFF79DCE5),
                 trackColor = Color(0x665D7782)
             )
