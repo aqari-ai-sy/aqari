@@ -2105,13 +2105,12 @@ private fun ExchangeRatesCard(title: String, rates: JSONArray, displayFactor: Do
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1.25f)) {
                             Text("دولار", color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                            Text(code, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp)
-                        }
+                                }
                         Text(formatRate(buy), color = MaterialTheme.colorScheme.onSurface, fontSize = 10.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
                         Text(formatRate(sell), color = MaterialTheme.colorScheme.onSurface, fontSize = 10.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
                         Text(formatRate(mid), color = AqariGold, fontSize = 10.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.End)
                     }
-                    if (i < rates.length() - 1) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    if (i < dollarRates.size - 1) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
                 Text(if (displayFactor == 100.0) "الأرقام معروضة بالليرة السورية القديمة." else "الأرقام معروضة بالليرة السورية الجديدة.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp)
             }
@@ -2290,6 +2289,11 @@ private fun ReverseRequestsPage(
         "SYP_NEW" -> "ليرة سورية جديدة"
         "USD" -> "دولار"
         else -> if (code.isBlank() || code == "null") "دولار" else code
+    }
+
+    fun formatCurrencyAmount(raw: String, currency: String): String {
+        val amount = raw.toDoubleOrNull() ?: return raw
+        return if (currency == "SYP") String.format(java.util.Locale.US, "%.0f", amount) else raw
     }
 
     if (!AqariApi.hasSession(context)) {
@@ -2522,7 +2526,7 @@ private fun ReverseRequestsPage(
                     }
                     Text(listOf(row.optString("governorate"), row.optString("area_name")).filter { it.isNotBlank() }.joinToString(" · "), color = AqariGold, fontSize = 12.sp)
                     val budgetText = row.optString("budget_max")
-                    if (budgetText.isNotBlank() && budgetText != "null") Text("الميزانية: " + row.optString("budget_min") + " إلى " + budgetText + " " + currencyLabel(row.optString("currency")), color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+                    if (budgetText.isNotBlank() && budgetText != "null") Text("الميزانية: " + formatCurrencyAmount(row.optString("budget_min"), row.optString("currency")) + " إلى " + formatCurrencyAmount(budgetText, row.optString("currency")) + " " + currencyLabel(row.optString("currency")), color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
                     if (row.optString("area_m2").isNotBlank() && row.optString("area_m2") != "null") Text("المساحة: " + row.optString("area_m2") + " م²", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                     if (row.optString("rooms_count").isNotBlank() && row.optString("rooms_count") != "null") Text("عدد الغرف: " + row.optString("rooms_count"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                     if (row.optString("details").isNotBlank()) Text(row.optString("details"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 18.sp)
@@ -2531,7 +2535,7 @@ private fun ReverseRequestsPage(
                         if (navigationOfferId > 0L && row.optLong("offer_id") == navigationOfferId) {
                             Text("العرض الذي وافقت عليه", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         }
-                        Text("عرض مكتبك: " + row.optString("price") + " " + currencyLabel(row.optString("offer_currency", row.optString("currency"))), color = AqariGold, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text("عرض مكتبك: " + formatCurrencyAmount(row.optString("price"), row.optString("offer_currency", row.optString("currency"))) + " " + currencyLabel(row.optString("offer_currency", row.optString("currency"))), color = AqariGold, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                         if (row.optString("offer_status").isNotBlank()) Text("حالة العرض: " + row.optString("offer_status"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                         if (row.optString("offer_description").isNotBlank()) Text(row.optString("offer_description"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                         if (row.optString("advance_amount").isNotBlank() && row.optString("advance_amount") != "null") Text("السلفة: " + row.optString("advance_amount"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
@@ -2558,14 +2562,14 @@ private fun ReverseRequestsPage(
                             if (!row.isNull("has_nassiya")) addRequestDetail("النصية", if (row.optBoolean("has_nassiya")) "نعم" else "لا")
                             if (!row.isNull("has_utilities")) addRequestDetail("المنافع", if (row.optBoolean("has_utilities")) "نعم" else "لا")
                             val budgetCurrencyLabel = currencyLabel(row.optString("currency"))
-                            addRequestDetail("الميزانية", "من " + row.optString("budget_min") + " إلى " + row.optString("budget_max") + " " + budgetCurrencyLabel)
+                            addRequestDetail("الميزانية", "من " + formatCurrencyAmount(row.optString("budget_min"), row.optString("currency")) + " إلى " + formatCurrencyAmount(row.optString("budget_max"), row.optString("currency")) + " " + budgetCurrencyLabel)
                             val possibleAdvance = row.optString("advance_max").takeUnless { it.isBlank() || it == "null" }.orEmpty()
                             addRequestDetail("السلفة", possibleAdvance)
                             addRequestDetail("تفاصيل إضافية", row.optString("details"))
                             val offerCurrencyLabel = currencyLabel(row.optString("offer_currency", row.optString("currency")))
                             val offerAdvanceText = row.optString("advance_amount")
                                 .takeUnless { it.isBlank() || it == "null" } ?: "غير محددة"
-                            val whatsappText = "مرحباً " + buyerName + "، معك المكتب العقاري الذي قدّم العرض على طلبك عبر منصة عقاري AI. وصلنا إشعار موافقتك على عرضنا، ويسعدنا التواصل معك لاستكمال التفاصيل.\n\nتفاصيل طلبك:\n" + requestDetails.joinToString("\n") + "\n\nتفاصيل العرض الذي وافقت عليه:\nالسعر: " + row.optString("price") + " " + offerCurrencyLabel + "\nالسلفة: " + offerAdvanceText + "\nالتفاصيل: " + row.optString("offer_description").ifBlank { "لا توجد تفاصيل إضافية" }
+                            val whatsappText = "مرحباً " + buyerName + "، معك المكتب العقاري الذي قدّم العرض على طلبك عبر منصة عقاري AI. وصلنا إشعار موافقتك على عرضنا، ويسعدنا التواصل معك لاستكمال التفاصيل.\n\nتفاصيل طلبك:\n" + requestDetails.joinToString("\n") + "\n\nتفاصيل العرض الذي وافقت عليه:\nالسعر: " + formatCurrencyAmount(row.optString("price"), row.optString("offer_currency", row.optString("currency"))) + " " + offerCurrencyLabel + "\nالسلفة: " + offerAdvanceText + "\nالتفاصيل: " + row.optString("offer_description").ifBlank { "لا توجد تفاصيل إضافية" }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(modifier = Modifier.weight(1f), onClick = {
                                     val link = "https://wa.me/" + buyerPhone + "?text=" + java.net.URLEncoder.encode(whatsappText, "UTF-8")
@@ -2619,7 +2623,7 @@ private fun ReverseRequestsPage(
                                         Text("العرض الذي وصلك الإشعار بشأنه", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                     }
                                     Text(offer.optString("office_name", "مكتب عقاري"), color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                    Text(offer.optString("price") + " " + currencyLabel(offer.optString("currency", "USD")), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                    Text(formatCurrencyAmount(offer.optString("price"), offer.optString("currency", "USD")) + " " + currencyLabel(offer.optString("currency", "USD")), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                                     if (offer.optString("description").isNotBlank()) Text(offer.optString("description"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 18.sp)
                                     when {
                                         accepted -> Text("هذا هو العرض الذي اخترته.", color = AqariGold, fontSize = 11.sp)
@@ -2769,7 +2773,7 @@ private fun ProfilePage(
         }
         loading = true
         val r = runCatching { AqariApi.profile(context) }.getOrNull()
-        if (r?.optBoolean("success") == true) {
+        if (r != null && r.optBoolean("success")) {
             profile = r
             governorate = r.optString("governorate")
             newName = r.optString("name")
