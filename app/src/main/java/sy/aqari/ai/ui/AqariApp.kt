@@ -427,7 +427,8 @@ fun AqariApp(notificationNavigationRequest: Int = 0) {
                                     role = if (type == "business") AccountRole.BUSINESS else AccountRole.PERSONAL
                                     commercialActivationConfirmed = active
                                     PushNotifications.register(context)
-                                }
+                                },
+                                onAccountDeleted = { page = AppPage.HOME }
                             )
                             AppPage.COST, AppPage.CLADDING, AppPage.SHARES,
                             AppPage.CONTRACT_COMPARE, AppPage.CHECKLIST, AppPage.PROPERTY_CARD,
@@ -1967,7 +1968,8 @@ private fun ProfilePage(
     onDevicePerformanceChange: (String) -> Unit,
     onMusicDisabledChange: (Boolean) -> Unit,
     onFontSizeChange: (Float) -> Unit,
-    onAuthStateChanged: (String, Boolean) -> Unit
+    onAuthStateChanged: (String, Boolean) -> Unit,
+    onAccountDeleted: () -> Unit
 ) {
     var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -2280,6 +2282,7 @@ private fun ProfilePage(
                                         profile = null
                                         onAuthStateChanged("personal", false)
                                         onRoleChange(AccountRole.PERSONAL)
+                                        if (deleteSucceeded) onAccountDeleted()
                                         error = if (deleteSucceeded) "تم حذف الحساب وتسجيل الخروج تلقائياً."
                                             else "الجلسة غير صالحة؛ تم تسجيل الخروج. سجّل الدخول مجدداً."
                                     } else {
