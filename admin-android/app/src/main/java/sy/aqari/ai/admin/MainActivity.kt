@@ -91,6 +91,7 @@ class MainActivity:ComponentActivity() {
  }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AdminRoot(initialToken:String,onToken:(String)->Unit) {
  var token by remember{mutableStateOf(initialToken)}
