@@ -124,6 +124,18 @@ private enum class AppPage(val title: String, val icon: ImageVector) {
 
 private const val SUPPORT_PHONE = "963950509594"
 
+private fun currencyLabel(code: String): String = when (code) {
+    "SYP" -> "ليرة سورية قديمة"
+    "SYP_NEW" -> "ليرة سورية جديدة"
+    "USD" -> "دولار"
+    else -> if (code.isBlank() || code == "null") "دولار" else code
+}
+
+private fun formatCurrencyAmount(raw: String, currency: String): String {
+    val amount = raw.toDoubleOrNull() ?: return raw
+    return if (currency == "SYP") String.format(java.util.Locale.US, "%.0f", amount) else raw
+}
+
 private val LIVE_VOICE_OPTIONS = listOf(
     "Zephyr" to "زيفير — مشرق",
     "Puck" to "باك — مرح",
@@ -1009,7 +1021,7 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                     }
                     Text(p.optString("title"), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     Text(listOf(p.optString("property_type"), p.optString("listing_type"), p.optString("governorate"), p.optString("city")).filter { it.isNotBlank() }.joinToString(" · "), color = AqariGold, fontSize = 11.sp)
-                    Text(p.optString("price") + " " + p.optString("currency"), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    Text(formatCurrencyAmount(p.optString("price"), p.optString("currency")) + " " + currencyLabel(p.optString("currency")), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     Text(p.optString("description"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     Text("المساحة: " + p.optString("area_m2", "غير محددة") + " م²", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -2284,18 +2296,6 @@ private fun ReverseRequestsPage(
         }
     }
 
-    fun currencyLabel(code: String): String = when (code) {
-        "SYP" -> "ليرة سورية قديمة"
-        "SYP_NEW" -> "ليرة سورية جديدة"
-        "USD" -> "دولار"
-        else -> if (code.isBlank() || code == "null") "دولار" else code
-    }
-
-    fun formatCurrencyAmount(raw: String, currency: String): String {
-        val amount = raw.toDoubleOrNull() ?: return raw
-        return if (currency == "SYP") String.format(java.util.Locale.US, "%.0f", amount) else raw
-    }
-
     if (!AqariApi.hasSession(context)) {
         Column(
             Modifier.fillMaxSize().padding(24.dp),
@@ -3187,7 +3187,7 @@ private fun MyListingsPage(context: Context) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(row.optString("title"), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     Text(row.optString("status"), color = AqariGold, fontSize = 12.sp)
-                    Text(row.optString("price") + " " + row.optString("currency") + " · " + row.optString("city"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    Text(formatCurrencyAmount(row.optString("price"), row.optString("currency")) + " " + currencyLabel(row.optString("currency")) + " · " + row.optString("city"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     if (editingId == id) {
                         OutlinedTextField(editTitle, { editTitle = it }, modifier = Modifier.fillMaxWidth(), label = { Text("العنوان") })
                         OutlinedTextField(editPrice, { editPrice = it }, modifier = Modifier.fillMaxWidth(), label = { Text("السعر") })
