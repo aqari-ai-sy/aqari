@@ -130,15 +130,24 @@ private const val SUPPORT_PHONE = "963950509594"
 private fun formatRateTimestamp(raw: String): String {
     val value = raw.trim()
     if (value.isBlank() || value == "null") return ""
-    val numeric = value.toLongOrNull()
+    val numeric = value.toDoubleOrNull()?.toLong()
     val date = if (numeric != null) {
         java.util.Date(if (numeric < 10_000_000_000L) numeric * 1000L else numeric)
     } else {
-        val patterns = listOf("yyyy-MM-dd'T'HH:mm:ss.SSSX", "yyyy-MM-dd'T'HH:mm:ssX", "yyyy-MM-dd HH:mm:ss")
+        val patterns = listOf(
+            "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+            "yyyy-MM-dd'T'HH:mm:ssXXX",
+            "yyyy-MM-dd'T'HH:mm:ss.SSSX",
+            "yyyy-MM-dd'T'HH:mm:ssX",
+            "yyyy-MM-dd HH:mm:ss",
+            "yyyy-MM-dd"
+        )
         patterns.firstNotNullOfOrNull { pattern ->
             runCatching {
                 SimpleDateFormat(pattern, Locale.US).apply {
-                    timeZone = TimeZone.getTimeZone("UTC")
+                    timeZone = TimeZone.getTimeZone(
+                        if (pattern.endsWith("X") || pattern.endsWith("XXX")) "UTC" else "Asia/Damascus"
+                    )
                     isLenient = false
                 }.parse(value)
             }.getOrNull()
@@ -147,6 +156,27 @@ private fun formatRateTimestamp(raw: String): String {
     return SimpleDateFormat("dd/MM/yyyy - HH:mm", Locale.US).apply {
         timeZone = TimeZone.getTimeZone("Asia/Damascus")
     }.format(date)
+}
+
+private fun extractRateTimestamp(data: JSONObject): String {
+    val keys = listOf(
+        "timestampUtc", "updatedAt", "updated_at", "lastUpdated", "last_updated",
+        "last_update", "timestamp", "date", "fetchedAt", "fetched_at", "created_at"
+    )
+    keys.forEach { key ->
+        when (val value = data.opt(key)) {
+            is String -> if (value.isNotBlank() && value != "null") return value
+            is Number -> return value.toString()
+        }
+    }
+    listOf("meta", "metadata", "data", "source").forEach { key ->
+        val nested = data.optJSONObject(key)
+        if (nested != null) {
+            val value = extractRateTimestamp(nested)
+            if (value.isNotBlank()) return value
+        }
+    }
+    return ""
 }
 
 private fun currencyLabel(code: String): String = when (code) {
@@ -2074,10 +2104,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                             Text(if (exchangeLoading) "جار تحديث الأسعار..." else "تحديث الأسعار")
                         }
                         if (exchangeError.isNotBlank()) Text(exchangeError, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
-                        val stamp = exchangeData?.let { data ->
-                            listOf("timestampUtc", "updatedAt", "timestamp", "lastUpdated")
-                                .firstNotNullOfOrNull { key -> data.optString(key).takeIf { it.isNotBlank() && it != "null" } }
-                        }.orEmpty()
+                        val stamp = exchangeData?.let { extractRateTimestamp(it) }.orEmpty()
                         val formattedStamp = formatRateTimestamp(stamp)
                         if (formattedStamp.isNotBlank()) Text("آخر تحديث: $formattedStamp (بتوقيت دمشق)", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                     }
@@ -2168,7 +2195,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("النموذج \${index + 1}", color = AqariGold, fontWeight = FontWeight.Bold)
+                                Text("النموذج ${index + 1}", color = AqariGold, fontWeight = FontWeight.Bold)
                                 Text(ad, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, lineHeight = 20.sp)
                                 OutlinedButton(
                                     onClick = { clipboard.setText(AnnotatedString(ad)) },
@@ -2938,8 +2965,8 @@ private fun ProfilePage(
     }
     LaunchedEffect(Unit) { refreshProfile() }
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
             Card(
@@ -2950,8 +2977,8 @@ private fun ProfilePage(
                 elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)
             ) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("حسابك في عقاري AI", color = AqariGold, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("إدارة بياناتك وتفضيلاتك وحساباتك من مكان واحد.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    Text("مساحتك الشخصية", color = AqariGold, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("كل بيانات حسابك وإعداداتك ضمن بطاقات واضحة ومنظمة.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 19.sp)
                 }
             }
         }
