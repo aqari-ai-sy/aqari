@@ -3909,7 +3909,7 @@ private fun AppDownloadPage(context: Context) {
 
 
 private fun splitWhatsAppOfferBlocks(raw: String): List<String> {
-    val normalized = raw.replace("\\r", "")
+    val normalized = raw.replace("\r", "")
         .replace(Regex("[\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]"), "")
         .trim()
     if (normalized.isBlank()) return emptyList()
@@ -3933,7 +3933,7 @@ private fun splitWhatsAppOfferBlocks(raw: String): List<String> {
     return blocks.mapNotNull { block ->
         block.lineSequence().map { line ->
             line.trim().replace(bracketHeader, "").replace(whatsappTimestamp, "").trim()
-        }.filter { it.isNotBlank() }.joinToString("\\n").trim().takeIf { it.isNotBlank() }
+        }.filter { it.isNotBlank() }.joinToString("\n").trim().takeIf { it.isNotBlank() }
     }
 }
 
