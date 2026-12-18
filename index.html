@@ -2366,8 +2366,8 @@ loadSitePopups();fetchLiraScopeRate();refreshCladdingPrices();window.setInterval
   document.body.appendChild(overlay);
   overlay.querySelector('button')?.focus();
  }
- try{const saved=localStorage.getItem(KEY);if(saved==='strong'||saved==='weak')choice=saved}catch(_){}
- if(choice==='strong')start();else if(choice==='weak')stop();else{stop();if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ask,{once:true});else ask()}
+ try{const saved=localStorage.getItem(KEY);if(saved==='strong'||saved==='weak')choice=saved;else{choice='strong';localStorage.setItem(KEY,'strong')}}catch(_){choice='strong'}
+ if(choice==='strong')start();else stop();
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(choice==='strong')start()});
 
  const FIREWORKS_AUDIO_URL="https://cdn.creativeclaw.co/u/27df214d/audio/585681a9-c7d7-42e4-857c-5d1d6e5f4fed.mp3";
@@ -2732,13 +2732,13 @@ body:has(#chat.active) .content{max-width:none;width:100%;padding:22px 24px 12px
 
 <style id="aqari-chat-sessions-portal-fix">
 /* Keep the conversation history above every page/header stacking layer. */
-.chat-sessions-backdrop{position:fixed!important;inset:0!important;z-index:10010!important;background:rgba(5,6,7,.58)!important;backdrop-filter:blur(3px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,visibility .2s}
+.chat-sessions-backdrop{position:fixed!important;inset:0!important;z-index:2147483001!important;background:rgba(5,6,7,.58)!important;backdrop-filter:blur(3px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,visibility .2s}
 .chat-sessions-backdrop.open{opacity:1;visibility:visible;pointer-events:auto}
 .chat-sessions-backdrop:not(.open){display:none!important}
-.chat-sessions-drawer{position:fixed!important;z-index:10011!important;top:0!important;bottom:0!important;left:0!important;width:min(390px,90vw)!important;height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;padding:0!important;border:1px solid #d9b36f35!important;border-left:0!important;border-radius:0 20px 20px 0!important;background:linear-gradient(160deg,#1b1e21,#101316)!important;box-shadow:20px 0 65px #0008!important;transform:translateX(-105%);transition:transform .28s ease;display:flex!important;flex-direction:column!important;visibility:hidden;pointer-events:none}
+.chat-sessions-drawer{position:fixed!important;z-index:2147483002!important;top:0!important;bottom:0!important;left:0!important;width:min(390px,90vw)!important;height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;padding:0!important;border:1px solid #d9b36f35!important;border-left:0!important;border-radius:0 20px 20px 0!important;background:linear-gradient(160deg,#1b1e21,#101316)!important;box-shadow:20px 0 65px #0008!important;transform:translateX(-105%);transition:transform .28s ease;display:flex!important;flex-direction:column!important;visibility:hidden;pointer-events:none}
 .chat-sessions-drawer.open{transform:translateX(0)!important;visibility:visible!important;pointer-events:auto!important}
 .chat-sessions-drawer-head{flex:0 0 auto}
-.chat-sessions-drawer-content{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important;padding:12px!important}
+.chat-sessions-drawer-content{flex:1 1 auto!important;min-height:0!important;max-height:calc(100dvh - 76px)!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;padding:12px!important}.chat-sessions-drawer .session-list{max-height:none!important;overflow:visible!important}
 .chat-sessions-drawer .session-list{display:grid;gap:8px}
 @media(max-width:600px){.chat-sessions-drawer{width:min(360px,92vw)!important}.chat-sessions-drawer-content{padding:10px!important}}
 </style>
