@@ -600,40 +600,6 @@ private fun FireworksOverlay() {
 }
 
 @Composable
-private fun SnowOverlay(effectType: String, snowShape: String, speedSeconds: Float, density: Int, performance: String) {
-    val transition = rememberInfiniteTransition(label = "site-effects")
-    val progress by transition.animateFloat(
-        0f, 1f,
-        infiniteRepeatable(tween((speedSeconds * 1000f).toInt().coerceIn(5000, 30000), easing = LinearEasing)),
-        label = "site-effects-progress"
-    )
-    val symbol = when (effectType) {
-        "stars" -> "✦"
-        "confetti" -> "✧"
-        "hearts" -> "♥"
-        "bubbles" -> "○"
-        "leaves" -> "🍂"
-        "rain" -> "│"
-        else -> snowShape
-    }
-    Canvas(Modifier.fillMaxSize()) {
-        val count = if (performance == "weak") minOf(8, density) else density.coerceIn(5, 60)
-        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.WHITE
-            textAlign = android.graphics.Paint.Align.CENTER
-            typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
-        }
-        repeat(count) { i ->
-            val x = (i * 79f % size.width) + sin(progress * 6.283f + i) * 8f
-            val y = (i * 113f + progress * (size.height + 30f)) % size.height
-            paint.alpha = if (i % 4 == 0) 190 else 105
-            paint.textSize = if (i % 5 == 0) 24f else 16f
-            drawContext.canvas.nativeCanvas.drawText(symbol, x, y, paint)
-        }
-    }
-}
-
-@Composable
 private fun HomePage(context: Context, role: AccountRole, commercialActivated: Boolean, ads: List<JSONObject>, onOpen: (AppPage) -> Unit) {
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 18.dp),
