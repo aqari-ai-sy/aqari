@@ -2433,7 +2433,7 @@ const reverseRequestsSchemaReady = (async () => {
       area_name VARCHAR(120) NOT NULL DEFAULT '',
       area_m2 NUMERIC(12,2),
       rooms_count INTEGER,
-       rooms_text TEXT NOT NULL DEFAULT '', address TEXT NOT NULL DEFAULT '', floor TEXT NOT NULL DEFAULT '', finishing TEXT NOT NULL DEFAULT '', deed_type TEXT NOT NULL DEFAULT '', has_nassiya BOOLEAN, has_utilities BOOLEAN, advance_max NUMERIC(18,2), specifications JSONB NOT NULL DEFAULT '{}'::jsonb,
+       rooms_text TEXT NOT NULL DEFAULT '', address TEXT NOT NULL DEFAULT '', floor TEXT NOT NULL DEFAULT '', finishing TEXT NOT NULL DEFAULT '', deed_type TEXT NOT NULL DEFAULT '', has_nassiya BOOLEAN, has_utilities BOOLEAN, advance_max TEXT, specifications JSONB NOT NULL DEFAULT '{}'::jsonb,
       area_min NUMERIC(12,2),
       area_max NUMERIC(12,2),
       budget_min NUMERIC(18,2),
@@ -2457,7 +2457,8 @@ const reverseRequestsSchemaReady = (async () => {
   await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS deed_type TEXT NOT NULL DEFAULT ''");
   await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS has_nassiya BOOLEAN");
   await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS has_utilities BOOLEAN");
-  await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS advance_max NUMERIC(18,2)");
+  await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS advance_max TEXT");
+  await pool.query("ALTER TABLE reverse_property_requests ALTER COLUMN advance_max TYPE TEXT USING advance_max::TEXT");
   await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS specifications JSONB NOT NULL DEFAULT '{}'::jsonb");
   await pool.query("ALTER TABLE reverse_property_requests ADD COLUMN IF NOT EXISTS admin_suspended BOOLEAN NOT NULL DEFAULT FALSE");
   await pool.query("UPDATE reverse_property_requests SET city=governorate WHERE governorate<>'' AND city IS DISTINCT FROM governorate");
@@ -2473,7 +2474,7 @@ const reverseRequestsSchemaReady = (async () => {
       city VARCHAR(100) NOT NULL DEFAULT '',
       area_m2 NUMERIC(12,2),
       description TEXT NOT NULL DEFAULT '',
-      advance_amount NUMERIC(18,2),
+      advance_amount TEXT,
       status VARCHAR(16) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','not_selected')),
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE(request_id, office_phone)
@@ -2492,7 +2493,8 @@ const reverseRequestsSchemaReady = (async () => {
     )
   `);
   await pool.query("ALTER TABLE reverse_property_offers ADD COLUMN IF NOT EXISTS admin_suspended BOOLEAN NOT NULL DEFAULT FALSE");
-  await pool.query("ALTER TABLE reverse_property_offers ADD COLUMN IF NOT EXISTS advance_amount NUMERIC(18,2)");
+  await pool.query("ALTER TABLE reverse_property_offers ADD COLUMN IF NOT EXISTS advance_amount TEXT");
+  await pool.query("ALTER TABLE reverse_property_offers ALTER COLUMN advance_amount TYPE TEXT USING advance_amount::TEXT");
   await pool.query('CREATE INDEX IF NOT EXISTS reverse_requests_open_idx ON reverse_property_requests(status,created_at DESC)');
   await pool.query('CREATE INDEX IF NOT EXISTS reverse_offers_request_idx ON reverse_property_offers(request_id,created_at DESC)');
   await pool.query('CREATE INDEX IF NOT EXISTS user_notifications_recipient_idx ON user_notifications(recipient_phone,created_at DESC)');
@@ -2565,7 +2567,7 @@ app.post('/api/reverse-requests',requireSession,requireReverseAccount,requireRev
  const b=req.body||{},kind=String(b.request_kind||'شراء'),type=String(b.property_type||'').trim().slice(0,60);
  const governorate=String(b.governorate||'').trim(),city=governorate,address=String(b.address||b.area_name||'').trim().slice(0,200);
  const area=b.area_m2===''||b.area_m2==null?null:Number(b.area_m2),budgetMin=b.budget_min===''||b.budget_min==null?null:Number(b.budget_min);
- const budget=b.budget_max===''||b.budget_max==null?null:Number(b.budget_max),advance=b.advance_max===''||b.advance_max==null?null:Number(b.advance_max);
+ const budget=b.budget_max===''||b.budget_max==null?null:Number(b.budget_max),advance=String(b.advance_max??'').trim().slice(0,120)||null;
  const roomsText=String(b.rooms_text||'').trim().slice(0,120),currency=String(b.currency||'USD').slice(0,12),details=String(b.details||'').trim().slice(0,3000);
  const spec=b.specifications&&typeof b.specifications==='object'&&!Array.isArray(b.specifications)?b.specifications:{};
  const floor=String(b.floor||spec.floor||'').slice(0,80),finishing=String(spec.finishing||'').slice(0,120),deedType=String(spec.deed_type||'').slice(0,120);
@@ -2576,7 +2578,7 @@ app.post('/api/reverse-requests',requireSession,requireReverseAccount,requireRev
  if(shop&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'حدد مساحة المحل بالمتر المربع'});
  if(!finishing.trim())return res.status(400).json({error:'حدد نوع الإكساء'});
  if(!shop&&kind==='شراء'&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'حدد مساحة الشقة بالمتر المربع'});
- if([area,advance].some(v=>v!==null&&(!Number.isFinite(v)||v<0)))return res.status(400).json({error:'تحقق من المساحة والسلفة'});
+ if(area!==null&&(!Number.isFinite(area)||area<0))return res.status(400).json({error:'تحقق من المساحة'});
  if(!address)return res.status(400).json({error:'اكتب عنوان العقار المطلوب'});
  if(!shop&&(!floor.trim()||!roomsText||!finishing))return res.status(400).json({error:'حدد الطابق وعدد الغرف والإكساء للشقة'});
  if(shop&&(hasNassiya===null||hasUtilities===null))return res.status(400).json({error:'حدد وجود النصية والمنافع بنعم أو لا'});
@@ -2598,7 +2600,7 @@ app.put('/api/reverse-requests/:id',requireSession,requireReverseAccount,require
  const id=Number(req.params.id),b=req.body||{},kind=String(b.request_kind||'شراء'),type=String(b.property_type||'').trim().slice(0,60);
  const governorate=String(b.governorate||'').trim(),city=governorate,areaName=String(b.area_name||'').trim().slice(0,120);
  const area=b.area_m2===''||b.area_m2==null?null:Number(b.area_m2),rooms=b.rooms_count===''||b.rooms_count==null?null:Number(b.rooms_count);
- const budget=b.budget_max===''||b.budget_max==null?null:Number(b.budget_max),currency=String(b.currency||'USD').slice(0,12),details=String(b.details||'').trim().slice(0,2000);
+ const budget=b.budget_max===''||b.budget_max==null?null:Number(b.budget_max),advance=String(b.advance_max??'').trim().slice(0,120)||null,currency=String(b.currency||'USD').slice(0,12),details=String(b.details||'').trim().slice(0,2000);
  const agricultural=type==='أرض زراعية',shop=type==='محل تجاري',rental=kind==='استئجار';
  if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'معرّف الطلب غير صالح'});
  if(!['دمشق','ريف دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','الحسكة','دير الزور','الرقة','السويداء','درعا','القنيطرة'].includes(governorate)||!['شراء','استئجار'].includes(kind)||!type||!Number.isFinite(budget)||budget<=0)return res.status(400).json({error:'حدد المحافظة ونوع الطلب والعقار والميزانية بشكل صحيح'});
@@ -2614,8 +2616,8 @@ app.put('/api/reverse-requests/:id',requireSession,requireReverseAccount,require
   if(!q.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الطلب غير موجود ضمن طلباتك'});}
   if(q.rows[0].status!=='open'||q.rows[0].accepted_offer_id){await client.query('ROLLBACK');return res.status(409).json({error:'لا يمكن تعديل طلب تم قبول أحد عروضه أو إغلاقه'});}
   const offices=await client.query("SELECT DISTINCT office_phone FROM reverse_property_offers WHERE request_id=$1 AND status='pending'",[id]);
-  await client.query("UPDATE reverse_property_requests SET request_kind=$1,property_type=$2,governorate=$3,city=$4,area_name=$5,area_m2=$6,rooms_count=$7,budget_max=$8,currency=$9,details=$10,updated_at=NOW() WHERE id=$11",
-   [kind,type,governorate,city,areaName,area,rooms,budget,currency,details,id]);
+  await client.query("UPDATE reverse_property_requests SET request_kind=$1,property_type=$2,governorate=$3,city=$4,area_name=$5,area_m2=$6,rooms_count=$7,budget_max=$8,currency=$9,details=$10,advance_max=$11,updated_at=NOW() WHERE id=$12",
+   [kind,type,governorate,city,areaName,area,rooms,budget,currency,details,advance,id]);
   if(offices.rowCount){
    await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id) SELECT unnest($1::text[]),'تعديل على طلب عقاري','قام صاحب الطلب بتعديل تفاصيل الطلب رقم #'||$2||'. تمت إعادة الطلب للمكاتب لمراجعة التفاصيل وتقديم عروض جديدة.','reverse_request_updated',$2",
     [offices.rows.map(x=>x.office_phone),id]);
@@ -2718,8 +2720,7 @@ app.post('/api/reverse-requests/:id/offers',requireSession,requireReverseAccount
  const id=Number(req.params.id),b=req.body||{},price=Number(b.price);
  if(!Number.isSafeInteger(id)||id<1||!Number.isFinite(price)||price<=0)return res.status(400).json({error:'حدد الطلب وسعراً صحيحاً للعرض'});
  const currency=String(b.currency||'USD').slice(0,12),description=String(b.description||'').trim().slice(0,1500);
- const advance=b.advance_amount===''||b.advance_amount==null?null:Number(b.advance_amount);
- if(advance!==null&&(!Number.isFinite(advance)||advance<0))return res.status(400).json({error:'قيمة السلفة غير صحيحة'});
+ const advance=String(b.advance_amount??'').trim().slice(0,120)||null;
  try{
   const q=await pool.query(`SELECT q.id FROM reverse_property_requests q
    JOIN users owner ON owner.phone=q.buyer_phone JOIN users responder ON responder.phone=$2
