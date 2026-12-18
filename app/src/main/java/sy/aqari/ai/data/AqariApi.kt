@@ -95,7 +95,9 @@ object AqariApi {
                 requestMethod = method
                 connectTimeout = 12000
                 readTimeout = readTimeoutMs
-                setRequestProperty("Accept", "application/json")\n                setRequestProperty("X-Aqari-Device-Id", installationDeviceId(context))\n                setRequestProperty("X-Aqari-Platform", "android")
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("X-Aqari-Device-Id", installationDeviceId(context))
+                setRequestProperty("X-Aqari-Platform", "android")
                 if (body != null) {
                     doOutput = true
                     setRequestProperty("Content-Type", "application/json; charset=utf-8")
