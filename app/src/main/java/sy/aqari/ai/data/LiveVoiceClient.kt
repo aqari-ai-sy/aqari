@@ -25,8 +25,10 @@ class LiveVoiceClient(
     private val context: Context,
     private val onStatus: (String) -> Unit,
     private val onTranscript: (String) -> Unit,
-    private val onError: (String) -> Unit
+    private val onError: (String) -> Unit,
+    private val onAudioLevel: (Float) -> Unit
 ) {
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val client = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(0, TimeUnit.MILLISECONDS)
@@ -118,6 +120,13 @@ class LiveVoiceClient(
                 while (running.get()) {
                     val count = input.read(samples, 0, samples.size)
                     if (count > 0 && !muted) {
+                        var energy = 0.0
+                        for (i in 0 until count) {
+                            val sample = samples[i].toDouble() / 32768.0
+                            energy += sample * sample
+                        }
+                        val level = kotlin.math.sqrt(energy / count).toFloat().coerceIn(0f, 1f)
+                        mainHandler.post { onAudioLevel(level) }
                         val bytes = ByteArray(count * 2)
                         for (i in 0 until count) {
                             bytes[i * 2] = (samples[i].toInt() and 0xff).toByte()
@@ -155,6 +164,19 @@ class LiveVoiceClient(
             val data = inline.optString("data")
             if (mime.contains("audio") && data.isNotBlank()) {
                 val pcm = runCatching { Base64.decode(data, Base64.DEFAULT) }.getOrNull() ?: continue
+                var energy = 0.0
+                var samples = 0
+                var index = 0
+                while (index + 1 < pcm.size) {
+                    val value = ((pcm[index + 1].toInt() shl 8) or (pcm[index].toInt() and 0xff)).toShort().toDouble() / 32768.0
+                    energy += value * value
+                    samples++
+                    index += 2
+                }
+                if (samples > 0) {
+                    val level = kotlin.math.sqrt(energy / samples).toFloat().coerceIn(0f, 1f)
+                    mainHandler.post { onAudioLevel(level) }
+                }
                 player?.write(pcm, 0, pcm.size)
             }
         }
