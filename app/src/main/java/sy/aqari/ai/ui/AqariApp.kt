@@ -77,8 +77,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.border
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -189,6 +191,29 @@ private fun currencyLabel(code: String): String = when (code) {
 private fun formatCurrencyAmount(raw: String, currency: String): String {
     val amount = raw.toDoubleOrNull() ?: return raw
     return if (currency == "SYP") String.format(java.util.Locale.US, "%.0f", amount) else raw
+}
+
+@Composable
+private fun AqariLuxuryCard(content: @Composable () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(23.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.25f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+    ) {
+        Box(
+            Modifier.fillMaxWidth().background(
+                Brush.linearGradient(
+                    listOf(
+                        AqariGold.copy(alpha = 0.085f),
+                        MaterialTheme.colorScheme.surface,
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f)
+                    )
+                )
+            )
+        ) { content() }
+    }
 }
 
 private val LIVE_VOICE_OPTIONS = listOf(
@@ -1961,32 +1986,51 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
             val checked = remember { mutableStateListOf<Boolean>().also { values ->
                 repeat(checklist.size) { index -> values.add(checklistPrefs.getBoolean("item_$index", false)) }
             } }
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("قائمة فحص العقار", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    checklist.forEachIndexed { i, label ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = checked[i], onCheckedChange = { value -> checked[i] = value; checklistPrefs.edit().putBoolean("item_$i", value).apply() })
-                            Text(label, color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp)
+            val completedCount = checked.count { it }
+            val remainingCount = checklist.size - completedCount
+            val completionPercent = completedCount * 100 / checklist.size
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                AqariLuxuryCard {
+                    Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("قائمة فحص العقار", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        Text("حدد النقاط التي تحققت منها؛ ستتحدث النتيجة مباشرة.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                        checklist.forEachIndexed { i, label ->
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                                Checkbox(checked = checked[i], onCheckedChange = { value ->
+                                    checked[i] = value
+                                    checklistPrefs.edit().putBoolean("item_$i", value).apply()
+                                })
+                                Text(label, color = MaterialTheme.colorScheme.onSurface, fontSize = 11.sp, lineHeight = 17.sp)
+                            }
                         }
                     }
-                    val completedCount = checked.count { it }
-                    val remainingCount = checklist.size - completedCount
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = AqariGold.copy(alpha = 0.10f)),
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.28f))
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text("نتيجة الفحص", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            Text(
-                                if (remainingCount == 0) "اكتملت جميع نقاط الفحص." else "تم إنجاز $completedCount من ${checklist.size} نقاط، والمتبقي $remainingCount.",
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontSize = 12.sp
-                            )
-                            Text("نسبة الإنجاز: " + (completedCount * 100 / checklist.size) + "%", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                }
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = AqariGold.copy(alpha = 0.13f)),
+                    shape = RoundedCornerShape(22.dp),
+                    border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.42f)),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                            Text("نتيجة الفحص", color = AqariGold, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                            Text("$completedCount / ${checklist.size}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
+                        Text(
+                            when {
+                                remainingCount == 0 -> "اكتملت جميع نقاط الفحص. راجع المستندات قبل إتمام الاتفاق."
+                                completedCount == 0 -> "لم يتم تحديد أي نقطة بعد. ابدأ بالفحص لتظهر نسبة الإنجاز هنا."
+                                else -> "تم إنجاز $completedCount من ${checklist.size} نقاط، والمتبقي $remainingCount."
+                            },
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 12.sp,
+                            lineHeight = 19.sp
+                        )
+                        Box(Modifier.fillMaxWidth().height(9.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                            Box(Modifier.fillMaxWidth(completedCount.toFloat() / checklist.size).fillMaxHeight().background(AqariGold, RoundedCornerShape(50)))
+                        }
+                        Text("نسبة الإنجاز: $completionPercent%", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
                 }
             }
@@ -2976,9 +3020,16 @@ private fun ProfilePage(
                 border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.38f)),
                 elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)
             ) {
-                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("مساحتك الشخصية", color = AqariGold, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("كل بيانات حسابك وإعداداتك ضمن بطاقات واضحة ومنظمة.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 19.sp)
+                Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(AqariGold.copy(alpha = 0.18f), MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.38f)))).padding(22.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(AqariGold.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Outlined.Person, contentDescription = null, tint = AqariGold, modifier = Modifier.size(26.dp))
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("مساحتك الشخصية", color = AqariGold, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                            Text("كل بيانات حسابك وإعداداتك ضمن بطاقات واضحة ومنظمة.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 18.sp)
+                        }
+                    }
                 }
             }
         }
@@ -3112,16 +3163,16 @@ private fun ProfilePage(
                     border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.34f)),
                     elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Column(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(AqariGold.copy(alpha = 0.12f), MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)))).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(15.dp)) {
                             Box(
-                                Modifier.size(92.dp).clip(RoundedCornerShape(26.dp)).background(AqariGold.copy(alpha = 0.16f)),
+                                Modifier.size(100.dp).clip(RoundedCornerShape(29.dp)).background(Brush.linearGradient(listOf(AqariGold.copy(alpha = 0.30f), MaterialTheme.colorScheme.surfaceVariant))).border(2.dp, AqariGold.copy(alpha = 0.65f), RoundedCornerShape(29.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (avatarBitmap != null) {
-                                    Image(bitmap = avatarBitmap, contentDescription = "الصورة الشخصية", modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(26.dp)))
+                                    Image(bitmap = avatarBitmap, contentDescription = "الصورة الشخصية", modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(27.dp)), contentScale = ContentScale.Crop)
                                 } else {
-                                    Text(avatarSymbol, color = AqariGold, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                                    Text(avatarSymbol, color = AqariGold, fontSize = 36.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -3141,7 +3192,8 @@ private fun ProfilePage(
                             }
                         }
                         Divider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f))
-                        Text("الأفاتارات المعتمدة في الصفحة الرئيسية", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                        Text("اختر أفاتارك", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("نفس الأفاتارات الخمسة الموجودة في الصفحة الرئيسية", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                         listOf("م", "⌂", "⚖", "✦", "🏡").chunked(3).forEach { symbols ->
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                 symbols.forEach { symbol ->
@@ -3158,7 +3210,7 @@ private fun ProfilePage(
                 }
             }
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.18f)), elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
+                AqariLuxuryCard {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("تعديل الاسم", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                         OutlinedTextField(newName, { newName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الاسم الجديد") })
@@ -3176,7 +3228,7 @@ private fun ProfilePage(
                 }
             }
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.18f)), elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
+                AqariLuxuryCard {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("المحافظة", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                         GovernoratePicker(governorate, { governorate = it })
@@ -3185,7 +3237,7 @@ private fun ProfilePage(
                 }
             }
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.18f)), elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
+                AqariLuxuryCard {
                     Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("نوع الحساب", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -3248,7 +3300,7 @@ private fun ProfilePage(
                 }
             }
             if (!activated) item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.18f)), elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
+                AqariLuxuryCard {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("تفعيل الحساب التجاري", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                         Text("أدخل كود التفعيل لأول مرة فقط. بعد نجاح التفعيل يمكنك التبديل بين الحسابين دون إعادة إدخال الكود.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 17.sp)
@@ -3270,7 +3322,7 @@ private fun ProfilePage(
                 }
             }
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.18f)), elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
+                AqariLuxuryCard {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("أداء الجهاز والمؤثرات", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                         Text("اختر مستوى الأداء لتحديد كثافة المؤثرات البصرية.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
@@ -3282,7 +3334,7 @@ private fun ProfilePage(
                 }
             }
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.18f)), elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
+                AqariLuxuryCard {
                     Column(Modifier.padding(16.dp)) {
                         Text("الموسيقى الخلفية", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                         Text("يمكنك منع تشغيل الموسيقى تلقائياً على هذا الجهاز.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
@@ -3294,7 +3346,7 @@ private fun ProfilePage(
                 }
             }
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.18f)), elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
+                AqariLuxuryCard {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("حجم الخط", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                         Text(fontSize.toInt().toString() + "px", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
@@ -3304,7 +3356,7 @@ private fun ProfilePage(
                 }
             }
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.18f)), elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
+                AqariLuxuryCard {
                     Column(Modifier.padding(16.dp)) {
                         Text("المظهر", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -3315,7 +3367,7 @@ private fun ProfilePage(
                 }
             }
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.18f)), elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
+                AqariLuxuryCard {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("حذف الحساب نهائياً", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                         Text("سيؤدي ذلك إلى حذف الحساب وبياناته الشخصية. لا يمكن التراجع عن العملية.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
