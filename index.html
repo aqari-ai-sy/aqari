@@ -678,7 +678,6 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
 #chat .advisor-chat-footer .chat-new-btn{margin:0}
 #chat .advisor-chat-head .chat-sessions-toggle{display:grid;place-items:center;position:relative;width:39px;height:39px;margin-left:7px;border:1px solid #d9b36f55;border-radius:13px;background:#d9b36f12;color:#e6c47e;cursor:pointer}
 #chat .chat-sessions-toggle svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#chat .chat-sessions-toggle span{position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 4px;display:grid;place-items:center;border-radius:20px;background:#d9b36f;color:#17130c;font-size:9px;font-weight:800}
 #chat .chat-sessions-backdrop{position:fixed;inset:0;z-index:1190;background:#050607a8;backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}
 #chat .chat-sessions-backdrop.open{opacity:1;visibility:visible}
 #chat .chat-sessions-drawer{position:fixed;z-index:1191;top:0;bottom:0;left:0;width:min(390px,88vw);padding:0;border:1px solid #d9b36f35;border-left:0;border-radius:0 20px 20px 0;background:linear-gradient(160deg,#1b1e21,#101316);box-shadow:20px 0 65px #0008;transform:translateX(-105%);transition:transform .28s ease;display:flex;flex-direction:column}
@@ -778,8 +777,8 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
     <div class="advisor-head-copy"><b>عقاري AI</b><div><span class="online"></span> جاهز للاستشارة</div></div>
     <div class="advisor-head-spacer"></div>
     <span class="advisor-private-label">محادثة خاصة</span>
-    <button type="button" id="chatSessionsToggle" class="chat-sessions-toggle" onclick="openChatSessionsDrawer()" aria-label="سجل المحادثات" title="سجل المحادثات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg><span id="chatSessionsCount">0</span></button>
     <button type="button" id="newChatHeadBtn" class="chat-new-head-btn" onclick="startNewChat()" aria-label="محادثة جديدة" title="محادثة جديدة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button type="button" id="chatSessionsToggle" class="chat-sessions-toggle" onclick="openChatSessionsDrawer()" aria-label="سجل المحادثات" title="سجل المحادثات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg></button>
     <button type="button" id="liveVoiceBtn" class="live-voice-launch" aria-label="محادثة صوتية مباشرة" title="محادثة صوتية مباشرة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.8c0-.9.7-1.6 1.6-1.6h2.2c.7 0 1.3.5 1.5 1.2l.8 3.1c.2.7-.1 1.4-.7 1.8l-1.5 1.1a14.2 14.2 0 0 0 5.7 5.7l1.1-1.5c.4-.6 1.1-.9 1.8-.7l3.1.8c.7.2 1.2.8 1.2 1.5v2.2c0 .9-.7 1.6-1.6 1.6C10.7 20 4 13.3 4 5.4c0-.3.4-.6 1-.6Z"/></svg></button>
    </div>
    <div class="advisor-chat-context"><span class="advisor-context-icon">✦</span><div><b>أهلاً بك في مستشارك العقاري</b><small>اكتب سؤالك بالتفصيل، أو أرفق صورة لعقد أو مستند حتى نساعدك على فهمه.</small></div></div>
