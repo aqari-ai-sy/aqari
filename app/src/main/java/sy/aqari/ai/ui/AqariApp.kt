@@ -3115,11 +3115,11 @@ private fun ProfilePage(
                     Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             Box(
-                                Modifier.size(88.dp).clip(CircleShape).background(AqariGold.copy(alpha = 0.16f)),
+                                Modifier.size(92.dp).clip(RoundedCornerShape(26.dp)).background(AqariGold.copy(alpha = 0.16f)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (avatarBitmap != null) {
-                                    Image(bitmap = avatarBitmap, contentDescription = "الصورة الشخصية", modifier = Modifier.fillMaxSize().clip(CircleShape))
+                                    Image(bitmap = avatarBitmap, contentDescription = "الصورة الشخصية", modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(26.dp)))
                                 } else {
                                     Text(avatarSymbol, color = AqariGold, fontSize = 34.sp, fontWeight = FontWeight.Bold)
                                 }
