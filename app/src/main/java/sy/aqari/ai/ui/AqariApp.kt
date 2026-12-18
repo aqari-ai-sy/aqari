@@ -2242,7 +2242,10 @@ private fun ReverseRequestsPage(
                             if (!row.isNull("has_utilities")) addRequestDetail("المنافع", if (row.optBoolean("has_utilities")) "نعم" else "لا")
                             val budgetCurrencyLabel = currencyLabel(row.optString("currency"))
                             addRequestDetail("الميزانية", "من " + row.optString("budget_min") + " إلى " + row.optString("budget_max") + " " + budgetCurrencyLabel)
-                            addRequestDetail("السلفة الممكنة", row.optString("advance_max"))
+                            val possibleAdvance = row.optString("advance_max")
+                                .takeUnless { it.isBlank() || it == "null" }
+                                ?.let { "$it $budgetCurrencyLabel" }.orEmpty()
+                            addRequestDetail("السلفة الممكنة", possibleAdvance)
                             addRequestDetail("تفاصيل إضافية", row.optString("details"))
                             val offerCurrencyLabel = currencyLabel(row.optString("offer_currency", row.optString("currency")))
                             val offerAdvanceText = row.optString("advance_amount")
