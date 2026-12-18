@@ -694,7 +694,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
 @media(max-width:900px){#chat .advisor-workspace{grid-template-columns:minmax(0,1fr)}#chat .advisor-chatbox{min-height:74vh}#chat .advisor-messages{min-height:420px;max-height:calc(100vh - 360px)}#chat .advisor-tools-panel{display:none}}
 @media(max-width:600px){#chat .advisor-chatbox{min-height:calc(100dvh - 180px)}#chat .advisor-messages{min-height:calc(100dvh - 450px);max-height:calc(100dvh - 360px)}#chat .advisor-chat-head .chat-sessions-toggle{margin-left:3px}#chat .advisor-chat-head .live-voice-launch{margin-right:3px}}
 </style>
-</head>
+\n<style id="aqari-advisor-full-chat-and-header-actions">\n#chat .advisor-workspace{grid-template-columns:minmax(0,1fr)!important;gap:0!important}\n#chat .advisor-tools-panel{display:none!important}\n#chat .advisor-chatbox{width:100%;min-height:min(82vh,980px)}\n#chat .advisor-messages{flex:1;min-height:520px;max-height:none}\n#chat .advisor-chat-head .chat-new-head-btn{display:grid;place-items:center;width:39px;height:39px;margin-left:5px;border:1px solid #d9b36f55;border-radius:13px;background:#d9b36f12;color:#e6c47e;cursor:pointer}\n#chat .chat-new-head-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}\n#chat .chat-sessions-toggle svg{width:20px;height:20px}\n@media(max-width:600px){#chat .advisor-chatbox{min-height:calc(100dvh - 170px)}#chat .advisor-messages{min-height:calc(100dvh - 430px);max-height:none}}\n</style>\n</head>
 <body>
 <div id="snow-container" aria-hidden="true"></div>
 <div id="aqari-fireworks-layer" aria-hidden="true"><canvas id="aqari-fireworks-canvas"></canvas></div>
@@ -778,7 +778,8 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
     <div class="advisor-head-copy"><b>عقاري AI</b><div><span class="online"></span> جاهز للاستشارة</div></div>
     <div class="advisor-head-spacer"></div>
     <span class="advisor-private-label">محادثة خاصة</span>
-    <button type="button" id="chatSessionsToggle" class="chat-sessions-toggle" onclick="openChatSessionsDrawer()" aria-label="المحادثات السابقة" title="المحادثات السابقة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7M4 5v14"/></svg><span id="chatSessionsCount">0</span></button>
+    <button type="button" id="chatSessionsToggle" class="chat-sessions-toggle" onclick="openChatSessionsDrawer()" aria-label="سجل المحادثات" title="سجل المحادثات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg><span id="chatSessionsCount">0</span></button>
+    <button type="button" id="newChatHeadBtn" class="chat-new-head-btn" onclick="startNewChat()" aria-label="محادثة جديدة" title="محادثة جديدة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     <button type="button" id="liveVoiceBtn" class="live-voice-launch" aria-label="محادثة صوتية مباشرة" title="محادثة صوتية مباشرة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.8c0-.9.7-1.6 1.6-1.6h2.2c.7 0 1.3.5 1.5 1.2l.8 3.1c.2.7-.1 1.4-.7 1.8l-1.5 1.1a14.2 14.2 0 0 0 5.7 5.7l1.1-1.5c.4-.6 1.1-.9 1.8-.7l3.1.8c.7.2 1.2.8 1.2 1.5v2.2c0 .9-.7 1.6-1.6 1.6C10.7 20 4 13.3 4 5.4c0-.3.4-.6 1-.6Z"/></svg></button>
    </div>
    <div class="advisor-chat-context"><span class="advisor-context-icon">✦</span><div><b>أهلاً بك في مستشارك العقاري</b><small>اكتب سؤالك بالتفصيل، أو أرفق صورة لعقد أو مستند حتى نساعدك على فهمه.</small></div></div>
@@ -795,7 +796,6 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
     </div>
     <div class="composer-caption">Enter للإرسال · Shift + Enter لسطر جديد · التسجيل الصوتي متاح من زر الميكروفون</div>
    </div>
-   <div class="advisor-chat-footer"><button type="button" class="chat-new-btn" onclick="startNewChat()">＋ محادثة جديدة</button></div>
   </main>
   <aside class="panel chat-side advisor-tools-panel">
    <div class="advisor-tools-heading"><span>✦</span><div><b>كيف أقدر أساعدك؟</b><small>اختر موضوعاً للبدء</small></div></div>
@@ -806,7 +806,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
     <button class="suggest advisor-topic" onclick="quickAsk('ما الفرق القانوني بين أنواع الملكية العقارية في سوريا؟')"><span class="advisor-topic-icon">◇</span><span><b>أنواع الملكية</b><small>الطابو والحقوق العقارية</small></span><i>←</i></button>
    </div>
    <div class="advisor-side-note"><span>ⓘ</span><p>لإجابة أدق، اذكر المدينة ونوع العقار وطبيعة المعاملة، واحذف أي بيانات شخصية حساسة من المستندات.</p></div>
-   <div class="advisor-sessions-card"><div class="advisor-sessions-icon">◷</div><div><b>احتفظ بمتابعة استشاراتك</b><small>تجد محادثاتك السابقة أسفل نافذة الدردشة.</small></div></div>
+   <div class="advisor-sessions-card"><div class="advisor-sessions-icon">◷</div><div><b>احتفظ بمتابعة استشاراتك</b><small>افتح سجل المحادثات من أعلى نافذة الدردشة للعودة إلى استشاراتك السابقة.</small></div></div>
   </aside>
  </div>
  <div class="chat-sessions-backdrop" id="chatSessionsBackdrop" onclick="closeChatSessionsDrawer()" aria-hidden="true"></div>
