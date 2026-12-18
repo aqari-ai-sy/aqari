@@ -521,10 +521,30 @@ async function loadUsers(){
  try{const q=encodeURIComponent($('userSearch').value.trim()),d=await call('/api/admin/users?q='+q);host.replaceChildren();
   if(!d.users.length){host.textContent='لا توجد حسابات مطابقة.';return}
   d.users.forEach(u=>{
-   const meta='الهاتف: '+u.phone+' · التسجيل: '+new Date(u.created_at).toLocaleDateString('ar')+' · آخر نشاط: '+(u.last_activity?new Date(u.last_activity).toLocaleString('ar'):'لا يوجد')+' · '+(u.is_suspended?'موقوف':'نشط');
-   const suspend=adminButton(u.is_suspended?'إلغاء الإيقاف':'إيقاف الحساب',u.is_suspended?'secondary':'danger',async()=>{const reason=u.is_suspended?'':(prompt('سبب إيقاف الحساب:')||'');if(!u.is_suspended&&!reason)return;try{await call('/api/admin/users/'+u.id+'/status',{method:'POST',body:JSON.stringify({suspended:!u.is_suspended,reason})});await loadUsers()}catch(e){alert(e.message)}});
+   const status=u.is_suspended?(u.suspended_until?'معلّق حتى '+new Date(u.suspended_until).toLocaleString('ar'):'محظور نهائياً'):'نشط';
+   const meta='الهاتف: '+u.phone+' · التسجيل: '+new Date(u.created_at).toLocaleDateString('ar')+' · آخر نشاط: '+(u.last_activity?new Date(u.last_activity).toLocaleString('ar'):'لا يوجد')+' · الحالة: '+status+(u.is_suspended?' · السبب: '+(u.suspension_reason||'غير محدد'):'');
+   const actions=[];
+   if(u.is_suspended){
+    actions.push(adminButton('فك التعليق / الحظر','secondary',async()=>{if(!confirm('إعادة تفعيل هذا الحساب الآن؟'))return;try{await call('/api/admin/users/'+u.id+'/status',{method:'POST',body:JSON.stringify({action:'unblock'})});await loadUsers()}catch(e){alert(e.message)}}));
+   }else{
+    actions.push(adminButton('تعليق لمدة معينة','danger',async()=>{
+     const rawAmount=prompt('أدخل مدة التعليق كرقم صحيح (مثال: 3):','3');if(rawAmount===null)return;
+     const amount=Number(rawAmount);if(!Number.isInteger(amount)||amount<1||amount>8760){alert('أدخل رقماً صحيحاً من 1 إلى 8760.');return}
+     const unitChoice=prompt('اختر الوحدة بكتابة أحد الخيارات: ساعات، أيام، أسابيع','أيام');if(unitChoice===null)return;
+     const units={'ساعات':'hours','ساعة':'hours','أيام':'days','يوم':'days','أسابيع':'weeks','أسبوع':'weeks'};
+     const unit=units[unitChoice.trim()];if(!unit){alert('الوحدة غير صحيحة.');return}
+     const reason=prompt('اكتب سبب تعليق الحساب:','');if(reason===null)return;if(reason.trim().length<3){alert('سبب التعليق مطلوب.');return}
+     try{await call('/api/admin/users/'+u.id+'/status',{method:'POST',body:JSON.stringify({action:'suspend',amount,unit,reason:reason.trim()})});await loadUsers()}catch(e){alert(e.message)}
+    }));
+    actions.push(adminButton('حظر نهائي','danger',async()=>{
+     const reason=prompt('اكتب سبب الحظر النهائي:','');if(reason===null)return;if(reason.trim().length<3){alert('سبب الحظر مطلوب.');return}
+     if(!confirm('تأكيد الحظر النهائي لهذا الحساب؟'))return;
+     try{await call('/api/admin/users/'+u.id+'/status',{method:'POST',body:JSON.stringify({action:'ban',reason:reason.trim()})});await loadUsers()}catch(e){alert(e.message)}
+    }));
+   }
    const business=adminButton(u.is_business_account?'إلغاء الحساب التجاري':'تفعيل حساب تجاري','secondary',async()=>{let expires_at=null;if(!u.is_business_account){const date=prompt('تاريخ انتهاء الاشتراك بصيغة YYYY-MM-DD (اتركه فارغاً لاشتراك مفتوح):','');if(date===null)return;expires_at=date?new Date(date+'T23:59:59Z').toISOString():null}try{await call('/api/admin/users/'+u.id+'/business',{method:'POST',body:JSON.stringify({enabled:!u.is_business_account,expires_at})});await loadUsers()}catch(e){alert(e.message)}});
-   adminCard(host,(u.name||'مستخدم دون اسم')+' · #'+u.id,meta,[suspend,business]);
+   actions.push(business);
+   adminCard(host,(u.name||'مستخدم دون اسم')+' · #'+u.id,meta,actions);
   });
  }catch(e){host.textContent=e.message}
 }
