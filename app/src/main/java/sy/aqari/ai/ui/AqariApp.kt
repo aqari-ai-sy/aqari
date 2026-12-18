@@ -2153,7 +2153,7 @@ private fun ReverseRequestsPage(
                                         .put("area_m2", if (propertyType == "شقة" && requestKind == "استئجار") null else areaM2.toDoubleOrNull())
                                         .put("rooms_count", null).put("rooms_text", rooms.trim()).put("budget_min", budgetMin.toDoubleOrNull())
                                         .put("budget_max", budget.toDoubleOrNull()).put("currency", budgetCurrency)
-                                        .put("advance_max", if (requestKind == "استئجار") advanceMax.trim().take(120).ifBlank { null } else null)
+                                        .put("advance_max", if (requestKind == "استئجار") advanceMax.trim().take(120).takeIf { it.isNotBlank() } else null)
                                         .put("specifications", spec).put("details", details.trim())
                                     try {
                                         val response = AqariApi.createReverseRequest(context, body)
@@ -2291,7 +2291,7 @@ private fun ReverseRequestsPage(
                                 scope.launch {
                                     busy = true
                                     try {
-                                        val response = AqariApi.submitOffer(context, requestId, offerPrice.toDoubleOrNull()!!, offerCurrency, offerDescription.trim(), offerAdvance.trim().take(120).ifBlank { null })
+                                        val response = AqariApi.submitOffer(context, requestId, offerPrice.toDoubleOrNull()!!, offerCurrency, offerDescription.trim(), offerAdvance.trim().take(120).takeIf { it.isNotBlank() })
                                         message = response.optString("message", response.optString("_error", "تعذر إرسال العرض"))
                                         if (response.optBoolean("success")) { offerPrice = ""; offerAdvance = ""; offerDescription = ""; reload() }
                                     } catch (e: Exception) {
