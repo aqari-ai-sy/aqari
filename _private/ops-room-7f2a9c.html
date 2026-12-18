@@ -732,7 +732,7 @@ async function loadCladdingPrices(){
    $(ids.price).value=item.price??'';
    $(ids.currency).value=item.currency==='SYP'?'SYP':'USD';
   });
-  $('claddingPricesUpdated').textContent=prices.updatedAt?'آخر حفظ: '+new Date(prices.updatedAt).toLocaleString('ar'):'لم تُحفظ أسعار مخصصة بعد؛ القيم المعروضة هي القيم الافتراضية الحالية.';
+  $('claddingPricesUpdated').textContent=prices.updatedAt?'آخر حفظ: '+new Date(prices.updatedAt).toLocaleString('ar'):'لم تُضبط أسعار الإكساء بعد. أدخل سعراً وعملة لكل مستوى ثم احفظ.';
   notice('claddingPricesNotice','تم تحميل أسعار الإكساء.');
  }catch(error){notice('claddingPricesNotice',error.message,true)}
  finally{if(button)button.disabled=false}
