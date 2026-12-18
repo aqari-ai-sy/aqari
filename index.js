@@ -2201,6 +2201,19 @@ app.post('/api/admin/duplicate-accounts/:hash/warn', requireAdmin, async(req,res
   res.json({success:true,sent_count:phones.rowCount,phones:phones.rows.map(x=>x.phone)});
  }catch(e){console.error('Duplicate device warning:',e.message);res.status(500).json({error:'تعذر إرسال التحذير'});}
 });
+app.post('/api/admin/duplicate-accounts/ip/:hash/warn', requireAdmin, async(req,res)=>{
+ const hash=String(req.params.hash||''),message=String(req.body?.message||'').trim().slice(0,2000);
+ if(!/^[a-f0-9]{64}$/.test(hash)||message.length<5)return res.status(400).json({error:'بيانات التحذير غير صالحة'});
+ try{await duplicateAccountsSchemaReady;const r=await pool.query('SELECT DISTINCT phone FROM account_ip_activity WHERE ip_hash=$1',[hash]);if(!r.rowCount)return res.status(404).json({error:'لا توجد حسابات مسجلة على عنوان IP هذا'});for(const x of r.rows)await pool.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type) VALUES($1,'تحذير من إدارة عقاري AI',$2,'account_warning')",[x.phone,message]);res.json({success:true,sent_count:r.rowCount});}
+ catch(e){console.error('Shared IP warning:',e.message);res.status(500).json({error:'تعذر إرسال التحذير'});}
+});
+app.post('/api/admin/duplicate-accounts/ip/:hash/control', requireAdmin, async(req,res)=>{
+ const hash=String(req.params.hash||''),reason=String(req.body?.reason||'').trim().slice(0,500),durationHours=req.body?.durationHours===null?null:Number(req.body?.durationHours);
+ if(!/^[a-f0-9]{64}$/.test(hash)||reason.length<3)return res.status(400).json({error:'سبب الحظر مطلوب'});
+ if(durationHours!==null&&(!Number.isFinite(durationHours)||durationHours<1||durationHours>8760))return res.status(400).json({error:'مدة الحظر غير صالحة'});
+ try{await accountSuspensionSchemaReady;await duplicateAccountsSchemaReady;const phones=await pool.query('SELECT DISTINCT phone FROM account_ip_activity WHERE ip_hash=$1',[hash]);if(!phones.rowCount)return res.status(404).json({error:'لا توجد حسابات مسجلة على عنوان IP هذا'});const values=phones.rows.map(x=>x.phone);const until=durationHours===null?null:new Date(Date.now()+durationHours*3600000);const r=await pool.query("UPDATE users SET is_suspended=TRUE,suspension_reason=$2,suspended_at=NOW(),suspended_until=$3,session_version=session_version+1 WHERE phone=ANY($1::text[]) RETURNING id,phone",[values,reason,until]);res.json({success:true,blocked_count:r.rowCount,blocked_phones:r.rows.map(x=>x.phone),blocked_until:until});}
+ catch(e){console.error('Shared IP account control:',e.message);res.status(500).json({error:'تعذر حظر الحسابات المرتبطة بعنوان IP'});}
+});
 app.put('/api/admin/duplicate-accounts/warning-template', requireAdmin, async(req,res)=>{
  const message=String(req.body?.message||'').trim().slice(0,2000);
  if(message.length<5)return res.status(400).json({error:'اكتب نموذج تحذير صالحاً'});
