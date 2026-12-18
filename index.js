@@ -1042,20 +1042,22 @@ app.get('/health', async (req, res) => {
 });
 
 let rateCache = { data: null, ts: 0 };
-app.get('/api/get-rate', async (req, res) => {
+app.get('/api/get-rate', async (_req, res) => {
   const now = Date.now();
-  if (rateCache.data && now - rateCache.ts < 30000) {
-    return res.json(rateCache.data);
-  }
+  res.set('Cache-Control', 'no-store');
+  if (rateCache.data && now - rateCache.ts < 30000) return res.json(rateCache.data);
   try {
     const response = await axios.get('https://lirascope.syria-cloud.sy/api/v1/rates/latest', { timeout: 10000 });
-    const payload = { ...response.data, aqariFetchedAt: new Date(now).toISOString() };
+    const fetchedAt = new Date(now).toISOString();
+    const payload = response.data && typeof response.data === 'object' && !Array.isArray(response.data)
+      ? { ...response.data, fetchedAt }
+      : { marketRates: [], cbsRates: [], fetchedAt };
     rateCache = { data: payload, ts: now };
-    res.json(payload);
+    return res.json(payload);
   } catch (error) {
     console.error('Rate fetch error:', error.message);
     if (rateCache.data) return res.json(rateCache.data);
-    res.status(500).json({ error: 'فشل جلب السعر' });
+    return res.status(500).json({ error: 'فشل جلب السعر' });
   }
 });
 
