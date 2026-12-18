@@ -1123,6 +1123,7 @@ private fun AdvisorPage(context: Context) {
     var liveMuted by remember { mutableStateOf(false) }
     var showLiveCallCard by remember { mutableStateOf(false) }
     var showVoiceMenu by remember { mutableStateOf(false) }
+    var liveAudioLevel by remember { mutableFloatStateOf(0f) }
     var selectedVoice by remember { mutableStateOf("Aoede") }
     var isRecording by remember { mutableStateOf(false) }
     var audioRecorder by remember { mutableStateOf<MediaRecorder?>(null) }
@@ -1270,7 +1271,8 @@ private fun AdvisorPage(context: Context) {
         LiveVoiceClient(context,
             onStatus = { liveStatus = it },
             onTranscript = { liveTranscript = it },
-            onError = { liveStatus = it; liveActive = false }
+            onError = { liveStatus = it; liveActive = false },
+            onAudioLevel = { liveAudioLevel = it }
         )
     }
     val livePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -1323,22 +1325,6 @@ private fun AdvisorPage(context: Context) {
             }) { Icon(Icons.Outlined.History, contentDescription = "المحادثات السابقة", tint = AqariGold) }
             IconButton(onClick = { showLiveCallCard = true }) {
                 Icon(Icons.Outlined.HeadsetMic, contentDescription = "فتح المكالمة الصوتية", tint = AqariGold)
-            }
-        }
-        if (liveActive || liveTranscript.isNotBlank()) {
-            Card(colors = CardDefaults.cardColors(containerColor = AqariSurface), shape = RoundedCornerShape(13.dp)) {
-                Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(liveStatus, color = AqariGold, fontSize = 11.sp, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { selectedVoice = when (selectedVoice) { "Aoede" -> "Leda"; "Leda" -> "Puck"; else -> "Aoede" } }) {
-                            Text(when (selectedVoice) { "Leda" -> "ليدا — شاب"; "Puck" -> "باك — مرح"; else -> "أويدي — ناعم" }, color = AqariGold, fontSize = 10.sp)
-                        }
-                        if (liveActive) TextButton(onClick = { liveMuted = !liveMuted; liveClient.setMuted(liveMuted) }) {
-                            Text(if (liveMuted) "إلغاء الكتم" else "كتم", color = AqariGold, fontSize = 10.sp)
-                        }
-                    }
-                    if (liveTranscript.isNotBlank()) Text(liveTranscript, color = AqariText, fontSize = 11.sp, lineHeight = 17.sp)
-                }
             }
         }
         if (showSavedSessions) {
@@ -1472,7 +1458,7 @@ private fun AdvisorPage(context: Context) {
                     Box(Modifier.size(220.dp), contentAlignment = Alignment.Center) {
                         Canvas(Modifier.fillMaxSize()) {
                             val center = Offset(size.width / 2f, size.height / 2f)
-                            val radius = size.minDimension * 0.28f
+                            val radius = size.minDimension * 0.28f + liveAudioLevel * 32.dp.toPx()
                             for (i in 0..3) {
                                 drawCircle(
                                     color = AqariGold.copy(alpha = 0.20f - i * 0.025f),
