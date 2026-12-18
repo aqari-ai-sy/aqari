@@ -78,8 +78,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.statusBarColor = android.graphics.Color.rgb(9, 11, 16)
-        window.navigationBarColor = android.graphics.Color.rgb(9, 11, 16)
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
         consumeNotificationIntent(intent)
         PushNotifications.createChannel(this)
         setContent {
@@ -105,8 +105,12 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-                Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), color = MaterialTheme.colorScheme.background) {
-                    if (showSplash) AqariSplashScreen() else AqariApp(notificationNavigationRequest, notificationRequestId, notificationOfferId, notificationType)
+                if (showSplash) {
+                    Box(Modifier.fillMaxSize()) { AqariSplashScreen() }
+                } else {
+                    Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), color = MaterialTheme.colorScheme.background) {
+                        AqariApp(notificationNavigationRequest, notificationRequestId, notificationOfferId, notificationType)
+                    }
                 }
             }
         }
@@ -122,28 +126,36 @@ class MainActivity : ComponentActivity() {
 private fun AqariSplashScreen() {
     val pulse = rememberInfiniteTransition(label = "aqari-splash")
     val scale by pulse.animateFloat(
-        initialValue = 0.96f, targetValue = 1.04f,
-        animationSpec = infiniteRepeatable(tween(1100), RepeatMode.Reverse),
+        initialValue = 0.97f, targetValue = 1.03f,
+        animationSpec = infiniteRepeatable(tween(1300), RepeatMode.Reverse),
         label = "logo-pulse"
     )
-    Box(
-        Modifier.fillMaxSize().background(Color(0xFF090B10)),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Box(Modifier.fillMaxSize()) {
+        Image(
+            painter = painterResource(id = R.drawable.aqari_splash),
+            contentDescription = "خلفية شاشة افتتاحية عقاري AI",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        Box(Modifier.fillMaxSize().background(Color(0x33060910)))
+        Column(
+            modifier = Modifier.align(Alignment.Center).padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             Image(
                 painter = painterResource(id = R.drawable.aqari_logo),
                 contentDescription = "شعار عقاري AI",
-                modifier = Modifier.size(136.dp).scale(scale),
+                modifier = Modifier.size(176.dp).scale(scale),
                 contentScale = ContentScale.Fit
             )
             Text("عقاري AI", color = AqariGold, fontSize = 30.sp, fontWeight = FontWeight.Black)
-            Text("المستشار العقاري الذكي", color = Color(0xFFCBC6B8), fontSize = 14.sp)
-            Text("الإصدار ${BuildConfig.VERSION_NAME}", color = Color(0xFF8C8D92), fontSize = 12.sp, modifier = Modifier.padding(top = 18.dp))
+            Text("المستشار العقاري الذكي", color = Color(0xFFE2E4E7), fontSize = 14.sp)
+            Text("الإصدار ${BuildConfig.VERSION_NAME}", color = Color(0xFFB7C0C8), fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp))
             androidx.compose.material3.LinearProgressIndicator(
-                modifier = Modifier.fillMaxWidth(0.48f).padding(top = 8.dp),
+                modifier = Modifier.fillMaxWidth(0.46f).padding(top = 7.dp),
                 color = AqariGold,
-                trackColor = Color(0xFF302719)
+                trackColor = Color(0xFF26343C)
             )
         }
     }
