@@ -119,6 +119,39 @@ private enum class AppPage(val title: String, val icon: ImageVector) {
 
 private const val SUPPORT_PHONE = "963950509594"
 
+private val LIVE_VOICE_OPTIONS = listOf(
+    "Zephyr" to "زيفير — مشرق",
+    "Puck" to "باك — مرح",
+    "Charon" to "شارون — واضح",
+    "Kore" to "كوري — حازم",
+    "Fenrir" to "فينرير — حماسي",
+    "Leda" to "ليدا — شاب",
+    "Orus" to "أوروس — حازم وعميق",
+    "Aoede" to "أويدي — ناعم",
+    "Callirrhoe" to "كاليروهي — هادئ",
+    "Autonoe" to "أوتونوئي — مشرق",
+    "Enceladus" to "إنسيلادوس — هادئ ونَفَسي",
+    "Iapetus" to "يابيتوس — واضح",
+    "Umbriel" to "أمبرييل — عفوي",
+    "Algieba" to "ألجيبا — سلس",
+    "Despina" to "ديسبينا — سلس وهادئ",
+    "Erinome" to "إيرينومي — صافي",
+    "Algenib" to "ألجنيب — أجش",
+    "Rasalgethi" to "راسالغيتي — إخباري",
+    "Laomedeia" to "لاوميديا — متحمس",
+    "Achernar" to "أخرنار — ناعم جداً",
+    "Alnilam" to "ألنيلام — حازم",
+    "Schedar" to "شيدار — متوازن",
+    "Gacrux" to "غاكروكس — ناضج",
+    "Pulcherrima" to "بولشيريما — مباشر",
+    "Achird" to "أخيرد — ودود",
+    "Zubenelgenubi" to "زوبن الجنوبي — عفوي",
+    "Vindemiatrix" to "فينديمياتريكس — لطيف",
+    "Sadachbia" to "ساداخبيا — حيوي",
+    "Sadaltager" to "سادالتاجر — خبير",
+    "Sulafat" to "سولافات — دافئ"
+)
+
 @Composable
 fun AqariApp(notificationNavigationRequest: Int = 0) {
     var page by remember { mutableStateOf(if (notificationNavigationRequest > 0) AppPage.NOTIFICATIONS else AppPage.HOME) }
@@ -1434,7 +1467,7 @@ private fun AdvisorPage(context: Context) {
                         OutlinedButton(onClick = { showVoiceMenu = true }, border = androidx.compose.foundation.BorderStroke(1.dp, AqariGold), colors = ButtonDefaults.outlinedButtonColors(contentColor = AqariGold)) {
                             Icon(Icons.Outlined.RecordVoiceOver, null)
                             Spacer(Modifier.width(7.dp))
-                            Text([["Zephyr","زيفير — مشرق"],["Puck","باك — مرح"],["Charon","شارون — واضح"],["Kore","كوري — حازم"],["Fenrir","فينرير — حماسي"],["Leda","ليدا — شاب"],["Orus","أوروس — حازم وعميق"],["Aoede","أويدي — ناعم"],["Callirrhoe","كاليروهي — هادئ"],["Autonoe","أوتونوئي — مشرق"],["Enceladus","إنسيلادوس — هادئ ونَفَسي"],["Iapetus","يابيتوس — واضح"],["Umbriel","أمبرييل — عفوي"],["Algieba","ألجيبا — سلس"],["Despina","ديسبينا — سلس وهادئ"],["Erinome","إيرينومي — صافي"],["Algenib","ألجنيب — أجش"],["Rasalgethi","راسالغيتي — إخباري"],["Laomedeia","لاوميديا — متحمس"],["Achernar","أخرنار — ناعم جداً"],["Alnilam","ألنيلام — حازم"],["Schedar","شيدار — متوازن"],["Gacrux","غاكروكس — ناضج"],["Pulcherrima","بولشيريما — مباشر"],["Achird","أخيرد — ودود"],["Zubenelgenubi","زوبن الجنوبي — عفوي"],["Vindemiatrix","فينديمياتريكس — لطيف"],["Sadachbia","ساداخبيا — حيوي"],["Sadaltager","سادالتاجر — خبير"],["Sulafat","سولافات — دافئ"]].firstOrNull { it.first == selectedVoice }?.second ?: selectedVoice)
+                            Text(LIVE_VOICE_OPTIONS.firstOrNull { it.first == selectedVoice }?.second ?: selectedVoice)
                             Icon(Icons.Outlined.ExpandMore, null)
                         }
                         DropdownMenu(
@@ -1443,38 +1476,7 @@ private fun AdvisorPage(context: Context) {
                             modifier = Modifier.background(Color(0xFF171719)),
                             containerColor = Color(0xFF171719)
                         ) {
-                            listOf(
-                                "Zephyr" to "زيفير — مشرق",
-                                "Puck" to "باك — مرح",
-                                "Charon" to "شارون — واضح",
-                                "Kore" to "كوري — حازم",
-                                "Fenrir" to "فينرير — حماسي",
-                                "Leda" to "ليدا — شاب",
-                                "Orus" to "أوروس — حازم وعميق",
-                                "Aoede" to "أويدي — ناعم",
-                                "Callirrhoe" to "كاليروهي — هادئ",
-                                "Autonoe" to "أوتونوئي — مشرق",
-                                "Enceladus" to "إنسيلادوس — هادئ ونَفَسي",
-                                "Iapetus" to "يابيتوس — واضح",
-                                "Umbriel" to "أمبرييل — عفوي",
-                                "Algieba" to "ألجيبا — سلس",
-                                "Despina" to "ديسبينا — سلس وهادئ",
-                                "Erinome" to "إيرينومي — صافي",
-                                "Algenib" to "ألجنيب — أجش",
-                                "Rasalgethi" to "راسالغيتي — إخباري",
-                                "Laomedeia" to "لاوميديا — متحمس",
-                                "Achernar" to "أخرنار — ناعم جداً",
-                                "Alnilam" to "ألنيلام — حازم",
-                                "Schedar" to "شيدار — متوازن",
-                                "Gacrux" to "غاكروكس — ناضج",
-                                "Pulcherrima" to "بولشيريما — مباشر",
-                                "Achird" to "أخيرد — ودود",
-                                "Zubenelgenubi" to "زوبن الجنوبي — عفوي",
-                                "Vindemiatrix" to "فينديمياتريكس — لطيف",
-                                "Sadachbia" to "ساداخبيا — حيوي",
-                                "Sadaltager" to "سادالتاجر — خبير",
-                                "Sulafat" to "سولافات — دافئ"
-                            ).forEach { (voice, label) ->
+                            LIVE_VOICE_OPTIONS.forEach { (voice, label) ->
                                 DropdownMenuItem(
                                     text = { Text(label, color = if (selectedVoice == voice) AqariGold else AqariText) },
                                     onClick = { selectedVoice = voice; showVoiceMenu = false },
