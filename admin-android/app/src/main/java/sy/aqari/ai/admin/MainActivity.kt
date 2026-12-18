@@ -399,6 +399,12 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
                         val action=if(active) "unblock" else "ban"
                         send("/api/admin/business-accounts/"+item.optString("id")+"/control",JSONObject().put("action",action).put("reason","إجراء إداري من تطبيق الإدارة"))
                     } } }
+                    "duplicateAccounts" -> { { active -> scope.launch {
+                        val isIp=item.optString("_kind")=="ip"
+                        val path=if(isIp) "/api/admin/duplicate-accounts/ip/"+item.optString("ip_hash")+"/control" else "/api/admin/duplicate-accounts/"+item.optString("device_hash")+"/control"
+                        val body=if(isIp) JSONObject().put("reason","حظر إداري بسبب مشاركة عنوان الشبكة").put("durationHours",JSONObject.NULL) else JSONObject().put("blocked",active).put("reason","حظر إداري من تطبيق عقاري AI").put("durationHours",JSONObject.NULL)
+                        send(path,body)
+                    } } }
                     else -> null
                 },
                 onAction=when(section.id) {
@@ -407,7 +413,16 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
                     } } }
                     "releases" -> { { _ -> scope.launch { send("/api/admin/releases/"+item.optString("id")+"/notify",JSONObject()) } } }
                     "reverseRequests" -> { { action -> scope.launch {
-                        send("/api/admin/reverse-requests/"+item.optString("id")+"/action",JSONObject().put("action",action))
+                        val parts=action.split("#")
+                        val body=JSONObject().put("action",parts[0])
+                        if(parts.size>1) body.put("offer_id",parts[1].toLongOrNull() ?: 0)
+                        send("/api/admin/reverse-requests/"+item.optString("id")+"/action",body)
+                    } } }
+                    "duplicateAccounts" -> { { _ -> scope.launch {
+                        val isIp=item.optString("_kind")=="ip"
+                        val path=if(isIp) "/api/admin/duplicate-accounts/ip/"+item.optString("ip_hash")+"/warn" else "/api/admin/duplicate-accounts/"+item.optString("device_hash")+"/warn"
+                        val message=item.optString("_warningTemplate").ifBlank { "تنبيه من إدارة عقاري AI: رصد النظام نشاطاً مشتركاً بين عدة حسابات. يرجى مراجعة سياسة استخدام الحسابات." }
+                        send(path,JSONObject().put("message",message))
                     } } }
                     "ai" -> { { _ -> scope.launch { send("/api/admin/ai-activity/read",JSONObject()) } } }
                     else -> null
@@ -435,9 +450,9 @@ private fun extractRecords(data:JSONObject,key:String):JSONArray {
     if(key=="devices") {
         val arr=JSONArray()
         val a=data.optJSONArray("devices") ?: JSONArray()
-        val b=data.optJSONArray("ipCandidates") ?: JSONArray()
-        for(i in 0 until a.length()) arr.put(a.opt(i))
-        for(i in 0 until b.length()) arr.put(b.opt(i))
+        val b=data.optJSONArray("sharedIpCandidates") ?: JSONArray()
+        for(i in 0 until a.length()) { val row=a.optJSONObject(i) ?: JSONObject(); row.put("_kind","device"); row.put("_warningTemplate",data.optString("warningTemplate")); arr.put(row) }
+        for(i in 0 until b.length()) { val row=b.optJSONObject(i) ?: JSONObject(); row.put("_kind","ip"); row.put("_warningTemplate",data.optString("warningTemplate")); arr.put(row) }
         return arr
     }
     if(key=="recent" && data.optJSONArray("recent")!=null) return data.optJSONArray("recent")!!
@@ -500,6 +515,26 @@ private fun RecordCard(title:String,item:JSONObject,section:String,onEdit:(()->U
                     }
                 }
             }
+            if(section=="reverseRequests") {
+                val offers=item.optJSONArray("offers") ?: JSONArray()
+                if(offers.length()>0) {
+                    Text("عروض المكاتب",color=Gold,fontSize=12.sp,fontWeight=FontWeight.Bold)
+                    for(i in 0 until offers.length()) {
+                        val offer=offers.optJSONObject(i) ?: JSONObject()
+                        Column(Modifier.fillMaxWidth().background(Panel2,RoundedCornerShape(12.dp)).padding(10.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                            Text(offer.optString("office_name","مكتب عقاري")+" · "+offer.optString("price")+" "+formatValue("currency",offer.opt("currency")),color=Color.White,fontSize=12.sp,fontWeight=FontWeight.SemiBold)
+                            Text(offer.optString("description"),color=Muted,fontSize=11.sp)
+                            Text("الحالة: "+displayStatus(offer.optString("status")),color=Muted,fontSize=10.sp)
+                            Row(horizontalArrangement=Arrangement.spacedBy(2.dp)) {
+                                TextButton(onClick={onAction?.invoke("suspend_offer#"+offer.optString("id"))}) { Text("تعليق",fontSize=10.sp) }
+                                TextButton(onClick={onAction?.invoke("activate_offer#"+offer.optString("id"))}) { Text("تفعيل",fontSize=10.sp) }
+                                TextButton(onClick={onAction?.invoke("reject_offer#"+offer.optString("id"))}) { Text("رفض",fontSize=10.sp) }
+                                TextButton(onClick={onAction?.invoke("delete_offer#"+offer.optString("id"))}) { Text("حذف",color=Red,fontSize=10.sp) }
+                            }
+                        }
+                    }
+                }
+            }
             if(onEdit!=null || onDelete!=null || onToggle!=null || onAction!=null) {
                 HorizontalDivider(color=Panel2)
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalAlignment=Alignment.CenterVertically) {
@@ -519,6 +554,7 @@ private fun RecordCard(title:String,item:JSONObject,section:String,onEdit:(()->U
                                 TextButton(onClick={onAction(v)}) { Text(t,fontSize=10.sp) }
                             }
                         }
+                        "duplicateAccounts" -> TextButton(onClick={onAction("warn")}) { Text("إرسال تحذير للحسابات المرتبطة",fontSize=10.sp) }
                         "releases" -> TextButton(onClick={onAction("notify")}) { Text("إرسال إشعار التحديث",fontSize=11.sp) }
                         "ai" -> TextButton(onClick={onAction("read")}) { Text("تحديد كمقروء",fontSize=11.sp) }
                     }
