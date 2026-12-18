@@ -134,6 +134,8 @@ class LiveVoiceClient(
                         }
                         val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
                         socket?.send(JSONObject().put("type", "audio").put("data", encoded).toString())
+                    } else {
+                        mainHandler.post { onAudioLevel(0f) }
                     }
                 }
             }.apply { name = "aqari-live-audio-capture"; start() }
@@ -156,7 +158,11 @@ class LiveVoiceClient(
             onTranscript((if (inputTranscript.isNotEmpty()) "أنت: " + inputTranscript.toString().trim() + "\n" else "") +
                 "عقاري AI: " + outputTranscript.toString().trim())
         }
-        val turn = content.optJSONObject("modelTurn")?.optJSONArray("parts") ?: return
+        val turn = content.optJSONObject("modelTurn")?.optJSONArray("parts")
+        if (turn == null) {
+            if (content.optBoolean("turnComplete") || content.optBoolean("interrupted")) mainHandler.post { onAudioLevel(0f) }
+            return
+        }
         for (i in 0 until turn.length()) {
             val part = turn.optJSONObject(i) ?: continue
             val inline = part.optJSONObject("inlineData") ?: continue
@@ -180,6 +186,7 @@ class LiveVoiceClient(
                 player?.write(pcm, 0, pcm.size)
             }
         }
+        if (content.optBoolean("turnComplete") || content.optBoolean("interrupted")) mainHandler.post { onAudioLevel(0f) }
         if (content.optBoolean("interrupted")) {
             player?.pause(); player?.flush(); player?.play()
             onStatus("سمعتك — تفضل كمل حديثك")
