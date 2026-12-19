@@ -695,7 +695,33 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
 @media(max-width:900px){#chat .advisor-workspace{grid-template-columns:minmax(0,1fr)}#chat .advisor-chatbox{min-height:74vh}#chat .advisor-messages{min-height:420px;max-height:calc(100vh - 360px)}#chat .advisor-tools-panel{display:none}}
 @media(max-width:600px){#chat .advisor-chatbox{min-height:calc(100dvh - 180px)}#chat .advisor-messages{min-height:calc(100dvh - 450px);max-height:calc(100dvh - 360px)}#chat .advisor-chat-head .chat-sessions-toggle{margin-left:3px}#chat .advisor-chat-head .live-voice-launch{margin-right:3px}}
 </style>
-<style id="aqari-topbar-brand-v1">.topbar{position:sticky}.topbar-leading{display:flex;align-items:center;gap:12px;min-width:0}.topbar-brand{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-decoration:none;white-space:nowrap;z-index:3}@media(max-width:650px){.topbar-brand{font-size:14px;letter-spacing:1.4px}.topbar-leading{gap:7px}.topbar .crumb{display:none}.top-actions{gap:5px}.top-actions>#topNotificationBell,.top-actions>#themeToggle,.top-profile-button{width:34px;height:34px;min-width:34px;padding:6px}}@media(max-width:370px){.topbar-brand{font-size:12px;letter-spacing:1px}.top-actions{gap:3px}}</style></head>
+<style id="aqari-topbar-brand-v1">
+.topbar{position:sticky}
+.topbar-leading{display:flex;align-items:center;gap:12px;min-width:0}
+.topbar .topbar-brand{
+ position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+ z-index:3;display:inline-block;white-space:nowrap;text-decoration:none;
+ color:#d7ad62!important;font-size:19px;font-weight:900;letter-spacing:2px;
+ line-height:1.2;text-shadow:0 1px 0 #5a401c,0 0 12px #d7ad6240;
+ -webkit-text-fill-color:#d7ad62
+}
+.topbar .topbar-brand:hover,.topbar .topbar-brand:focus{color:#f0cf87!important;-webkit-text-fill-color:#f0cf87}
+.topbar .top-profile-button{
+ box-sizing:border-box!important;width:38px!important;height:38px!important;min-width:38px!important;
+ padding:7px!important;display:inline-flex;align-items:center;justify-content:center;
+ border:1px solid #d7ad62!important;border-radius:50%!important;
+ background:#08090b!important;color:#d7ad62!important;box-shadow:0 0 0 1px #d7ad6218!important;
+}
+.topbar .top-profile-button svg{display:block;width:22px;height:22px;fill:none!important;stroke:#d7ad62!important;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.topbar .top-profile-button:hover{background:#15120d!important;border-color:#f0cf87!important;color:#f0cf87!important}
+@media(max-width:650px){
+ .topbar .topbar-brand{font-size:14px;letter-spacing:1.4px;font-weight:900}
+ .topbar-leading{gap:7px}.topbar .crumb{display:none}.top-actions{gap:5px}
+ .top-actions>#topNotificationBell,.top-actions>#themeToggle,.topbar .top-profile-button{width:34px!important;height:34px!important;min-width:34px!important;padding:6px!important}
+ .topbar .top-profile-button svg{width:21px;height:21px}
+}
+@media(max-width:370px){.topbar .topbar-brand{font-size:12px;letter-spacing:1px}.top-actions{gap:3px}}
+</style></head>
 <body>
 <div id="snow-container" aria-hidden="true"></div>
 <div id="aqari-fireworks-layer" aria-hidden="true"><canvas id="aqari-fireworks-canvas"></canvas></div>
