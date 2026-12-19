@@ -3273,6 +3273,11 @@ app.get('/api/notifications',requireSession,async(req,res)=>{
  try{const r=await pool.query('SELECT id,title,message,notification_type,related_id,related_offer_id,target_page,read_at,created_at FROM user_notifications WHERE recipient_phone=$1 ORDER BY created_at DESC LIMIT 100',[req.authPhone]);res.set('Cache-Control','no-store');res.json({success:true,notifications:r.rows});}
  catch(error){console.error('Notifications List Error:',error.message);res.status(500).json({error:'تعذر تحميل الإشعارات'});}
 });
+app.delete('/api/notifications',requireSession,async(req,res)=>{
+ await reverseRequestsSchemaReady;
+ try{const r=await pool.query('DELETE FROM user_notifications WHERE recipient_phone=$1',[req.authPhone]);res.json({success:true,deleted_count:r.rowCount});}
+ catch(error){console.error('Notifications Delete All Error:',error.message);res.status(500).json({error:'تعذر حذف الإشعارات'});}
+});
 app.post('/api/notifications/read-all',requireSession,async(req,res)=>{
  await reverseRequestsSchemaReady;
  try{const r=await pool.query('UPDATE user_notifications SET read_at=NOW() WHERE recipient_phone=$1 AND read_at IS NULL RETURNING id',[req.authPhone]);res.json({success:true,updated_count:r.rowCount});}
