@@ -1379,7 +1379,7 @@ app.post('/api/admin/notifications/send', requireAdmin, async(req,res)=>{
  const message=String(req.body?.message||'').trim().slice(0,2000);
  const audience=String(req.body?.audience||'all');
  const targetPhone=String(req.body?.phone||'').trim();
- const allowedTargetPages=new Set(['home','chat','agencies','reverseRequests','notifications','publish','whatsappOffers','card','compare','cladding','shares','checklist','adgen','exchange','contract','tools','contact','myads','complaints','profile','appdownload','referral','privacy','terms']);
+ const allowedTargetPages=new Set(['home','chat','agencies','reverseRequests','notifications','publish','legaltools','tools','calculator','whatsappOffers','card','compare','cladding','shares','checklist','adgen','exchange','contract','tools','contact','myads','complaints','profile','appdownload','referral','privacy','terms']);
  const targetPage=String(req.body?.target_page||'').trim();
  if(targetPage&&!allowedTargetPages.has(targetPage))return res.status(400).json({error:'وجهة الإشعار غير صالحة'});
  if(title.length<2||message.length<2)return res.status(400).json({error:'اكتب عنوان الإشعار ونصه أولاً'});
