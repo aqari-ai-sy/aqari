@@ -22,7 +22,7 @@ const ALLOWED_ORIGINS = new Set([
 app.use(cors({
   origin: (origin, callback) => callback(null, !origin || ALLOWED_ORIGINS.has(origin)),
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Aqari-Device-Id', 'X-Aqari-Platform'],
   maxAge: 600
 }));
 app.use(express.json({ limit: '12mb' }));
