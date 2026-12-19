@@ -1126,24 +1126,99 @@ app.get('/health', async (req, res) => {
   }
 });
 
+// Exchange-rate cache: serve the last verified response while refreshing in the background.
+// This avoids repeatedly hitting LiraScope when users refresh the page or several clients open it.
+const RATE_CACHE_TTL_MS = 5 * 60 * 1000;
+const RATE_STALE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const RATE_DEFAULT_COOLDOWN_MS = 2 * 60 * 1000;
 let rateCache = { data: null, ts: 0 };
-app.get('/api/get-rate', async (_req, res) => {
-  const now = Date.now();
-  res.set('Cache-Control', 'no-store');
-  if (rateCache.data && now - rateCache.ts < 30000) return res.json(rateCache.data);
-  try {
-    const response = await axios.get('https://lirascope.syria-cloud.sy/api/v1/rates/latest', { timeout: 10000 });
-    const fetchedAt = new Date(now).toISOString();
-    const payload = response.data && typeof response.data === 'object' && !Array.isArray(response.data)
-      ? { ...response.data, fetchedAt, aqariFetchedAt: fetchedAt }
-      : { marketRates: [], cbsRates: [], fetchedAt, aqariFetchedAt: fetchedAt };
-    rateCache = { data: payload, ts: now };
-    return res.json(payload);
-  } catch (error) {
-    console.error('Rate fetch error:', error.message);
-    if (rateCache.data) return res.json(rateCache.data);
-    return res.status(500).json({ error: 'فشل جلب السعر' });
+let rateRefreshPromise = null;
+let rateRetryAfterTs = 0;
+
+function rateRetryDelay(error) {
+  const retryAfter = error?.response?.headers?.['retry-after'];
+  if (retryAfter) {
+    const seconds = Number(retryAfter);
+    if (Number.isFinite(seconds) && seconds > 0) return Math.min(seconds * 1000, 30 * 60 * 1000);
+    const date = Date.parse(retryAfter);
+    if (Number.isFinite(date) && date > Date.now()) return Math.min(date - Date.now(), 30 * 60 * 1000);
   }
+  return RATE_DEFAULT_COOLDOWN_MS;
+}
+
+async function refreshRateCache() {
+  if (rateRefreshPromise) return rateRefreshPromise;
+  if (Date.now() < rateRetryAfterTs) return null;
+
+  rateRefreshPromise = (async () => {
+    try {
+      const response = await axios.get('https://lirascope.syria-cloud.sy/api/v1/rates/latest', {
+        timeout: 10000,
+        headers: { Accept: 'application/json' }
+      });
+      if (!response.data || typeof response.data !== 'object' || Array.isArray(response.data)) {
+        throw new Error('LiraScope returned an invalid rates payload');
+      }
+      const fetchedAt = new Date().toISOString();
+      const payload = { ...response.data, fetchedAt, aqariFetchedAt: fetchedAt, stale: false };
+      rateCache = { data: payload, ts: Date.now() };
+      rateRetryAfterTs = 0;
+      console.info('[Rates] Source refresh succeeded.');
+      return payload;
+    } catch (error) {
+      const status = Number(error?.response?.status || 0);
+      if (status === 429) rateRetryAfterTs = Date.now() + rateRetryDelay(error);
+      console.error('Rate fetch error:', status || error.code || '', error.message,
+        status === 429 ? 'cooldown_ms=' + Math.max(0, rateRetryAfterTs - Date.now()) : '');
+      return null;
+    } finally {
+      rateRefreshPromise = null;
+    }
+  })();
+  return rateRefreshPromise;
+}
+
+app.get('/api/get-rate', async (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const now = Date.now();
+  const cacheAge = rateCache.ts ? now - rateCache.ts : Infinity;
+
+  // Fresh cache: no upstream request.
+  if (rateCache.data && cacheAge < RATE_CACHE_TTL_MS) {
+    return res.json({ ...rateCache.data, stale: false });
+  }
+
+  // Stale-but-usable cache: return immediately and allow only one background refresh.
+  if (rateCache.data && cacheAge <= RATE_STALE_MAX_AGE_MS) {
+    if (!rateRefreshPromise && now >= rateRetryAfterTs) {
+      refreshRateCache().catch(error => console.error('[Rates] Background refresh failed:', error.message));
+    }
+    return res.json({
+      ...rateCache.data,
+      stale: cacheAge >= RATE_CACHE_TTL_MS,
+      cacheAgeMs: cacheAge,
+      lastSuccessfulFetchAt: rateCache.data.aqariFetchedAt || rateCache.data.fetchedAt || null
+    });
+  }
+
+  // No usable cache yet (or it is over 24 hours old): wait for one shared source request.
+  const fresh = await refreshRateCache();
+  if (fresh) return res.json(fresh);
+
+  // Keep very old data available rather than turning the exchange-rate page into an error.
+  if (rateCache.data) {
+    const age = Date.now() - rateCache.ts;
+    return res.json({
+      ...rateCache.data,
+      stale: true,
+      cacheAgeMs: age,
+      lastSuccessfulFetchAt: rateCache.data.aqariFetchedAt || rateCache.data.fetchedAt || null
+    });
+  }
+  return res.status(503).json({
+    error: 'تعذّر جلب أسعار الصرف حالياً. حاول مجدداً بعد قليل.',
+    retryAfterSeconds: Math.max(30, Math.ceil((rateRetryAfterTs - Date.now()) / 1000))
+  });
 });
 
 app.get('/api/agencies/:id/logo', async (req, res) => {
