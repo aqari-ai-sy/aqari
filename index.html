@@ -697,16 +697,25 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
 </style>
 
 <style id="aqari-global-snow-cover">
-/* Realistic, lightweight snow caps on all visible interactive and card surfaces. */
+/* Continuous, soft snow blanket with a textured, naturally uneven edge. */
+.aqari-snow-covered{isolation:isolate}
+.aqari-snow-cap{display:none;position:absolute;z-index:40;pointer-events:none!important;top:0;left:0;right:0;height:16px;overflow:hidden;contain:layout paint;border-radius:inherit}
 html.aqari-snow-enabled .aqari-snow-cap{display:block}
-html.aqari-snow-enabled .aqari-snow-covered{box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 0 13px rgba(205,226,245,.075)}
-.aqari-snow-cap{display:none;position:absolute;z-index:40;top:-2px;left:3px;right:3px;height:12px;display:block;pointer-events:none!important;overflow:visible!important;contain:layout style}
-.aqari-snow-cap i{position:absolute;display:block;bottom:2px;height:7px;border-radius:55% 48% 42% 50%;background:linear-gradient(180deg,#fff 0%,#f5f9fd 42%,#dce8f2 100%);box-shadow:0 1px 2px rgba(0,0,0,.22),inset 0 1px 1px rgba(255,255,255,.95);filter:drop-shadow(0 1px 1px rgba(0,0,0,.12))}
-.aqari-snow-cap i:nth-child(1){height:6px}.aqari-snow-cap i:nth-child(2){height:9px}.aqari-snow-cap i:nth-child(3){height:7px}.aqari-snow-cap i:nth-child(4){height:5px}.aqari-snow-cap i:nth-child(5){height:8px}
-.aqari-snow-cap b{position:absolute;top:6px;left:var(--snow-drip-left);width:5px;height:5px;border-radius:0 0 5px 5px;background:linear-gradient(180deg,#edf5fc,#cbdbea);box-shadow:0 1px 2px #0003}
-html.aqari-snow-enabled .topbar{border-bottom-color:rgba(220,235,248,.2)}
-@media(max-width:650px){.aqari-snow-cap{height:10px;top:-1px}.aqari-snow-cap i{bottom:2px;height:6px}.aqari-snow-cap b{top:5px;width:4px;height:4px}}
-@media(prefers-reduced-motion:reduce){.aqari-snow-cap i,.aqari-snow-cap b{filter:none}}
+.aqari-snow-cap:before{content:"";position:absolute;inset:-3px -2px 3px;background:
+ radial-gradient(ellipse 24px 9px at 7% 5px,#fff 0 55%,rgba(255,255,255,.94) 68%,transparent 100%),
+ radial-gradient(ellipse 36px 10px at 25% 3px,#f8fbff 0 57%,rgba(235,244,251,.92) 72%,transparent 100%),
+ radial-gradient(ellipse 28px 8px at 44% 5px,#fff 0 54%,rgba(239,247,253,.94) 70%,transparent 100%),
+ radial-gradient(ellipse 42px 10px at 67% 3px,#f9fcff 0 57%,rgba(231,241,250,.92) 72%,transparent 100%),
+ radial-gradient(ellipse 30px 9px at 89% 5px,#fff 0 56%,rgba(236,245,252,.94) 72%,transparent 100%),
+ linear-gradient(180deg,#fff 0%,#f8fbff 35%,#e7f0f8 72%,rgba(220,233,244,.78) 100%);
+ filter:drop-shadow(0 2px 2px rgba(0,0,0,.25));
+ clip-path:polygon(0 0,100% 0,100% 72%,94% 78%,90% 70%,85% 82%,78% 73%,72% 85%,65% 74%,58% 82%,51% 72%,44% 84%,37% 73%,30% 81%,23% 72%,16% 83%,9% 73%,4% 80%,0 73%);
+}
+.aqari-snow-cap:after{content:"";position:absolute;inset:1px 0 7px;opacity:.28;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='24' viewBox='0 0 96 24'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='96' height='24' filter='url(%23n)' opacity='.22'/%3E%3C/svg%3E");mix-blend-mode:multiply}
+html.aqari-snow-enabled .aqari-snow-covered{box-shadow:inset 0 1px 0 rgba(255,255,255,.17),0 0 10px rgba(214,232,247,.09)}
+html.aqari-snow-enabled .topbar{border-bottom-color:rgba(220,235,248,.24)}
+@media(max-width:650px){.aqari-snow-cap{height:13px}.aqari-snow-cap:before{inset:-3px -2px 4px}}
+@media(prefers-reduced-motion:reduce){.aqari-snow-cap:after{display:none}}
 </style>
 
 </head>
@@ -2342,19 +2351,13 @@ loadSitePopups();fetchLiraScopeRate();refreshCladdingPrices();window.setInterval
 
 <script id="aqari-global-snow-controller">
 (()=>{
- const selector='button,.btn,.icon-btn,.card,.panel,.stat,.tool-card,.chatbox,.hero,.property,.agency,.modal,.auth-modal,.sidebar,.topbar,.chat-head,.chat-input,.chat-side,.live-voice-card,.marketplace-shell,.sessions-dropdown,.session-item,.suggest,.searchbar,.ad-showcase,.field,.notice,.admin-card';
+ const selector='button,.btn,.icon-btn,.card,.panel,.stat,.tool-card,.chatbox,.hero,.property,.agency,.modal,.auth-modal,.sidebar,.topbar,.chat-head,.chat-input,.chat-side,.live-voice-card,.marketplace-shell,.market-property-card,.ad-showcase,.ad-campaign,.newyear-ticker,.newyear-ticker-track,.office-card,.office-item,.property-card,.listing-card,.listing-item,.advert,.advertisement,.ad-card,.banner-card,.sessions-dropdown,.session-item,.suggest,.searchbar,.field,.notice,.admin-card,[class*="ad-card"],[class*="advert"],[class*="property-card"],[class*="office-card"]';
  const eligible=el=>el instanceof HTMLElement&&el.matches(selector)&&!el.closest('#aqari-fireworks-layer,#snow-container,.aqari-snow-cap');
  function cover(el){
   if(!eligible(el)||el.classList.contains('aqari-snow-covered'))return;
   if(getComputedStyle(el).position==='static')el.style.position='relative';
   el.classList.add('aqari-snow-covered');
   const cap=document.createElement('span');cap.className='aqari-snow-cap';cap.setAttribute('aria-hidden','true');
-  for(let i=0;i<5;i++){
-   const lump=document.createElement('i'),width=8+Math.random()*17,left=2+Math.random()*90;
-   lump.style.width=width.toFixed(1)+'px';lump.style.left=Math.min(96,left).toFixed(1)+'%';
-   lump.style.bottom=(1+Math.random()*3).toFixed(1)+'px';cap.appendChild(lump);
-  }
-  const drip=document.createElement('b');drip.style.setProperty('--snow-drip-left',(12+Math.random()*72)+'%');cap.appendChild(drip);
   el.insertBefore(cap,el.firstChild);
  }
  function scan(root){if(root.nodeType!==1)return;if(eligible(root))cover(root);root.querySelectorAll?.(selector).forEach(cover)}
