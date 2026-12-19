@@ -1994,74 +1994,7 @@ async function loadAgencies(force=false){
 function filterAgencies(){const q=(document.getElementById('agencySearch')?.value||'').trim().toLocaleLowerCase('ar');const cards=[...document.querySelectorAll('#agencyList .agency-card')];let shown=0;cards.forEach(card=>{const match=(card.dataset.search||'').includes(q);card.style.display=match?'':'none';if(match)shown++});const count=document.getElementById('agencyCount');if(count&&document.getElementById('agencyList')?.dataset.loaded==='1')count.textContent=q?shown+' نتيجة':cards.length+' مكتب';let empty=document.getElementById('agencyNoResults');if(!shown&&cards.length){if(!empty){empty=document.createElement('div');empty.id='agencyNoResults';empty.className='agency-state';empty.textContent='ما لقينا مكاتب مطابقة لبحثك. جرّب اسم أو منطقة مختلفة.';document.getElementById('agencyList').append(empty)}empty.style.display='flex'}else if(empty)empty.style.display='none'}
 function updateCard(){let pairs=[['cTitle','pTitle'],['cArea','pArea'],['cPrice','pPrice'],['cDesc','pDesc']];pairs.forEach(([a,b])=>document.getElementById(b).textContent=document.getElementById(a).value);document.getElementById('pSize').textContent=(document.getElementById('cSize').value||'—')+' م²';document.getElementById('pRooms').textContent=(document.getElementById('cRooms').value||'—')+' غرف';document.getElementById('pPhone').textContent='للتواصل: '+(document.getElementById('cPhone').value||'—')}
 function previewUpload(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{let p=document.getElementById('cardPhoto');p.style.backgroundImage=`url(${r.result})`;p.style.backgroundSize='cover';p.textContent=''};r.readAsDataURL(f)}
-function printCard(){let content=document.getElementById('cardPreview').outerHTML,w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة للطباعة');return}w.document.write('<html lang="ar" dir="rtl"><meta charset="utf-8"><title>بطاقة العقار</title><body style="font-family:Tahoma;background:#fff;padding:25px">'+content+'
-<script id="aqari-homepage-welcome-gate">
-(()=>{
- const key='aqari-homepage-entry-choice';
- const show=()=>{
-  if(document.getElementById('aqariWelcomeGate'))return;
-  let user=null;try{user=JSON.parse(localStorage.getItem('aqari_user')||'null')}catch(e){}
-  if(user?.token||sessionStorage.getItem(key)==='done')return;
-  const style=document.createElement('style');
-  style.textContent=`
-   #aqariWelcomeGate{position:fixed;inset:0;z-index:1000000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,7,9,.88);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
-   #aqariWelcomeGate .welcome-card{width:min(100%,430px);padding:30px 24px;border:1px solid #c9a15c77;border-radius:24px;background:radial-gradient(ellipse at 50% 0%,#6e512522,transparent 58%),linear-gradient(150deg,#1b1b1b,#101214);box-shadow:0 24px 90px #000a;text-align:center;color:#f4f0e8}
-   #aqariWelcomeGate .welcome-logo{width:76px;height:76px;object-fit:cover;border-radius:20px;border:1px solid #d7ad62aa;box-shadow:0 0 28px #d7ad6222;margin-bottom:14px}
-   #aqariWelcomeGate h2{font-size:23px;margin:0 0 9px;color:#f0d49b}
-   #aqariWelcomeGate p{font-size:13px;line-height:1.9;color:#c4c0b8;margin:0 0 22px}
-   #aqariWelcomeGate .welcome-actions{display:grid;gap:10px}
-   #aqariWelcomeGate button{width:100%;min-height:48px;border-radius:13px;font:700 14px Tahoma,Arial,sans-serif;cursor:pointer}
-   #aqariWelcomeGate .welcome-login{border:1px solid #d7ad62;background:linear-gradient(135deg,#e4c27f,#b88b43);color:#17130c}
-   #aqariWelcomeGate .welcome-register{border:1px solid #b88d4c;background:#24211b;color:#f0d49b}
-   #aqariWelcomeGate .welcome-guest{border:1px solid #44484d;background:#171a1d;color:#e7e3dc}
-   #aqariWelcomeGate button:focus-visible{outline:2px solid #fff;outline-offset:3px}
-   @media(max-width:420px){#aqariWelcomeGate .welcome-card{padding:25px 18px}#aqariWelcomeGate h2{font-size:21px}}
-  `;
-  const overlay=document.createElement('div');overlay.id='aqariWelcomeGate';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','aqariWelcomeTitle');
-  const card=document.createElement('div');card.className='welcome-card';
-  const logo=document.createElement('img');logo.className='welcome-logo';logo.src='./logo.jpg';logo.alt='شعار عقاري AI';
-  const title=document.createElement('h2');title.id='aqariWelcomeTitle';title.textContent='أهلاً بك في عقاري AI';
-  const desc=document.createElement('p');desc.textContent='مستشارك العقاري الذكي. سجّل الدخول أو أنشئ حساباً للاستفادة من خدمات المنصة، أو تابع التصفح كزائر.';
-  const actions=document.createElement('div');actions.className='welcome-actions';
-  const login=document.createElement('button');login.type='button';login.className='welcome-login';login.textContent='تسجيل الدخول';
-  const register=document.createElement('button');register.type='button';register.className='welcome-register';register.textContent='إنشاء حساب جديد';
-  const guest=document.createElement('button');guest.type='button';guest.className='welcome-guest';guest.textContent='الاستمرار كزائر';
-  const dismiss=()=>{sessionStorage.setItem(key,'done');overlay.remove();style.remove();document.body.style.overflow=''};
-  login.addEventListener('click',()=>{dismiss();openAuthModal('login')});
-  register.addEventListener('click',()=>{dismiss();openAuthModal('register')});
-  guest.addEventListener('click',dismiss);
-  actions.append(login,register,guest);card.append(logo,title,desc,actions);overlay.append(card);document.head.append(style);document.body.append(overlay);document.body.style.overflow='hidden';
-  login.focus({preventScroll:true});
- };
- window.showHomepageWelcome=show;
- const start=()=>{if(document.getElementById('home')?.classList.contains('active'))show()};
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>window.setTimeout(start,80),{once:true});else window.setTimeout(start,80);
-})();
-</script>
-
-
-<style id="aqari-topbar-actions-layout-fix">
-.topbar{min-width:0}
-.top-actions{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:flex-start;gap:7px;flex:0 0 auto;min-width:max-content;white-space:nowrap}
-.top-actions>#topNotificationBell,.top-actions>#themeToggle,.top-actions>#loginBtn,.top-actions>#userBadge{flex:0 0 auto;position:relative}
-.top-actions>#loginBtn{white-space:nowrap;min-width:58px;padding:9px 11px;font-size:12px;line-height:1.2}
-.top-actions>#topNotificationBell,.top-actions>#themeToggle{display:inline-flex;align-items:center;justify-content:center}
-@media(max-width:650px){
- .topbar{padding-left:10px;padding-right:10px;gap:6px}
- .top-actions{gap:4px!important}
- .top-actions>#loginBtn{min-width:48px!important;padding:8px 9px!important;font-size:11px!important}
- .top-actions>#topNotificationBell,.top-actions>#themeToggle,.topbar .top-profile-button{width:34px!important;height:34px!important;min-width:34px!important;max-width:34px!important;padding:6px!important}
- .topbar-leading{flex:0 1 auto}
-}
-@media(max-width:370px){
- .topbar{padding-left:7px;padding-right:7px}
- .top-actions{gap:3px!important}
- .top-actions>#loginBtn{min-width:43px!important;padding:7px 7px!important;font-size:10px!important}
- .topbar .topbar-brand{font-size:12px;letter-spacing:1.2px}
-}
-</style>
-
-</body></html>');w.document.close();w.print()}
+function printCard(){let content=document.getElementById('cardPreview').outerHTML,w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة للطباعة');return}w.document.write('<html lang="ar" dir="rtl"><meta charset="utf-8"><title>بطاقة العقار</title><body style="font-family:Tahoma;background:#fff;padding:25px">'+content+'</body></html>');w.document.close();w.print()}
 async function downloadCardImage(){const photo=document.getElementById('cardPhoto'),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),W=1200,H=1500,P=76;canvas.width=W;canvas.height=H;const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#20201d');bg.addColorStop(.48,'#111315');bg.addColorStop(1,'#080a0c');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);ctx.strokeStyle='#a98246';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(24,24,W-48,H-48,34);ctx.stroke();const match=photo.style.backgroundImage.match(/url\(["']?(.*?)["']?\)/);if(match&&match[1]){try{const im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=match[1]});const scale=Math.max(W/im.width,610/im.height),sw=W/scale,sh=610/scale;ctx.save();ctx.beginPath();ctx.roundRect(42,42,W-84,610,26);ctx.clip();ctx.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,42,42,W-84,610);const shade=ctx.createLinearGradient(0,320,0,652);shade.addColorStop(0,'#0000');shade.addColorStop(1,'#050608e8');ctx.fillStyle=shade;ctx.fillRect(42,42,W-84,610);ctx.restore()}catch(e){}}ctx.direction='rtl';ctx.textAlign='right';const get=id=>document.getElementById(id)?.textContent?.trim()||'—';ctx.fillStyle='#f0d49b';ctx.font='bold 26px Tahoma';ctx.fillText('عقاري AI  ·  مجموعة العقارات الراقية',W-P,710);ctx.fillStyle='#f4e8d0';ctx.font='bold 56px Tahoma';ctx.fillText(get('pTitle').slice(0,28),W-P,805);ctx.fillStyle='#b8ad9a';ctx.font='30px Tahoma';ctx.fillText(get('pArea'),W-P,865);ctx.fillStyle='#2b2114';ctx.beginPath();ctx.roundRect(P,910,W-2*P,108,18);ctx.fill();ctx.strokeStyle='#987342';ctx.stroke();ctx.fillStyle='#f0d49b';ctx.font='bold 49px Tahoma';ctx.fillText(get('pPrice'),W-P-28,978);[get('pSize'),get('pRooms')].forEach((s,i)=>{const x=W-P-i*350;ctx.fillStyle='#171a1c';ctx.beginPath();ctx.roundRect(x-310,1042,310,82,16);ctx.fill();ctx.strokeStyle='#59472b';ctx.stroke();ctx.fillStyle='#e6d8bf';ctx.font='bold 27px Tahoma';ctx.fillText(s,x-22,1093)});ctx.fillStyle='#d1c6b4';ctx.font='26px Tahoma';let y=1205,line='';for(const word of get('pDesc').split(/\s+/)){const t=line?line+' '+word:word;if(ctx.measureText(t).width>W-2*P){ctx.fillText(line,W-P,y);line=word;y+=42;if(y>1340)break}else line=t}if(line&&y<1340)ctx.fillText(line,W-P,y);ctx.strokeStyle='#70562f';ctx.beginPath();ctx.moveTo(P,1380);ctx.lineTo(W-P,1380);ctx.stroke();ctx.fillStyle='#f0d49b';ctx.font='bold 25px Tahoma';ctx.fillText(get('pPhone'),W-P,1430);const link=document.createElement('a');link.download='aqari-luxury-property-card.png';link.href=canvas.toDataURL('image/png');link.click();toast('تم حفظ البطاقة الفاخرة كصورة PNG')}
 function compare(){const ap=Number(document.getElementById('aPrice').value),aa=Number(document.getElementById('aArea').value),bp=Number(document.getElementById('bPrice').value),ba=Number(document.getElementById('bArea').value);if(ap<=0||aa<=0||bp<=0||ba<=0){toast('أدخل السعر والمساحة بشكل صحيح');return}const x=ap/aa,y=bp/ba,best=x<y?(document.getElementById('aName').value||'الخيار الأول'):(document.getElementById('bName').value||'الخيار الثاني');const r=document.getElementById('compareResult');r.style.display='block';r.textContent=(document.getElementById('aName').value||'الخيار الأول')+': '+Math.round(x).toLocaleString('en-US')+' $ / م² — '+(document.getElementById('bName').value||'الخيار الثاني')+': '+Math.round(y).toLocaleString('en-US')+' $ / م² — الأقل قيمة لكل متر: '+best+'. لا تعتمد على السعر وحده؛ قارن الموقع والحالة القانونية وجودة البناء أيضاً.'}
 function calculate(){let a=+document.getElementById('calcArea').value,r=+document.getElementById('calcRate').value,e=+document.getElementById('calcExtra').value;if(a<=0||r<0||e<0){toast('تأكد من صحة الأرقام');return}let base=a*r,total=base*(1+e/100),el=document.getElementById('calcResult');el.style.display='block';el.innerHTML=`التكلفة الأساسية: <b>$${Math.round(base).toLocaleString('en-US')}</b><br>الاحتياط (${e}%): <b>$${Math.round(total-base).toLocaleString('en-US')}</b><br>الإجمالي التقديري: <b>$${Math.round(total).toLocaleString('en-US')}</b>`}
@@ -2567,6 +2500,71 @@ updateChecklistResult();
 const savedFont=localStorage.getItem('aqari-font-size');if(savedFont)setFontSize(savedFont);loadLatestAppRelease();loadProfileAvatar();refreshProfileIdentity();configureReverseRole();const activeUser=getCurrentUser();if(activeUser&&activeUser.token)showUserProfile(activeUser.phone,activeUser.name,activeUser.token);if(activeUser&&activeUser.token)loadUserNotifications();else if(activeUser)localStorage.removeItem('aqari_user');checkBackend();loadSiteFeatureConfig();window.setInterval(loadSiteFeatureConfig,20000);loadAgencies();loadHomepageAds();
 loadSitePopups();fetchLiraScopeRate();refreshCladdingPrices();window.setInterval(refreshCladdingPrices,20000);updateChecklistResult();
 </script>
+
+<script id="aqari-homepage-welcome-gate">
+(()=>{
+ const key='aqari-homepage-entry-choice';
+ const show=()=>{
+  if(document.getElementById('aqariWelcomeGate'))return;
+  let user=null;try{user=JSON.parse(localStorage.getItem('aqari_user')||'null')}catch(e){}
+  if(user?.token||sessionStorage.getItem(key)==='done')return;
+  const style=document.createElement('style');
+  style.textContent=`
+   #aqariWelcomeGate{position:fixed;inset:0;z-index:1000000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,7,9,.88);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+   #aqariWelcomeGate .welcome-card{width:min(100%,430px);padding:30px 24px;border:1px solid #c9a15c77;border-radius:24px;background:radial-gradient(ellipse at 50% 0%,#6e512522,transparent 58%),linear-gradient(150deg,#1b1b1b,#101214);box-shadow:0 24px 90px #000a;text-align:center;color:#f4f0e8}
+   #aqariWelcomeGate .welcome-logo{width:76px;height:76px;object-fit:cover;border-radius:20px;border:1px solid #d7ad62aa;box-shadow:0 0 28px #d7ad6222;margin-bottom:14px}
+   #aqariWelcomeGate h2{font-size:23px;margin:0 0 9px;color:#f0d49b}
+   #aqariWelcomeGate p{font-size:13px;line-height:1.9;color:#c4c0b8;margin:0 0 22px}
+   #aqariWelcomeGate .welcome-actions{display:grid;gap:10px}
+   #aqariWelcomeGate button{width:100%;min-height:48px;border-radius:13px;font:700 14px Tahoma,Arial,sans-serif;cursor:pointer}
+   #aqariWelcomeGate .welcome-login{border:1px solid #d7ad62;background:linear-gradient(135deg,#e4c27f,#b88b43);color:#17130c}
+   #aqariWelcomeGate .welcome-register{border:1px solid #b88d4c;background:#24211b;color:#f0d49b}
+   #aqariWelcomeGate .welcome-guest{border:1px solid #44484d;background:#171a1d;color:#e7e3dc}
+   #aqariWelcomeGate button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+   @media(max-width:420px){#aqariWelcomeGate .welcome-card{padding:25px 18px}#aqariWelcomeGate h2{font-size:21px}}
+  `;
+  const overlay=document.createElement('div');overlay.id='aqariWelcomeGate';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','aqariWelcomeTitle');
+  const card=document.createElement('div');card.className='welcome-card';
+  const logo=document.createElement('img');logo.className='welcome-logo';logo.src='./logo.jpg';logo.alt='شعار عقاري AI';
+  const title=document.createElement('h2');title.id='aqariWelcomeTitle';title.textContent='أهلاً بك في عقاري AI';
+  const desc=document.createElement('p');desc.textContent='مستشارك العقاري الذكي. سجّل الدخول أو أنشئ حساباً للاستفادة من خدمات المنصة، أو تابع التصفح كزائر.';
+  const actions=document.createElement('div');actions.className='welcome-actions';
+  const login=document.createElement('button');login.type='button';login.className='welcome-login';login.textContent='تسجيل الدخول';
+  const register=document.createElement('button');register.type='button';register.className='welcome-register';register.textContent='إنشاء حساب جديد';
+  const guest=document.createElement('button');guest.type='button';guest.className='welcome-guest';guest.textContent='الاستمرار كزائر';
+  const dismiss=()=>{sessionStorage.setItem(key,'done');overlay.remove();style.remove();document.body.style.overflow=''};
+  login.addEventListener('click',()=>{dismiss();openAuthModal('login')});
+  register.addEventListener('click',()=>{dismiss();openAuthModal('register')});
+  guest.addEventListener('click',dismiss);
+  actions.append(login,register,guest);card.append(logo,title,desc,actions);overlay.append(card);document.head.append(style);document.body.append(overlay);document.body.style.overflow='hidden';
+  login.focus({preventScroll:true});
+ };
+ window.showHomepageWelcome=show;
+ const start=()=>{if(document.getElementById('home')?.classList.contains('active'))show()};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>window.setTimeout(start,80),{once:true});else window.setTimeout(start,80);
+})();
+</script>
+
+<style id="aqari-topbar-actions-layout-fix">
+.topbar{min-width:0}
+.top-actions{display:flex!important;flex-flow:row nowrap!important;align-items:center!important;justify-content:flex-start;gap:7px;flex:0 0 auto;min-width:max-content;white-space:nowrap}
+.top-actions>#topNotificationBell,.top-actions>#themeToggle,.top-actions>#loginBtn,.top-actions>#userBadge{flex:0 0 auto;position:relative}
+.top-actions>#loginBtn{white-space:nowrap;min-width:58px;padding:9px 11px;font-size:12px;line-height:1.2}
+.top-actions>#topNotificationBell,.top-actions>#themeToggle{display:inline-flex;align-items:center;justify-content:center}
+@media(max-width:650px){
+ .topbar{padding-left:10px;padding-right:10px;gap:6px}
+ .top-actions{gap:4px!important}
+ .top-actions>#loginBtn{min-width:48px!important;padding:8px 9px!important;font-size:11px!important}
+ .top-actions>#topNotificationBell,.top-actions>#themeToggle,.topbar .top-profile-button{width:34px!important;height:34px!important;min-width:34px!important;max-width:34px!important;padding:6px!important}
+ .topbar-leading{flex:0 1 auto}
+}
+@media(max-width:370px){
+ .topbar{padding-left:7px;padding-right:7px}
+ .top-actions{gap:3px!important}
+ .top-actions>#loginBtn{min-width:43px!important;padding:7px 7px!important;font-size:10px!important}
+ .topbar .topbar-brand{font-size:12px;letter-spacing:1.2px}
+}
+</style>
 
 <script id="aqari-seasonal-snow">
 (()=>{
