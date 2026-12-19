@@ -2812,8 +2812,12 @@ body:has(#chat.active) .content{max-width:none;width:100%;padding:22px 24px 12px
   return true;
  }
  function renderState(){
-  if(!supported){prompt.hidden=true;return}
   prompt.hidden=false;
+  if(!supported){
+   prompt.classList.remove('is-enabled');enable.disabled=false;enable.innerHTML='<span>تفعيل الإشعارات</span><b aria-hidden="true">←</b>';
+   setStatus('اضغط للمحاولة. إذا لم يدعم متصفحك إشعارات الويب، افتح الموقع بمتصفح يدعمها.');
+   return;
+  }
   if(Notification.permission==='granted'){
    prompt.classList.add('is-enabled');enable.disabled=true;enable.innerHTML='<span>الإشعارات مفعّلة</span><b aria-hidden="true">✓</b>';
    setStatus(getCurrentUser()?.token?'تم السماح بالإشعارات على هذا المتصفح.':'تم السماح بها؛ سجّل الدخول لربطها بحسابك.');
