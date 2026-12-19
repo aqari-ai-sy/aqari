@@ -2742,4 +2742,84 @@ body:has(#chat.active) .content{max-width:none;width:100%;padding:22px 24px 12px
 .chat-sessions-drawer .session-list{display:grid;gap:8px}
 @media(max-width:600px){.chat-sessions-drawer{width:min(360px,92vw)!important}.chat-sessions-drawer-content{padding:10px!important}}
 </style>
+
+<style id="aqari-web-push-styles">
+#aqariWebPushPrompt{position:fixed;inset:0;z-index:100050;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(3,5,7,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#aqariWebPushPrompt .aqari-web-push-card{width:min(100%,390px);padding:25px 22px;border:1px solid #8b6b3b;border-radius:22px;background:linear-gradient(145deg,#20201e,#111315);color:#f4f0e8;text-align:center;box-shadow:0 22px 75px #0009;font-family:Tahoma,Arial,sans-serif}
+#aqariWebPushPrompt .aqari-web-push-icon{width:58px;height:58px;margin:0 auto 14px;border:1px solid #d7ad6255;border-radius:18px;background:#d7ad6217;display:grid;place-items:center;font-size:27px}
+#aqariWebPushPrompt h2{margin:0 0 9px;color:#f0d49b;font-size:20px}
+#aqariWebPushPrompt p{margin:0;color:#c5c0b6;font-size:12px;line-height:1.9}
+#aqariWebPushPrompt .aqari-web-push-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:20px}
+#aqariWebPushPrompt button{min-height:43px;border-radius:12px;font:inherit;font-size:12px;cursor:pointer}
+#aqariWebPushEnable{border:0;background:linear-gradient(135deg,#e8c782,#b9853c);color:#17130d;font-weight:800}
+#aqariWebPushLater{border:1px solid #393d40;background:#171a1d;color:#d4d0c7}
+#aqariWebPushStatus{min-height:18px;margin-top:11px!important;color:#e4c88e!important;font-size:11px!important}
+</style>
+<div id="aqariWebPushPrompt" role="dialog" aria-modal="true" aria-labelledby="aqariWebPushTitle">
+ <div class="aqari-web-push-card">
+  <div class="aqari-web-push-icon" aria-hidden="true">🔔</div>
+  <h2 id="aqariWebPushTitle">خليك على اطلاع مع عقاري AI</h2>
+  <p>فعّل الإشعارات لتصلك تنبيهات الطلبات والعروض والتحديثات المهمة حتى عندما لا يكون الموقع مفتوحاً.</p>
+  <div class="aqari-web-push-actions">
+   <button id="aqariWebPushEnable" type="button">تفعيل الإشعارات</button>
+   <button id="aqariWebPushLater" type="button">لاحقاً</button>
+  </div>
+  <p id="aqariWebPushStatus" aria-live="polite"></p>
+ </div>
+</div>
+<script id="aqari-web-push-client">
+(()=>{
+ const PUBLIC_KEY='BBo5uaJwORw8xVNj5ASFvYDseq3aWf7hW3PlH33-Gu-PqOCi-z7V6I2es-d5aIa1xzNcvhWhloUjW97vNbDIvkk';
+ const PROMPT_KEY='aqari-web-push-prompt-v1',SUB_KEY='aqari-web-push-subscription-v1',OWNER_KEY='aqari-web-push-owner-v1';
+ const prompt=document.getElementById('aqariWebPushPrompt'),enable=document.getElementById('aqariWebPushEnable'),later=document.getElementById('aqariWebPushLater'),status=document.getElementById('aqariWebPushStatus');
+ if(!prompt||!('Notification'in window)||!('serviceWorker'in navigator)||!('PushManager'in window))return;
+ const setStatus=value=>{if(status)status.textContent=value||''};
+ const decodeKey=value=>{const pad='='.repeat((4-value.length%4)%4),raw=atob((value+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0))};
+ async function getSubscription(){
+  const registration=await navigator.serviceWorker.register(new URL('./aqari-web-push-sw.js',location.href).pathname,{scope:new URL('./',location.href).pathname});
+  await navigator.serviceWorker.ready;
+  let subscription=await registration.pushManager.getSubscription();
+  if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeKey(PUBLIC_KEY)});
+  localStorage.setItem(SUB_KEY,JSON.stringify(subscription));
+  return subscription;
+ }
+ async function syncSubscription(){
+  const user=typeof getCurrentUser==='function'?getCurrentUser():null;
+  if(!user?.token||!user?.phone)return;
+  let subscription=null;
+  try{subscription=JSON.parse(localStorage.getItem(SUB_KEY)||'null')}catch{}
+  if(!subscription&&Notification.permission==='granted')subscription=await getSubscription();
+  if(!subscription)return;
+  if(localStorage.getItem(OWNER_KEY)===String(user.phone))return;
+  await apiOnce('/api/notifications/web-push-subscription',{method:'POST',body:JSON.stringify({subscription})});
+  localStorage.setItem(OWNER_KEY,String(user.phone));
+ }
+ async function activate(){
+  enable.disabled=true;later.disabled=true;setStatus('جارٍ تفعيل الإشعارات…');
+  try{
+   const permission=await Notification.requestPermission();
+   if(permission!=='granted'){
+    localStorage.setItem(PROMPT_KEY,permission==='denied'?'denied':'later');
+    setStatus(permission==='denied'?'تم حظر الإشعارات من إعدادات المتصفح.':'لم يتم تفعيل الإشعارات.');
+    setTimeout(()=>prompt.style.display='none',1600);return;
+   }
+   await getSubscription();
+   localStorage.setItem(PROMPT_KEY,'enabled');
+   await syncSubscription();
+   setStatus('تم تفعيل إشعارات عقاري AI بنجاح.');
+   setTimeout(()=>prompt.style.display='none',1200);
+  }catch(error){setStatus(error.message||'تعذر تفعيل الإشعارات. حاول مرة أخرى.');enable.disabled=false;later.disabled=false}
+ }
+ enable.addEventListener('click',activate);
+ later.addEventListener('click',()=>{localStorage.setItem(PROMPT_KEY,'later');prompt.style.display='none'});
+ const permission=Notification.permission;
+ if(permission==='granted'){
+  getSubscription().then(syncSubscription).catch(error=>console.warn('Web Push setup:',error));
+ }else if(permission==='default'&&!localStorage.getItem(PROMPT_KEY)){
+  window.setTimeout(()=>{if(!localStorage.getItem(PROMPT_KEY))prompt.style.display='flex'},1400);
+ }
+ window.setInterval(()=>{if(Notification.permission==='granted')syncSubscription().catch(error=>console.warn('Web Push sync:',error))},10000);
+})();
+</script>
+
 </body></html>
