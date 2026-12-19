@@ -1067,6 +1067,11 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
    <p class="sub">كل التنبيهات والرسائل التي وصلتك من عقاري AI في مكان واحد.</p>
    <div class="notification-center-panel">
     <div class="notification-center-head"><div><span class="notification-center-kicker">AQARI · ALERTS</span><strong>إشعارات حسابك</strong><small>آخر التنبيهات والتحديثات الخاصة بحسابك</small></div><button class="btn notification-read-all" type="button" onclick="markAllNotificationsRead()">تحديد الكل كمقروء</button></div>
+    <div id="aqariWebPushPrompt" class="aqari-web-push-banner" role="region" aria-labelledby="aqariWebPushTitle">
+     <div class="aqari-web-push-banner-icon" aria-hidden="true">🔔</div>
+     <div class="aqari-web-push-banner-copy"><strong id="aqariWebPushTitle">لا تفوّت أي إشعار!</strong><span>فعّل إشعارات المتصفح لتصلك الطلبات والعروض والتنبيهات فور وصولها.</span><small id="aqariWebPushStatus" aria-live="polite">اضغط لتفعيل التنبيهات على جهازك.</small></div>
+     <button id="aqariWebPushEnable" class="aqari-web-push-enable" type="button"><span>تفعيل الإشعارات</span><b aria-hidden="true">←</b></button>
+    </div>
     <div id="siteNotificationsList" class="site-notifications-list" aria-live="polite">جارٍ تحميل الإشعارات...</div>
    </div>
   </section>
@@ -2736,44 +2741,33 @@ body:has(#chat.active) .content{max-width:none;width:100%;padding:22px 24px 12px
 .chat-sessions-backdrop.open{opacity:1;visibility:visible;pointer-events:auto}
 .chat-sessions-backdrop:not(.open){display:none!important}
 .chat-sessions-drawer{position:fixed!important;z-index:2147483002!important;top:0!important;bottom:0!important;left:0!important;width:min(390px,90vw)!important;height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;padding:0!important;border:1px solid #d9b36f35!important;border-left:0!important;border-radius:0 20px 20px 0!important;background:linear-gradient(160deg,#1b1e21,#101316)!important;box-shadow:20px 0 65px #0008!important;transform:translateX(-105%);transition:transform .28s ease;display:flex!important;flex-direction:column!important;visibility:hidden;pointer-events:none}
-.chat-sessions-drawer.open{transform:translateX(0)!important;visibility:visible!important;pointer-events:auto!important}
-.chat-sessions-drawer-head{flex:0 0 auto}
-.chat-sessions-drawer-content{flex:1 1 auto!important;min-height:0!important;max-height:calc(100dvh - 76px)!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;padding:12px!important}.chat-sessions-drawer .session-list{max-height:none!important;overflow:visible!important}
-.chat-sessions-drawer .session-list{display:grid;gap:8px}
-@media(max-width:600px){.chat-sessions-drawer{width:min(360px,92vw)!important}.chat-sessions-drawer-content{padding:10px!important}}
+.chat-sessions-drawer.open{transform:translateX(0)!important;visibility:visible!<style id="aqari-web-push-styles">
+.aqari-web-push-banner{display:flex;align-items:center;gap:13px;margin:14px 0 18px;padding:15px;border:1px solid #c69b554d;border-radius:17px;background:linear-gradient(115deg,#24221d,#15191b);color:#f4eee2;box-shadow:0 8px 28px #0003}
+.aqari-web-push-banner[hidden]{display:none!important}
+.aqari-web-push-banner-icon{flex:0 0 43px;width:43px;height:43px;display:grid;place-items:center;border-radius:14px;background:#d7ad621b;border:1px solid #d7ad624d;font-size:22px}
+.aqari-web-push-banner-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.aqari-web-push-banner-copy strong{color:#f0d49b;font-size:14px}
+.aqari-web-push-banner-copy span{color:#d0cbc1;font-size:11px;line-height:1.7}
+.aqari-web-push-banner-copy small{color:#d9b66f;font-size:10px;line-height:1.6}
+.aqari-web-push-enable{flex:0 0 auto;display:flex;align-items:center;gap:8px;min-height:42px;padding:0 13px;border:0;border-radius:12px;background:linear-gradient(135deg,#e8c782,#b9853c);color:#17130d;font:700 11px Tahoma,Arial,sans-serif;cursor:pointer;animation:aqariPushNudge 1.8s ease-in-out infinite}
+.aqari-web-push-enable b{font-size:17px;animation:aqariPushArrow .8s ease-in-out infinite alternate}
+.aqari-web-push-enable:disabled{opacity:.7;cursor:default;animation:none}
+.aqari-web-push-banner.is-enabled{border-color:#4e9b7655}
+.aqari-web-push-banner.is-enabled .aqari-web-push-banner-icon{background:#2e8b571c;border-color:#4e9b7655}
+.aqari-web-push-banner.is-enabled .aqari-web-push-enable{animation:none;background:#244b38;color:#d8f3df}
+@keyframes aqariPushNudge{0%,100%{transform:translateX(0)}25%{transform:translateX(5px)}50%{transform:translateX(-5px)}75%{transform:translateX(3px)}}
+@keyframes aqariPushArrow{from{transform:translateX(3px)}to{transform:translateX(-4px)}}
+@media(max-width:520px){.aqari-web-push-banner{align-items:flex-start;flex-wrap:wrap}.aqari-web-push-banner-copy{flex-basis:calc(100% - 58px)}.aqari-web-push-enable{margin-inline-start:56px}}
+@media(prefers-reduced-motion:reduce){.aqari-web-push-enable,.aqari-web-push-enable b{animation:none!important}}
 </style>
-
-<style id="aqari-web-push-styles">
-#aqariWebPushPrompt{position:fixed;inset:0;z-index:100050;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(3,5,7,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-#aqariWebPushPrompt .aqari-web-push-card{width:min(100%,390px);padding:25px 22px;border:1px solid #8b6b3b;border-radius:22px;background:linear-gradient(145deg,#20201e,#111315);color:#f4f0e8;text-align:center;box-shadow:0 22px 75px #0009;font-family:Tahoma,Arial,sans-serif}
-#aqariWebPushPrompt .aqari-web-push-icon{width:58px;height:58px;margin:0 auto 14px;border:1px solid #d7ad6255;border-radius:18px;background:#d7ad6217;display:grid;place-items:center;font-size:27px}
-#aqariWebPushPrompt h2{margin:0 0 9px;color:#f0d49b;font-size:20px}
-#aqariWebPushPrompt p{margin:0;color:#c5c0b6;font-size:12px;line-height:1.9}
-#aqariWebPushPrompt .aqari-web-push-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:20px}
-#aqariWebPushPrompt button{min-height:43px;border-radius:12px;font:inherit;font-size:12px;cursor:pointer}
-#aqariWebPushEnable{border:0;background:linear-gradient(135deg,#e8c782,#b9853c);color:#17130d;font-weight:800}
-#aqariWebPushLater{border:1px solid #393d40;background:#171a1d;color:#d4d0c7}
-#aqariWebPushStatus{min-height:18px;margin-top:11px!important;color:#e4c88e!important;font-size:11px!important}
-</style>
-<div id="aqariWebPushPrompt" role="dialog" aria-modal="true" aria-labelledby="aqariWebPushTitle">
- <div class="aqari-web-push-card">
-  <div class="aqari-web-push-icon" aria-hidden="true">🔔</div>
-  <h2 id="aqariWebPushTitle">خليك على اطلاع مع عقاري AI</h2>
-  <p>فعّل الإشعارات لتصلك تنبيهات الطلبات والعروض والتحديثات المهمة حتى عندما لا يكون الموقع مفتوحاً.</p>
-  <div class="aqari-web-push-actions">
-   <button id="aqariWebPushEnable" type="button">تفعيل الإشعارات</button>
-   <button id="aqariWebPushLater" type="button">لاحقاً</button>
-  </div>
-  <p id="aqariWebPushStatus" aria-live="polite"></p>
- </div>
-</div>
 <script id="aqari-web-push-client">
 (()=>{
  const PUBLIC_KEY='BBo5uaJwORw8xVNj5ASFvYDseq3aWf7hW3PlH33-Gu-PqOCi-z7V6I2es-d5aIa1xzNcvhWhloUjW97vNbDIvkk';
- const PROMPT_KEY='aqari-web-push-prompt-v1',SUB_KEY='aqari-web-push-subscription-v1',OWNER_KEY='aqari-web-push-owner-v1';
- const prompt=document.getElementById('aqariWebPushPrompt'),enable=document.getElementById('aqariWebPushEnable'),later=document.getElementById('aqariWebPushLater'),status=document.getElementById('aqariWebPushStatus');
- if(!prompt||!('Notification'in window)||!('serviceWorker'in navigator)||!('PushManager'in window))return;
- const setStatus=value=>{if(status)status.textContent=value||''};
+ const SUB_KEY='aqari-web-push-subscription-v1',OWNER_KEY='aqari-web-push-owner-v1';
+ const prompt=document.getElementById('aqariWebPushPrompt'),enable=document.getElementById('aqariWebPushEnable'),status=document.getElementById('aqariWebPushStatus');
+ if(!prompt||!enable||!status)return;
+ const supported=('Notification'in window)&&('serviceWorker'in navigator)&&('PushManager'in window);
+ const setStatus=value=>{status.textContent=value||''};
  const decodeKey=value=>{const pad='='.repeat((4-value.length%4)%4),raw=atob((value+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0))};
  async function getSubscription(){
   const registration=await navigator.serviceWorker.register(new URL('./aqari-web-push-sw.js',location.href).pathname,{scope:new URL('./',location.href).pathname});
@@ -2785,32 +2779,50 @@ body:has(#chat.active) .content{max-width:none;width:100%;padding:22px 24px 12px
  }
  async function syncSubscription(){
   const user=typeof getCurrentUser==='function'?getCurrentUser():null;
-  if(!user?.token||!user?.phone)return;
+  if(!user?.token||!user?.phone)return false;
   let subscription=null;
   try{subscription=JSON.parse(localStorage.getItem(SUB_KEY)||'null')}catch{}
   if(!subscription&&Notification.permission==='granted')subscription=await getSubscription();
-  if(!subscription)return;
-  if(localStorage.getItem(OWNER_KEY)===String(user.phone))return;
+  if(!subscription)return false;
+  if(localStorage.getItem(OWNER_KEY)===String(user.phone))return true;
   await apiOnce('/api/notifications/web-push-subscription',{method:'POST',body:JSON.stringify({subscription})});
   localStorage.setItem(OWNER_KEY,String(user.phone));
+  return true;
+ }
+ function renderState(){
+  if(!supported){prompt.hidden=true;return}
+  prompt.hidden=false;
+  if(Notification.permission==='granted'){
+   prompt.classList.add('is-enabled');enable.disabled=true;enable.innerHTML='<span>الإشعارات مفعّلة</span><b aria-hidden="true">✓</b>';
+   setStatus(getCurrentUser()?.token?'تم السماح بالإشعارات على هذا المتصفح.':'تم السماح بها؛ سجّل الدخول لربطها بحسابك.');
+  }else if(Notification.permission==='denied'){
+   prompt.classList.remove('is-enabled');enable.disabled=true;enable.innerHTML='<span>الإشعارات محظورة</span><b aria-hidden="true">!</b>';
+   setStatus('اسمح بالإشعارات من إعدادات الموقع في المتصفح ثم أعد تحميل الصفحة.');
+  }else{
+   prompt.classList.remove('is-enabled');enable.disabled=false;enable.innerHTML='<span>تفعيل الإشعارات</span><b aria-hidden="true">←</b>';
+   setStatus('اضغط لتفعيل التنبيهات على جهازك.');
+  }
  }
  async function activate(){
-  enable.disabled=true;later.disabled=true;setStatus('جارٍ تفعيل الإشعارات…');
+  if(!supported){setStatus('متصفحك لا يدعم إشعارات الويب.');return}
+  enable.disabled=true;setStatus('جارٍ تفعيل الإشعارات…');
   try{
    const permission=await Notification.requestPermission();
-   if(permission!=='granted'){
-    localStorage.setItem(PROMPT_KEY,permission==='denied'?'denied':'later');
-    setStatus(permission==='denied'?'تم حظر الإشعارات من إعدادات المتصفح.':'لم يتم تفعيل الإشعارات.');
-    setTimeout(()=>prompt.style.display='none',1600);return;
-   }
+   if(permission!=='granted'){renderState();setStatus(permission==='denied'?'تم حظر الإشعارات. فعّلها من إعدادات الموقع في المتصفح.':'لم يتم منح إذن الإشعارات.');return}
    await getSubscription();
-   localStorage.setItem(PROMPT_KEY,'enabled');
    await syncSubscription();
-   setStatus('تم تفعيل إشعارات عقاري AI بنجاح.');
-   setTimeout(()=>prompt.style.display='none',1200);
-  }catch(error){setStatus(error.message||'تعذر تفعيل الإشعارات. حاول مرة أخرى.');enable.disabled=false;later.disabled=false}
+   renderState();
+   setStatus(getCurrentUser()?.token?'تم تفعيل الإشعارات وربطها بحسابك بنجاح.':'تم تفعيلها؛ سجّل الدخول لربطها بحسابك.');
+  }catch(error){enable.disabled=false;setStatus(error.message||'تعذر تفعيل الإشعارات. حاول مرة أخرى.')}
  }
  enable.addEventListener('click',activate);
+ renderState();
+ if(supported&&Notification.permission==='granted'){
+  getSubscription().then(syncSubscription).then(renderState).catch(error=>{console.warn('Web Push setup:',error);setStatus('الإذن مفعّل، لكن تعذّر ربط الاشتراك بالخادم.');});
+ }
+ window.setInterval(()=>{if(supported&&Notification.permission==='granted')syncSubscription().then(renderState).catch(error=>console.warn('Web Push sync:',error))},10000);
+})();
+</script>ick',activate);
  later.addEventListener('click',()=>{localStorage.setItem(PROMPT_KEY,'later');prompt.style.display='none'});
  const permission=Notification.permission;
  if(permission==='granted'){
