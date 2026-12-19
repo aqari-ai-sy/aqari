@@ -208,7 +208,7 @@
 .notification-center-head small{font-size:12px;color:var(--muted)}
 .notification-read-all{white-space:nowrap}
 .site-notifications-list{display:grid;gap:11px;margin-top:16px}
-.notification-item{position:relative;min-width:0;padding:15px 16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);transition:border-color .2s,transform .2s,background .2s}
+.notification-item{position:relative;min-width:0;padding:15px 16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);transition:border-color .2s,transform .2s,background .2s}.notification-item-actionable{cursor:pointer}.notification-item-actionable:hover,.notification-item-actionable:focus-visible{border-color:var(--gold);outline:2px solid #d7ad6222;transform:translateY(-1px)}
 .notification-item.is-unread{border-color:color-mix(in srgb,var(--gold2) 48%,var(--line));background:linear-gradient(110deg,color-mix(in srgb,var(--gold2) 7%,var(--panel)),var(--panel) 58%)}
 .notification-item.is-unread:before{content:"";position:absolute;right:0;top:14px;bottom:14px;width:3px;border-radius:4px;background:var(--gold2)}
 .notification-item-head{display:flex;align-items:center;gap:11px;min-width:0}
@@ -1650,6 +1650,14 @@ async function evaluateReverseOffers(requestId){
  try{const d=await api('/api/reverse-requests/'+requestId+'/evaluate',{method:'POST',body:JSON.stringify({})});box.textContent=d.evaluation||'لم تتوفر نتيجة للمفاضلة.';}
  catch(error){box.textContent=error.message||'تعذر إجراء المفاضلة الذكية.';}
 }
+(function handleNotificationDeepLink(){
+ const params=new URLSearchParams(window.location.search),target=params.get('aqari_notification_target');
+ const allowed=new Set(['home','chat','agencies','reverseRequests','notifications','publish','whatsappOffers','card','compare','cladding','shares','checklist','adgen','exchange','contract','tools','contact','myads','complaints','profile','appdownload','referral','privacy','terms']);
+ if(!target||!allowed.has(target))return;
+ const open=()=>{if(typeof go==='function'){go(target);params.delete('aqari_notification_target');const query=params.toString();history.replaceState(null,'',location.pathname+(query?'?'+query:'')+location.hash);}};
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',open,{once:true});else open();
+})();
+
 async function loadUserNotifications(){
  const host=document.getElementById('siteNotificationsList');if(!host)return;
  if(!getCurrentUser()?.token){host.textContent='سجّل الدخول لعرض إشعارات حسابك.';const badge=document.getElementById('siteNotificationBadge');if(badge)badge.style.display='none';const topBadge=document.getElementById('topNotificationBadge');if(topBadge)topBadge.style.display='none';return;}
@@ -1666,6 +1674,9 @@ async function loadUserNotifications(){
   if(!rows.length){host.textContent='لا توجد إشعارات جديدة حالياً.';return;}
   rows.forEach(n=>{
    const card=document.createElement('article');card.className='notification-item is-read';
+   const targetPage=String(n.target_page||'');
+   const validNotificationPages=new Set(['home','chat','agencies','reverseRequests','notifications','publish','whatsappOffers','card','compare','cladding','shares','checklist','adgen','exchange','contract','tools','contact','myads','complaints','profile','appdownload','referral','privacy','terms']);
+   if(validNotificationPages.has(targetPage)){card.classList.add('notification-item-actionable');card.tabIndex=0;card.setAttribute('role','link');card.setAttribute('aria-label',(n.title||'إشعار')+' — فتح '+targetPage);const openTarget=()=>go(targetPage);card.addEventListener('click',openTarget);card.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openTarget();}})}
    const head=document.createElement('div');head.className='notification-item-head';
    const mark=document.createElement('span');mark.className='notification-item-symbol';mark.setAttribute('aria-hidden','true');mark.textContent='🔔';
    const title=document.createElement('b');title.className='notification-item-title';title.textContent=n.title||'إشعار من عقاري AI';
