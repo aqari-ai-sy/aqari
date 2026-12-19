@@ -1652,7 +1652,7 @@ async function evaluateReverseOffers(requestId){
 }
 (function handleNotificationDeepLink(){
  const params=new URLSearchParams(window.location.search),target=params.get('aqari_notification_target');
- const allowed=new Set(['home','chat','agencies','reverseRequests','notifications','publish','whatsappOffers','card','compare','cladding','shares','checklist','adgen','exchange','contract','tools','contact','myads','complaints','profile','appdownload','referral','privacy','terms']);
+ const allowed=new Set(['home','chat','agencies','reverseRequests','notifications','publish','legaltools','tools','calculator','whatsappOffers','card','compare','cladding','shares','checklist','adgen','exchange','contract','tools','contact','myads','complaints','profile','appdownload','referral','privacy','terms']);
  if(!target||!allowed.has(target))return;
  const open=()=>{if(typeof go==='function'){go(target);params.delete('aqari_notification_target');const query=params.toString();history.replaceState(null,'',location.pathname+(query?'?'+query:'')+location.hash);}};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',open,{once:true});else open();
@@ -1675,7 +1675,7 @@ async function loadUserNotifications(){
   rows.forEach(n=>{
    const card=document.createElement('article');card.className='notification-item is-read';
    const targetPage=String(n.target_page||'');
-   const validNotificationPages=new Set(['home','chat','agencies','reverseRequests','notifications','publish','whatsappOffers','card','compare','cladding','shares','checklist','adgen','exchange','contract','tools','contact','myads','complaints','profile','appdownload','referral','privacy','terms']);
+   const validNotificationPages=new Set(['home','chat','agencies','reverseRequests','notifications','publish','legaltools','tools','calculator','whatsappOffers','card','compare','cladding','shares','checklist','adgen','exchange','contract','tools','contact','myads','complaints','profile','appdownload','referral','privacy','terms']);
    if(validNotificationPages.has(targetPage)){card.classList.add('notification-item-actionable');card.tabIndex=0;card.setAttribute('role','link');card.setAttribute('aria-label',(n.title||'إشعار')+' — فتح '+targetPage);const openTarget=()=>go(targetPage);card.addEventListener('click',openTarget);card.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openTarget();}})}
    const head=document.createElement('div');head.className='notification-item-head';
    const mark=document.createElement('span');mark.className='notification-item-symbol';mark.setAttribute('aria-hidden','true');mark.textContent='🔔';
