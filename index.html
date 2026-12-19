@@ -1573,7 +1573,7 @@ if(complaintScreenshot)complaintScreenshot.addEventListener('change',async()=>{
 });
 if(complaintForm)complaintForm.addEventListener('submit',async e=>{
  e.preventDefault();const note=document.getElementById('complaintNotice'),btn=complaintForm.querySelector('button[type=submit]');btn.disabled=true;note.textContent='جارٍ إرسال الرسالة...';
- try{const d=await apiOnce('/api/complaints',{method:'POST',body:JSON.stringify({name:document.getElementById('complaintName').value,phone:document.getElementById('complaintPhone').value,email:document.getElementById('complaintEmail').value,category:document.getElementById('complaintCategory').value,subject:document.getElementById('complaintSubject').value,message:document.getElementById('complaintMessage').value,attachment_data_url:complaintScreenshotDataUrl})});note.textContent=d.message||'تم استلام رسالتك بنجاح.';complaintForm.reset();complaintScreenshotDataUrl='';complaintPreview.replaceChildren()}
+ try{const d=await apiOnce('/api/complaints',{method:'POST',body:JSON.stringify({name:document.getElementById('complaintName').value,phone:document.getElementById('complaintPhone').value,email:document.getElementById('complaintEmail').value,category:document.getElementById('complaintCategory').value,subject:document.getElementById('complaintSubject').value,message:document.getElementById('complaintMessage').value,attachment_data_url:complaintScreenshotDataUrl})});note.textContent=d.message||'تم استلام رسالتك بنجاح.';complaintForm.reset();complaintScreenshotDataUrl='';complaintPreview.replaceChildren();await loadMyComplaints()}
  catch(err){note.textContent=err.message}finally{btn.disabled=false}
 });
 async function loadMyComplaints(){
