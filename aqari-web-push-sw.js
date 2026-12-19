@@ -18,7 +18,13 @@ self.addEventListener('push', event => {
 self.addEventListener('notificationclick', event => {
  event.notification.close();
  const fallback = new URL('./#notifications', self.registration.scope).href;
- const target = event.notification.data && event.notification.data.url ? event.notification.data.url : fallback;
+ const data = event.notification.data || {};
+ let target = fallback;
+ if (typeof data.url === 'string' && data.url) {
+  try { const candidate = new URL(data.url, self.registration.scope); if (candidate.origin === self.location.origin) target = candidate.href; } catch (_) {}
+ } else if (typeof data.target_page === 'string' && /^[A-Za-z][A-Za-z0-9]*$/.test(data.target_page)) {
+  target = new URL('./?aqari_notification_target=' + encodeURIComponent(data.target_page), self.registration.scope).href;
+ }
  event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
   for (const client of list) {
    if ('focus' in client) {
