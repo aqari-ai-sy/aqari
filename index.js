@@ -3142,8 +3142,8 @@ app.post('/api/reverse-requests/:requestId/accept/:offerId',requireSession,requi
   const acceptedOffer=await client.query('SELECT price,currency,description,advance_amount FROM reverse_property_offers WHERE id=$1 AND request_id=$2',[offerId,requestId]);
   const accepted=acceptedOffer.rows[0]||{};
   const notificationDetails='تم قبول عرضكم. تفاصيل العرض: السعر '+accepted.price+' '+accepted.currency+'. السلفة: '+(accepted.advance_amount??'غير محددة')+'. التفاصيل: '+(accepted.description||'لا توجد تفاصيل إضافية')+'. رقم تواصل المشتري متاح الآن ضمن قسم عروضك.';
-  await client.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id,related_offer_id)
-   VALUES($1,'تم قبول عرضكم على الطلب العقاري',$2,'reverse_offer_accepted',$3,$4)`,[o.rows[0].office_phone,notificationDetails,requestId,offerId]);
+  await client.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id,related_offer_id,target_page)
+   VALUES($1,'تم قبول عرضكم على الطلب العقاري',$2,'reverse_offer_accepted',$3,$4,'reverseRequests')`,[o.rows[0].office_phone,notificationDetails,requestId,offerId]);
   await client.query('COMMIT');res.json({success:true,message:'تمت الموافقة على العرض وإشعار الطرف الآخر.',contact_phone:q.rows[0].buyer_phone});
  }catch(error){if(client)await client.query('ROLLBACK').catch(()=>{});console.error('Reverse Offer Accept Error:',error.message);res.status(500).json({error:'تعذر اعتماد العرض حالياً'});}
  finally{if(client)client.release();}
@@ -3362,7 +3362,7 @@ async function flushPendingPushNotifications(){
      related_id:item.related_id??'',
      related_offer_id:item.related_offer_id??'',
      target_page:item.target_page||'',
-     url:item.target_page ? 'https://aqari-ai-sy.github.io/aqari/?aqari_notification_target='+encodeURIComponent(item.target_page) : 'https://aqari-ai-sy.github.io/aqari/#notifications'
+     url:'https://aqari-ai-sy.github.io/aqari/?aqari_notification_target='+encodeURIComponent(item.target_page||'notifications')
     };
     if(firebaseMessaging){
      await sendFcmTokens(users.rows.map(x=>x.fcm_token),item.title,item.message,pushData);
