@@ -757,7 +757,17 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
  .topbar .top-profile-button svg{width:21px;height:21px}
 }
 @media(max-width:370px){.topbar .topbar-brand{font-size:13px;letter-spacing:1.4px}.top-actions{gap:3px}}
-</style></head>
+</style>
+<style id="aqari-real-piled-snow-v2">
+.topbar .topbar-brand{position:absolute;overflow:visible;isolation:isolate}
+.topbar .brand-snow-piles{position:absolute;z-index:5;pointer-events:none;left:50%;top:50%;width:calc(100% + 58px);height:74px;max-width:none;transform:translate(-50%,-50%);overflow:visible}
+.topbar .brand-snow-piles path,.topbar .brand-snow-piles circle,.topbar .brand-snow-piles ellipse{vector-effect:non-scaling-stroke}
+.topbar .brand-snow-piles{filter:drop-shadow(0 2px 2px #080d12aa)}
+.topbar .brand-santa-hat{z-index:7}
+@media(max-width:650px){.topbar .brand-snow-piles{width:calc(100% + 48px);height:61px}}
+@media(max-width:370px){.topbar .brand-snow-piles{width:calc(100% + 40px);height:55px}}
+</style>
+</head>
 <body>
 <div id="snow-container" aria-hidden="true"></div>
 <div id="aqari-fireworks-layer" aria-hidden="true"><canvas id="aqari-fireworks-canvas"></canvas></div>
@@ -799,7 +809,24 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
  
 </aside>
 <main class="main">
- <header class="topbar"><div class="topbar-leading"><button class="icon-btn mobile-menu" onclick="toggleSidebar()" aria-label="القائمة">☰</button><span class="crumb" id="crumb">الرئيسية / لوحة التحكم</span></div><a class="topbar-brand" href="#" onclick="go('home');return false;" aria-label="AQARI AI - الصفحة الرئيسية"><span class="brand-snow brand-snow-back" aria-hidden="true"></span><span class="brand-snow brand-snow-front" aria-hidden="true"></span>AQA<span class="brand-r">R<span class="brand-santa-hat" aria-hidden="true"></span></span>I AI</a><div class="top-actions"><button class="icon-btn notification-bell-button" id="topNotificationBell" type="button" onclick="go('notifications')" aria-label="الإشعارات" title="الإشعارات"><svg class="notification-bell-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="topNotificationBadge" class="notification-count-badge" style="display:none">0</span></button><button class="icon-btn" id="themeToggle" type="button" onclick="toggleAqariTheme()" aria-label="التبديل إلى الوضع النهاري" title="الوضع النهاري">☀️</button><span class="muted hide-mobile" id="connectionStatus">جارٍ فحص الاتصال…</span><button class="btn" id="loginBtn" onclick="openAuthModal()">تسجيل الدخول</button><button class="top-profile-button" id="userBadge" type="button" onclick="go('profile')" aria-label="الملف الشخصي" title="الملف الشخصي" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.5-4 3-6 7-6s6.5 2 7 6"/></svg></button></div></header>
+ <header class="topbar"><div class="topbar-leading"><button class="icon-btn mobile-menu" onclick="toggleSidebar()" aria-label="القائمة">☰</button><span class="crumb" id="crumb">الرئيسية / لوحة التحكم</span></div><a class="topbar-brand" href="#" onclick="go('home');return false;" aria-label="AQARI AI - الصفحة الرئيسية"><svg class="brand-snow-piles" viewBox="0 0 520 120" aria-hidden="true" focusable="false">
+ <defs>
+  <linearGradient id="aqSnowTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".48" stop-color="#f3f8fb"/><stop offset="1" stop-color="#c8d7e1"/></linearGradient>
+  <linearGradient id="aqSnowSide" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#e6eef3"/><stop offset="1" stop-color="#aebfcb"/></linearGradient>
+  <filter id="aqSnowDepth" x="-25%" y="-35%" width="150%" height="180%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.8" result="blur"/><feOffset dy="2" result="offset"/><feComponentTransfer><feFuncA type="linear" slope=".42"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ </defs>
+ <g filter="url(#aqSnowDepth)">
+  <path fill="url(#aqSnowTop)" d="M18 39 Q25 31 38 34 Q43 21 57 27 Q65 13 80 24 Q92 13 106 24 Q118 16 131 27 Q145 13 159 25 Q171 17 185 28 Q198 12 214 24 Q229 14 243 27 Q257 17 271 27 Q286 12 302 24 Q316 16 329 28 Q344 14 359 26 Q374 16 389 29 Q403 17 417 29 Q432 17 445 29 Q458 20 470 32 Q489 28 500 40 L496 51 Q476 55 460 49 Q444 59 425 50 Q408 58 391 49 Q373 58 356 49 Q339 59 322 49 Q304 58 287 49 Q269 60 251 49 Q234 57 216 48 Q198 58 180 48 Q162 57 145 47 Q126 58 109 47 Q91 56 74 46 Q54 55 37 46 Z"/>
+  <path fill="url(#aqSnowSide)" d="M14 78 Q23 68 35 74 Q43 61 57 69 Q67 58 80 68 Q94 59 107 69 Q120 60 135 70 Q149 58 164 69 Q179 60 194 70 Q208 59 223 70 Q238 61 253 71 Q269 60 284 70 Q299 59 314 70 Q329 60 344 70 Q360 59 375 70 Q391 60 406 71 Q422 61 437 72 Q451 62 465 73 Q483 66 506 79 L505 94 Q490 101 474 92 Q459 104 443 94 Q426 105 410 94 Q392 104 376 94 Q359 105 342 94 Q325 104 308 94 Q291 105 274 94 Q257 104 240 94 Q222 105 205 94 Q188 104 171 94 Q154 105 137 94 Q120 104 103 94 Q86 104 69 94 Q50 103 34 93 Q22 96 14 89 Z"/>
+  <path fill="#fff" d="M32 34 Q39 25 48 31 Q54 19 65 26 Q73 17 83 27 Q93 19 103 28 Q114 20 124 30 Q135 19 146 29 Q158 19 169 30 Q181 20 192 31 Q203 18 215 29 Q227 20 238 31 Q250 20 261 31 Q273 18 285 29 Q297 20 308 31 Q320 19 332 31 Q344 20 356 31 Q368 20 380 32 Q392 22 403 33 Q415 22 427 34 Q438 24 449 35 Q462 25 474 37 L470 42 Q452 39 438 43 Q421 38 407 43 Q389 38 374 44 Q357 39 341 44 Q323 39 307 44 Q289 39 273 44 Q255 39 239 44 Q221 39 205 44 Q187 39 171 44 Q153 39 137 44 Q119 39 103 44 Q85 39 69 44 Q51 39 36 44 Z"/>
+ </g>
+ <g fill="#fff" opacity=".95">
+  <ellipse cx="28" cy="73" rx="10" ry="7"/><ellipse cx="491" cy="68" rx="12" ry="8"/>
+  <circle cx="62" cy="19" r="3.5"/><circle cx="112" cy="15" r="2.5"/><circle cx="177" cy="17" r="3"/><circle cx="247" cy="17" r="2.5"/><circle cx="318" cy="16" r="3"/><circle cx="385" cy="18" r="2.5"/><circle cx="454" cy="21" r="3"/>
+  <circle cx="48" cy="87" r="2.7"/><circle cx="93" cy="98" r="2.2"/><circle cx="151" cy="88" r="2.8"/><circle cx="215" cy="101" r="2.4"/><circle cx="279" cy="88" r="2.6"/><circle cx="344" cy="100" r="2.3"/><circle cx="407" cy="88" r="2.8"/><circle cx="467" cy="96" r="2.4"/>
+ </g>
+ <g fill="#b8c9d4" opacity=".72"><circle cx="76" cy="39" r="1.5"/><circle cx="137" cy="35" r="1.4"/><circle cx="203" cy="39" r="1.6"/><circle cx="268" cy="36" r="1.4"/><circle cx="335" cy="39" r="1.6"/><circle cx="399" cy="38" r="1.4"/><circle cx="451" cy="45" r="1.5"/></g>
+</svg>AQA<span class="brand-r">R<span class="brand-santa-hat" aria-hidden="true"></span></span>I AI</a><div class="top-actions"><button class="icon-btn notification-bell-button" id="topNotificationBell" type="button" onclick="go('notifications')" aria-label="الإشعارات" title="الإشعارات"><svg class="notification-bell-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="topNotificationBadge" class="notification-count-badge" style="display:none">0</span></button><button class="icon-btn" id="themeToggle" type="button" onclick="toggleAqariTheme()" aria-label="التبديل إلى الوضع النهاري" title="الوضع النهاري">☀️</button><span class="muted hide-mobile" id="connectionStatus">جارٍ فحص الاتصال…</span><button class="btn" id="loginBtn" onclick="openAuthModal()">تسجيل الدخول</button><button class="top-profile-button" id="userBadge" type="button" onclick="go('profile')" aria-label="الملف الشخصي" title="الملف الشخصي" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.5-4 3-6 7-6s6.5 2 7 6"/></svg></button></div></header>
  <div class="newyear-ticker" id="siteAnnouncementTicker" role="region" aria-label="إعلان متحرك">
   <div class="newyear-ticker-track" id="siteAnnouncementTrack" aria-hidden="true">
    <span>🎅🎄 Happy New Year 2027 🎅🎄</span><span>🎅🎄 Happy New Year 2027 🎅🎄</span>
