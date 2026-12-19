@@ -1657,12 +1657,9 @@ async function loadUserNotifications(){
  try{
   const d=await api('/api/notifications'),rows=d.notifications||[];
   // Opening the notification center counts as reading every notification currently in the inbox.
-  if(rows.some(n=>!n.read_at)){
-   await api('/api/notifications/read-all',{method:'POST',body:JSON.stringify({})});
-   const openedAt=new Date().toISOString();
-   rows.forEach(n=>{if(!n.read_at)n.read_at=openedAt;});
-  }
-  const unread=0;
+  await api('/api/notifications/read-all',{method:'POST',body:JSON.stringify({})});
+  const openedAt=new Date().toISOString();
+  rows.forEach(n=>{if(!n.read_at)n.read_at=openedAt;});
   const badge=document.getElementById('siteNotificationBadge');if(badge){badge.textContent='0';badge.style.display='none';}
   const topBadge=document.getElementById('topNotificationBadge');if(topBadge){topBadge.textContent='0';topBadge.style.display='none';}
   host.replaceChildren();
