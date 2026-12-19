@@ -1134,6 +1134,33 @@ const RATE_DEFAULT_COOLDOWN_MS = 2 * 60 * 1000;
 let rateCache = { data: null, ts: 0 };
 let rateRefreshPromise = null;
 let rateRetryAfterTs = 0;
+const rateCacheTableReady = pool.query(`
+  CREATE TABLE IF NOT EXISTS aqari_rate_cache (
+    cache_key TEXT PRIMARY KEY,
+    payload JSONB NOT NULL,
+    fetched_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )
+`).then(() => console.info('[Rates] Persistent cache storage ready'))
+  .catch(error => {
+    console.error('[Rates] Persistent cache storage unavailable:', error.message);
+    throw error;
+  });
+
+async function loadPersistedRateCache() {
+  if (rateCache.data) return rateCache.data;
+  await rateCacheTableReady;
+  const result = await pool.query(
+    "SELECT payload, fetched_at FROM aqari_rate_cache WHERE cache_key='latest' LIMIT 1"
+  );
+  if (!result.rowCount) return null;
+  const fetchedAt = new Date(result.rows[0].fetched_at).toISOString();
+  const payload = result.rows[0].payload;
+  rateCache = {
+    data: { ...payload, fetchedAt, aqariFetchedAt: fetchedAt },
+    ts: Date.parse(fetchedAt)
+  };
+  return rateCache.data;
+}
 
 function rateRetryDelay(error) {
   const retryAfter = error?.response?.headers?.['retry-after'];
@@ -1152,6 +1179,7 @@ async function refreshRateCache() {
 
   rateRefreshPromise = (async () => {
     try {
+      await rateCacheTableReady;
       const response = await axios.get('https://lirascope.syria-cloud.sy/api/v1/rates/latest', {
         timeout: 10000,
         headers: { Accept: 'application/json' }
@@ -1162,8 +1190,14 @@ async function refreshRateCache() {
       const fetchedAt = new Date().toISOString();
       const payload = { ...response.data, fetchedAt, aqariFetchedAt: fetchedAt, stale: false };
       rateCache = { data: payload, ts: Date.now() };
+      await pool.query(
+        `INSERT INTO aqari_rate_cache(cache_key,payload,fetched_at)
+         VALUES('latest',$1::jsonb,NOW())
+         ON CONFLICT(cache_key) DO UPDATE SET payload=EXCLUDED.payload,fetched_at=EXCLUDED.fetched_at`,
+        [JSON.stringify(payload)]
+      ).catch(error => console.error('[Rates] Could not persist latest cache:', error.message));
       rateRetryAfterTs = 0;
-      console.info('[Rates] Source refresh succeeded.');
+      console.info('[Rates] Source refresh succeeded and cache persisted.');
       return payload;
     } catch (error) {
       const status = Number(error?.response?.status || 0);
@@ -1180,6 +1214,11 @@ async function refreshRateCache() {
 
 app.get('/api/get-rate', async (_req, res) => {
   res.set('Cache-Control', 'no-store');
+  try {
+    await loadPersistedRateCache();
+  } catch (error) {
+    console.error('[Rates] Could not load persistent cache:', error.message);
+  }
   const now = Date.now();
   const cacheAge = rateCache.ts ? now - rateCache.ts : Infinity;
 
