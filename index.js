@@ -2587,19 +2587,56 @@ app.post('/api/admin/features', requireAdmin, async (req,res) => {
 });
 
 app.get('/api/admin/complaints', requireAdmin, async (req,res) => {
-  const status=String(req.query.status||'all');
-  try {
-    const r=await pool.query("SELECT * FROM site_complaints WHERE ($1='all' OR status=$1) ORDER BY created_at DESC LIMIT 300",[status]);
-    res.json({success:true,complaints:r.rows});
-  } catch(error) {
-    res.status(500).json({error:'تعذر تحميل الشكاوى'});
-  }
+ const status=String(req.query.status||'all');
+ try{
+  const r=await pool.query(`SELECT c.*,COALESCE((SELECT json_agg(json_build_object('id',m.id,'sender_role',m.sender_role,'sender_phone',m.sender_phone,'message',m.message,'created_at',m.created_at) ORDER BY m.created_at,m.id) FROM site_complaint_messages m WHERE m.complaint_id=c.id),'[]'::json) AS messages FROM site_complaints c WHERE ($1='all' OR c.status=$1) ORDER BY c.created_at DESC LIMIT 300`,[status]);
+  res.json({success:true,complaints:r.rows});
+ }catch(error){console.error('Admin Complaints Load Error:',error.message);res.status(500).json({error:'تعذر تحميل الشكاوى'});}
 });
-app.post('/api/admin/complaints/:id', requireAdmin, async (req,res) => {
-  const id=Number(req.params.id), status=String(req.body?.status||'new'), reply=String(req.body?.admin_reply||'').slice(0,5000);
-  if(!Number.isInteger(id)||id<1||!['new','in_progress','resolved','closed'].includes(status))return res.status(400).json({error:'بيانات التحديث غير صحيحة'});
-  try {const r=await pool.query('UPDATE site_complaints SET status=$1,admin_reply=$2,updated_at=now() WHERE id=$3 RETURNING id,status,admin_reply',[status,reply,id]);if(!r.rowCount)return res.status(404).json({error:'الشكوى غير موجودة'});res.json({success:true,complaint:r.rows[0]});}
-  catch(error){res.status(500).json({error:'تعذر تحديث الشكوى'});}
+app.post('/api/admin/complaints/:id', requireAdmin, async(req,res)=>{
+ const id=Number(req.params.id),status=req.body?.status===undefined?null:String(req.body.status),hasReply=Object.prototype.hasOwnProperty.call(req.body||{},'admin_reply'),reply=String(req.body?.admin_reply||'').trim().slice(0,5000);
+ if(!Number.isSafeInteger(id)||id<1||(status!==null&&!['new','in_progress','resolved','closed'].includes(status)))return res.status(400).json({error:'بيانات التحديث غير صحيحة'});
+ const client=await pool.connect();
+ try{
+  await client.query('BEGIN');
+  const current=await client.query(`SELECT c.id,c.phone,c.admin_reply,c.status,(SELECT u.phone FROM users u WHERE RIGHT(REGEXP_REPLACE(COALESCE(u.phone,''),'[^0-9]','','g'),9)=RIGHT(REGEXP_REPLACE(COALESCE(c.phone,''),'[^0-9]','','g'),9) ORDER BY u.id DESC LIMIT 1) AS recipient_phone FROM site_complaints c WHERE c.id=$1 FOR UPDATE OF c`,[id]);
+  if(!current.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الشكوى غير موجودة'});}
+  const nextStatus=status||current.rows[0].status,nextReply=hasReply?reply:current.rows[0].admin_reply;
+  const saved=await client.query('UPDATE site_complaints SET status=$1,admin_reply=$2,updated_at=NOW() WHERE id=$3 RETURNING id,status,admin_reply',[nextStatus,nextReply,id]);
+  let notified=false;
+  if(hasReply&&reply&&reply!==String(current.rows[0].admin_reply||'')){
+   await client.query("INSERT INTO site_complaint_messages(complaint_id,sender_role,message) VALUES($1,'admin',$2)",[id,reply]);
+   if(current.rows[0].recipient_phone){
+    await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id,target_page) VALUES($1,$2,$3,'complaint_reply',$4,'complaints')",[current.rows[0].recipient_phone,'لديك رد جديد على شكواك','رد فريق عقاري AI على الشكوى رقم #'+id+': '+reply.slice(0,240),id]);
+    notified=true;
+   }
+  }
+  await client.query('COMMIT');
+  if(notified&&typeof flushPendingPushNotifications==='function')flushPendingPushNotifications().catch(e=>console.error('Complaint Reply Push Error:',e.message));
+  res.json({success:true,complaint:saved.rows[0],notification_sent:notified});
+ }catch(error){await client.query('ROLLBACK').catch(()=>{});console.error('Admin Complaint Reply Error:',error.message);res.status(500).json({error:'تعذر تحديث الشكوى أو إرسال الرد'});}
+ finally{client.release();}
+});
+app.get('/api/my/complaints',requireSession,async(req,res)=>{
+ try{
+  const r=await pool.query(`SELECT c.id,c.name,c.category,c.subject,c.message,c.status,c.created_at,c.updated_at,COALESCE((SELECT json_agg(json_build_object('id',m.id,'sender_role',m.sender_role,'message',m.message,'created_at',m.created_at) ORDER BY m.created_at,m.id) FROM site_complaint_messages m WHERE m.complaint_id=c.id),'[]'::json) AS messages FROM site_complaints c WHERE RIGHT(REGEXP_REPLACE(COALESCE(c.phone,''),'[^0-9]','','g'),9)=RIGHT(REGEXP_REPLACE($1,'[^0-9]','','g'),9) ORDER BY c.created_at DESC LIMIT 100`,[req.authPhone]);
+  res.set('Cache-Control','no-store');res.json({success:true,complaints:r.rows});
+ }catch(error){console.error('My Complaints Error:',error.message);res.status(500).json({error:'تعذر تحميل شكاواك حالياً'});}
+});
+app.post('/api/my/complaints/:id/messages',requireSession,async(req,res)=>{
+ const id=Number(req.params.id),message=String(req.body?.message||'').trim().slice(0,5000);
+ if(!Number.isSafeInteger(id)||id<1||!message)return res.status(400).json({error:'اكتب رسالة صحيحة قبل الإرسال'});
+ const client=await pool.connect();
+ try{
+  await client.query('BEGIN');
+  const complaint=await client.query('SELECT id,phone,status FROM site_complaints WHERE id=$1 FOR UPDATE',[id]);
+  if(!complaint.rowCount||String(complaint.rows[0].phone||'').replace(/\\D/g,'').slice(-9)!==String(req.authPhone||'').replace(/\\D/g,'').slice(-9)){await client.query('ROLLBACK');return res.status(404).json({error:'الشكوى غير موجودة ضمن حسابك'});}
+  if(complaint.rows[0].status==='closed'){await client.query('ROLLBACK');return res.status(409).json({error:'هذه الشكوى مغلقة. لا يمكن إضافة رد جديد.'});}
+  await client.query("INSERT INTO site_complaint_messages(complaint_id,sender_role,sender_phone,message) VALUES($1,'user',$2,$3)",[id,req.authPhone,message]);
+  await client.query("UPDATE site_complaints SET status='in_progress',updated_at=NOW() WHERE id=$1",[id]);
+  await client.query('COMMIT');res.status(201).json({success:true,message:'تم إرسال ردك بنجاح.'});
+ }catch(error){await client.query('ROLLBACK').catch(()=>{});console.error('User Complaint Reply Error:',error.message);res.status(500).json({error:'تعذر إرسال ردك حالياً'});}
+ finally{client.release();}
 });
 
 app.get('/api/admin/stats', requireAdmin, async (_req,res) => {
