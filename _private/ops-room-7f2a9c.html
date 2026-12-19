@@ -281,16 +281,16 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
 <div id="featuresSection" class="hidden"><div class="panel"><div class="top"><div><h2>التحكم بالخدمات</h2><p class="muted">تؤثر المفاتيح على واجهة الموقع وواجهات API المرتبطة بها.</p></div><button class="secondary" id="refreshFeaturesBtn">تحديث</button></div><div id="featuresList" class="module-grid">جاري تحميل الخدمات...</div><div id="featuresNotice" class="notice"></div></div></div>
 <div id="claddingPricesSection" class="hidden">
  <div class="panel">
-  <div class="top"><div><h2>التحكم بأسعار الإكساء</h2><p class="muted">حدد سعر المتر لكل مستوى، واختر العملة بشكل مستقل لكل مستوى. تُطبّق الأسعار المحفوظة على الموقع والتطبيق.</p></div><button class="secondary" id="refreshCladdingPricesBtn">تحديث الأسعار</button></div>
+  <div class="top"><div><h2>التحكم بأسعار الإكساء</h2><p class="muted">حدد سعر المتر والعملة لكل مستوى. تُطبّق الأسعار المحفوظة مباشرة على حاسبة الإكساء في الموقع.</p></div><button class="secondary" id="refreshCladdingPricesBtn">تحديث الأسعار</button></div>
   <div class="grid" style="margin-top:12px">
    <div><label for="claddingOrdinaryPrice">الإكساء العادي — سعر المتر</label><input id="claddingOrdinaryPrice" type="number" min="0.01" step="any" inputmode="decimal"></div>
-   <div><label for="claddingOrdinaryCurrency">العملة</label><select id="claddingOrdinaryCurrency"><option value="USD">دولار</option><option value="SYP">ليرة سورية</option></select></div>
+   <div><label for="claddingOrdinaryCurrency">العملة</label><select id="claddingOrdinaryCurrency"><option value="USD">دولار</option><option value="SYP_OLD">ليرة سورية قديمة</option><option value="SYP_NEW">ليرة سورية جديدة</option></select></div>
    <div><label for="claddingMediumPrice">الإكساء المتوسط — سعر المتر</label><input id="claddingMediumPrice" type="number" min="0.01" step="any" inputmode="decimal"></div>
-   <div><label for="claddingMediumCurrency">العملة</label><select id="claddingMediumCurrency"><option value="USD">دولار</option><option value="SYP">ليرة سورية</option></select></div>
+   <div><label for="claddingMediumCurrency">العملة</label><select id="claddingMediumCurrency"><option value="USD">دولار</option><option value="SYP_OLD">ليرة سورية قديمة</option><option value="SYP_NEW">ليرة سورية جديدة</option></select></div>
    <div><label for="claddingPremiumPrice">الإكساء الممتاز — سعر المتر</label><input id="claddingPremiumPrice" type="number" min="0.01" step="any" inputmode="decimal"></div>
-   <div><label for="claddingPremiumCurrency">العملة</label><select id="claddingPremiumCurrency"><option value="USD">دولار</option><option value="SYP">ليرة سورية</option></select></div>
+   <div><label for="claddingPremiumCurrency">العملة</label><select id="claddingPremiumCurrency"><option value="USD">دولار</option><option value="SYP_OLD">ليرة سورية قديمة</option><option value="SYP_NEW">ليرة سورية جديدة</option></select></div>
    <div><label for="claddingSuperDeluxePrice">إكساء سوبر ديلوكس — سعر المتر</label><input id="claddingSuperDeluxePrice" type="number" min="0.01" step="any" inputmode="decimal"></div>
-   <div><label for="claddingSuperDeluxeCurrency">العملة</label><select id="claddingSuperDeluxeCurrency"><option value="USD">دولار</option><option value="SYP">ليرة سورية</option></select></div>
+   <div><label for="claddingSuperDeluxeCurrency">العملة</label><select id="claddingSuperDeluxeCurrency"><option value="USD">دولار</option><option value="SYP_OLD">ليرة سورية قديمة</option><option value="SYP_NEW">ليرة سورية جديدة</option></select></div>
   </div>
   <div class="actions"><button class="primary" id="saveCladdingPricesBtn">حفظ ونشر الأسعار</button><button class="secondary" id="refreshCladdingPricesBtn2">استعادة الأسعار المحفوظة</button></div>
   <div id="claddingPricesNotice" class="notice"></div><div id="claddingPricesUpdated" class="muted" style="margin-top:8px"></div>
@@ -845,7 +845,7 @@ async function loadCladdingPrices(){
   Object.entries(claddingPriceLevels).forEach(([key,ids])=>{
    const item=prices[key]||{};
    $(ids.price).value=item.price??'';
-   $(ids.currency).value=item.currency==='SYP'?'SYP':'USD';
+   $(ids.currency).value=item.currency==='SYP_NEW'?'SYP_NEW':(item.currency==='SYP_OLD'||item.currency==='SYP'?'SYP_OLD':'USD');
   });
   $('claddingPricesUpdated').textContent=prices.updatedAt?'آخر حفظ: '+new Date(prices.updatedAt).toLocaleString('ar'):'لم تُضبط أسعار الإكساء بعد. أدخل سعراً وعملة لكل مستوى ثم احفظ.';
   notice('claddingPricesNotice','تم تحميل أسعار الإكساء.');
@@ -859,13 +859,13 @@ async function saveCladdingPrices(){
   Object.entries(claddingPriceLevels).forEach(([key,ids])=>{
    const price=Number($(ids.price).value),currency=$(ids.currency).value;
    if(!Number.isFinite(price)||price<=0||price>1000000000000)throw new Error('أدخل سعراً صحيحاً وأكبر من صفر لكل مستوى.');
-   if(!['USD','SYP'].includes(currency))throw new Error('اختر الدولار أو الليرة السورية لكل مستوى.');
+   if(!['USD','SYP_OLD','SYP_NEW'].includes(currency))throw new Error('اختر الدولار أو الليرة السورية القديمة أو الجديدة لكل مستوى.');
    payload[key]={price,currency};
   });
   const data=await call('/api/admin/cladding-prices',{method:'POST',body:JSON.stringify(payload)});
   Object.entries(claddingPriceLevels).forEach(([key,ids])=>{$(ids.price).value=data.prices[key].price;$(ids.currency).value=data.prices[key].currency;});
   $('claddingPricesUpdated').textContent='آخر حفظ: '+new Date(data.prices.updatedAt||Date.now()).toLocaleString('ar');
-  notice('claddingPricesNotice','تم حفظ الأسعار ونشرها للموقع والتطبيق.');
+  notice('claddingPricesNotice','تم حفظ الأسعار وربطها بحاسبة الإكساء في الموقع.');
  }catch(error){notice('claddingPricesNotice',error.message,true)}
  finally{button.disabled=false}
 }
