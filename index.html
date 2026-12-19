@@ -698,8 +698,9 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
 
 <style id="aqari-global-snow-cover">
 /* Realistic, lightweight snow caps on all visible interactive and card surfaces. */
+html.aqari-snow-enabled .aqari-snow-cap{display:block}
 html.aqari-snow-enabled .aqari-snow-covered{box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 0 13px rgba(205,226,245,.075)}
-.aqari-snow-cap{position:absolute;z-index:40;top:-2px;left:3px;right:3px;height:12px;display:block;pointer-events:none!important;overflow:visible!important;contain:layout style}
+.aqari-snow-cap{display:none;position:absolute;z-index:40;top:-2px;left:3px;right:3px;height:12px;display:block;pointer-events:none!important;overflow:visible!important;contain:layout style}
 .aqari-snow-cap i{position:absolute;display:block;bottom:2px;height:7px;border-radius:55% 48% 42% 50%;background:linear-gradient(180deg,#fff 0%,#f5f9fd 42%,#dce8f2 100%);box-shadow:0 1px 2px rgba(0,0,0,.22),inset 0 1px 1px rgba(255,255,255,.95);filter:drop-shadow(0 1px 1px rgba(0,0,0,.12))}
 .aqari-snow-cap i:nth-child(1){height:6px}.aqari-snow-cap i:nth-child(2){height:9px}.aqari-snow-cap i:nth-child(3){height:7px}.aqari-snow-cap i:nth-child(4){height:5px}.aqari-snow-cap i:nth-child(5){height:8px}
 .aqari-snow-cap b{position:absolute;top:6px;left:var(--snow-drip-left);width:5px;height:5px;border-radius:0 0 5px 5px;background:linear-gradient(180deg,#edf5fc,#cbdbea);box-shadow:0 1px 2px #0003}
