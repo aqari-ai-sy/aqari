@@ -1066,7 +1066,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
    <div class="eyebrow">AQARI AI · NOTIFICATION CENTER</div><h1 class="page-title">مركز الإشعارات</h1>
    <p class="sub">كل التنبيهات والرسائل التي وصلتك من عقاري AI في مكان واحد.</p>
    <div class="notification-center-panel">
-    <div class="notification-center-head"><div><span class="notification-center-kicker">AQARI · ALERTS</span><strong>إشعارات حسابك</strong><small>آخر التنبيهات والتحديثات الخاصة بحسابك</small></div><button class="btn notification-read-all" type="button" onclick="markAllNotificationsRead()">تحديد الكل كمقروء</button></div>
+    <div class="notification-center-head"><div><span class="notification-center-kicker">AQARI · ALERTS</span><strong>إشعارات حسابك</strong><small>آخر التنبيهات والتحديثات الخاصة بحسابك</small></div></div>
     <div id="aqariWebPushPrompt" class="aqari-web-push-banner" role="region" aria-labelledby="aqariWebPushTitle">
      <div class="aqari-web-push-banner-icon" aria-hidden="true">🔔</div>
      <div class="aqari-web-push-banner-copy"><strong id="aqariWebPushTitle">لا تفوّت أي إشعار!</strong><span>فعّل إشعارات المتصفح لتصلك الطلبات والعروض والتنبيهات فور وصولها.</span><small id="aqariWebPushStatus" aria-live="polite">اضغط لتفعيل التنبيهات على جهازك.</small></div>
@@ -1655,22 +1655,29 @@ async function loadUserNotifications(){
  if(!getCurrentUser()?.token){host.textContent='سجّل الدخول لعرض إشعارات حسابك.';const badge=document.getElementById('siteNotificationBadge');if(badge)badge.style.display='none';const topBadge=document.getElementById('topNotificationBadge');if(topBadge)topBadge.style.display='none';return;}
  host.textContent='جارٍ تحميل الإشعارات…';
  try{
-  const d=await api('/api/notifications'),rows=d.notifications||[],unread=rows.filter(n=>!n.read_at).length;
-  const badge=document.getElementById('siteNotificationBadge');if(badge){badge.textContent=unread>99?'99+':String(unread);badge.style.display=unread?'inline-block':'none';}const topBadge=document.getElementById('topNotificationBadge');if(topBadge){topBadge.textContent=unread>99?'99+':String(unread);topBadge.style.display=unread?'inline-block':'none';}
+  const d=await api('/api/notifications'),rows=d.notifications||[];
+  // Opening the notification center counts as reading every notification currently in the inbox.
+  if(rows.some(n=>!n.read_at)){
+   await api('/api/notifications/read-all',{method:'POST',body:JSON.stringify({})});
+   const openedAt=new Date().toISOString();
+   rows.forEach(n=>{if(!n.read_at)n.read_at=openedAt;});
+  }
+  const unread=0;
+  const badge=document.getElementById('siteNotificationBadge');if(badge){badge.textContent='0';badge.style.display='none';}
+  const topBadge=document.getElementById('topNotificationBadge');if(topBadge){topBadge.textContent='0';topBadge.style.display='none';}
   host.replaceChildren();
   if(!rows.length){host.textContent='لا توجد إشعارات جديدة حالياً.';return;}
   rows.forEach(n=>{
-   const card=document.createElement('article');card.className='notification-item'+(n.read_at?' is-read':' is-unread');
+   const card=document.createElement('article');card.className='notification-item is-read';
    const head=document.createElement('div');head.className='notification-item-head';
    const mark=document.createElement('span');mark.className='notification-item-symbol';mark.setAttribute('aria-hidden','true');mark.textContent='🔔';
    const title=document.createElement('b');title.className='notification-item-title';title.textContent=n.title||'إشعار من عقاري AI';
-   const state=document.createElement('span');state.className='notification-item-state';state.textContent=n.read_at?'مقروء':'جديد';
+   const state=document.createElement('span');state.className='notification-item-state';state.textContent='مقروء';
    const titleWrap=document.createElement('div');titleWrap.className='notification-item-title-wrap';titleWrap.append(title,state);head.append(mark,titleWrap);
    const body=document.createElement('p');body.className='notification-item-message';body.textContent=n.message||'';
    const foot=document.createElement('div');foot.className='notification-item-foot';
    const date=document.createElement('time');date.className='notification-item-date';const created=new Date(n.created_at);date.dateTime=Number.isNaN(created.getTime())?'':created.toISOString();date.textContent=Number.isNaN(created.getTime())?'':created.toLocaleString('ar-SY');
    foot.append(date);
-   if(!n.read_at){const btn=document.createElement('button');btn.className='notification-mark-read';btn.type='button';btn.textContent='تحديد كمقروء';btn.onclick=async()=>{btn.disabled=true;try{await api('/api/notifications/'+Number(n.id)+'/read',{method:'POST',body:JSON.stringify({})});await loadUserNotifications()}catch(e){btn.disabled=false;toast(e.message)}};foot.append(btn);}
    card.append(head,body,foot);host.append(card);
   });
  }catch(e){host.textContent=e.message||'تعذر تحميل الإشعارات.'}
