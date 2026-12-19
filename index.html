@@ -695,6 +695,76 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
 @media(max-width:900px){#chat .advisor-workspace{grid-template-columns:minmax(0,1fr)}#chat .advisor-chatbox{min-height:74vh}#chat .advisor-messages{min-height:420px;max-height:calc(100vh - 360px)}#chat .advisor-tools-panel{display:none}}
 @media(max-width:600px){#chat .advisor-chatbox{min-height:calc(100dvh - 180px)}#chat .advisor-messages{min-height:calc(100dvh - 450px);max-height:calc(100dvh - 360px)}#chat .advisor-chat-head .chat-sessions-toggle{margin-left:3px}#chat .advisor-chat-head .live-voice-launch{margin-right:3px}}
 </style>
+
+<style id="aqari-topbar-snow-wrap">
+/* Winter snow wrap for the complete Aqari top navigation */
+.topbar{
+ position:sticky!important;isolation:isolate;overflow:visible!important;
+ background:linear-gradient(180deg,#111a24 0%,#0d1117 100%)!important;
+ border-bottom:1px solid rgba(224,239,250,.34)!important;
+ box-shadow:0 9px 24px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.08);
+}
+.topbar:before,.topbar:after{
+ content:"";position:absolute;left:-1px;right:-1px;z-index:3;pointer-events:none;
+}
+.topbar:before{
+ top:-2px;height:19px;
+ background:
+  radial-gradient(ellipse 34px 13px at 3% 0%,#fff 0 60%,#dce9f5 76%,transparent 100%),
+  radial-gradient(ellipse 48px 16px at 12% 0%,#f8fbff 0 58%,#dce9f5 78%,transparent 100%),
+  radial-gradient(ellipse 39px 14px at 23% 0%,#fff 0 58%,#dce9f5 78%,transparent 100%),
+  radial-gradient(ellipse 55px 17px at 36% 0%,#f8fbff 0 58%,#dce9f5 78%,transparent 100%),
+  radial-gradient(ellipse 42px 15px at 49% 0%,#fff 0 58%,#dce9f5 78%,transparent 100%),
+  radial-gradient(ellipse 53px 17px at 62% 0%,#f8fbff 0 58%,#dce9f5 78%,transparent 100%),
+  radial-gradient(ellipse 40px 14px at 75% 0%,#fff 0 58%,#dce9f5 78%,transparent 100%),
+  radial-gradient(ellipse 55px 17px at 88% 0%,#f8fbff 0 58%,#dce9f5 78%,transparent 100%),
+  linear-gradient(180deg,#f7fbff 0%,#dce8f3 42%,rgba(215,229,241,.15) 100%);
+ filter:drop-shadow(0 3px 3px rgba(0,0,0,.38));
+}
+.topbar:after{
+ bottom:-2px;height:15px;
+ background:
+  radial-gradient(ellipse 22px 12px at 5% 100%,#f7fbff 0 56%,#dce8f3 78%,transparent 100%),
+  radial-gradient(ellipse 34px 13px at 18% 100%,#fff 0 55%,#dce8f3 78%,transparent 100%),
+  radial-gradient(ellipse 25px 11px at 32% 100%,#f7fbff 0 56%,#dce8f3 78%,transparent 100%),
+  radial-gradient(ellipse 37px 14px at 47% 100%,#fff 0 55%,#dce8f3 78%,transparent 100%),
+  radial-gradient(ellipse 24px 11px at 63% 100%,#f7fbff 0 56%,#dce8f3 78%,transparent 100%),
+  radial-gradient(ellipse 35px 13px at 78% 100%,#fff 0 55%,#dce8f3 78%,transparent 100%),
+  radial-gradient(ellipse 25px 11px at 94% 100%,#f7fbff 0 56%,#dce8f3 78%,transparent 100%);
+ filter:drop-shadow(0 3px 3px rgba(0,0,0,.38));
+}
+.topbar>div{position:relative;z-index:4}
+.topbar .icon-btn,.topbar .btn{
+ position:relative;isolation:isolate;overflow:visible;
+ border-color:rgba(206,226,242,.58)!important;
+ background:linear-gradient(145deg,#202a35,#121820)!important;
+ box-shadow:0 3px 10px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.1);
+}
+.topbar .icon-btn:before,.topbar .btn:before{
+ content:"";position:absolute;z-index:2;pointer-events:none;
+ top:-5px;left:5px;right:5px;height:8px;border-radius:50% 50% 40% 40%;
+ background:linear-gradient(180deg,#fff 0%,#e8f1fa 68%,#c9d9e8 100%);
+ box-shadow:0 2px 3px rgba(0,0,0,.25);
+}
+.topbar .icon-btn:after,.topbar .btn:after{
+ content:"";position:absolute;z-index:2;pointer-events:none;
+ bottom:-4px;left:8px;width:10px;height:8px;
+ background:linear-gradient(180deg,#f9fcff,#d4e2ee);
+ border-radius:0 0 7px 7px;opacity:.95;
+}
+.topbar .notification-bell-button{border-color:#dce9f5!important}
+.topbar .notification-bell-icon{position:relative;z-index:1}
+.topbar .crumb{color:#d6dce4}
+@media(max-width:650px){
+ .topbar{height:66px!important;padding-top:5px!important;padding-bottom:5px!important}
+ .topbar:before{height:15px}
+ .topbar:after{height:12px}
+ .topbar .icon-btn,.topbar .btn{padding:9px 10px}
+ .topbar .icon-btn:before,.topbar .btn:before{height:6px;top:-4px}
+}
+@media(prefers-reduced-motion:reduce){.topbar:before,.topbar:after{filter:none}}
+</style>
+
 </head>
 <body>
 <div id="snow-container" aria-hidden="true"></div>
