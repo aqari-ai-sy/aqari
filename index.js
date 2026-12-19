@@ -1145,6 +1145,16 @@ const rateCacheTableReady = pool.query(`
     console.error('[Rates] Persistent cache storage unavailable:', error.message);
     throw error;
   });
+const rateControlTableReady = pool.query(`
+  CREATE TABLE IF NOT EXISTS aqari_rate_control (
+    control_key TEXT PRIMARY KEY,
+    retry_after_at TIMESTAMPTZ
+  )
+`).then(() => console.info('[Rates] Shared rate-limit control ready'))
+  .catch(error => {
+    console.error('[Rates] Shared rate-limit control unavailable:', error.message);
+    throw error;
+  });
 
 async function loadPersistedRateCache() {
   if (rateCache.data) return rateCache.data;
@@ -1163,12 +1173,18 @@ async function loadPersistedRateCache() {
 }
 
 function rateRetryDelay(error) {
-  const retryAfter = error?.response?.headers?.['retry-after'];
+  const headers = error?.response?.headers || {};
+  const retryAfter = headers['retry-after'] || headers['Retry-After'];
   if (retryAfter) {
     const seconds = Number(retryAfter);
-    if (Number.isFinite(seconds) && seconds > 0) return Math.min(seconds * 1000, 30 * 60 * 1000);
+    if (Number.isFinite(seconds) && seconds > 0) return Math.min(seconds * 1000, 60 * 60 * 1000);
     const date = Date.parse(retryAfter);
-    if (Number.isFinite(date) && date > Date.now()) return Math.min(date - Date.now(), 30 * 60 * 1000);
+    if (Number.isFinite(date) && date > Date.now()) return Math.min(date - Date.now(), 60 * 60 * 1000);
+  }
+  const reset = headers['x-rate-limit-reset'] || headers['X-Rate-Limit-Reset'];
+  if (reset) {
+    const date = Date.parse(reset);
+    if (Number.isFinite(date) && date > Date.now()) return Math.min(date - Date.now(), 60 * 60 * 1000);
   }
   return RATE_DEFAULT_COOLDOWN_MS;
 }
@@ -1178,34 +1194,96 @@ async function refreshRateCache() {
   if (Date.now() < rateRetryAfterTs) return null;
 
   rateRefreshPromise = (async () => {
+    let client;
+    let transactionOpen = false;
     try {
-      await rateCacheTableReady;
-      const response = await axios.get('https://lirascope.syria-cloud.sy/api/v1/rates/latest', {
-        timeout: 10000,
-        headers: { Accept: 'application/json' }
+      await Promise.all([rateCacheTableReady, rateControlTableReady]);
+      client = await pool.connect();
+      await client.query('BEGIN');
+      transactionOpen = true;
+      // One database-wide lock prevents every Render instance from refreshing the upstream API.
+      await client.query("SELECT pg_advisory_xact_lock(hashtext('aqari-lirascope-rates-refresh'))");
+
+      const cached = await client.query(
+        "SELECT payload, fetched_at FROM aqari_rate_cache WHERE cache_key='latest' LIMIT 1"
+      );
+      if (cached.rowCount) {
+        const fetchedAt = new Date(cached.rows[0].fetched_at).toISOString();
+        const cachedPayload = cached.rows[0].payload;
+        const cacheTs = Date.parse(fetchedAt);
+        if (Number.isFinite(cacheTs) && Date.now() - cacheTs < RATE_CACHE_TTL_MS) {
+          rateCache = { data: { ...cachedPayload, fetchedAt, aqariFetchedAt: fetchedAt }, ts: cacheTs };
+          await client.query('COMMIT');
+          transactionOpen = false;
+          return rateCache.data;
+        }
+      }
+
+      const control = await client.query(
+        "SELECT retry_after_at FROM aqari_rate_control WHERE control_key='latest' LIMIT 1"
+      );
+      const retryAt = control.rows[0]?.retry_after_at ? new Date(control.rows[0].retry_after_at).getTime() : 0;
+      if (retryAt > Date.now()) {
+        rateRetryAfterTs = retryAt;
+        if (cached.rowCount) {
+          const fetchedAt = new Date(cached.rows[0].fetched_at).toISOString();
+          rateCache = { data: { ...cached.rows[0].payload, fetchedAt, aqariFetchedAt: fetchedAt }, ts: Date.parse(fetchedAt) };
+        }
+        await client.query('COMMIT');
+        transactionOpen = false;
+        return null;
+      }
+
+      const response = await axios.get('https://lirascope.syria-cloud.sy/api/v1/rates/latest?currencies=USD&lang=ar', {
+        timeout: 12000,
+        headers: {
+          Accept: 'application/json',
+          'User-Agent': 'AqariAI-ExchangeRates/1.0 (+https://aqari-ai-sy.github.io/aqari/)'
+        }
       });
-      if (!response.data || typeof response.data !== 'object' || Array.isArray(response.data)) {
+      if (!response.data || typeof response.data !== 'object' || Array.isArray(response.data) ||
+          (!Array.isArray(response.data.marketRates) && !Array.isArray(response.data.cbsRates))) {
         throw new Error('LiraScope returned an invalid rates payload');
       }
+
       const fetchedAt = new Date().toISOString();
       const payload = { ...response.data, fetchedAt, aqariFetchedAt: fetchedAt, stale: false };
-      rateCache = { data: payload, ts: Date.now() };
-      await pool.query(
+      await client.query(
         `INSERT INTO aqari_rate_cache(cache_key,payload,fetched_at)
          VALUES('latest',$1::jsonb,NOW())
          ON CONFLICT(cache_key) DO UPDATE SET payload=EXCLUDED.payload,fetched_at=EXCLUDED.fetched_at`,
         [JSON.stringify(payload)]
-      ).catch(error => console.error('[Rates] Could not persist latest cache:', error.message));
+      );
+      await client.query(
+        "INSERT INTO aqari_rate_control(control_key,retry_after_at) VALUES('latest',NULL) ON CONFLICT(control_key) DO UPDATE SET retry_after_at=NULL"
+      );
+      rateCache = { data: payload, ts: Date.now() };
       rateRetryAfterTs = 0;
-      console.info('[Rates] Source refresh succeeded and cache persisted.');
+      await client.query('COMMIT');
+      transactionOpen = false;
+      console.info('[Rates] Source refresh succeeded and shared cache persisted.');
       return payload;
     } catch (error) {
       const status = Number(error?.response?.status || 0);
-      if (status === 429) rateRetryAfterTs = Date.now() + rateRetryDelay(error);
-      console.error('Rate fetch error:', status || error.code || '', error.message,
-        status === 429 ? 'cooldown_ms=' + Math.max(0, rateRetryAfterTs - Date.now()) : '');
+      if (status === 429) {
+        const retryAt = Date.now() + rateRetryDelay(error);
+        rateRetryAfterTs = retryAt;
+        if (client && transactionOpen) {
+          await client.query(
+            "INSERT INTO aqari_rate_control(control_key,retry_after_at) VALUES('latest',$1) ON CONFLICT(control_key) DO UPDATE SET retry_after_at=EXCLUDED.retry_after_at",
+            [new Date(retryAt).toISOString()]
+          );
+        }
+      }
+      console.error('[Rates] Source refresh failed:', status || error.code || '', error.message,
+        status === 429 ? 'shared_cooldown_ms=' + Math.max(0, rateRetryAfterTs - Date.now()) : '');
+      if (transactionOpen && client) {
+        await client.query('ROLLBACK').catch(() => {});
+        transactionOpen = false;
+      }
       return null;
     } finally {
+      if (client) client.release();
       rateRefreshPromise = null;
     }
   })();
@@ -1222,29 +1300,25 @@ app.get('/api/get-rate', async (_req, res) => {
   const now = Date.now();
   const cacheAge = rateCache.ts ? now - rateCache.ts : Infinity;
 
-  // Fresh cache: no upstream request.
   if (rateCache.data && cacheAge < RATE_CACHE_TTL_MS) {
     return res.json({ ...rateCache.data, stale: false });
   }
 
-  // Stale-but-usable cache: return immediately and allow only one background refresh.
   if (rateCache.data && cacheAge <= RATE_STALE_MAX_AGE_MS) {
     if (!rateRefreshPromise && now >= rateRetryAfterTs) {
       refreshRateCache().catch(error => console.error('[Rates] Background refresh failed:', error.message));
     }
     return res.json({
       ...rateCache.data,
-      stale: cacheAge >= RATE_CACHE_TTL_MS,
+      stale: true,
       cacheAgeMs: cacheAge,
       lastSuccessfulFetchAt: rateCache.data.aqariFetchedAt || rateCache.data.fetchedAt || null
     });
   }
 
-  // No usable cache yet (or it is over 24 hours old): wait for one shared source request.
   const fresh = await refreshRateCache();
   if (fresh) return res.json(fresh);
 
-  // Keep very old data available rather than turning the exchange-rate page into an error.
   if (rateCache.data) {
     const age = Date.now() - rateCache.ts;
     return res.json({
