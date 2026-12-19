@@ -2333,20 +2333,35 @@ function formatAqariTimestamp(raw){
 }
 async function refreshCladdingPrices(){
  const preview=document.getElementById('cladLivePrice');
+ const level=document.getElementById('cladLevel')?.value||'ordinary';
+ const cached=window.aqariCladdingPrices&&window.aqariCladdingPrices[level];
+ const usable=item=>item&&Number.isFinite(Number(item.price))&&Number(item.price)>0;
+ const currencyLabel=item=>item.currency==='SYP_NEW'?'ليرة سورية جديدة':(item.currency==='SYP_OLD'||item.currency==='SYP'?'ليرة سورية قديمة':'دولار');
  try{
   const response=await fetch(BACKEND_URL+'/api/cladding-prices',{cache:'no-store',headers:{'Cache-Control':'no-cache','Pragma':'no-cache'}});
   const data=await response.json();
   if(!response.ok||data.success!==true||!data.prices)throw new Error(data.error||'تعذر جلب الأسعار المحدثة.');
+  const selected=data.prices[level];
+  if(!usable(selected)){
+   if(usable(cached)){
+    if(preview)preview.textContent='تعذر تحديث السعر حالياً؛ نعرض آخر سعر محفوظ: '+Number(cached.price).toLocaleString('ar')+' '+currencyLabel(cached);
+    return window.aqariCladdingPrices;
+   }
+   window.aqariCladdingPrices=data.prices;
+   if(preview)preview.textContent='سعر هذا المستوى غير مضبوط في لوحة الإدارة.';
+   return data.prices;
+  }
   window.aqariCladdingPrices=data.prices;
-  const level=document.getElementById('cladLevel')?.value||'ordinary',selected=data.prices[level];
   if(preview){
-   if(selected&&Number.isFinite(Number(selected.price))&&Number(selected.price)>0){
-    const currency=selected.currency==='SYP_NEW'?'ليرة سورية جديدة':(selected.currency==='SYP_OLD'||selected.currency==='SYP'?'ليرة سورية قديمة':'دولار'),stamp=formatAqariTimestamp(data.prices.updatedAt);
-    preview.textContent='سعر المتر المعتمد: '+Number(selected.price).toLocaleString('ar')+' '+currency+(stamp?' · آخر تحديث: '+stamp+' بتوقيت دمشق':'');
-   }else preview.textContent='سعر هذا المستوى غير مضبوط في لوحة الإدارة.';
+   const stamp=formatAqariTimestamp(data.prices.updatedAt);
+   preview.textContent='سعر المتر المعتمد: '+Number(selected.price).toLocaleString('ar')+' '+currencyLabel(selected)+(stamp?' · آخر تحديث: '+stamp+' بتوقيت دمشق':'');
   }
   return data.prices;
  }catch(error){
+  if(usable(cached)){
+   if(preview)preview.textContent='تعذر الاتصال لتحديث السعر؛ نستخدم آخر سعر محفوظ: '+Number(cached.price).toLocaleString('ar')+' '+currencyLabel(cached);
+   return window.aqariCladdingPrices;
+  }
   if(preview)preview.textContent='تعذر تحميل السعر المحدث من الخادم: '+(error.message||'تحقق من الاتصال.');
   return null;
  }
