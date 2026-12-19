@@ -3323,6 +3323,7 @@ async function sendWebPushSubscriptions(ownerPhone, title, body, data) {
     await pool.query('DELETE FROM aqari_web_push_subscriptions WHERE endpoint=$1',[row.endpoint]).catch(()=>{});
    }else{
     console.error('Web Push Delivery Error:',error.statusCode||'',error.message);
+    throw error;
    }
   }
  }
