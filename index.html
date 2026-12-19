@@ -2341,7 +2341,7 @@ async function refreshCladdingPrices(){
   const level=document.getElementById('cladLevel')?.value||'ordinary',selected=data.prices[level];
   if(preview){
    if(selected&&Number.isFinite(Number(selected.price))&&Number(selected.price)>0){
-    const currency=selected.currency==='SYP'?'ليرة سورية':'دولار',stamp=formatAqariTimestamp(data.prices.updatedAt);
+    const currency=selected.currency==='SYP_NEW'?'ليرة سورية جديدة':(selected.currency==='SYP_OLD'||selected.currency==='SYP'?'ليرة سورية قديمة':'دولار'),stamp=formatAqariTimestamp(data.prices.updatedAt);
     preview.textContent='سعر المتر المعتمد: '+Number(selected.price).toLocaleString('ar')+' '+currency+(stamp?' · آخر تحديث: '+stamp+' بتوقيت دمشق':'');
    }else preview.textContent='سعر هذا المستوى غير مضبوط في لوحة الإدارة.';
   }
@@ -2362,7 +2362,7 @@ async function calcCladding(){
  try{
   const prices=await refreshCladdingPrices(),selected=prices?.[level];
   if(!selected||!Number.isFinite(Number(selected.price))||Number(selected.price)<=0)throw new Error('سعر هذا المستوى غير مضبوط في لوحة الإدارة.');
-  const perMeter=Number(selected.price),total=area*perMeter,currency=selected.currency==='SYP'?'ليرة سورية':'دولار',stamp=formatAqariTimestamp(prices.updatedAt);
+  const perMeter=Number(selected.price),total=area*perMeter,currency=selected.currency==='SYP_NEW'?'ليرة سورية جديدة':(selected.currency==='SYP_OLD'||selected.currency==='SYP'?'ليرة سورية قديمة':'دولار'),stamp=formatAqariTimestamp(prices.updatedAt);
   r.textContent='سعر المتر: '+perMeter.toLocaleString('ar')+' '+currency+' — الإجمالي: '+total.toLocaleString('ar')+' '+currency+(stamp?' — آخر تحديث: '+stamp+' بتوقيت دمشق':'');
  }catch(error){r.textContent='تعذر تحميل أحدث سعر من الخادم: '+(error.message||'تحقق من الاتصال وحاول مجدداً.')}
  finally{if(button){button.disabled=false;button.textContent='احسب التكلفة'}}
