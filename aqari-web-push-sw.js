@@ -11,13 +11,13 @@ self.addEventListener('push', event => {
   lang: 'ar',
   tag: payload.data && payload.data.notification_id ? 'aqari-' + payload.data.notification_id : 'aqari-notification',
   renotify: false,
-  data: payload.data || { url: 'https://aqari-ai-sy.github.io/aqari/#notifications' }
+  data: payload.data || { target_page: 'notifications', url: 'https://aqari-ai-sy.github.io/aqari/?aqari_notification_target=notifications' }
  };
  event.waitUntil(self.registration.showNotification(title, options));
 });
 self.addEventListener('notificationclick', event => {
  event.notification.close();
- const fallback = new URL('./#notifications', self.registration.scope).href;
+ const fallback = new URL('./?aqari_notification_target=notifications', self.registration.scope).href;
  const data = event.notification.data || {};
  let target = fallback;
  if (typeof data.url === 'string' && data.url) {
