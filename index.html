@@ -2507,7 +2507,7 @@ loadSitePopups();fetchLiraScopeRate();refreshCladdingPrices();window.setInterval
  const show=()=>{
   if(document.getElementById('aqariWelcomeGate'))return;
   let user=null;try{user=JSON.parse(localStorage.getItem('aqari_user')||'null')}catch(e){}
-  if(user?.token||sessionStorage.getItem(key)==='done')return;
+  if(user?.token||localStorage.getItem(key)==='done')return;
   const style=document.createElement('style');
   style.textContent=`
    #aqariWelcomeGate{position:fixed;inset:0;z-index:1000000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(5,7,9,.88);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
@@ -2532,7 +2532,7 @@ loadSitePopups();fetchLiraScopeRate();refreshCladdingPrices();window.setInterval
   const login=document.createElement('button');login.type='button';login.className='welcome-login';login.textContent='تسجيل الدخول';
   const register=document.createElement('button');register.type='button';register.className='welcome-register';register.textContent='إنشاء حساب جديد';
   const guest=document.createElement('button');guest.type='button';guest.className='welcome-guest';guest.textContent='الاستمرار كزائر';
-  const dismiss=()=>{sessionStorage.setItem(key,'done');overlay.remove();style.remove();document.body.style.overflow=''};
+  const dismiss=()=>{localStorage.setItem(key,'done');overlay.remove();style.remove();document.body.style.overflow=''};
   login.addEventListener('click',()=>{dismiss();openAuthModal('login')});
   register.addEventListener('click',()=>{dismiss();openAuthModal('register')});
   guest.addEventListener('click',dismiss);
