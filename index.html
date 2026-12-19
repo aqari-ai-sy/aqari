@@ -696,73 +696,16 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
 @media(max-width:600px){#chat .advisor-chatbox{min-height:calc(100dvh - 180px)}#chat .advisor-messages{min-height:calc(100dvh - 450px);max-height:calc(100dvh - 360px)}#chat .advisor-chat-head .chat-sessions-toggle{margin-left:3px}#chat .advisor-chat-head .live-voice-launch{margin-right:3px}}
 </style>
 
-<style id="aqari-topbar-snow-wrap">
-/* Winter snow wrap for the complete Aqari top navigation */
-.topbar{
- position:sticky!important;isolation:isolate;overflow:visible!important;
- background:linear-gradient(180deg,#111a24 0%,#0d1117 100%)!important;
- border-bottom:1px solid rgba(224,239,250,.34)!important;
- box-shadow:0 9px 24px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.08);
-}
-.topbar:before,.topbar:after{
- content:"";position:absolute;left:-1px;right:-1px;z-index:3;pointer-events:none;
-}
-.topbar:before{
- top:-2px;height:19px;
- background:
-  radial-gradient(ellipse 34px 13px at 3% 0%,#fff 0 60%,#dce9f5 76%,transparent 100%),
-  radial-gradient(ellipse 48px 16px at 12% 0%,#f8fbff 0 58%,#dce9f5 78%,transparent 100%),
-  radial-gradient(ellipse 39px 14px at 23% 0%,#fff 0 58%,#dce9f5 78%,transparent 100%),
-  radial-gradient(ellipse 55px 17px at 36% 0%,#f8fbff 0 58%,#dce9f5 78%,transparent 100%),
-  radial-gradient(ellipse 42px 15px at 49% 0%,#fff 0 58%,#dce9f5 78%,transparent 100%),
-  radial-gradient(ellipse 53px 17px at 62% 0%,#f8fbff 0 58%,#dce9f5 78%,transparent 100%),
-  radial-gradient(ellipse 40px 14px at 75% 0%,#fff 0 58%,#dce9f5 78%,transparent 100%),
-  radial-gradient(ellipse 55px 17px at 88% 0%,#f8fbff 0 58%,#dce9f5 78%,transparent 100%),
-  linear-gradient(180deg,#f7fbff 0%,#dce8f3 42%,rgba(215,229,241,.15) 100%);
- filter:drop-shadow(0 3px 3px rgba(0,0,0,.38));
-}
-.topbar:after{
- bottom:-2px;height:15px;
- background:
-  radial-gradient(ellipse 22px 12px at 5% 100%,#f7fbff 0 56%,#dce8f3 78%,transparent 100%),
-  radial-gradient(ellipse 34px 13px at 18% 100%,#fff 0 55%,#dce8f3 78%,transparent 100%),
-  radial-gradient(ellipse 25px 11px at 32% 100%,#f7fbff 0 56%,#dce8f3 78%,transparent 100%),
-  radial-gradient(ellipse 37px 14px at 47% 100%,#fff 0 55%,#dce8f3 78%,transparent 100%),
-  radial-gradient(ellipse 24px 11px at 63% 100%,#f7fbff 0 56%,#dce8f3 78%,transparent 100%),
-  radial-gradient(ellipse 35px 13px at 78% 100%,#fff 0 55%,#dce8f3 78%,transparent 100%),
-  radial-gradient(ellipse 25px 11px at 94% 100%,#f7fbff 0 56%,#dce8f3 78%,transparent 100%);
- filter:drop-shadow(0 3px 3px rgba(0,0,0,.38));
-}
-.topbar>div{position:relative;z-index:4}
-.topbar .icon-btn,.topbar .btn{
- position:relative;isolation:isolate;overflow:visible;
- border-color:rgba(206,226,242,.58)!important;
- background:linear-gradient(145deg,#202a35,#121820)!important;
- box-shadow:0 3px 10px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.1);
-}
-.topbar .icon-btn:before,.topbar .btn:before{
- content:"";position:absolute;z-index:2;pointer-events:none;
- top:-5px;left:5px;right:5px;height:8px;border-radius:50% 50% 40% 40%;
- background:linear-gradient(180deg,#fff 0%,#e8f1fa 68%,#c9d9e8 100%);
- box-shadow:0 2px 3px rgba(0,0,0,.25);
-}
-.topbar .icon-btn:after,.topbar .btn:after{
- content:"";position:absolute;z-index:2;pointer-events:none;
- bottom:-4px;left:8px;width:10px;height:8px;
- background:linear-gradient(180deg,#f9fcff,#d4e2ee);
- border-radius:0 0 7px 7px;opacity:.95;
-}
-.topbar .notification-bell-button{border-color:#dce9f5!important}
-.topbar .notification-bell-icon{position:relative;z-index:1}
-.topbar .crumb{color:#d6dce4}
-@media(max-width:650px){
- .topbar{height:66px!important;padding-top:5px!important;padding-bottom:5px!important}
- .topbar:before{height:15px}
- .topbar:after{height:12px}
- .topbar .icon-btn,.topbar .btn{padding:9px 10px}
- .topbar .icon-btn:before,.topbar .btn:before{height:6px;top:-4px}
-}
-@media(prefers-reduced-motion:reduce){.topbar:before,.topbar:after{filter:none}}
+<style id="aqari-global-snow-cover">
+/* Realistic, lightweight snow caps on all visible interactive and card surfaces. */
+html.aqari-snow-enabled .aqari-snow-covered{box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 0 13px rgba(205,226,245,.075)}
+.aqari-snow-cap{position:absolute;z-index:40;top:-2px;left:3px;right:3px;height:12px;display:block;pointer-events:none!important;overflow:visible!important;contain:layout style}
+.aqari-snow-cap i{position:absolute;display:block;bottom:2px;height:7px;border-radius:55% 48% 42% 50%;background:linear-gradient(180deg,#fff 0%,#f5f9fd 42%,#dce8f2 100%);box-shadow:0 1px 2px rgba(0,0,0,.22),inset 0 1px 1px rgba(255,255,255,.95);filter:drop-shadow(0 1px 1px rgba(0,0,0,.12))}
+.aqari-snow-cap i:nth-child(1){height:6px}.aqari-snow-cap i:nth-child(2){height:9px}.aqari-snow-cap i:nth-child(3){height:7px}.aqari-snow-cap i:nth-child(4){height:5px}.aqari-snow-cap i:nth-child(5){height:8px}
+.aqari-snow-cap b{position:absolute;top:6px;left:var(--snow-drip-left);width:5px;height:5px;border-radius:0 0 5px 5px;background:linear-gradient(180deg,#edf5fc,#cbdbea);box-shadow:0 1px 2px #0003}
+html.aqari-snow-enabled .topbar{border-bottom-color:rgba(220,235,248,.2)}
+@media(max-width:650px){.aqari-snow-cap{height:10px;top:-1px}.aqari-snow-cap i{bottom:2px;height:6px}.aqari-snow-cap b{top:5px;width:4px;height:4px}}
+@media(prefers-reduced-motion:reduce){.aqari-snow-cap i,.aqari-snow-cap b{filter:none}}
 </style>
 
 </head>
@@ -2396,6 +2339,43 @@ const savedFont=localStorage.getItem('aqari-font-size');if(savedFont)setFontSize
 loadSitePopups();fetchLiraScopeRate();refreshCladdingPrices();window.setInterval(refreshCladdingPrices,20000);updateChecklistResult();
 </script>
 
+<script id="aqari-global-snow-controller">
+(()=>{
+ const selector='button,.btn,.icon-btn,.card,.panel,.stat,.tool-card,.chatbox,.hero,.property,.agency,.modal,.auth-modal,.sidebar,.topbar,.chat-head,.chat-input,.chat-side,.live-voice-card,.marketplace-shell,.sessions-dropdown,.session-item,.suggest,.searchbar,.ad-showcase,.field,.notice,.admin-card';
+ const eligible=el=>el instanceof HTMLElement&&el.matches(selector)&&!el.closest('#aqari-fireworks-layer,#snow-container,.aqari-snow-cap');
+ function cover(el){
+  if(!eligible(el)||el.classList.contains('aqari-snow-covered'))return;
+  if(getComputedStyle(el).position==='static')el.style.position='relative';
+  el.classList.add('aqari-snow-covered');
+  const cap=document.createElement('span');cap.className='aqari-snow-cap';cap.setAttribute('aria-hidden','true');
+  const count=5;
+  for(let i=0;i<count;i++){
+   const lump=document.createElement('i');
+   const width=8+Math.random()*17,left=2+Math.random()*90;
+   lump.style.width=width.toFixed(1)+'px';lump.style.left=Math.min(96,left).toFixed(1)+'%';
+   lump.style.bottom=(1+Math.random()*3).toFixed(1)+'px';
+   cap.appendChild(lump);
+  }
+  const drip=document.createElement('b');drip.style.setProperty('--snow-drip-left',(12+Math.random()*72)+'%');cap.appendChild(drip);
+  el.insertBefore(cap,el.firstChild);
+ }
+ function scan(root){
+  if(root.nodeType!==1)return;
+  if(eligible(root))cover(root);
+  root.querySelectorAll?.(selector).forEach(cover);
+ }
+ window.setAqariSnowCoverEnabled=function(enabled){
+  document.documentElement.classList.toggle('aqari-snow-enabled',!!enabled);
+  if(enabled)scan(document.body);
+ };
+ scan(document.body);
+ const observer=new MutationObserver(records=>{
+  for(const record of records)for(const node of record.addedNodes)scan(node);
+ });
+ observer.observe(document.body,{childList:true,subtree:true});
+ window.setAqariSnowCoverEnabled(true);
+})();
+</script>
 <script id="aqari-seasonal-snow">
 (()=>{
  const root=document.getElementById('snow-container');
@@ -2434,7 +2414,7 @@ loadSitePopups();fetchLiraScopeRate();refreshCladdingPrices();window.setInterval
   window.setTimeout(()=>flake.remove(),duration*1000+300);
  }
  function start(){
-  if(choice!=='strong')return;
+  if(choice!=='strong'||window.aqariSnowEnabled===false)return;
   root.classList.add('is-enabled');
   if(timer===null)timer=window.setInterval(addFlake,mobile?1100:700);
  }
@@ -2443,6 +2423,7 @@ loadSitePopups();fetchLiraScopeRate();refreshCladdingPrices();window.setInterval
   root.classList.remove('is-enabled');
   root.replaceChildren();
  }
+ window.setAqariSnowEnabled=function(enabled){window.aqariSnowEnabled=!!enabled;if(!enabled)stop();else if(choice==='strong')start()};
  function save(value){
   choice=value;
   try{localStorage.setItem(KEY,value)}catch(_){}
@@ -2687,6 +2668,8 @@ loadSitePopups();fetchLiraScopeRate();refreshCladdingPrices();window.setInterval
    if(!response.ok)throw new Error('site config '+response.status);
    const data=await response.json();if(!data?.appEffects)return;
    fireworksSettings={...fireworksDefaults,...data.appEffects};
+   window.setAqariSnowEnabled?.(data.appEffects.snowEnabled!==false);
+   window.setAqariSnowCoverEnabled?.(data.appEffects.snowEnabled!==false);
    if(!isFireworksPreview)syncFireworks(data.appEffects);
    else if(fireworksPreviewPending){fireworksPreviewPending=false;previewFireworks();history.replaceState(null,'',location.pathname+location.hash);}
   }catch(error){console.warn('تعذر تحديث إعدادات تأثيرات الموقع:',error)}
