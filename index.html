@@ -205,9 +205,8 @@
 .notification-center-head>div{display:grid;gap:4px}
 .notification-center-kicker{font-size:10px;letter-spacing:1.4px;color:var(--gold2);font-weight:800}
 .notification-center-head strong{font-size:17px;color:var(--text)}
-.notification-center-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
-.notification-center-actions .btn{font-size:12px;padding:9px 12px;white-space:nowrap}
-@media(max-width:560px){.notification-center-head{align-items:flex-start;flex-wrap:wrap}.notification-center-actions{width:100%;margin-inline-start:0}.notification-center-actions .btn{flex:1}}
+.notification-center-toolbar{display:flex!important;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap;width:100%;margin-top:14px}.notification-center-toolbar .btn{display:inline-flex!important;align-items:center;justify-content:center;min-height:42px;font-size:13px;padding:10px 15px;white-space:nowrap;cursor:pointer}.notification-center-toolbar .btn:disabled{opacity:.6;cursor:wait}
+@media(max-width:560px){.notification-center-toolbar{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}.notification-center-toolbar .btn{width:100%;min-width:0;padding:10px 7px;font-size:12px}}
 .notification-center-head small{font-size:12px;color:var(--muted)}
 .notification-read-all{white-space:nowrap}
 .site-notifications-list{display:grid;gap:11px;margin-top:16px}
@@ -1069,7 +1068,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
    <div class="eyebrow">AQARI AI · NOTIFICATION CENTER</div><h1 class="page-title">مركز الإشعارات</h1>
    <p class="sub">كل التنبيهات والرسائل التي وصلتك من عقاري AI في مكان واحد.</p>
    <div class="notification-center-panel">
-    <div class="notification-center-head"><div><span class="notification-center-kicker">AQARI · ALERTS</span><strong>إشعارات حسابك</strong><small>آخر التنبيهات والتحديثات الخاصة بحسابك</small></div><div class="notification-center-actions"><button class="btn secondary" id="refreshSiteNotifications" type="button" onclick="refreshSiteNotifications()">↻ تحديث الإشعارات</button><button class="btn danger" id="deleteSiteNotifications" type="button" onclick="deleteSiteNotifications()">حذف الإشعارات</button></div></div>
+    <div class="notification-center-head"><div><span class="notification-center-kicker">AQARI · ALERTS</span><strong>إشعارات حسابك</strong><small>آخر التنبيهات والتحديثات الخاصة بحسابك</small></div></div><div class="notification-center-toolbar" role="group" aria-label="إدارة الإشعارات"><button class="btn secondary" id="refreshSiteNotifications" type="button" onclick="refreshSiteNotifications()">↻ تحديث الإشعارات</button><button class="btn danger" id="deleteSiteNotifications" type="button" onclick="deleteSiteNotifications()">حذف جميع الإشعارات</button></div>
     <div id="aqariWebPushPrompt" class="aqari-web-push-banner" role="region" aria-labelledby="aqariWebPushTitle">
      <div class="aqari-web-push-banner-icon" aria-hidden="true">🔔</div>
      <div class="aqari-web-push-banner-copy"><strong id="aqariWebPushTitle">لا تفوّت أي إشعار!</strong><span>فعّل إشعارات المتصفح لتصلك الطلبات والعروض والتنبيهات فور وصولها.</span><small id="aqariWebPushStatus" aria-live="polite">اضغط لتفعيل التنبيهات على جهازك.</small></div>
@@ -1691,7 +1690,7 @@ async function loadUserNotifications(){
    foot.append(date);
    card.append(head,body,foot);host.append(card);
   });
- }catch(e){host.textContent=e.message||'تعذر تحميل الإشعارات.'}
+ }catch(e){host.textContent=e.message||'تعذر تحميل الإشعارات.';throw e}
 }
 async function refreshSiteNotifications(){const button=document.getElementById('refreshSiteNotifications');if(button){button.disabled=true;button.textContent='جارٍ التحديث…'}try{await loadUserNotifications();toast('تم تحديث الإشعارات')}catch(e){toast(e.message||'تعذر تحديث الإشعارات')}finally{if(button){button.disabled=false;button.textContent='↻ تحديث الإشعارات'}}}
 async function deleteSiteNotifications(){if(!getCurrentUser()?.token){toast('سجّل الدخول أولاً');return}if(!window.confirm('هل أنت متأكد من حذف جميع إشعارات حسابك؟ لا يمكن التراجع عن هذا الإجراء.'))return;const button=document.getElementById('deleteSiteNotifications');if(button){button.disabled=true;button.textContent='جارٍ الحذف…'}try{await api('/api/notifications',{method:'DELETE',body:JSON.stringify({})});await loadUserNotifications();toast('تم حذف جميع الإشعارات')}catch(e){toast(e.message||'تعذر حذف الإشعارات')}finally{if(button){button.disabled=false;button.textContent='حذف الإشعارات'}}}
