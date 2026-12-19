@@ -2630,7 +2630,7 @@ app.post('/api/my/complaints/:id/messages',requireSession,async(req,res)=>{
  try{
   await client.query('BEGIN');
   const complaint=await client.query('SELECT id,phone,status FROM site_complaints WHERE id=$1 FOR UPDATE',[id]);
-  if(!complaint.rowCount||String(complaint.rows[0].phone||'').replace(/\\D/g,'').slice(-9)!==String(req.authPhone||'').replace(/\\D/g,'').slice(-9)){await client.query('ROLLBACK');return res.status(404).json({error:'الشكوى غير موجودة ضمن حسابك'});}
+  if(!complaint.rowCount||String(complaint.rows[0].phone||'').replace(/\D/g,'').slice(-9)!==String(req.authPhone||'').replace(/\D/g,'').slice(-9)){await client.query('ROLLBACK');return res.status(404).json({error:'الشكوى غير موجودة ضمن حسابك'});}
   if(complaint.rows[0].status==='closed'){await client.query('ROLLBACK');return res.status(409).json({error:'هذه الشكوى مغلقة. لا يمكن إضافة رد جديد.'});}
   await client.query("INSERT INTO site_complaint_messages(complaint_id,sender_role,sender_phone,message) VALUES($1,'user',$2,$3)",[id,req.authPhone,message]);
   await client.query("UPDATE site_complaints SET status='in_progress',updated_at=NOW() WHERE id=$1",[id]);
