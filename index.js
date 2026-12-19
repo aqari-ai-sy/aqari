@@ -1347,7 +1347,7 @@ app.get('/api/admin/notifications', requireAdmin, async (_req,res)=>{
  try{
   const [settings,recent,totals,aiRejections]=await Promise.all([
    pool.query('SELECT notification_type,enabled,updated_at FROM notification_controls ORDER BY notification_type'),
-   pool.query('SELECT n.id,n.recipient_phone,n.title,n.message,n.notification_type,n.read_at,n.created_at,u.name,u.account_type FROM user_notifications n LEFT JOIN users u ON u.phone=n.recipient_phone ORDER BY n.created_at DESC LIMIT 100'),
+   pool.query('SELECT n.id,n.recipient_phone,n.title,n.message,n.notification_type,n.target_page,n.read_at,n.created_at,u.name,u.account_type FROM user_notifications n LEFT JOIN users u ON u.phone=n.recipient_phone ORDER BY n.created_at DESC LIMIT 100'),
    pool.query('SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE read_at IS NULL)::int AS unread FROM user_notifications'),
    pool.query('SELECT id,property_id,property_title,owner_name,owner_phone,rejection_reason,rejected_at FROM admin_market_ai_rejections ORDER BY rejected_at DESC LIMIT 100')
   ]);
@@ -1379,6 +1379,9 @@ app.post('/api/admin/notifications/send', requireAdmin, async(req,res)=>{
  const message=String(req.body?.message||'').trim().slice(0,2000);
  const audience=String(req.body?.audience||'all');
  const targetPhone=String(req.body?.phone||'').trim();
+ const allowedTargetPages=new Set(['home','chat','agencies','reverseRequests','notifications','publish','whatsappOffers','card','compare','cladding','shares','checklist','adgen','exchange','contract','tools','contact','myads','complaints','profile','appdownload','referral','privacy','terms']);
+ const targetPage=String(req.body?.target_page||'').trim();
+ if(targetPage&&!allowedTargetPages.has(targetPage))return res.status(400).json({error:'وجهة الإشعار غير صالحة'});
  if(title.length<2||message.length<2)return res.status(400).json({error:'اكتب عنوان الإشعار ونصه أولاً'});
  if(!['all','personal','business','specific'].includes(audience))return res.status(400).json({error:'فئة المستلمين غير صالحة'});
  if(audience==='specific'&&!targetPhone)return res.status(400).json({error:'أدخل رقم الهاتف للمستلم'});
@@ -1386,13 +1389,13 @@ app.post('/api/admin/notifications/send', requireAdmin, async(req,res)=>{
   const enabled=await pool.query("SELECT enabled FROM notification_controls WHERE notification_type='admin_broadcast'");
   if(enabled.rows[0]?.enabled===false)return res.status(409).json({error:'إرسال الإشعارات العامة متوقف من إعدادات المركز'});
   const result=await pool.query(`
-   INSERT INTO user_notifications(recipient_phone,title,message,notification_type)
-   SELECT u.phone,$1,$2,'admin_broadcast'
+   INSERT INTO user_notifications(recipient_phone,title,message,notification_type,target_page)
+   SELECT u.phone,$1,$2,'admin_broadcast',$5
    FROM users u
    WHERE COALESCE(u.is_suspended,FALSE)=FALSE
     AND ($3='all' OR ($3='personal' AND COALESCE(u.account_type,'personal')<>'business') OR ($3='business' AND u.account_type='business') OR ($3='specific' AND u.phone=$4))
    RETURNING id
-  `,[title,message,audience,targetPhone]);
+  `,[title,message,audience,targetPhone,targetPage]);
   res.status(201).json({success:true,sent_count:result.rowCount,message:'تم إرسال الإشعار إلى '+result.rowCount+' حساب'});
  }catch(error){console.error('Admin Notification Send Error:',error.message);res.status(500).json({error:'تعذر إرسال الإشعار'});}
 });
@@ -2900,6 +2903,7 @@ const reverseRequestsSchemaReady = (async () => {
   )`);
   await pool.query('CREATE INDEX IF NOT EXISTS aqari_web_push_owner_idx ON aqari_web_push_subscriptions(owner_phone)');
   await pool.query("ALTER TABLE user_notifications ADD COLUMN IF NOT EXISTS related_offer_id BIGINT");
+  await pool.query("ALTER TABLE user_notifications ADD COLUMN IF NOT EXISTS target_page VARCHAR(40) NOT NULL DEFAULT ''");
   await pool.query("ALTER TABLE user_notifications ADD COLUMN IF NOT EXISTS push_sent_at TIMESTAMPTZ");
   await pool.query("ALTER TABLE user_notifications ADD COLUMN IF NOT EXISTS push_attempts INTEGER NOT NULL DEFAULT 0");
   await pool.query("UPDATE user_notifications SET push_sent_at=NOW() WHERE push_sent_at IS NULL AND created_at < NOW() - INTERVAL '2 minutes'");
@@ -3266,7 +3270,7 @@ app.delete('/api/notifications/web-push-subscription',requireSession,async(req,r
 
 app.get('/api/notifications',requireSession,async(req,res)=>{
  await reverseRequestsSchemaReady;
- try{const r=await pool.query('SELECT id,title,message,notification_type,related_id,related_offer_id,read_at,created_at FROM user_notifications WHERE recipient_phone=$1 ORDER BY created_at DESC LIMIT 100',[req.authPhone]);res.set('Cache-Control','no-store');res.json({success:true,notifications:r.rows});}
+ try{const r=await pool.query('SELECT id,title,message,notification_type,related_id,related_offer_id,target_page,read_at,created_at FROM user_notifications WHERE recipient_phone=$1 ORDER BY created_at DESC LIMIT 100',[req.authPhone]);res.set('Cache-Control','no-store');res.json({success:true,notifications:r.rows});}
  catch(error){console.error('Notifications List Error:',error.message);res.status(500).json({error:'تعذر تحميل الإشعارات'});}
 });
 app.post('/api/notifications/read-all',requireSession,async(req,res)=>{
@@ -3316,7 +3320,7 @@ async function sendWebPushSubscriptions(ownerPhone, title, body, data) {
     body:String(body||'').slice(0,1800),
     icon:'https://aqari-ai-sy.github.io/aqari/logo.jpg',
     badge:'https://aqari-ai-sy.github.io/aqari/logo.jpg',
-    data:{...(data||{}),url:'https://aqari-ai-sy.github.io/aqari/#notifications'}
+    data:{...(data||{}),url:(data&&data.url)||'https://aqari-ai-sy.github.io/aqari/#notifications'}
    }),{TTL:86400});
   }catch(error){
    if(error.statusCode===404||error.statusCode===410){
@@ -3342,7 +3346,7 @@ async function flushPendingPushNotifications(){
    )
    UPDATE user_notifications n SET push_attempts=n.push_attempts+1
    FROM batch WHERE n.id=batch.id
-   RETURNING n.id,n.recipient_phone,n.title,n.message,n.notification_type,n.related_id,n.related_offer_id`);
+   RETURNING n.id,n.recipient_phone,n.title,n.message,n.notification_type,n.related_id,n.related_offer_id,n.target_page`);
   for(const item of pending.rows){
    try{
     const users=await pool.query('SELECT fcm_token FROM aqari_device_tokens WHERE owner_phone=$1',[item.recipient_phone]);
@@ -3351,7 +3355,9 @@ async function flushPendingPushNotifications(){
      notification_id:item.id,
      type:item.notification_type,
      related_id:item.related_id??'',
-     related_offer_id:item.related_offer_id??''
+     related_offer_id:item.related_offer_id??'',
+     target_page:item.target_page||'',
+     url:item.target_page ? 'https://aqari-ai-sy.github.io/aqari/?aqari_notification_target='+encodeURIComponent(item.target_page) : 'https://aqari-ai-sy.github.io/aqari/#notifications'
     };
     if(firebaseMessaging){
      await sendFcmTokens(users.rows.map(x=>x.fcm_token),item.title,item.message,pushData);
