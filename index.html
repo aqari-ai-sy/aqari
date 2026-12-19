@@ -701,11 +701,30 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
 .topbar .topbar-brand{
  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
  z-index:3;display:inline-block;white-space:nowrap;text-decoration:none;
- color:#d7ad62!important;font-size:19px;font-weight:900;letter-spacing:2px;
- line-height:1.2;text-shadow:0 1px 0 #5a401c,0 0 12px #d7ad6240;
- -webkit-text-fill-color:#d7ad62
+ font-family:"Cinzel","Palatino Linotype","Book Antiqua",Georgia,serif!important;
+ font-size:21px;font-weight:700;letter-spacing:3.1px;line-height:1.25;
+ background:linear-gradient(180deg,#fff4d5 0%,#e8cb91 20%,#b88643 48%,#f7dfaa 68%,#9a6b32 100%);
+ background-clip:text;-webkit-background-clip:text;
+ color:transparent!important;-webkit-text-fill-color:transparent!important;
+ -webkit-text-stroke:.25px #f2d9a3;
+ filter:drop-shadow(0 1px 0 #4a3217) drop-shadow(0 2px 5px #d7ad6255);
+ text-shadow:0 0 16px #d7ad6230;
+ transition:filter .2s ease,letter-spacing .2s ease;
 }
-.topbar .topbar-brand:hover,.topbar .topbar-brand:focus{color:#f0cf87!important;-webkit-text-fill-color:#f0cf87}
+.topbar .topbar-brand:before{
+ content:"✦";position:absolute;right:-12px;top:-5px;
+ color:#f3dba9;font-family:Georgia,serif;font-size:8px;
+ -webkit-text-fill-color:#f3dba9;text-shadow:0 0 7px #e9c783aa;
+}
+.topbar .topbar-brand:after{
+ content:"";position:absolute;left:18%;right:18%;bottom:-6px;height:1px;
+ background:linear-gradient(90deg,transparent,#9b713c 22%,#f6dfad 50%,#9b713c 78%,transparent);
+ opacity:.9;
+}
+.topbar .topbar-brand:hover,.topbar .topbar-brand:focus{
+ filter:drop-shadow(0 1px 0 #4a3217) drop-shadow(0 0 9px #f0cf87aa);
+ letter-spacing:3.5px;outline:none;
+}
 .topbar .top-profile-button{
  box-sizing:border-box!important;width:38px!important;height:38px!important;min-width:38px!important;
  padding:7px!important;display:inline-flex;align-items:center;justify-content:center;
@@ -715,12 +734,13 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
 .topbar .top-profile-button svg{display:block;width:22px;height:22px;fill:none!important;stroke:#d7ad62!important;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .topbar .top-profile-button:hover{background:#15120d!important;border-color:#f0cf87!important;color:#f0cf87!important}
 @media(max-width:650px){
- .topbar .topbar-brand{font-size:14px;letter-spacing:1.4px;font-weight:900}
+ .topbar .topbar-brand{font-size:15px;letter-spacing:2px;font-weight:700}
+ .topbar .topbar-brand:hover,.topbar .topbar-brand:focus{letter-spacing:2.2px}
  .topbar-leading{gap:7px}.topbar .crumb{display:none}.top-actions{gap:5px}
  .top-actions>#topNotificationBell,.top-actions>#themeToggle,.topbar .top-profile-button{width:34px!important;height:34px!important;min-width:34px!important;padding:6px!important}
  .topbar .top-profile-button svg{width:21px;height:21px}
 }
-@media(max-width:370px){.topbar .topbar-brand{font-size:12px;letter-spacing:1px}.top-actions{gap:3px}}
+@media(max-width:370px){.topbar .topbar-brand{font-size:13px;letter-spacing:1.4px}.top-actions{gap:3px}}
 </style></head>
 <body>
 <div id="snow-container" aria-hidden="true"></div>
