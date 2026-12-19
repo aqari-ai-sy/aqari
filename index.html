@@ -2745,7 +2745,14 @@ body:has(#chat.active) .content{max-width:none;width:100%;padding:22px 24px 12px
 .chat-sessions-backdrop.open{opacity:1;visibility:visible;pointer-events:auto}
 .chat-sessions-backdrop:not(.open){display:none!important}
 .chat-sessions-drawer{position:fixed!important;z-index:2147483002!important;top:0!important;bottom:0!important;left:0!important;width:min(390px,90vw)!important;height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;padding:0!important;border:1px solid #d9b36f35!important;border-left:0!important;border-radius:0 20px 20px 0!important;background:linear-gradient(160deg,#1b1e21,#101316)!important;box-shadow:20px 0 65px #0008!important;transform:translateX(-105%);transition:transform .28s ease;display:flex!important;flex-direction:column!important;visibility:hidden;pointer-events:none}
-.chat-sessions-drawer.open{transform:translateX(0)!important;visibility:visible!<style id="aqari-web-push-styles">
+.chat-sessions-drawer.open{transform:translateX(0)!important;visibility:visible!important;pointer-events:auto!important}
+.chat-sessions-drawer-head{flex:0 0 auto}
+.chat-sessions-drawer-content{flex:1 1 auto!important;min-height:0!important;max-height:calc(100dvh - 76px)!important;overflow-y:auto!important;overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;padding:12px!important}.chat-sessions-drawer .session-list{max-height:none!important;overflow:visible!important}
+.chat-sessions-drawer .session-list{display:grid;gap:8px}
+@media(max-width:600px){.chat-sessions-drawer{width:min(360px,92vw)!important}.chat-sessions-drawer-content{padding:10px!important}}
+</style>
+
+<style id="aqari-web-push-styles">
 .aqari-web-push-banner{display:flex;align-items:center;gap:13px;margin:14px 0 18px;padding:15px;border:1px solid #c69b554d;border-radius:17px;background:linear-gradient(115deg,#24221d,#15191b);color:#f4eee2;box-shadow:0 8px 28px #0003}
 .aqari-web-push-banner[hidden]{display:none!important}
 .aqari-web-push-banner-icon{flex:0 0 43px;width:43px;height:43px;display:grid;place-items:center;border-radius:14px;background:#d7ad621b;border:1px solid #d7ad624d;font-size:22px}
@@ -2825,16 +2832,6 @@ body:has(#chat.active) .content{max-width:none;width:100%;padding:22px 24px 12px
   getSubscription().then(syncSubscription).then(renderState).catch(error=>{console.warn('Web Push setup:',error);setStatus('الإذن مفعّل، لكن تعذّر ربط الاشتراك بالخادم.');});
  }
  window.setInterval(()=>{if(supported&&Notification.permission==='granted')syncSubscription().then(renderState).catch(error=>console.warn('Web Push sync:',error))},10000);
-})();
-</script>ick',activate);
- later.addEventListener('click',()=>{localStorage.setItem(PROMPT_KEY,'later');prompt.style.display='none'});
- const permission=Notification.permission;
- if(permission==='granted'){
-  getSubscription().then(syncSubscription).catch(error=>console.warn('Web Push setup:',error));
- }else if(permission==='default'&&!localStorage.getItem(PROMPT_KEY)){
-  window.setTimeout(()=>{if(!localStorage.getItem(PROMPT_KEY))prompt.style.display='flex'},1400);
- }
- window.setInterval(()=>{if(Notification.permission==='granted')syncSubscription().catch(error=>console.warn('Web Push sync:',error))},10000);
 })();
 </script>
 
