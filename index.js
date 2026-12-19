@@ -1278,7 +1278,11 @@ async function refreshRateCache() {
       console.error('[Rates] Source refresh failed:', status || error.code || '', error.message,
         status === 429 ? 'shared_cooldown_ms=' + Math.max(0, rateRetryAfterTs - Date.now()) : '');
       if (transactionOpen && client) {
-        await client.query('ROLLBACK').catch(() => {});
+        if (status === 429) {
+          await client.query('COMMIT').catch(() => {});
+        } else {
+          await client.query('ROLLBACK').catch(() => {});
+        }
         transactionOpen = false;
       }
       return null;
