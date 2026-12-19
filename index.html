@@ -1013,7 +1013,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
       <label class="wao-label" for="waoInput">نص عروض الواتساب</label>
       <textarea id="waoInput" class="wao-textarea" rows="12" maxlength="30000" placeholder="مثال:\nشقة للبيع في حماة – حيّ…\nالمساحة ١٢٠ م²، الطابق الثالث، كسوة جيدة. السعر…\n\nمنزل للبيع…\nالمساحة… السعر…"></textarea>
       <div class="wao-input-meta"><span id="waoCharCount">0 / 30000</span><button type="button" class="wao-link-btn" onclick="clearWhatsAppOffers()">مسح النص</button></div>
-      <div class="wao-contact-box"><label for="waoContact">رقم التواصل الذي تريد إظهاره (اختياري)</label><input id="waoContact" type="tel" maxlength="40" placeholder="أدخل رقم مكتبك أو رقم التواصل"><small>لن نستبدل أرقام الرسائل تلقائياً. أضف رقمك هنا فقط إذا أردت إظهاره في نهاية كل عرض.</small></div>
+      <div class="wao-contact-box"><label for="waoContact">رقم التواصل الذي تريد إظهاره (اختياري)</label><input id="waoContact" type="tel" maxlength="40" placeholder="أدخل رقم مكتبك أو رقم التواصل"><small>سيحذف المنسّق أرقام التواصل الموجودة داخل الإعلانات ويستبدلها بهذا الرقم في نهاية كل إعلان.</small></div>
       <button type="button" class="btn gold wao-main-btn" id="waoFormatBtn" onclick="formatWhatsAppOffers()">تنسيق وفصل العروض <span>✦</span></button>
       <div id="waoNotice" class="wao-notice" role="status" aria-live="polite"></div>
      </div>
@@ -2016,18 +2016,37 @@ function splitWhatsAppOfferBlocks(raw){
 function escapeWhatsAppHtml(value){
  return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 }
-function formatWhatsAppOffers(){
- const input=document.getElementById('waoInput'),cards=document.getElementById('waoOutputCards'),hidden=document.getElementById('waoOutput'),notice=document.getElementById('waoNotice'),count=document.getElementById('waoOfferCount'),state=document.getElementById('waoResultState');
- if(!input||!cards||!hidden||!notice||!count||!state)return;
- const blocks=splitWhatsAppOfferBlocks(input.value);
- if(!blocks.length){notice.textContent='الصق رسائل العروض أولاً حتى نتمكن من تنسيقها.';input.focus();return}
- const contact=(document.getElementById('waoContact')?.value||'').trim();
- const offers=blocks.map((block,index)=>'🏡 *عرض عقاري '+String(index+1)+'*\n'+block+(contact?'\n\n☎ للتواصل: '+contact:''));
- cards.innerHTML=offers.map((offer,index)=>'<article class="wao-offer-card"><div class="wao-offer-card-head"><b>العرض '+(index+1)+'</b><span>إعلان مستقل</span></div><textarea class="wao-offer-text" id="waoOfferText-'+index+'" rows="'+Math.max(5,Math.min(14,offer.split('\n').length+2))+'" spellcheck="false" aria-label="نص العرض '+(index+1)+'">'+escapeWhatsAppHtml(offer)+'</textarea><div class="wao-single-copy-row"><button type="button" class="btn gold wao-single-copy" onclick="copyWhatsAppOffer('+index+')">نسخ هذا الإعلان <span>⧉</span></button><span id="waoCopyState-'+index+'" class="wao-copy-state" role="status"></span></div></article>').join('');
- hidden.value=offers.join('\n\n━━━━━━━━━━━━━━\n\n');
- count.textContent=String(offers.length);state.textContent='تم فصل الإعلانات';
- notice.textContent='تم استخراج '+offers.length+' إعلانات منفصلة وتنظيف ترويسات واتساب. يمكنك تعديل أي إعلان ثم نسخ بطاقته وحدها.';
+function replaceWhatsAppOfferContact(block,contact){
+  // Normalize Arabic and Persian digits before detecting Syrian mobile numbers.
+  const normalized=String(block||'').replace(/[٠-٩۰-۹]/g,ch=>{
+    const digits='٠١٢٣٤٥٦٧٨٩',persian='۰۱۲۳۴۵۶۷۸۹';
+    return String(digits.indexOf(ch)>=0?digits.indexOf(ch):persian.indexOf(ch));
+  });
+  const phonePattern=/(?:\+?963[\s().-]*9|09)(?:[\s().-]*\d){8}/g;
+  const cleaned=normalized.split('\n').map(line=>{
+    // Drop contact-only lines; remove mobile numbers embedded in other lines.
+    if(/(?:للتواصل|للاتصال|للاستفسار|رقم\s*(?:التواصل|الهاتف)|واتساب|اتصال)/i.test(line)&&phonePattern.test(line)){
+      phonePattern.lastIndex=0;
+      return '';
+    }
+    phonePattern.lastIndex=0;
+    return line.replace(phonePattern,'').replace(/[ \t]+([،,؛:])/g,'$1').replace(/[ \t]{2,}/g,' ').trim();
+  }).filter(line=>line&&!/^(?:[•·\-–—:]\s*)+$/.test(line));
+  const body=cleaned.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  return body+(contact?'\n\n☎ للتواصل: '+contact:'');
 }
+function formatWhatsAppOffers(){
+  const input=document.getElementById('waoInput'),cards=document.getElementById('waoOutputCards'),hidden=document.getElementById('waoOutput'),notice=document.getElementById('waoNotice'),count=document.getElementById('waoOfferCount'),state=document.getElementById('waoResultState');
+  if(!input||!cards||!hidden||!notice||!count||!state)return;
+  const blocks=splitWhatsAppOfferBlocks(input.value);
+  if(!blocks.length){notice.textContent='الصق رسائل العروض أولاً حتى نتمكن من تنسيقها.';input.focus();return}
+  const contact=(document.getElementById('waoContact')?.value||'').trim();
+  const offers=blocks.map(block=>replaceWhatsAppOfferContact(block,contact)).filter(Boolean);
+  cards.innerHTML=offers.map((offer,index)=>'<article class="wao-offer-card"><div class="wao-offer-card-head"><b>الإعلان '+(index+1)+'</b><span>نص جاهز للنسخ</span></div><textarea class="wao-offer-text" id="waoOfferText-'+index+'" rows="'+Math.max(5,Math.min(14,offer.split('\n').length+2))+'" spellcheck="false" aria-label="نص الإعلان '+(index+1)+'">'+escapeWhatsAppHtml(offer)+'</textarea><div class="wao-single-copy-row"><button type="button" class="btn gold wao-single-copy" onclick="copyWhatsAppOffer('+index+')">نسخ هذا الإعلان <span>⧉</span></button><span id="waoCopyState-'+index+'" class="wao-copy-state" role="status"></span></div></article>').join('');
+  hidden.value=offers.join('\n\n━━━━━━━━━━━━━━\n\n');
+  count.textContent=String(offers.length);state.textContent='تم فصل الإعلانات';
+  notice.textContent='تم حذف أرقام التواصل الأصلية واستبدالها برقمك، دون إضافة عنوان أو ترقيم داخل نص الإعلان.';
+ }
 async function copyWhatsAppOffer(index){
  const field=document.getElementById('waoOfferText-'+index),status=document.getElementById('waoCopyState-'+index),notice=document.getElementById('waoNotice');
  if(!field||!field.value.trim())return;
