@@ -718,6 +718,27 @@ html.aqari-snow-enabled .topbar{border-bottom-color:rgba(220,235,248,.24)}
 @media(prefers-reduced-motion:reduce){.aqari-snow-cap:after{display:none}}
 </style>
 
+<style id="aqari-snow-btn-test">
+.snow-btn{
+ position:relative;padding:12px 28px;font-size:16px;font-weight:600;color:#fff;
+ background:linear-gradient(180deg,#2563eb,#1d4ed8);border:0;border-radius:12px;
+ cursor:pointer;overflow:visible;box-shadow:0 8px 20px rgba(29,78,216,.25);
+ transition:transform .2s ease;
+}
+.snow-btn::before{
+ content:"";position:absolute;top:-7px;left:6%;width:88%;height:16px;
+ background:
+ radial-gradient(circle at 15% 65%,#fff 10px,transparent 11px),
+ radial-gradient(circle at 42% 45%,#f8fafc 13px,transparent 14px),
+ radial-gradient(circle at 72% 60%,#fff 11px,transparent 12px),
+ radial-gradient(circle at 92% 75%,#e2e8f0 8px,transparent 9px);
+ filter:drop-shadow(0 2px 3px rgba(15,23,42,.18));
+ pointer-events:none;transition:transform .25s ease;
+}
+.snow-btn:hover::before{transform:translateY(-2px)}
+.snow-btn:active{transform:translateY(2px)}
+.snow-btn .aqari-snow-cap{display:none!important}
+</style>
 </head>
 <body>
 <div id="snow-container" aria-hidden="true"></div>
@@ -2354,6 +2375,7 @@ loadSitePopups();fetchLiraScopeRate();refreshCladdingPrices();window.setInterval
  const selector='button,.btn,.icon-btn,.card,.panel,.stat,.tool-card,.chatbox,.hero,.property,.agency,.modal,.auth-modal,.sidebar,.topbar,.chat-head,.chat-input,.chat-side,.live-voice-card,.marketplace-shell,.market-property-card,.ad-showcase,.ad-campaign,.newyear-ticker,.newyear-ticker-track,.office-card,.office-item,.property-card,.listing-card,.listing-item,.advert,.advertisement,.ad-card,.banner-card,.sessions-dropdown,.session-item,.suggest,.searchbar,.field,.notice,.admin-card,[class*="ad-card"],[class*="advert"],[class*="property-card"],[class*="office-card"]';
  const eligible=el=>el instanceof HTMLElement&&el.matches(selector)&&!el.closest('#aqari-fireworks-layer,#snow-container,.aqari-snow-cap');
  function cover(el){
+  if(el.matches('button,.btn,.icon-btn'))el.classList.add('snow-btn');
   if(!eligible(el)||el.classList.contains('aqari-snow-covered'))return;
   if(getComputedStyle(el).position==='static')el.style.position='relative';
   el.classList.add('aqari-snow-covered');
