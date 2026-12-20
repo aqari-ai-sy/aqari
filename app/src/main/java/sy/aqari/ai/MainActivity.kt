@@ -15,6 +15,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Image
@@ -45,6 +46,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import coil.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,6 +65,7 @@ class MainActivity : ComponentActivity() {
     private var notificationRequestId by mutableLongStateOf(0L)
     private var notificationOfferId by mutableLongStateOf(0L)
     private var notificationType by mutableStateOf("")
+    private var notificationTargetPage by mutableStateOf("")
 
     private fun consumeNotificationIntent(source: Intent?) {
         val incomingType = source?.getStringExtra("notification_type").orEmpty()
@@ -74,6 +78,7 @@ class MainActivity : ComponentActivity() {
         notificationOfferId = source.getStringExtra("notification_offer_id")?.toLongOrNull()
             ?: source.getLongExtra("notification_offer_id", 0L)
         notificationType = source.getStringExtra("notification_type").orEmpty()
+        notificationTargetPage = source.getStringExtra("notification_target_page").orEmpty()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -86,14 +91,17 @@ class MainActivity : ComponentActivity() {
         setContent {
             AqariTheme {
                 var showSplash by remember { mutableStateOf(true) }
+                var initialDataLoaded by remember { mutableStateOf(false) }
                 val permissionLauncher = rememberLauncherForActivityResult(
                     ActivityResultContracts.RequestPermission()
                 ) { granted ->
                     if (granted) PushNotifications.register(this@MainActivity)
                 }
-                LaunchedEffect(Unit) {
-                    delay(5000L)
-                    showSplash = false
+                LaunchedEffect(initialDataLoaded) {
+                    if (initialDataLoaded) {
+                        delay(350L)
+                        showSplash = false
+                    }
                 }
                 LaunchedEffect(showSplash) {
                     if (!showSplash) {
@@ -106,12 +114,21 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-                if (showSplash) {
-                    Box(Modifier.fillMaxSize()) { AqariSplashScreen() }
-                } else {
-                    Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), color = MaterialTheme.colorScheme.background) {
-                        AqariApp(notificationNavigationRequest, notificationRequestId, notificationOfferId, notificationType)
+                Box(Modifier.fillMaxSize()) {
+                    Surface(
+                        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+                        color = MaterialTheme.colorScheme.background
+                    ) {
+                        AqariApp(
+                            notificationNavigationRequest,
+                            notificationRequestId,
+                            notificationOfferId,
+                            notificationType,
+                            notificationTargetPage,
+                            onInitialDataLoaded = { initialDataLoaded = true }
+                        )
                     }
+                    if (showSplash) AqariSplashScreen()
                 }
             }
         }
@@ -125,39 +142,38 @@ class MainActivity : ComponentActivity() {
 
 @androidx.compose.runtime.Composable
 private fun AqariSplashScreen() {
-    val progress by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = 1f,
-        animationSpec = tween(durationMillis = 5000, easing = androidx.compose.animation.core.LinearEasing),
-        label = "splash-progress"
-    )
-    Box(Modifier.fillMaxSize()) {
-        Image(
-            painter = painterResource(id = R.drawable.splash_screen),
-            contentDescription = "شاشة بداية عقاري AI",
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
-        )
+    Box(
+        Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFF080A0D), Color(0xFF17130B), Color(0xFF080A0D))))
+            .clickable { }
+    ) {
         Column(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(horizontal = 54.dp)
-                .padding(bottom = 30.dp),
+            modifier = Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 38.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(9.dp)
+            verticalArrangement = Arrangement.spacedBy(13.dp)
         ) {
-            androidx.compose.material3.LinearProgressIndicator(
-                progress = progress,
-                modifier = Modifier.fillMaxWidth().height(5.dp),
-                color = Color(0xFF79DCE5),
-                trackColor = Color(0x665D7782)
+            AsyncImage(
+                model = "https://raw.githubusercontent.com/aqari-ai-sy/aqari/main/new%20logo.png",
+                contentDescription = "شعار عقاري AI",
+                modifier = Modifier.size(205.dp),
+                contentScale = ContentScale.Fit,
+                placeholder = painterResource(id = R.drawable.aqari_logo),
+                error = painterResource(id = R.drawable.aqari_logo)
             )
-            Text(
-                "الإصدار ${BuildConfig.VERSION_NAME}",
-                color = Color(0xFFE5C79A),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium
+            Text("عقاري AI", color = Color(0xFFE5C77A), fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+            Text("جاري تحميل المعلومات...", color = Color(0xFFE8D9B4), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            androidx.compose.material3.LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(5.dp),
+                color = Color(0xFFD6B45A),
+                trackColor = Color(0x665D4B2C)
             )
         }
+        Text(
+            "الإصدار ${BuildConfig.VERSION_NAME}",
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
+            color = Color(0xFFE5C79A),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium
+        )
     }
 }
