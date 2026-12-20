@@ -37,6 +37,7 @@ class AqariFirebaseMessagingService : FirebaseMessagingService() {
             message.data["type"]?.let { putExtra("notification_type", it) }
             message.data["related_id"]?.let { putExtra("notification_request_id", it) }
             message.data["related_offer_id"]?.let { putExtra("notification_offer_id", it) }
+            message.data["target_page"]?.let { putExtra("notification_target_page", it) }
         }
         val pendingRequestCode = message.data["notification_id"]?.toLongOrNull()
             ?.rem(Int.MAX_VALUE.toLong())?.toInt() ?: System.currentTimeMillis().toInt()
