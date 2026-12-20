@@ -4000,7 +4000,7 @@ private fun ComplaintsPage(context: Context, targetComplaintId: Long = 0L) {
         }
     }
 
-    LazyColumn(listState, Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    LazyColumn(modifier = Modifier.fillMaxSize().padding(18.dp), state = listState, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text("الشكاوى والمقترحات", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
         if (targetComplaintId > 0L) {
             item {
