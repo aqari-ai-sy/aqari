@@ -58,6 +58,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
@@ -77,6 +78,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
@@ -1109,6 +1112,7 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
     var deedType by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
     var propertyCurrency by remember { mutableStateOf("") }
+    var propertyValidationMessage by remember { mutableStateOf("") }
     var selectedProperty by remember { mutableStateOf<JSONObject?>(null) }
     var description by remember { mutableStateOf("") }
     var contactPhone by remember { mutableStateOf("") }
@@ -1119,6 +1123,10 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
     var showPublishForm by remember { mutableStateOf(false) }
     var propertyImages by remember { mutableStateOf(listOf<String>()) }
     val scope = rememberCoroutineScope()
+    val titleFocusRequester = remember { FocusRequester() }
+    val priceFocusRequester = remember { FocusRequester() }
+    val currencyFocusRequester = remember { FocusRequester() }
+    val contactFocusRequester = remember { FocusRequester() }
     val propertyImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
         scope.launch {
             propertyImages = withContext(Dispatchers.IO) {
@@ -1246,11 +1254,11 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                             Text(if (showPublishForm) "إخفاء نموذج النشر" else "فتح نموذج نشر إعلان")
                         }
                         if (showPublishForm) {
-                        OutlinedTextField(title, { title = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان الإعلان") })
+                        OutlinedTextField(title, { title = it }, modifier = Modifier.fillMaxWidth().focusRequester(titleFocusRequester), label = { Text("عنوان الإعلان") })
                         ExposedDropdownMenuBox(expanded = propertyTypeExpanded, onExpandedChange = { propertyTypeExpanded = !propertyTypeExpanded }) {
                             OutlinedTextField(value = propertyType, onValueChange = {}, readOnly = true, modifier = Modifier.menuAnchor().fillMaxWidth(), label = { Text("نوع العقار") }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = propertyTypeExpanded) })
                             ExposedDropdownMenu(expanded = propertyTypeExpanded, onDismissRequest = { propertyTypeExpanded = false }) {
-                                listOf("شقة", "محل", "أرض زراعية", "أرض معدل البناء", "فيلا").forEach { option ->
+                                listOf("شقة", "محل", "أرض زراعية", "أرض معدّة للبناء", "فيلا").forEach { option ->
                                     DropdownMenuItem(text = { Text(option) }, onClick = { propertyType = option; propertyTypeExpanded = false })
                                 }
                             }
@@ -1271,18 +1279,43 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                             Text("تم تجهيز ${propertyImages.size} صورة للفحص الذكي.", color = AqariGold, fontSize = 11.sp)
                             TextButton(onClick = { propertyImages = emptyList() }) { Text("إزالة الصور") }
                         }
-                        OutlinedTextField(price, { price = it }, modifier = Modifier.fillMaxWidth(), label = { Text("السعر") })
+                        OutlinedTextField(price, { price = it }, modifier = Modifier.fillMaxWidth().focusRequester(priceFocusRequester), label = { Text("السعر") })
                         Text("اختر العملة — الاختيار إلزامي", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(modifier = Modifier.focusRequester(currencyFocusRequester).focusable(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilterChip(selected = propertyCurrency == "SYP_NEW", onClick = { propertyCurrency = "SYP_NEW" }, label = { Text("ليرة سورية جديدة") })
                             FilterChip(selected = propertyCurrency == "SYP", onClick = { propertyCurrency = "SYP" }, label = { Text("ليرة سورية قديمة") })
                         }
-                        OutlinedTextField(contactPhone, { contactPhone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم التواصل") })
+                        OutlinedTextField(contactPhone, { contactPhone = it }, modifier = Modifier.fillMaxWidth().focusRequester(contactFocusRequester), label = { Text("رقم التواصل") })
                         OutlinedTextField(description, { description = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل العقار") }, minLines = 3)
                         if (message.isNotBlank()) Text(message, color = AqariGold, fontSize = 12.sp)
-                        Button(enabled = !busy && title.isNotBlank() && price.toDoubleOrNull() != null && contactPhone.isNotBlank() && propertyCurrency.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = {
-                            scope.launch {
-                                busy = true
+                        if (propertyValidationMessage.isNotBlank()) {
+                            Text(propertyValidationMessage, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                        }
+                        Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
+                            val missing = when {
+                                title.isBlank() -> "title"
+                                price.toDoubleOrNull()?.let { it > 0 } != true -> "price"
+                                propertyCurrency.isBlank() -> "currency"
+                                contactPhone.isBlank() -> "contact"
+                                else -> ""
+                            }
+                            if (missing.isNotBlank()) {
+                                propertyValidationMessage = when (missing) {
+                                    "title" -> "يرجى إدخال عنوان الإعلان."
+                                    "price" -> "يرجى إدخال سعر صحيح للعقار."
+                                    "currency" -> "يرجى اختيار العملة قبل إرسال الإعلان."
+                                    else -> "يرجى إدخال رقم التواصل."
+                                }
+                                when (missing) {
+                                    "title" -> titleFocusRequester.requestFocus()
+                                    "price" -> priceFocusRequester.requestFocus()
+                                    "currency" -> currencyFocusRequester.requestFocus()
+                                    "contact" -> contactFocusRequester.requestFocus()
+                                }
+                            } else {
+                                propertyValidationMessage = ""
+                                scope.launch {
+                                    busy = true
                                 val body = JSONObject().put("title", title).put("property_type", propertyType).put("listing_type", listingType)
                                     .put("governorate", governorate).put("city", city).put("address", address)
                                     .put("area_m2", areaM2.toDoubleOrNull()).put("floor", floor).put("finishing", finishing).put("deed_type", deedType)
@@ -1292,7 +1325,8 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                                 val result = AqariApi.publishProperty(context, body)
                                 message = result.optString("message", result.optString("_error", "تعذر إرسال الإعلان"))
                                 if (result.optBoolean("success")) { title = ""; price = ""; propertyCurrency = ""; description = ""; contactPhone = ""; address = ""; areaM2 = ""; floor = ""; finishing = ""; deedType = ""; propertyImages = emptyList(); showPublishForm = false; load("") }
-                                busy = false
+                                    busy = false
+                                }
                             }
                         }) { Text(if (busy) "جار الإرسال..." else "إرسال الإعلان للفحص الذكي") }
                         }
