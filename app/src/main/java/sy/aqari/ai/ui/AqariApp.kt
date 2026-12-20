@@ -1542,6 +1542,8 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
     }
 }
 
+}
+
 @Composable
 private fun OfficesPage(context: Context) {
     val offices = remember { mutableStateListOf<JSONObject>() }
