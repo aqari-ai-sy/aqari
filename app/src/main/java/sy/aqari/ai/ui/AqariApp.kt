@@ -3533,14 +3533,14 @@ private fun ProfilePage(
                     }
                 }
             }
-            item {
+            if (!musicDisabled) item {
                 AqariLuxuryCard {
                     Column(Modifier.padding(16.dp)) {
                         Text("الموسيقى الخلفية", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                         Text("يمكنك منع تشغيل الموسيقى تلقائياً على هذا الجهاز.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(if (musicDisabled) "إيقاف الموسيقى نهائياً" else "السماح بالموسيقى حسب إعدادات المنصة", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f), fontSize = 12.sp)
-                            Switch(checked = musicDisabled, onCheckedChange = onMusicDisabledChange)
+                            Text("السماح بالموسيقى حسب إعدادات المنصة", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f), fontSize = 12.sp)
+                            Switch(checked = false, onCheckedChange = onMusicDisabledChange)
                         }
                     }
                 }
