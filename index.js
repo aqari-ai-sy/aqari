@@ -2007,11 +2007,11 @@ function normalizeCladdingPrices(source={}) {
     const item=source?.[key]||{};
     const rawPrice=item.price;
     const price=rawPrice===null||rawPrice===undefined||rawPrice===''?NaN:Number(rawPrice);
-    const rawCurrency=String(item.currency||'USD').toUpperCase();
+    const rawCurrency=String(item.currency||'').toUpperCase();
     const currency=rawCurrency==='SYP'?'SYP_OLD':rawCurrency;
     result[key]={
       price:Number.isFinite(price)&&price>0&&price<=1000000000000?price:null,
-      currency:['USD','SYP_OLD','SYP_NEW'].includes(currency)?currency:'USD'
+      currency:['SYP_OLD','SYP_NEW'].includes(currency)?currency:''
     };
   }
   result.updatedAt=source?.updatedAt||null;
@@ -2046,7 +2046,7 @@ app.post('/api/admin/cladding-prices', requireAdmin, async (req,res)=>{
   const prices={};
   for (const key of keys) {
     const raw=req.body?.[key], price=Number(raw?.price), currency=String(raw?.currency||'').toUpperCase();
-    if (!raw || !Number.isFinite(price) || price<=0 || price>1000000000000 || currency !== 'SYP_NEW') {
+    if (!raw || !Number.isFinite(price) || price<=0 || price>1000000000000 || !['SYP_OLD','SYP_NEW'].includes(currency)) {
       return res.status(400).json({error:'تحقق من سعر وعملة كل مستوى من مستويات الإكساء الأربعة.'});
     }
     prices[key]={price,currency};
@@ -2275,7 +2275,7 @@ app.post('/api/market/properties', requireSession, requireBusinessAccount, async
     whatsapp:normalizeSyrianMarketPhone(b.whatsapp||b.contact_phone).slice(0,40),
     images:Array.isArray(b.images)?b.images.filter(x=>typeof x==='string'&&(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(x)||/^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\//i.test(x))).slice(0,8):[]
   };
-  if(!clean.title||!clean.contact_phone||!Number.isFinite(clean.price)||clean.price<=0||!['SYP_NEW'].includes(clean.currency)||!['بيع','إيجار'].includes(clean.listing_type)) return res.status(400).json({error:'عنوان الإعلان ورقم التواصل والسعر ونوع العرض مطلوبة'});
+  if(!clean.title||!clean.contact_phone||!Number.isFinite(clean.price)||clean.price<=0||!['SYP','SYP_OLD','SYP_NEW'].includes(clean.currency)||!['بيع','إيجار'].includes(clean.listing_type)) return res.status(400).json({error:'عنوان الإعلان ورقم التواصل والسعر ونوع العرض مطلوبة'});
   if(['أرض زراعية','أرض معدّة للبناء'].includes(clean.property_type)&&clean.listing_type!=='بيع') return res.status(400).json({error:'الأراضي الزراعية وأراضي البناء متاحة للبيع فقط.'});
   try {
     const moderation=await moderateMarketProperty(clean);
@@ -2310,7 +2310,7 @@ app.put('/api/market/properties/:id',requireSession,requireBusinessAccount,async
  const id=Number(req.params.id),b=req.body||{};if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'معرّف الإعلان غير صالح'});
  const title=String(b.title||'').trim().slice(0,180),type=String(b.property_type||'شقة سكنية').slice(0,40),listing=String(b.listing_type||'بيع'),price=Number(b.price),phone=normalizeSyrianMarketPhone(b.contact_phone).slice(0,40);
  const images=Array.isArray(b.images)?b.images.filter(x=>typeof x==='string'&&(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(x)||/^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\//i.test(x))).slice(0,8):[];
- if(!title||!phone||!Number.isFinite(price)||price<=0||!['SYP_NEW'].includes(String(b.currency||''))||!['بيع','إيجار'].includes(listing))return res.status(400).json({error:'العنوان والسعر ورقم التواصل ونوع العرض مطلوبة'});
+ if(!title||!phone||!Number.isFinite(price)||price<=0||!['SYP','SYP_OLD','SYP_NEW'].includes(String(b.currency||''))||!['بيع','إيجار'].includes(listing))return res.status(400).json({error:'العنوان والسعر ورقم التواصل ونوع العرض مطلوبة'});
  if(['أرض زراعية','أرض معدّة للبناء'].includes(type)&&listing!=='بيع')return res.status(400).json({error:'الأراضي متاحة للبيع فقط.'});
  try{
   const own=await pool.query('SELECT id FROM market_properties WHERE id=$1 AND owner_phone=$2',[id,req.authPhone]);if(!own.rowCount)return res.status(404).json({error:'الإعلان غير موجود ضمن منشورات حسابك'});
@@ -2552,7 +2552,7 @@ app.post('/api/admin/market/properties', requireAdmin, async (req,res) => {
       const vals=[
         title,String(b.property_type||'شقة').slice(0,40),String(b.listing_type||'بيع'),region,
         String(b.city||'').slice(0,100),String(b.address||'').slice(0,500),Number(b.area_m2)||null,
-        price,String(b.currency||'USD'),String(b.description||'').slice(0,3000),
+        price,String(b.currency||'SYP_NEW'),String(b.description||'').slice(0,3000),
         String(b.contact_name||'').slice(0,120),phone,normalizeSyrianMarketPhone(b.whatsapp||phone).slice(0,40),
         JSON.stringify(Array.isArray(b.images)?b.images.filter(x=>typeof x==='string'&&/^https:\/\//i.test(x)).slice(0,8):[])
       ];
@@ -3180,7 +3180,7 @@ app.post('/api/reverse-requests',requireSession,requireReverseAccount,requireRev
  const floor=String(b.floor||spec.floor||'').slice(0,80),finishing=String(spec.finishing||'').slice(0,120),deedType=String(spec.deed_type||'').slice(0,120);
  const hasNassiya=typeof spec.has_nassiya==='boolean'?spec.has_nassiya:null,hasUtilities=typeof spec.has_utilities==='boolean'?spec.has_utilities:null;
  const shop=type==='محل تجاري';
- if(!['دمشق','ريف دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','الحسكة','دير الزور','الرقة','السويداء','درعا','القنيطرة'].includes(governorate)||!['شراء','استئجار'].includes(kind)||!['شقة','محل تجاري'].includes(type)||!['SYP_NEW'].includes(currency)||!Number.isFinite(budget)||budget<=0)return res.status(400).json({error:'حدد المحافظة ونوع الطلب والعقار والميزانية والعملة السورية بشكل صحيح'});
+ if(!['دمشق','ريف دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','الحسكة','دير الزور','الرقة','السويداء','درعا','القنيطرة'].includes(governorate)||!['شراء','استئجار'].includes(kind)||!['شقة','محل تجاري'].includes(type)||!['SYP','SYP_OLD','SYP_NEW'].includes(currency)||!Number.isFinite(budget)||budget<=0)return res.status(400).json({error:'حدد المحافظة ونوع الطلب والعقار والميزانية والعملة السورية بشكل صحيح'});
  if(!Number.isFinite(budgetMin)||budgetMin<0||budgetMin>budget)return res.status(400).json({error:'حدد الحد الأدنى والأعلى للميزانية بشكل صحيح'});
  if(shop&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'حدد مساحة المحل بالمتر المربع'});
  if(!finishing.trim())return res.status(400).json({error:'حدد نوع الإكساء'});
@@ -3210,7 +3210,7 @@ app.put('/api/reverse-requests/:id',requireSession,requireReverseAccount,require
  const budget=b.budget_max===''||b.budget_max==null?null:Number(b.budget_max),advance=String(b.advance_max??'').trim().slice(0,120)||null,currency=String(b.currency||'').slice(0,12),details=String(b.details||'').trim().slice(0,2000);
  const agricultural=type==='أرض زراعية',shop=type==='محل تجاري',rental=kind==='استئجار';
  if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'معرّف الطلب غير صالح'});
- if(!['دمشق','ريف دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','الحسكة','دير الزور','الرقة','السويداء','درعا','القنيطرة'].includes(governorate)||!['شراء','استئجار'].includes(kind)||!type||!['SYP_NEW'].includes(currency)||!Number.isFinite(budget)||budget<=0)return res.status(400).json({error:'حدد المحافظة ونوع الطلب والعقار والميزانية والعملة السورية بشكل صحيح'});
+ if(!['دمشق','ريف دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','الحسكة','دير الزور','الرقة','السويداء','درعا','القنيطرة'].includes(governorate)||!['شراء','استئجار'].includes(kind)||!type||!['SYP','SYP_OLD','SYP_NEW'].includes(currency)||!Number.isFinite(budget)||budget<=0)return res.status(400).json({error:'حدد المحافظة ونوع الطلب والعقار والميزانية والعملة السورية بشكل صحيح'});
  if(!agricultural&&!shop&&!rental&&(!Number.isInteger(rooms)||rooms<1||rooms>100))return res.status(400).json({error:'حدد عدد الغرف المطلوبة'});
  if((agricultural||shop)&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'حدد المساحة المطلوبة بالمتر المربع'});
  if(!agricultural&&!shop&&!rental&&area!==null&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'المساحة غير صحيحة'});
@@ -3326,7 +3326,7 @@ app.post('/api/reverse-requests/:id/offers',requireSession,requireReverseAccount
  await reverseRequestsSchemaReady;
  const id=Number(req.params.id),b=req.body||{},price=Number(b.price);
  const currency=String(b.currency||'').slice(0,12);
- if(!Number.isSafeInteger(id)||id<1||!Number.isFinite(price)||price<=0||!['SYP_NEW'].includes(currency))return res.status(400).json({error:'حدد الطلب وسعراً صحيحاً وعملة سورية للعرض'});
+ if(!Number.isSafeInteger(id)||id<1||!Number.isFinite(price)||price<=0||!['SYP','SYP_OLD','SYP_NEW'].includes(currency))return res.status(400).json({error:'حدد الطلب وسعراً صحيحاً وعملة سورية للعرض'});
  const description=String(b.description||'').trim().slice(0,1500);
  const advance=String(b.advance_amount??'').trim().slice(0,120)||null;
  try{
