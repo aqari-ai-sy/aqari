@@ -2627,7 +2627,7 @@ app.post('/api/admin/complaints/:id', requireAdmin, async(req,res)=>{
 });
 app.get('/api/my/complaints',requireSession,async(req,res)=>{
  try{
-  const r=await pool.query(`SELECT c.id,c.name,c.category,c.subject,c.message,c.status,c.created_at,c.updated_at,COALESCE((SELECT json_agg(json_build_object('id',m.id,'sender_role',m.sender_role,'message',m.message,'created_at',m.created_at) ORDER BY m.created_at,m.id) FROM site_complaint_messages m WHERE m.complaint_id=c.id),'[]'::json) AS messages FROM site_complaints c WHERE RIGHT(REGEXP_REPLACE(COALESCE(c.phone,''),'[^0-9]','','g'),9)=RIGHT(REGEXP_REPLACE($1,'[^0-9]','','g'),9) ORDER BY c.created_at DESC LIMIT 100`,[req.authPhone]);
+  const r=await pool.query(`SELECT c.id,c.name,c.category,c.subject,c.message,c.admin_reply,c.status,c.created_at,c.updated_at,COALESCE((SELECT json_agg(json_build_object('id',m.id,'sender_role',m.sender_role,'message',m.message,'created_at',m.created_at) ORDER BY m.created_at,m.id) FROM site_complaint_messages m WHERE m.complaint_id=c.id),'[]'::json) AS messages FROM site_complaints c WHERE RIGHT(REGEXP_REPLACE(COALESCE(c.phone,''),'[^0-9]','','g'),9)=RIGHT(REGEXP_REPLACE($1,'[^0-9]','','g'),9) ORDER BY c.created_at DESC LIMIT 100`,[req.authPhone]);
   res.set('Cache-Control','no-store');res.json({success:true,complaints:r.rows});
  }catch(error){console.error('My Complaints Error:',error.message);res.status(500).json({error:'تعذر تحميل شكاواك حالياً'});}
 });
