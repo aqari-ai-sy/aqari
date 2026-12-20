@@ -733,13 +733,22 @@ app.post('/api/generate-ad', async (req, res) => {
 - النسخة الرابعة: تسويقية فاخرة تبرز نقاط القوة.
 - النسخة الخامسة: مباشرة ومقنعة مع دعوة واضحة للتواصل.
 - افصل بين النسخ بـ "====" فقط في سطر منفصل.
+- أخرج نصوص الإعلانات الخمسة فقط، دون أي مقدمة أو خاتمة.
+- ممنوع كتابة "إليك الإعلان" أو "النموذج الأول" أو "النسخة الأولى" أو أي عنوان/ترقيم قبل نص الإعلان.
+- لا تكتب أرقام النماذج داخل محتوى الإعلان؛ كل جزء بعد التنظيف يجب أن يكون إعلاناً مستقلاً جاهزاً للنسخ.
 - اكتب باللهجة السورية البيضاء الواضحة.
 - لا تذكر أرقام دعم أو روابط في النسخ.`;
 
     const response = await generateContentResilient(MODEL_TEXT, MODEL_IMAGE, prompt);
 
     const text = response.text || '';
-    const ads = text.split('====').map(a => a.trim()).filter(Boolean);
+    const ads = text.split('====').map(value => String(value || '')
+      .replace(/^\\s*(?:إليك(?:م)?\\s+(?:خمسة|5)\\s+)?(?:نماذج|نسخ|إعلانات)\\s*(?:إعلانية)?\\s*[:：-]?\\s*/i, '')
+      .replace(/^\\s*(?:النموذج|النسخة|الإعلان)\\s*(?:الأول|الثاني|الثالث|الرابع|الخامس|[1-5])\\s*[:：-]?\\s*/i, '')
+      .trim()).filter(Boolean).slice(0, 5);
+    if (ads.length !== 5) {
+      return res.status(502).json({ error: 'لم يتم إنشاء خمسة نماذج كاملة. أعد المحاولة.' });
+    }
     res.json({ success: true, ads });
   } catch (e) {
     console.error('Generate Ad Error:', e?.message || e);
