@@ -132,16 +132,33 @@ private enum class AppPage(val title: String, val icon: ImageVector) {
     LEGAL_TOOLS("الأدوات العقارية القانونية", Icons.Outlined.Gavel)
 }
 
-private fun notificationDestination(type: String, targetPage: String): AppPage = when (targetPage.lowercase()) {
-    "complaints" -> AppPage.COMPLAINTS
-    "reverse", "reverse_requests", "requests" -> AppPage.REVERSE
-    "market", "property_market" -> AppPage.MARKET
-    "offices", "agency_directory" -> AppPage.OFFICES
-    "profile", "account" -> AppPage.PROFILE
-    "listings", "my_listings" -> AppPage.MY_LISTINGS
-    "my_ads", "myads", "ads" -> AppPage.MY_ADS
-    "app_download", "updates" -> AppPage.APP_DOWNLOAD
+private fun notificationDestination(type: String, targetPage: String): AppPage = when (targetPage.trim().lowercase()) {
+    "home" -> AppPage.HOME
+    "chat", "advisor" -> AppPage.ADVISOR
+    "agencies", "offices", "agency_directory" -> AppPage.OFFICES
+    "reverse", "reverse_requests", "reverserequests", "requests" -> AppPage.REVERSE
     "notifications" -> AppPage.NOTIFICATIONS
+    "publish", "market", "property_market" -> AppPage.MARKET
+    "legaltools" -> AppPage.LEGAL_TOOLS
+    "tools", "calculator" -> AppPage.TOOLS
+    "whatsappoffers" -> AppPage.WHATSAPP_OFFERS
+    "card", "property_card" -> AppPage.PROPERTY_CARD
+    "compare", "property_compare" -> AppPage.CONTRACT_COMPARE
+    "cladding" -> AppPage.CLADDING
+    "shares" -> AppPage.SHARES
+    "checklist" -> AppPage.CHECKLIST
+    "adgen", "ad_writer" -> AppPage.AD_WRITER
+    "exchange" -> AppPage.EXCHANGE
+    "contract", "contract_drafts" -> AppPage.CONTRACT_DRAFTS
+    "contact", "support" -> AppPage.SUPPORT
+    "myads", "my_ads", "ads" -> AppPage.MY_ADS
+    "complaints" -> AppPage.COMPLAINTS
+    "profile", "account" -> AppPage.PROFILE
+    "appdownload", "app_download", "updates" -> AppPage.APP_DOWNLOAD
+    "referral", "referrals" -> AppPage.REFERRALS
+    "privacy" -> AppPage.PRIVACY
+    "terms" -> AppPage.TERMS
+    "listings", "my_listings" -> AppPage.MY_LISTINGS
     else -> when {
         type.startsWith("reverse_") -> AppPage.REVERSE
         type == "complaint_reply" -> AppPage.COMPLAINTS
