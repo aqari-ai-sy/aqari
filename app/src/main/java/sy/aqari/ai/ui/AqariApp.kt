@@ -1182,6 +1182,20 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
     LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
         item { Text("السوق العقاري", color = AqariGold, fontSize = 25.sp, fontWeight = FontWeight.Bold) }
         item {
+            Button(
+                onClick = {
+                    if (role == AccountRole.PERSONAL) onPublish()
+                    else showPublishForm = !showPublishForm
+                },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Icon(Icons.Outlined.AddHome, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(if (showPublishForm) "إخفاء نموذج نشر العقار" else "نشر عقار")
+            }
+        }
+        item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(query, { query = it }, modifier = Modifier.weight(1f), label = { Text("ابحث بالعقار أو المحافظة") }, singleLine = true)
                 Spacer(Modifier.width(8.dp))
@@ -1211,40 +1225,38 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
         if (loading) item { Text("جار تحميل العقارات...", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error) }
         if (!loading && filteredProperties.isEmpty() && error.isBlank()) item { Text("لا توجد عقارات منشورة مطابقة للفلاتر الحالية.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        items(filteredProperties.size) { i ->
-            val p = filteredProperties[i]
-            Card(modifier = Modifier.fillMaxWidth().clickable { selectedProperty = p }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(21.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.30f)), elevation = CardDefaults.cardElevation(5.dp)) {
-                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    val photoArray = p.optJSONArray("images") ?: JSONArray()
-                    if (photoArray.length() > 0) AsyncImage(model = photoArray.optString(0), contentDescription = "صورة العقار", modifier = Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(15.dp)), contentScale = ContentScale.Crop)
-                    
-                    Text(p.optString("title"), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Text(listOf(p.optString("property_type"), p.optString("listing_type"), p.optString("governorate"), p.optString("city")).filter { it.isNotBlank() }.joinToString(" · "), color = AqariGold, fontSize = 11.sp)
-                    Text(formatCurrencyAmount(p.optString("price"), p.optString("currency")) + " " + currencyLabel(p.optString("currency")), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    Text(p.optString("description"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                    Text("المساحة: " + p.optString("area_m2", "غير محددة") + " م²", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                    Text("اضغط لعرض التفاصيل الكاملة", color = AqariGold, fontSize = 10.sp)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(modifier = Modifier.weight(1f), onClick = {
-                            scope.launch {
-                                val contact = AqariApi.contactProperty(context, p.optLong("id"))
-                                val phone = contact.optString("phone", contact.optString("whatsapp")).filter { it.isDigit() }
-                                if (contact.optBoolean("success") && phone.isNotBlank()) {
-                                    runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) }
-                                } else error = contact.optString("_error", "تعذر جلب رقم الاتصال")
+
+        items((filteredProperties.size + 1) / 2) { rowIndex ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+                filteredProperties.drop(rowIndex * 2).take(2).forEach { p ->
+                    Card(
+                        modifier = Modifier.weight(1f).clickable { selectedProperty = p },
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        shape = RoundedCornerShape(17.dp),
+                        border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.28f)),
+                        elevation = CardDefaults.cardElevation(3.dp)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(9.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            val photoArray = p.optJSONArray("images") ?: JSONArray()
+                            if (photoArray.length() > 0) {
+                                AsyncImage(model = photoArray.optString(0), contentDescription = "صورة العقار",
+                                    modifier = Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(12.dp)),
+                                    contentScale = ContentScale.Crop)
                             }
-                        }) { Text("اتصال") }
-                        Button(modifier = Modifier.weight(1f), onClick = {
-                            scope.launch {
-                                val contact = AqariApi.contactProperty(context, p.optLong("id"))
-                                val phone = contact.optString("whatsapp", contact.optString("phone")).filter { it.isDigit() }
-                                if (contact.optBoolean("success") && phone.isNotBlank()) {
-                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$phone"))) }
-                                } else error = contact.optString("_error", "تعذر جلب رقم واتساب")
-                            }
-                        }) { Text("واتساب") }
+                            Text(p.optString("title").ifBlank { "عقار للبيع" }, color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2)
+                            Text(listOf(p.optString("property_type"), p.optString("city"), p.optString("governorate"))
+                                .filter { it.isNotBlank() }.distinct().joinToString(" · "),
+                                color = AqariGold, fontSize = 10.sp, maxLines = 1)
+                            Text(formatCurrencyAmount(p.optString("price"), p.optString("currency")) + " " + currencyLabel(p.optString("currency")),
+                                color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+                            Text("المساحة: " + p.optString("area_m2", "غير محددة") + " م²",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, maxLines = 1)
+                            Text("عرض البطاقة والتفاصيل", color = AqariGold, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
+                if (filteredProperties.drop(rowIndex * 2).take(2).size == 1) Spacer(Modifier.weight(1f))
             }
         }
         item {
@@ -1253,13 +1265,9 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                     Text("إضافة عقار / نشر إعلان", color = AqariGold, fontWeight = FontWeight.Bold)
                     if (role == AccountRole.PERSONAL) {
                         Text("حسابك الشخصي يتيح التصفح وإنشاء الطلبات. للانتقال إلى نشر العقارات، يلزم ترقية الحساب إلى العضوية التجارية وتفعيل الاشتراك.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                        Button(onClick = onPublish, modifier = Modifier.fillMaxWidth()) { Text("ترقية إلى الحساب التجاري") }
                     } else if (!commercialActivated) {
                         Text("يجب تفعيل العضوية التجارية بكود معتمد قبل النشر.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     } else {
-                        OutlinedButton(onClick = { showPublishForm = !showPublishForm }, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (showPublishForm) "إخفاء نموذج النشر" else "فتح نموذج نشر إعلان")
-                        }
                         if (showPublishForm) {
                         OutlinedTextField(title, { title = it }, modifier = Modifier.fillMaxWidth().focusRequester(titleFocusRequester), label = { Text("عنوان الإعلان") })
                         ExposedDropdownMenuBox(expanded = propertyTypeExpanded, onExpandedChange = { propertyTypeExpanded = !propertyTypeExpanded }) {
