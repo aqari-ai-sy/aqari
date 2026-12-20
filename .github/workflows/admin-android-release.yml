@@ -1,7 +1,7 @@
 name: Aqari Admin Android 2.0.1 Debug
 on:
   push:
-    branches: [admin-android-native-2.0.0, feature/admin-2.0.1-debug-polish]
+    branches: [admin-android-native-2.0.0, feature/admin-2.0.1-debug-polish, feature/admin-2.0.1-full-ux]
     paths:
       - 'admin-android/**'
       - '.github/workflows/admin-android-release.yml'
