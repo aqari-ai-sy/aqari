@@ -64,6 +64,7 @@ class MainActivity : ComponentActivity() {
     private var notificationRequestId by mutableLongStateOf(0L)
     private var notificationOfferId by mutableLongStateOf(0L)
     private var notificationType by mutableStateOf("")
+    private var notificationTargetPage by mutableStateOf("")
 
     private fun consumeNotificationIntent(source: Intent?) {
         val incomingType = source?.getStringExtra("notification_type").orEmpty()
@@ -76,6 +77,7 @@ class MainActivity : ComponentActivity() {
         notificationOfferId = source.getStringExtra("notification_offer_id")?.toLongOrNull()
             ?: source.getLongExtra("notification_offer_id", 0L)
         notificationType = source.getStringExtra("notification_type").orEmpty()
+        notificationTargetPage = source.getStringExtra("notification_target_page").orEmpty()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -112,7 +114,7 @@ class MainActivity : ComponentActivity() {
                     Box(Modifier.fillMaxSize()) { AqariSplashScreen() }
                 } else {
                     Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), color = MaterialTheme.colorScheme.background) {
-                        AqariApp(notificationNavigationRequest, notificationRequestId, notificationOfferId, notificationType)
+                        AqariApp(notificationNavigationRequest, notificationRequestId, notificationOfferId, notificationType, notificationTargetPage)
                     }
                 }
             }
