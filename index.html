@@ -927,7 +927,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
        <div class="field" id="rrUtilitiesField"><label for="rrUtilities">هل توجد منافع؟</label><select id="rrUtilities" name="has_utilities"><option value="">اختر</option><option value="true">نعم</option><option value="false">لا</option></select></div>
        <div class="field"><label for="rrBudgetMin">الميزانية من</label><input id="rrBudgetMin" name="budget_min" type="number" min="0" step="0.01" required placeholder="الحد الأدنى"></div>
        <div class="field"><label for="rrBudget">الميزانية إلى</label><input id="rrBudget" name="budget_max" type="number" min="1" step="0.01" required placeholder="الحد الأعلى"></div>
-       <div class="field"><label for="rrCurrency">عملة الميزانية</label><select id="rrCurrency" name="currency" required><option value="SYP">ليرة سورية قديمة</option><option value="SYP_NEW">ليرة سورية جديدة</option></select></div>
+       <div class="field"><label for="rrCurrency">عملة الميزانية</label><select id="rrCurrency" name="currency" required><option value="SYP_NEW" selected>ليرة سورية جديدة</option></select></div>
        <div class="field" id="rrAdvanceField"><label for="rrAdvance">السلفة</label><input id="rrAdvance" name="advance_max" type="text" maxlength="120" autocomplete="off"></div>
        <div class="field" style="grid-column:1/-1"><label for="rrDetails">تفاصيل إضافية (اختياري)</label><textarea id="rrDetails" name="details" maxlength="3000" rows="4" placeholder="اكتب أي شروط أو مواصفات إضافية"></textarea></div>
       </div>
@@ -935,7 +935,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
      </form>
     </div>
     <div id="reverseMinePanel" style="display:none;text-align:right"><h2 style="color:var(--gold2)">طلباتي المنشورة</h2><div id="reverseMineList"></div></div>
-    <div id="reverseOfferFormPanel" class="market-card" style="display:none;max-width:760px;margin:18px auto;padding:22px;text-align:right;border:1px solid var(--line);border-radius:18px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="color:var(--gold2);margin:0">تجهيز عرضك على الطلب</h2><button class="btn" type="button" onclick="closeReverseOfferForm()">إلغاء</button></div><p class="muted">أدخل تفاصيل عرضك، وسيصل لصاحب الطلب ليقارنه مع بقية العروض.</p><form id="reverseOfficeOfferForm" onsubmit="submitReverseOfficeOffer(event)"><input type="hidden" id="reverseOfferRequestId"><div class="form-grid"><div class="field"><label for="reverseOfferPrice">سعر العرض *</label><input id="reverseOfferPrice" type="number" min="1" step="0.01" required placeholder="أدخل السعر"></div><div class="field"><label for="reverseOfferCurrency">العملة *</label><select id="reverseOfferCurrency" required><option value="SYP">ليرة سورية قديمة</option><option value="SYP_NEW">ليرة سورية جديدة</option></select></div><div class="field"><label for="reverseOfferAdvance">السلفة</label><input id="reverseOfferAdvance" type="text" maxlength="120" autocomplete="off"></div><div class="field" style="grid-column:1/-1"><label for="reverseOfferDescription">تفاصيل العرض *</label><textarea id="reverseOfferDescription" rows="4" maxlength="1500" required placeholder="اشرح مواصفات العقار وموقعه وحالته وما يتضمنه العرض"></textarea></div></div><div style="display:flex;justify-content:flex-start;margin-top:16px"><button class="btn gold" id="reverseOfferSubmitBtn" type="submit">إرسال العرض لصاحب الطلب</button></div></form></div>
+    <div id="reverseOfferFormPanel" class="market-card" style="display:none;max-width:760px;margin:18px auto;padding:22px;text-align:right;border:1px solid var(--line);border-radius:18px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="color:var(--gold2);margin:0">تجهيز عرضك على الطلب</h2><button class="btn" type="button" onclick="closeReverseOfferForm()">إلغاء</button></div><p class="muted">أدخل تفاصيل عرضك، وسيصل لصاحب الطلب ليقارنه مع بقية العروض.</p><form id="reverseOfficeOfferForm" onsubmit="submitReverseOfficeOffer(event)"><input type="hidden" id="reverseOfferRequestId"><div class="form-grid"><div class="field"><label for="reverseOfferPrice">سعر العرض *</label><input id="reverseOfferPrice" type="number" min="1" step="0.01" required placeholder="أدخل السعر"></div><div class="field"><label for="reverseOfferCurrency">العملة *</label><select id="reverseOfferCurrency" required><option value="SYP_NEW" selected>ليرة سورية جديدة</option></select></div><div class="field"><label for="reverseOfferAdvance">السلفة</label><input id="reverseOfferAdvance" type="text" maxlength="120" autocomplete="off"></div><div class="field" style="grid-column:1/-1"><label for="reverseOfferDescription">تفاصيل العرض *</label><textarea id="reverseOfferDescription" rows="4" maxlength="1500" required placeholder="اشرح مواصفات العقار وموقعه وحالته وما يتضمنه العرض"></textarea></div></div><div style="display:flex;justify-content:flex-start;margin-top:16px"><button class="btn gold" id="reverseOfferSubmitBtn" type="submit">إرسال العرض لصاحب الطلب</button></div></form></div>
     <div id="reverseOfficesPanel" style="display:none;text-align:right"><h2 style="color:var(--gold2)">الطلبات المتاحة في محافظتك</h2><p class="muted">تظهر هنا الطلبات المفتوحة للطرف الآخر في محافظتك، سواء نشرها مشتري أو مكتب عقاري.</p><div id="reverseOfficeList"></div></div>
     <div id="reverseOffersPanel" style="display:none;text-align:right"><h2 style="color:var(--gold2)">الطلبات التي أرسلت عليها عروضاً</h2><div id="reverseOffersList"></div></div>
     <div id="reverseNotificationsPanel" style="display:none;text-align:right"><h2 style="color:var(--gold2)">إشعاراتك</h2><div id="reverseNotificationsList"></div></div>
@@ -966,7 +966,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
       <div class="field" data-market-field="finishing"><label for="mpFinishing">حالة الإكساء</label><input id="mpFinishing" type="text" maxlength="120" placeholder="اكتب حالة الإكساء بالتفصيل"></div>
       <div class="field" data-market-field="deed"><label for="mpDeedType">نوع الطابو</label><input id="mpDeedType" type="text" maxlength="120" placeholder="اكتب نوع الطابو أو وضع الملكية"></div>
       <div class="field"><label for="mpPrice">السعر *</label><input id="mpPrice" type="number" min="1" step="0.01" required placeholder="السعر المطلوب"></div>
-      <div class="field"><label for="mpCurrency">العملة</label><select id="mpCurrency" required><option value="SYP">ليرة سورية قديمة</option><option value="SYP_NEW">ليرة سورية جديدة</option></select></div>
+      <div class="field"><label for="mpCurrency">العملة</label><select id="mpCurrency" required><option value="SYP_NEW" selected>ليرة سورية جديدة</option></select></div>
       <div class="field"><label for="mpPhone">رقم التواصل (اتصال وواتساب) *</label><input id="mpPhone" type="tel" maxlength="40" required placeholder="+963..."><small class="muted">سيُستخدم الرقم نفسه تلقائياً للاتصال والواتساب.</small></div>
       <div class="field" style="grid-column:1/-1"><label for="mpImageFiles">صور العقار من معرض الهاتف (حتى 8 صور)</label><input id="mpImageFiles" type="file" accept="image/*" multiple><small class="muted">اختر الصور مباشرة من المعرض. سيتم تجهيزها تلقائياً.</small><div id="mpImagePreview" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"></div></div>
       <div class="field" style="grid-column:1/-1"><label for="mpDescription">تفاصيل إضافية</label><textarea id="mpDescription" maxlength="3000" rows="4" placeholder="اكتب وصفاً واضحاً ومعلومات إضافية عن العقار..."></textarea></div>
@@ -2462,8 +2462,8 @@ async function refreshCladdingPrices(){
  const preview=document.getElementById('cladLivePrice');
  const level=document.getElementById('cladLevel')?.value||'ordinary';
  const cached=window.aqariCladdingPrices&&window.aqariCladdingPrices[level];
- const usable=item=>item&&Number.isFinite(Number(item.price))&&Number(item.price)>0;
- const currencyLabel=item=>item.currency==='SYP_NEW'?'ليرة سورية جديدة':(item.currency==='SYP_OLD'||item.currency==='SYP'?'ليرة سورية قديمة':'دولار');
+ const usable=item=>item&&item.currency==='SYP_NEW'&&Number.isFinite(Number(item.price))&&Number(item.price)>0;
+ const currencyLabel=()=>'ليرة سورية جديدة';
  try{
   const response=await fetch(BACKEND_URL+'/api/cladding-prices',{cache:'no-store',headers:{'Cache-Control':'no-cache','Pragma':'no-cache'}});
   const data=await response.json();
@@ -2475,7 +2475,7 @@ async function refreshCladdingPrices(){
     return window.aqariCladdingPrices;
    }
    window.aqariCladdingPrices=data.prices;
-   if(preview)preview.textContent='سعر هذا المستوى غير مضبوط في لوحة الإدارة.';
+   if(preview)preview.textContent=selected&&selected.currency!=='SYP_NEW'?'يجب تحديث سعر هذا المستوى بالليرة السورية الجديدة من لوحة الإدارة قبل استخدام الحاسبة.':'سعر هذا المستوى غير مضبوط في لوحة الإدارة.';
    return data.prices;
   }
   window.aqariCladdingPrices=data.prices;
@@ -2504,7 +2504,8 @@ async function calcCladding(){
  try{
   const prices=await refreshCladdingPrices(),selected=prices?.[level];
   if(!selected||!Number.isFinite(Number(selected.price))||Number(selected.price)<=0)throw new Error('سعر هذا المستوى غير مضبوط في لوحة الإدارة.');
-  const perMeter=Number(selected.price),total=area*perMeter,currency=selected.currency==='SYP_NEW'?'ليرة سورية جديدة':(selected.currency==='SYP_OLD'||selected.currency==='SYP'?'ليرة سورية قديمة':'دولار'),stamp=formatAqariTimestamp(prices.updatedAt);
+  if(selected.currency!=='SYP_NEW')throw new Error('أسعار هذا المستوى لم تُحدّث بعد بالليرة السورية الجديدة.');
+  const perMeter=Number(selected.price),total=area*perMeter,currency='ليرة سورية جديدة',stamp=formatAqariTimestamp(prices.updatedAt);
   r.textContent='سعر المتر: '+perMeter.toLocaleString('ar')+' '+currency+' — الإجمالي: '+total.toLocaleString('ar')+' '+currency+(stamp?' — آخر تحديث: '+stamp+' بتوقيت دمشق':'');
  }catch(error){r.textContent='تعذر تحميل أحدث سعر من الخادم: '+(error.message||'تحقق من الاتصال وحاول مجدداً.')}
  finally{if(button){button.disabled=false;button.textContent='احسب التكلفة'}}
