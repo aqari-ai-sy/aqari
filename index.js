@@ -2016,11 +2016,13 @@ function normalizeCladdingPrices(source={}) {
     const item=source?.[key]||{};
     const rawPrice=item.price;
     const price=rawPrice===null||rawPrice===undefined||rawPrice===''?NaN:Number(rawPrice);
-    const rawCurrency=String(item.currency||'SYP_NEW').toUpperCase();
-    const currency=rawCurrency==='SYP'?'SYP_OLD':rawCurrency;
+    const currency=String(item.currency||'SYP_NEW').toUpperCase();
+    const validNewCurrency=currency==='SYP_NEW';
     result[key]={
-      price:Number.isFinite(price)&&price>0&&price<=1000000000000?price:null,
-      currency:['USD','SYP_OLD','SYP_NEW'].includes(currency)?currency:'USD'
+      // Never carry forward USD or old-pound prices into the new-pound calculator.
+      // Those legacy amounts must be re-entered explicitly by an administrator.
+      price:validNewCurrency&&Number.isFinite(price)&&price>0&&price<=1000000000000?price:null,
+      currency:'SYP_NEW'
     };
   }
   result.updatedAt=source?.updatedAt||null;
