@@ -831,6 +831,29 @@ private fun RecordEditorDialog(section:String,title:String,source:JSONObject,bus
                     } else if(section=="market" && key=="currency") {
                         Text("العملة المعتمدة: الليرة السورية الجديدة",color=Gold,fontSize=12.sp)
                         edited.put("currency","SYP_NEW")
+                    } else if(section=="popups" && key in setOf("page_scope","frequency")) {
+                        val options=if(key=="page_scope") listOf(
+                            "all" to "كل الصفحات","home" to "الرئيسية","chat" to "المساعد الذكي",
+                            "agencies" to "دليل المكاتب","tools" to "الأدوات","myads" to "إعلاناتي","exchange" to "سعر الصرف"
+                        ) else listOf(
+                            "every_visit" to "في كل زيارة","once_per_session" to "مرة واحدة في الجلسة","once_per_day" to "مرة واحدة يومياً"
+                        )
+                        var expanded by remember(key) { mutableStateOf(false) }
+                        val selected=options.firstOrNull { it.first==value.toString() } ?: options.first()
+                        Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
+                            Text(displayName(key),color=Muted,fontSize=11.sp)
+                            Box {
+                                OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth()) {
+                                    Text(selected.second,modifier=Modifier.weight(1f),color=Color.White)
+                                    Icon(Icons.Default.ArrowDropDown,null,tint=Gold)
+                                }
+                                DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}) {
+                                    options.forEach { (code,label) ->
+                                        DropdownMenuItem(text={Text(label)},onClick={edited.put(key,code);expanded=false})
+                                    }
+                                }
+                            }
+                        }
                     } else if(value is Boolean) {
                         var checked by remember(key) { mutableStateOf(value) }
                         Row(verticalAlignment=Alignment.CenterVertically) {
@@ -1210,7 +1233,8 @@ private val labels=mapOf(
     "image_url" to "رابط صورة الإعلان","logo_url" to "رابط شعار المكتب","target_url" to "الرابط عند الضغط","button_text" to "نص الزر",
     "sort_order" to "ترتيب الظهور","duration_days" to "مدة العرض بالأيام","page_scope" to "مكان الظهور",
     "delay_seconds" to "تأخير الظهور بالثواني","duration_seconds" to "مدة العرض بالثواني","repeat_interval_seconds" to "الفاصل بين مرات الظهور",
-    "frequency" to "تكرار الظهور","phone_count" to "عدد الحسابات المرتبطة","phones" to "أرقام الحسابات","platforms" to "أنواع الأجهزة","last_seen" to "آخر نشاط",
+    "frequency" to "تكرار الظهور","page_scope" to "مكان الظهور","account_type" to "نوع الحساب",
+    "phone_count" to "عدد الحسابات المرتبطة","phones" to "أرقام الحسابات","platforms" to "أنواع الأجهزة","last_seen" to "آخر نشاط",
     "status" to "الحالة","type" to "النوع","created_at" to "تاريخ الإنشاء","updated_at" to "آخر تحديث",
     "phone" to "الهاتف","alternate_phone" to "هاتف بديل","whatsapp" to "واتساب","email" to "البريد الإلكتروني",
     "username" to "اسم المستخدم","role" to "الصلاحية","active" to "التفعيل","enabled" to "التفعيل",
@@ -1253,5 +1277,8 @@ private fun formatValue(key:String,value:Any?):String {
     if(raw=="SYP") return "ليرة سورية"
     if(raw=="SYP_NEW") return "ليرة سورية جديدة"
     if(raw=="SYP_OLD") return "ليرة سورية قديمة"
+    if(key=="page_scope") return mapOf("all" to "كل الصفحات","home" to "الرئيسية","chat" to "المساعد الذكي","agencies" to "دليل المكاتب","tools" to "الأدوات","myads" to "إعلاناتي","exchange" to "سعر الصرف")[raw] ?: "كل الصفحات"
+    if(key=="frequency") return mapOf("every_visit" to "في كل زيارة","once_per_session" to "مرة واحدة في الجلسة","once_per_day" to "مرة واحدة يومياً")[raw] ?: raw
+    if(key=="account_type") return if(raw=="business") "تجاري" else if(raw=="personal") "شخصي" else raw
     return displayStatus(raw)
 }
