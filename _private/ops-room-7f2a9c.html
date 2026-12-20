@@ -860,7 +860,7 @@ async function saveCladdingPrices(){
   Object.entries(claddingPriceLevels).forEach(([key,ids])=>{
    const price=Number($(ids.price).value),currency=$(ids.currency).value;
    if(!Number.isFinite(price)||price<=0||price>1000000000000)throw new Error('أدخل سعراً صحيحاً وأكبر من صفر لكل مستوى.');
-   if(!['USD','SYP_OLD','SYP_NEW'].includes(currency))throw new Error('اختر الدولار أو الليرة السورية القديمة أو الجديدة لكل مستوى.');
+   if(currency!=='SYP_NEW')throw new Error('حاسبة الإكساء تعتمد الليرة السورية الجديدة فقط.');
    payload[key]={price,currency};
   });
   const data=await call('/api/admin/cladding-prices',{method:'POST',body:JSON.stringify(payload)});
