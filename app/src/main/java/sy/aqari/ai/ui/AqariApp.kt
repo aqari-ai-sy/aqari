@@ -1217,7 +1217,7 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     val photoArray = p.optJSONArray("images") ?: JSONArray()
                     if (photoArray.length() > 0) AsyncImage(model = photoArray.optString(0), contentDescription = "صورة العقار", modifier = Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(15.dp)), contentScale = ContentScale.Crop)
-                    else Box(Modifier.fillMaxWidth().height(130.dp).clip(RoundedCornerShape(15.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) { Icon(Icons.Outlined.HomeWork, null, tint = AqariGold, modifier = Modifier.size(42.dp)) }
+                    
                     Text(p.optString("title"), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     Text(listOf(p.optString("property_type"), p.optString("listing_type"), p.optString("governorate"), p.optString("city")).filter { it.isNotBlank() }.joinToString(" · "), color = AqariGold, fontSize = 11.sp)
                     Text(formatCurrencyAmount(p.optString("price"), p.optString("currency")) + " " + currencyLabel(p.optString("currency")), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
@@ -1265,7 +1265,7 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                         ExposedDropdownMenuBox(expanded = propertyTypeExpanded, onExpandedChange = { propertyTypeExpanded = !propertyTypeExpanded }) {
                             OutlinedTextField(value = propertyType, onValueChange = {}, readOnly = true, modifier = Modifier.menuAnchor().fillMaxWidth(), label = { Text("نوع العقار") }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = propertyTypeExpanded) })
                             ExposedDropdownMenu(expanded = propertyTypeExpanded, onDismissRequest = { propertyTypeExpanded = false }) {
-                                listOf("شقة", "محل", "أرض زراعية", "أرض معدّة للبناء", "فيلا").forEach { option ->
+                                listOf("شقة", "منزل مستقل", "محل", "مكتب", "أرض زراعية", "أرض قابلة للبناء", "أرض معدّة للبناء", "فيلا", "مزرعة", "مستودع").forEach { option ->
                                     DropdownMenuItem(text = { Text(option) }, onClick = { propertyType = option; propertyTypeExpanded = false })
                                 }
                             }
@@ -3024,7 +3024,7 @@ private fun ReverseRequestsPage(
                                         Text("العرض الذي وصلك الإشعار بشأنه", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                     }
                                     Text(offer.optString("office_name", "مكتب عقاري"), color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                    Text(formatCurrencyAmount(offer.optString("price"), offer.optString("currency", "USD")) + " " + currencyLabel(offer.optString("currency", "USD")), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                    Text(formatCurrencyAmount(offer.optString("price"), offer.optString("currency")) + " " + currencyLabel(offer.optString("currency", "USD")), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                                     if (offer.optString("description").isNotBlank()) Text(offer.optString("description"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 18.sp)
                                     when {
                                         accepted -> Text("هذا هو العرض الذي اخترته.", color = AqariGold, fontSize = 11.sp)
