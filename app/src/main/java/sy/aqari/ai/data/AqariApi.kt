@@ -134,10 +134,11 @@ object AqariApi {
     suspend fun sendOtp(context: Context, phone: String, purpose: String = "register"): JSONObject =
         request(context, "/api/send-otp", "POST", JSONObject().put("phone", normalizePhone(phone)).put("purpose", purpose))
 
-    suspend fun register(context: Context, phone: String, verificationId: String, code: String, password: String, name: String, governorate: String, accountType: String): JSONObject {
+    suspend fun register(context: Context, phone: String, verificationId: String, code: String, password: String, name: String, governorate: String, accountType: String, legalConsent: Boolean): JSONObject {
         val result = request(context, "/api/register", "POST", JSONObject()
             .put("phone", normalizePhone(phone)).put("verificationId", verificationId).put("code", code)
-            .put("password", password).put("name", name).put("governorate", governorate).put("accountType", accountType))
+            .put("password", password).put("name", name).put("governorate", governorate).put("accountType", accountType)
+            .put("legalConsent", legalConsent))
         if (result.optBoolean("success")) saveSession(context, result.optString("token"))
         return result
     }
