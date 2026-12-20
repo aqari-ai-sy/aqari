@@ -54,26 +54,35 @@ private data class Section(
 )
 
 private val sections = listOf(
-    Section("ads","إعلانات الصفحة الرئيسية","/api/admin/ads","ads","إضافة الإعلانات وتعديلها ونشرها أو إيقافها وحذفها",true,Icons.Default.Campaign),
-    Section("offices","دليل المكاتب العقارية","/api/admin/agencies","agencies","إدارة بيانات المكاتب وشعاراتها وظهورها وتمييزها",true,Icons.Default.Business),
-    Section("banner","الشريط المتحرك","/api/admin/banner","banner","تعديل النص والسرعة والألوان وحالة النشر",true,Icons.Default.ViewCarousel),
-    Section("popups","النوافذ المنبثقة","/api/admin/popups","popups","إنشاء النوافذ وتعديل محتواها ومواعيد ظهورها",true,Icons.Default.OpenInNew),
-    Section("referrals","الإحالات والانتشار","/api/admin/referrals","referrals","إحصاءات رموز الإحالة والزيارات",false,Icons.Default.Share),
-    Section("users","المستخدمون والحسابات","/api/admin/users","users","بحث بالحسابات وإدارة التعليق والحظر والتحويل لتجاري",true,Icons.Default.People),
-    Section("duplicateAccounts","الحسابات المكررة","/api/admin/duplicate-accounts","devices","الأجهزة وعناوين الشبكة المرتبطة بأكثر من حساب",true,Icons.Default.ContentCopy),
-    Section("notifications","مركز الإشعارات","/api/admin/notifications","recent","سجل الإشعارات وإعداداتها وإرسال إشعار جديد",true,Icons.Default.Notifications),
-    Section("businessAccounts","الحسابات التجارية","/api/admin/business-accounts","accounts","إدارة الحسابات التجارية والاشتراكات وأكواد التفعيل",true,Icons.Default.Store),
-    Section("market","إعلانات السوق العقاري","/api/admin/market/properties?status=all","properties","مراجعة العقارات والتحكم بحالات النشر",true,Icons.Default.HomeWork),
-    Section("reverseRequests","طلبات المنافسة والعروض","/api/admin/reverse-requests","requests","إدارة طلبات المشترين وعروض المكاتب",true,Icons.Default.Handshake),
-    Section("extras","الإضافات والتأثيرات","/api/admin/app-effects","appEffects","التحكم بالتأثيرات والموسيقى والإعدادات البصرية",true,Icons.Default.AutoAwesome),
-    Section("ai","سجل الذكاء الاصطناعي","/api/admin/ai-activity","activities","سجل نشاط الذكاء الاصطناعي وصلاحيات المهام",true,Icons.Default.Psychology),
-    Section("features","التحكم بالخدمات","/api/admin/features","features","تفعيل الخدمات أو إيقافها مع رسالة الصيانة",true,Icons.Default.Tune),
-    Section("claddingPrices","أسعار الإكساء","/api/admin/cladding-prices","prices","تعديل أسعار مستويات الإكساء وعملاتها",true,Icons.Default.Construction),
-    Section("complaints","الشكاوى والمقترحات","/api/admin/complaints","complaints","متابعة الرسائل وتغيير الحالة وإضافة الرد الإداري",true,Icons.Default.ReportProblem),
-    Section("stats","الإحصائيات العامة","/api/admin/stats","stats","أرقام المستخدمين والمكاتب والعقارات والزيارات",false,Icons.Default.BarChart),
-    Section("maintenance","وضع الصيانة","/api/admin/maintenance","maintenance","تشغيل أو إيقاف الصيانة وتحديد الرسالة",true,Icons.Default.Build),
-    Section("audit","سجل العمليات","/api/admin/audit","logs","سجل الإجراءات الإدارية ونتائجها",false,Icons.Default.History),
-    Section("releases","تحديثات التطبيق","/api/admin/releases","releases","إدارة إصدارات التطبيق ونشرها وحذفها وإرسال إشعار",true,Icons.Default.SystemUpdate)
+    Section("stats","نظرة عامة","/api/admin/stats","stats","ملخص سريع لأرقام المنصة وأهم أقسام الإدارة",false,Icons.Default.Dashboard),
+    Section("ads","إعلانات الصفحة الرئيسية","/api/admin/ads","ads","إضافة الإعلانات وتعديلها وإيقافها أو حذفها",true,Icons.Default.Campaign),
+    Section("popups","النوافذ المنبثقة","/api/admin/popups","popups","إدارة محتوى النوافذ ومواعيد ظهورها",true,Icons.Default.OpenInNew),
+    Section("banner","الشريط المتحرك","/api/admin/banner","banner","تعديل النص والألوان وسرعة العرض",true,Icons.Default.ViewCarousel),
+    Section("offices","دليل المكاتب العقارية","/api/admin/agencies","agencies","إدارة بيانات المكاتب وظهورها",true,Icons.Default.Business),
+    Section("market","إعلانات السوق العقاري","/api/admin/market/properties?status=all","properties","مراجعة العقارات وحالات النشر",true,Icons.Default.HomeWork),
+    Section("reverseRequests","طلبات المنافسة والعروض","/api/admin/reverse-requests","requests","متابعة طلبات المشترين وعروض المكاتب",true,Icons.Default.Handshake),
+    Section("users","المستخدمون والحسابات","/api/admin/users","users","البحث عن الحسابات وإدارة حالتها",true,Icons.Default.People),
+    Section("duplicateAccounts","الحسابات المكررة","/api/admin/duplicate-accounts","devices","اعرض الحسابات المرتبطة بالجهاز أو الشبكة، ثم أرسل تحذيراً أو طبّق الحظر",true,Icons.Default.ContentCopy),
+    Section("businessAccounts","الحسابات التجارية","/api/admin/business-accounts","accounts","إدارة الاشتراكات وأكواد التفعيل",true,Icons.Default.Store),
+    Section("complaints","الشكاوى والمقترحات","/api/admin/complaints","complaints","متابعة الرسائل والرد عليها",true,Icons.Default.ReportProblem),
+    Section("notifications","مركز الإشعارات","/api/admin/notifications","recent","إرسال الإشعارات ومراجعة سجلها",true,Icons.Default.Notifications),
+    Section("features","التحكم بالخدمات","/api/admin/features","features","تشغيل الخدمات أو إيقافها",true,Icons.Default.Tune),
+    Section("extras","الإضافات والتأثيرات","/api/admin/app-effects","appEffects","إعدادات الموسيقى والتأثيرات",true,Icons.Default.AutoAwesome),
+    Section("claddingPrices","أسعار الإكساء","/api/admin/cladding-prices","prices","تحديث أسعار الإكساء بالليرة الجديدة",true,Icons.Default.Construction),
+    Section("maintenance","وضع الصيانة","/api/admin/maintenance","maintenance","تشغيل الصيانة وتعديل رسالتها",true,Icons.Default.Build),
+    Section("referrals","الإحالات والانتشار","/api/admin/referrals","referrals","إحصاءات الإحالات والزيارات",false,Icons.Default.Share),
+    Section("ai","نشاط المساعد الذكي","/api/admin/ai-activity","activities","مراجعة النشاط والتنبيهات",true,Icons.Default.Psychology),
+    Section("audit","سجل العمليات","/api/admin/audit","logs","مراجعة الإجراءات الإدارية",false,Icons.Default.History),
+    Section("releases","تحديثات التطبيق","/api/admin/releases","releases","إدارة الإصدارات وإشعارات التحديث",true,Icons.Default.SystemUpdate)
+)
+
+private val sectionGroups = listOf(
+    "الرئيسية" to listOf("stats"),
+    "المحتوى والإعلانات" to listOf("ads","popups","banner","offices","market","reverseRequests"),
+    "المستخدمون والحسابات" to listOf("users","duplicateAccounts","businessAccounts"),
+    "التواصل والإشعارات" to listOf("complaints","notifications"),
+    "الإعدادات والتحكم" to listOf("features","extras","claddingPrices","maintenance"),
+    "التقارير والسجلات" to listOf("referrals","ai","audit","releases")
 )
 
 private class AdminApi {
@@ -183,15 +192,20 @@ private fun AdminApp(initialToken:String, initialRememberMe:Boolean, saveToken:(
                     }
                     HorizontalDivider(color=Panel2)
                     LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(vertical=8.dp)) {
-                        items(sections,key={it.id}) { item ->
-                            NavigationDrawerItem(
-                                icon={Icon(item.icon,null,tint=if(section.id==item.id) Gold else Muted)},
-                                label={Text(item.title,fontWeight=if(section.id==item.id) FontWeight.Bold else FontWeight.Normal)},
-                                selected=section.id==item.id,
-                                onClick={section=item;drawer=false},
-                                colors=NavigationDrawerItemDefaults.colors(selectedContainerColor=GoldDark,selectedTextColor=Gold,unselectedTextColor=Color.White),
-                                modifier=Modifier.padding(horizontal=10.dp,vertical=2.dp)
-                            )
+                        sectionGroups.forEach { (groupTitle,ids) ->
+                            item(key="group_$groupTitle") {
+                                Text(groupTitle,color=Gold,fontSize=11.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(start=18.dp,end=18.dp,top=12.dp,bottom=5.dp))
+                            }
+                            items(ids.mapNotNull { id -> sections.firstOrNull { it.id==id } },key={it.id}) { item ->
+                                NavigationDrawerItem(
+                                    icon={Icon(item.icon,null,tint=if(section.id==item.id) Gold else Muted)},
+                                    label={Text(item.title,fontWeight=if(section.id==item.id) FontWeight.Bold else FontWeight.Normal)},
+                                    selected=section.id==item.id,
+                                    onClick={section=item;drawer=false},
+                                    colors=NavigationDrawerItemDefaults.colors(selectedContainerColor=GoldDark,selectedTextColor=Gold,unselectedTextColor=Color.White),
+                                    modifier=Modifier.padding(horizontal=10.dp,vertical=2.dp)
+                                )
+                            }
                         }
                     }
                     HorizontalDivider(color=Panel2)
@@ -219,7 +233,9 @@ private fun AdminApp(initialToken:String, initialRememberMe:Boolean, saveToken:(
                     )
                 }
             ) { padding ->
-                SectionPage(section,token,api,refresh,Modifier.padding(padding))
+                SectionPage(section,token,api,refresh,Modifier.padding(padding)) { targetId ->
+                    section = sections.firstOrNull { it.id==targetId } ?: section
+                }
             }
         }
     }
@@ -254,7 +270,7 @@ private fun LoginPage(user:String,pass:String,error:String,busy:Boolean,remember
 }
 
 @Composable
-private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,modifier:Modifier=Modifier) {
+private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,modifier:Modifier=Modifier,onNavigate:(String)->Unit={}) {
     var data by remember(section.id) { mutableStateOf(JSONObject()) }
     var loading by remember(section.id) { mutableStateOf(false) }
     var error by remember(section.id) { mutableStateOf("") }
@@ -279,16 +295,25 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
         finally { loading=false }
     }
 
-    LaunchedEffect(section.id,refresh,query.takeIf { section.id=="users" }) { load() }
+    LaunchedEffect(section.id,refresh,query.takeIf { section.id=="users" }) {
+        if(section.id=="users") kotlinx.coroutines.delay(350L)
+        load()
+    }
 
     suspend fun send(path:String,body:JSONObject,method:String="POST") {
         actionBusy=true;notice=""
         try {
             val result=api.request(path,token,method,body)
-            notice=if(path.startsWith("/api/admin/complaints/") && body.optString("admin_reply").isNotBlank()) {
-                if(result.optBoolean("notification_sent")) "تم حفظ الرد وإرسال إشعار لصاحب الشكوى على رقم هاتفه."
-                else "تم حفظ الرد، لكن لم يتوفر رقم هاتف صالح لإرسال الإشعار."
-            } else result.optString("message","تم تنفيذ العملية بنجاح.")
+            notice=when {
+                path.startsWith("/api/admin/complaints/") && body.optString("admin_reply").isNotBlank() ->
+                    if(result.optBoolean("notification_sent")) "تم حفظ الرد وإرسال إشعار لصاحب الشكوى على رقم هاتفه."
+                    else "تم حفظ الرد، لكن لم يتوفر رقم هاتف صالح لإرسال الإشعار."
+                section.id=="duplicateAccounts" && path.endsWith("/warn") ->
+                    "تم إرسال التحذير إلى ${result.optInt("sent_count")} حساب."
+                section.id=="duplicateAccounts" && path.endsWith("/control") ->
+                    "تم تحديث حالة الحظر للحسابات المرتبطة."
+                else -> result.optString("message","تم تنفيذ العملية بنجاح.")
+            }
             load()
         } catch(e:Exception) { notice=e.message ?: "تعذر تنفيذ العملية" }
         finally { actionBusy=false }
@@ -297,25 +322,24 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
     val records=remember(data,section.id) { extractRecords(data,section.responseKey) }
     LazyColumn(modifier.fillMaxSize(),contentPadding=PaddingValues(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         item {
-            Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
+            Column(verticalArrangement=Arrangement.spacedBy(7.dp)) {
                 Text(section.title,color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
-                Text(section.description,color=Muted,fontSize=12.sp)
+                Text(section.description,color=Muted,fontSize=12.sp,lineHeight=18.sp)
                 Row(verticalAlignment=Alignment.CenterVertically) {
-                    Surface(color=GoldDark,shape=RoundedCornerShape(20.dp)) {
-                        Text(if(section.editable) "إدارة وتعديل مباشر" else "عرض البيانات",color=Gold,fontSize=10.sp,modifier=Modifier.padding(horizontal=10.dp,vertical=6.dp))
-                    }
-                    Spacer(Modifier.weight(1f))
+                    if(section.id!="stats") Text("عدد السجلات: ${records.length()}",color=Muted,fontSize=11.sp,modifier=Modifier.weight(1f))
+                    else Spacer(Modifier.weight(1f))
                     if(section.editable && section.id in setOf("ads","offices","popups","market","releases")) {
                         Button(onClick={
                             editor=defaultRecord(section.id)
                             editorTitle="إضافة جديد"
-                        },colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Color.Black),contentPadding=PaddingValues(horizontal=12.dp,vertical=7.dp)) {
+                        },colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Color.Black),contentPadding=PaddingValues(horizontal=14.dp,vertical=8.dp)) {
                             Icon(Icons.Default.Add,null,modifier=Modifier.size(16.dp));Spacer(Modifier.width(5.dp));Text("إضافة")
                         }
                     }
                 }
             }
         }
+        if(section.id=="stats") item { QuickActionsCard(onNavigate) }
         if(section.id=="users") {
             item {
                 OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("ابحث بالاسم أو رقم الهاتف")},leadingIcon={Icon(Icons.Default.Search,null)})
@@ -477,13 +501,35 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
     }
 
     if(editor!=null) {
-        RecordEditorDialog(editorTitle,editor!!,actionBusy,{editor=null}) { edited ->
+        RecordEditorDialog(section.id,editorTitle,editor!!,actionBusy,{editor=null}) { edited ->
             val path=section.endpoint
             val payload=edited.put("action","save")
             scope.launch {
                 val endpoint=if(section.id=="releases") "/api/admin/releases" else path
                 send(endpoint,payload)
                 editor=null
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickActionsCard(onNavigate:(String)->Unit) {
+    val actions=listOf(
+        listOf("ads" to "الإعلانات","popups" to "النوافذ المنبثقة"),
+        listOf("users" to "المستخدمون","duplicateAccounts" to "الحسابات المكررة"),
+        listOf("complaints" to "الشكاوى","notifications" to "الإشعارات"),
+        listOf("market" to "السوق العقاري","offices" to "دليل المكاتب")
+    )
+    EditorCard("وصول سريع") {
+        Text("افتح القسم المطلوب مباشرة دون البحث في القائمة.",color=Muted,fontSize=11.sp)
+        actions.forEach { row ->
+            Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                row.forEach { (id,label) ->
+                    OutlinedButton(onClick={onNavigate(id)},modifier=Modifier.weight(1f),contentPadding=PaddingValues(horizontal=6.dp,vertical=8.dp)) {
+                        Text(label,fontSize=11.sp)
+                    }
+                }
             }
         }
     }
@@ -521,9 +567,25 @@ private fun recordTitle(section:String,o:JSONObject,index:Int):String {
     return "سجل " + (index+1)
 }
 
+private fun recordSummaryKeys(section:String,item:JSONObject):List<String> {
+    val preferred=when(section) {
+        "ads" -> listOf("tag","description","button_text","sort_order","duration_days","expires_at")
+        "offices" -> listOf("region","address","phone","whatsapp","working_hours","contact_person","is_verified","is_featured")
+        "popups" -> listOf("message","page_scope","frequency","delay_seconds","duration_seconds","repeat_interval_seconds")
+        "users" -> listOf("phone","account_type","governorate","created_at","last_activity","suspended_until","suspension_reason")
+        "businessAccounts" -> listOf("phone","account_type","business_subscription_expires_at","created_at")
+        "market" -> listOf("owner_name","owner_phone","property_type","listing_type","governorate","city","price","currency","status","created_at")
+        "reverseRequests" -> listOf("buyer_name","buyer_phone","property_type","governorate","city","budget_min","budget_max","currency","status","created_at")
+        "complaints" -> listOf("phone","category","status","message","admin_reply","created_at")
+        "releases" -> listOf("version","title","notes","published","created_at","download_count")
+        "ai" -> listOf("owner_name","action","status","message","created_at")
+        else -> item.keys().asSequence().filterNot { it in setOf("id","device_hash","ip_hash","token","password","password_hash","secret","html","raw","attachment_data_url") || it.startsWith("_") }.take(6).toList()
+    }
+    return preferred.filter { item.has(it) && item.opt(it)!=null && item.opt(it)!==JSONObject.NULL }
+}
+
 @Composable
 private fun RecordCard(title:String,item:JSONObject,section:String,onEdit:(()->Unit)?,onDelete:(()->Unit)?,onToggle:((Boolean)->Unit)?,onAction:((String)->Unit)?) {
-    val id=item.optString("id")
     val active=when {
         item.has("blocked")->item.optBoolean("blocked")
         item.has("active")->item.optBoolean("active")
@@ -532,34 +594,55 @@ private fun RecordCard(title:String,item:JSONObject,section:String,onEdit:(()->U
         else->false
     }
     var confirmDelete by remember(item.optString("id")) { mutableStateOf(false) }
-    Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(18.dp),colors=CardDefaults.cardColors(containerColor=Panel)) {
-        Column(Modifier.padding(15.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+    Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(16.dp),colors=CardDefaults.cardColors(containerColor=Panel)) {
+        Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
             Row(verticalAlignment=Alignment.Top) {
                 Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
                     Text(title,color=Color.White,fontSize=15.sp,fontWeight=FontWeight.Bold)
-                    val subtitle=listOf("phone","region","status","category","created_at").firstNotNullOfOrNull { k ->
-                        item.optString(k).takeIf { it.isNotBlank() && it!="null" }
+                    val subtitle=when(section) {
+                        "users","businessAccounts" -> item.optString("phone")
+                        "offices" -> item.optString("region")
+                        "ads","popups" -> item.optString("tag")
+                        "duplicateAccounts" -> if(item.optString("_kind")=="ip") "نشاط مشترك عبر عنوان شبكة" else "جهاز مستخدم مرتبط بعدة حسابات"
+                        else -> listOf("phone","region","status","category").firstNotNullOfOrNull { k -> item.optString(k).takeIf { it.isNotBlank() && it!="null" } }.orEmpty()
                     }
-                    if(subtitle!=null) Text(subtitle,color=Muted,fontSize=11.sp)
+                    if(subtitle.isNotBlank()) Text(subtitle,color=Muted,fontSize=11.sp)
                 }
                 val state=when {
+                    item.has("blocked") -> if(item.optBoolean("blocked")) "محظور" else "غير محظور"
                     item.optBoolean("is_suspended")->"موقوف"
                     item.has("active")->if(active)"مفعّل" else "متوقف"
-                    item.has("is_verified")->if(active)"ظاهر" else "مخفي"
+                    item.has("is_verified")->if(active)"موثّق" else "غير موثّق"
                     item.has("status")->displayStatus(item.optString("status"))
                     else->""
                 }
                 if(state.isNotBlank()) StatusPill(state)
             }
             HorizontalDivider(color=Panel2)
-            val skip=setOf("id","token","password","password_hash","secret","html","raw","attachment_data_url")
-            item.keys().asSequence().filterNot { it in skip || it.startsWith("_") || (section=="reverseRequests" && it=="offers") }.take(40).forEach { key ->
-                JsonValueRows(displayName(key),item.opt(key),key,0)
+            if(section=="duplicateAccounts") {
+                val phones=item.optJSONArray("phones") ?: JSONArray()
+                val platforms=item.optJSONArray("platforms") ?: JSONArray()
+                val count=item.optInt("phone_count",phones.length())
+                InfoValueCard("عدد الحسابات المرتبطة",count.toString(),highlight=true)
+                if(phones.length()>0) InfoValueCard("أرقام الحسابات", (0 until phones.length()).joinToString(" · ") { phones.optString(it) })
+                if(platforms.length()>0) InfoValueCard("أنواع الأجهزة", (0 until platforms.length()).joinToString(" · ") { platforms.optString(it) })
+                val lastSeen=item.optString("last_seen")
+                if(lastSeen.isNotBlank() && lastSeen!="null") JsonValueRows("آخر نشاط",lastSeen,"last_seen",0)
+                if(item.optBoolean("blocked")) Text("هذا الجهاز محظور حالياً.",color=Red,fontSize=11.sp)
+            } else {
+                recordSummaryKeys(section,item).forEach { key ->
+                    val raw=item.opt(key)
+                    when(key) {
+                        "image_url","logo_url" -> JsonValueRows(displayName(key),if(item.optString(key).startsWith("http")) "الصورة مضافة" else "غير مضافة",key,0)
+                        "target_url","website","facebook_url","instagram_url","map_url" -> JsonValueRows(displayName(key),if(item.optString(key).startsWith("http")) "الرابط مضاف" else "غير محدد",key,0)
+                        else -> JsonValueRows(displayName(key),raw,key,0)
+                    }
+                }
             }
             if(section=="reverseRequests") {
                 val offers=item.optJSONArray("offers") ?: JSONArray()
                 if(offers.length()>0) {
-                    Text("عروض المكاتب",color=Gold,fontSize=12.sp,fontWeight=FontWeight.Bold)
+                    Text("العروض المستلمة · ${offers.length()}",color=Gold,fontSize=12.sp,fontWeight=FontWeight.Bold)
                     for(i in 0 until offers.length()) {
                         val offer=offers.optJSONObject(i) ?: JSONObject()
                         Column(Modifier.fillMaxWidth().background(Panel2,RoundedCornerShape(12.dp)).padding(10.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
@@ -580,7 +663,16 @@ private fun RecordCard(title:String,item:JSONObject,section:String,onEdit:(()->U
                 HorizontalDivider(color=Panel2)
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalAlignment=Alignment.CenterVertically) {
                     if(onEdit!=null) OutlinedButton(onClick=onEdit,contentPadding=PaddingValues(horizontal=9.dp,vertical=5.dp)) { Icon(Icons.Default.Edit,null,modifier=Modifier.size(14.dp));Text("تعديل",fontSize=11.sp) }
-                    if(onToggle!=null) OutlinedButton(onClick={onToggle(!active)},contentPadding=PaddingValues(horizontal=9.dp,vertical=5.dp)) { Text(if(active)"إيقاف" else "تفعيل",fontSize=11.sp) }
+                    if(onToggle!=null) {
+                        val toggleLabel=when(section) {
+                            "duplicateAccounts" -> if(active) "رفع الحظر" else "حظر الجهاز"
+                            "users","businessAccounts" -> if(active) "إيقاف الحساب" else "تفعيل الحساب"
+                            "ads","popups" -> if(active) "إيقاف" else "نشر"
+                            "offices" -> if(active) "إخفاء" else "إظهار"
+                            else -> if(active) "إيقاف" else "تفعيل"
+                        }
+                        OutlinedButton(onClick={onToggle(!active)},contentPadding=PaddingValues(horizontal=9.dp,vertical=5.dp)) { Text(toggleLabel,fontSize=11.sp) }
+                    }
                     if(onDelete!=null) OutlinedButton(onClick={confirmDelete=true},colors=ButtonDefaults.outlinedButtonColors(contentColor=Red),contentPadding=PaddingValues(horizontal=9.dp,vertical=5.dp)) { Icon(Icons.Default.Delete,null,modifier=Modifier.size(14.dp));Text("حذف",fontSize=11.sp) }
                 }
                 if(onAction!=null) {
@@ -597,7 +689,7 @@ private fun RecordCard(title:String,item:JSONObject,section:String,onEdit:(()->U
                         }
                         "duplicateAccounts" -> Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
                             if(item.optString("_kind")=="ip") TextButton(onClick={onAction("block_ip")}) { Text("حظر الحسابات المرتبطة",color=Red,fontSize=10.sp) }
-                            TextButton(onClick={onAction("warn")}) { Text("إرسال تحذير",fontSize=10.sp) }
+                            TextButton(onClick={onAction("warn")}) { Text("إرسال تحذير للمستخدمين",fontSize=10.sp) }
                         }
                         "users","businessAccounts" -> TextButton(onClick={onAction("suspend")}) { Text("تعليق لمدة 24 ساعة",fontSize=10.sp) }
                         "releases" -> TextButton(onClick={onAction("notify")}) { Text("إرسال إشعار التحديث",fontSize=11.sp) }
@@ -607,8 +699,17 @@ private fun RecordCard(title:String,item:JSONObject,section:String,onEdit:(()->U
             }
         }
     }
+    if(confirmDelete) {
+        AlertDialog(
+            onDismissRequest={confirmDelete=false},
+            title={Text("تأكيد الحذف",color=Gold,fontWeight=FontWeight.Bold)},
+            text={Text("هل تريد حذف «$title»؟ لا يمكن التراجع عن هذه العملية.",color=Color.White)},
+            confirmButton={Button(onClick={confirmDelete=false;onDelete?.invoke()},colors=ButtonDefaults.buttonColors(containerColor=Red)){Text("حذف نهائياً",color=Color.White)}},
+            dismissButton={TextButton(onClick={confirmDelete=false}){Text("إلغاء",color=Muted)}},
+            containerColor=Panel
+        )
+    }
 }
-
 
 @Composable
 private fun JsonValueRows(label:String,value:Any?,key:String,depth:Int) {
@@ -617,7 +718,7 @@ private fun JsonValueRows(label:String,value:Any?,key:String,depth:Int) {
         is JSONObject -> {
             Column(Modifier.fillMaxWidth().padding(vertical=4.dp).background(Panel2,RoundedCornerShape(11.dp)).padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                 Text(label,color=Gold,fontSize=11.sp,fontWeight=FontWeight.SemiBold)
-                value.keys().asSequence().filterNot { it in setOf("token","password","password_hash","secret","html","raw") || it.startsWith("_") }.forEach { child ->
+                value.keys().asSequence().filterNot { it in setOf("id","token","password","password_hash","secret","html","raw","device_hash","ip_hash","fcm_token","session_token") || it.startsWith("_") }.forEach { child ->
                     JsonValueRows(displayName(child),value.opt(child),child,depth+1)
                 }
             }
@@ -638,18 +739,53 @@ private fun JsonValueRows(label:String,value:Any?,key:String,depth:Int) {
     }
 }
 
+private fun editorFieldKeys(section:String,edited:JSONObject):List<String> {
+    val preferred=when(section) {
+        "ads" -> listOf("title","tag","description","image_url","button_text","target_url","active","sort_order","duration_days")
+        "popups" -> listOf("title","message","image_url","button_text","target_url","page_scope","delay_seconds","duration_seconds","repeat_interval_seconds","frequency","active")
+        "offices" -> listOf("name","region","address","description","phone","alternate_phone","whatsapp","contact_person","email","working_hours","website","facebook_url","instagram_url","map_url","logo_url","is_verified","is_featured")
+        "market" -> listOf("title","property_type","listing_type","governorate","city","address","area_m2","price","description","contact_name","contact_phone","whatsapp","status","featured")
+        "releases" -> listOf("version","title","notes","release_type","published")
+        else -> edited.keys().asSequence().filterNot { it in setOf("id","token","password","password_hash","created_at","updated_at","released_at","apk_sha256","apk_uploaded_at","download_count","device_hash","ip_hash") || it.startsWith("_") }.toList()
+    }
+    return preferred.filter { edited.has(it) }
+}
+
 @Composable
-private fun RecordEditorDialog(title:String,source:JSONObject,busy:Boolean,onDismiss:()->Unit,onSave:(JSONObject)->Unit) {
+private fun RecordEditorDialog(section:String,title:String,source:JSONObject,busy:Boolean,onDismiss:()->Unit,onSave:(JSONObject)->Unit) {
     val edited=remember(source) { JSONObject(source.toString()) }
-    val keys=edited.keys().asSequence().filterNot { it in setOf("id","token","password","password_hash","created_at","updated_at","released_at","apk_sha256","apk_uploaded_at","download_count") || it.startsWith("_") }.toList()
+    val keys=editorFieldKeys(section,edited)
+    val legacyMarketCurrency=section=="market" && source.optString("currency")!="SYP_NEW"
+    var newCurrencyConfirmed by remember(source) { mutableStateOf(!legacyMarketCurrency) }
+    var marketPriceChanged by remember(source) { mutableStateOf(!legacyMarketCurrency) }
     AlertDialog(
         onDismissRequest=onDismiss,
         title={Text(title,color=Gold,fontWeight=FontWeight.Bold)},
         text={
-            LazyColumn(modifier=Modifier.fillMaxWidth().heightIn(max=520.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+            LazyColumn(modifier=Modifier.fillMaxWidth().heightIn(max=540.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                if(section in setOf("ads","popups","offices")) {
+                    item { Text("أدخل البيانات الأساسية فقط؛ الحقول مرتبة حسب ما يظهر للمستخدم.",color=Muted,fontSize=11.sp,lineHeight=17.sp) }
+                }
+                if(legacyMarketCurrency) {
+                    item {
+                        EditorCard("تحديث العملة") {
+                            Text("السعر الحالي محفوظ بعملة سابقة. أدخل السعر الصحيح بالليرة السورية الجديدة ثم أكّد ذلك قبل الحفظ.",color=Red,fontSize=11.sp,lineHeight=18.sp)
+                            Row(verticalAlignment=Alignment.CenterVertically) {
+                                Checkbox(checked=newCurrencyConfirmed,onCheckedChange={newCurrencyConfirmed=it},colors=CheckboxDefaults.colors(checkedColor=Gold))
+                                Text("أؤكد أن السعر الجديد بالليرة السورية الجديدة",color=Color.White,fontSize=11.sp)
+                            }
+                        }
+                    }
+                }
                 items(keys) { key ->
                     val value=edited.opt(key)
-                    if(value is Boolean) {
+                    if(section=="market" && key=="price") {
+                        var text by remember(key) { mutableStateOf(value?.toString().orEmpty()) }
+                        OutlinedTextField(text,{text=it;edited.put(key,coerceValue(value,it));if(legacyMarketCurrency)marketPriceChanged=it!=source.optString("price")},label={Text("السعر بالليرة السورية الجديدة")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                    } else if(section=="market" && key=="currency") {
+                        Text("العملة المعتمدة: الليرة السورية الجديدة",color=Gold,fontSize=12.sp)
+                        edited.put("currency","SYP_NEW")
+                    } else if(value is Boolean) {
                         var checked by remember(key) { mutableStateOf(value) }
                         Row(verticalAlignment=Alignment.CenterVertically) {
                             Text(displayName(key),color=Color.White,modifier=Modifier.weight(1f))
@@ -657,21 +793,22 @@ private fun RecordEditorDialog(title:String,source:JSONObject,busy:Boolean,onDis
                         }
                     } else if(value !is JSONObject && value !is JSONArray) {
                         var text by remember(key) { mutableStateOf(if(value==null||value===JSONObject.NULL) "" else value.toString()) }
-                        OutlinedTextField(text,{text=it;edited.put(key,coerceValue(value,text))},label={Text(displayName(key))},modifier=Modifier.fillMaxWidth(),singleLine=false)
-                    } else {
-                        var text by remember(key) { mutableStateOf(value.toString()) }
-                        OutlinedTextField(text,{text=it},label={Text(displayName(key)+" (JSON)")},modifier=Modifier.fillMaxWidth(),minLines=2)
-                        TextButton(onClick={try{if(value is JSONObject) edited.put(key,JSONObject(text)) else edited.put(key,JSONArray(text))}catch(_:Exception) {}}) { Text("تطبيق قيمة JSON") }
+                        OutlinedTextField(text,{text=it;edited.put(key,coerceValue(value,text))},label={Text(displayName(key))},modifier=Modifier.fillMaxWidth(),singleLine=key !in setOf("description","message","notes"),minLines=if(key in setOf("description","message","notes")) 2 else 1)
                     }
                 }
             }
         },
-        confirmButton={Button(onClick={onSave(edited)},enabled=!busy,colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Color.Black)){Text("حفظ التغييرات")}},
+        confirmButton={
+            Button(
+                onClick={if(section=="market")edited.put("currency","SYP_NEW");onSave(edited)},
+                enabled=!busy && (!legacyMarketCurrency || (newCurrencyConfirmed && marketPriceChanged)),
+                colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Color.Black)
+            ){Text("حفظ التغييرات")}
+        },
         dismissButton={TextButton(onClick=onDismiss){Text("إلغاء")}},
         containerColor=Panel
     )
 }
-
 private fun coerceValue(old:Any?,text:String):Any {
     if(old is Int || old is Long) return text.toLongOrNull() ?: 0
     if(old is Double || old is Float) return text.toDoubleOrNull() ?: 0.0
@@ -1001,7 +1138,7 @@ private fun defaultRecord(section:String):JSONObject = when(section) {
     "offices" -> JSONObject().put("name","").put("phone","").put("alternate_phone","").put("whatsapp","").put("region","").put("address","").put("contact_person","").put("email","").put("website","").put("facebook_url","").put("instagram_url","").put("map_url","").put("working_hours","").put("description","").put("is_verified",true).put("is_featured",false)
     "popups" -> JSONObject().put("title","").put("message","").put("image_url","").put("button_text","اعرف المزيد").put("target_url","").put("page_scope","all").put("delay_seconds",2).put("duration_seconds",10).put("repeat_interval_seconds",20).put("frequency","once_per_session").put("active",true)
     "releases" -> JSONObject().put("version","").put("title","").put("notes","").put("release_type","stable").put("published",true)
-    "market" -> JSONObject().put("title","").put("property_type","شقة").put("listing_type","بيع").put("governorate","").put("city","").put("address","").put("area_m2",0).put("price",0).put("currency","USD").put("description","").put("contact_name","").put("contact_phone","").put("whatsapp","").put("images",JSONArray())
+    "market" -> JSONObject().put("title","").put("property_type","شقة").put("listing_type","بيع").put("governorate","").put("city","").put("address","").put("area_m2",0).put("price",0).put("currency","SYP_NEW").put("description","").put("contact_name","").put("contact_phone","").put("whatsapp","").put("images",JSONArray())
     else -> JSONObject()
 }
 
