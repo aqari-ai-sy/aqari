@@ -4270,7 +4270,7 @@ private fun splitWhatsAppOfferBlocks(raw: String): List<String> {
         .trim()
     if (normalized.isBlank()) return emptyList()
     val header = Regex(
-        "(?m)^\s*(?:\\[(?:[^\\]\\n]{4,45})\\]\s*|\\d{1,2}[/.\\-]\\d{1,2}(?:[/.\\-]\\d{2,4})?,?\s+\\d{1,2}:\\d{2}(?:\s*[AP]M)?\s+-\s*)[^:\\n]{1,90}:\s*",
+        "(?m)^\\s*(?:\\[(?:[^\\]\\n]{4,45})\\]\\s*|\\d{1,2}[/.\\-]\\d{1,2}(?:[/.\\-]\\d{2,4})?,?\\s+\\d{1,2}:\\d{2}(?:\\s*[AP]M)?\\s+-\\s*)[^:\\n]{1,90}:\\s*",
         RegexOption.IGNORE_CASE
     )
     val matches = header.findAll(normalized).toList()
@@ -4281,11 +4281,11 @@ private fun splitWhatsAppOfferBlocks(raw: String): List<String> {
             normalized.substring(start, end).trim().takeIf { it.isNotBlank() }
         }
     } else {
-        normalized.split(Regex("\\n\s*\\n+|\\n\s*(?:[-_=*•·]{4,}|[━─]{3,})\s*\\n"))
+        normalized.split(Regex("\\n\\s*\\n+|\\n\\s*(?:[-_=*•·]{4,}|[━─]{3,})\\s*\\n"))
             .map { it.trim() }.filter { it.isNotBlank() }
     }
-    val whatsappTimestamp = Regex("^\\d{1,2}[/.\\-]\\d{1,2}(?:[/.\\-]\\d{2,4})?,?\s+\\d{1,2}:\\d{2}(?:\s*[AP]M)?\s+-\s*[^:]{1,90}:\s*", RegexOption.IGNORE_CASE)
-    val bracketHeader = Regex("^\\[(?:[^\\]]{4,45})\\]\s*[^:]{1,90}:\s*")
+    val whatsappTimestamp = Regex("^\\d{1,2}[/.\\-]\\d{1,2}(?:[/.\\-]\\d{2,4})?,?\\s+\\d{1,2}:\\d{2}(?:\\s*[AP]M)?\\s+-\\s*[^:]{1,90}:\\s*", RegexOption.IGNORE_CASE)
+    val bracketHeader = Regex("^\\[(?:[^\\]]{4,45})\\]\\s*[^:]{1,90}:\\s*")
     return blocks.mapNotNull { block ->
         block.lineSequence().map { line ->
             line.trim().replace(bracketHeader, "").replace(whatsappTimestamp, "").trim()
