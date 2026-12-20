@@ -3677,6 +3677,9 @@ private fun MyListingsPage(context: Context) {
     var editingId by remember { mutableStateOf(0L) }
     var editTitle by remember { mutableStateOf("") }
     var editPrice by remember { mutableStateOf("") }
+    var editOriginalPrice by remember { mutableStateOf("") }
+    var editLegacyCurrency by remember { mutableStateOf(false) }
+    var editPriceConfirmed by remember { mutableStateOf(false) }
     var editDescription by remember { mutableStateOf("") }
     var editPhone by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -3707,10 +3710,17 @@ private fun MyListingsPage(context: Context) {
                     if (editingId == id) {
                         OutlinedTextField(editTitle, { editTitle = it }, modifier = Modifier.fillMaxWidth(), label = { Text("العنوان") })
                         OutlinedTextField(editPrice, { editPrice = it }, modifier = Modifier.fillMaxWidth(), label = { Text("السعر بالليرة السورية الجديدة") })
+                        if (editLegacyCurrency) {
+                            Text("السعر الحالي محفوظ بعملة سابقة. أدخل قيمته الصحيحة بالليرة السورية الجديدة قبل الحفظ.", color = MaterialTheme.colorScheme.error, fontSize = 12.sp, lineHeight = 18.sp)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = editPriceConfirmed, onCheckedChange = { editPriceConfirmed = it })
+                                Text("أؤكد أنني حوّلت السعر إلى الليرة السورية الجديدة", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                            }
+                        }
                         OutlinedTextField(editDescription, { editDescription = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الوصف") }, minLines = 2)
                         OutlinedTextField(editPhone, { editPhone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم التواصل") })
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Button(enabled = editTitle.isNotBlank() && editPrice.toDoubleOrNull() != null && editPhone.isNotBlank(), onClick = {
+                            Button(enabled = editTitle.isNotBlank() && editPrice.toDoubleOrNull() != null && editPhone.isNotBlank() && (!editLegacyCurrency || (editPrice != editOriginalPrice && editPriceConfirmed)), onClick = {
                                 scope.launch {
                                     val body = JSONObject()
                                         .put("title", editTitle).put("property_type", row.optString("property_type"))
@@ -3733,7 +3743,16 @@ private fun MyListingsPage(context: Context) {
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        TextButton(onClick = { editingId = id; editTitle = row.optString("title"); editPrice = row.optString("price"); editDescription = row.optString("description"); editPhone = row.optString("contact_phone") }) { Text("تعديل") }
+                        TextButton(onClick = {
+                            editingId = id
+                            editTitle = row.optString("title")
+                            editPrice = row.optString("price")
+                            editOriginalPrice = row.optString("price")
+                            editLegacyCurrency = row.optString("currency") != "SYP_NEW"
+                            editPriceConfirmed = false
+                            editDescription = row.optString("description")
+                            editPhone = row.optString("contact_phone")
+                        }) { Text("تعديل") }
                         if (row.optString("listing_type") == "بيع") {
                             OutlinedButton(onClick = { scope.launch { val r = AqariApi.updatePropertyStatus(context, id, "sold"); message = r.optString("message", r.optString("_error", "تم تحديث الحالة")); reload() } }) { Text("تم البيع") }
                         } else {
