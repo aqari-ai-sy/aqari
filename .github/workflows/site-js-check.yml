@@ -1,7 +1,7 @@
 name: Site and Backend JavaScript Checks
 on:
   push:
-    branches: [main]
+    branches: [main, work/android-2.0.1-debug-complete]
     paths:
       - 'index.html'
       - 'index.js'
