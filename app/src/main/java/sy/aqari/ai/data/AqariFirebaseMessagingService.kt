@@ -46,7 +46,7 @@ class AqariFirebaseMessagingService : FirebaseMessagingService() {
         )
         val notification = NotificationCompat.Builder(this, PushNotifications.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setLargeIcon(BitmapFactory.decodeResource(resources, R.drawable.aqari_logo))
+            .setLargeIcon(BitmapFactory.decodeResource(resources, R.drawable.new_logo))
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))

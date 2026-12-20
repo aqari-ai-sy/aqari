@@ -92,6 +92,7 @@ class MainActivity : ComponentActivity() {
             AqariTheme {
                 var showSplash by remember { mutableStateOf(true) }
                 var initialDataLoaded by remember { mutableStateOf(false) }
+                var welcomeGateAllowed by remember { mutableStateOf(false) }
                 val permissionLauncher = rememberLauncherForActivityResult(
                     ActivityResultContracts.RequestPermission()
                 ) { granted ->
@@ -105,6 +106,8 @@ class MainActivity : ComponentActivity() {
                 }
                 LaunchedEffect(showSplash) {
                     if (!showSplash) {
+                        delay(6500L)
+                        welcomeGateAllowed = true
                         if (Build.VERSION.SDK_INT >= 33 &&
                             ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                         ) {
@@ -125,6 +128,7 @@ class MainActivity : ComponentActivity() {
                             notificationOfferId,
                             notificationType,
                             notificationTargetPage,
+                            welcomeGateAllowed = welcomeGateAllowed,
                             onInitialDataLoaded = { initialDataLoaded = true }
                         )
                     }
@@ -142,38 +146,38 @@ class MainActivity : ComponentActivity() {
 
 @androidx.compose.runtime.Composable
 private fun AqariSplashScreen() {
-    Box(
-        Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF080A0D), Color(0xFF17130B), Color(0xFF080A0D))))
-            .clickable { }
-    ) {
+    Box(Modifier.fillMaxSize()) {
+        Image(
+            painter = painterResource(id = R.drawable.new_logo),
+            contentDescription = "شعار عقاري AI",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
         Column(
-            modifier = Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 38.dp),
+            modifier = Modifier.align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(Color(0xCC080A0D))
+                .padding(horizontal = 30.dp, vertical = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(13.dp)
+            verticalArrangement = Arrangement.spacedBy(11.dp)
         ) {
-            AsyncImage(
-                model = "https://raw.githubusercontent.com/aqari-ai-sy/aqari/main/new%20logo.png",
-                contentDescription = "شعار عقاري AI",
-                modifier = Modifier.size(205.dp),
-                contentScale = ContentScale.Fit,
-                placeholder = painterResource(id = R.drawable.aqari_logo),
-                error = painterResource(id = R.drawable.aqari_logo)
+            Text(
+                "جاري تحميل المعلومات",
+                color = Color(0xFFFFE5A8),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
             )
-            Text("عقاري AI", color = Color(0xFFE5C77A), fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-            Text("جاري تحميل المعلومات...", color = Color(0xFFE8D9B4), fontSize = 14.sp, fontWeight = FontWeight.Medium)
             androidx.compose.material3.LinearProgressIndicator(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(5.dp),
+                modifier = Modifier.fillMaxWidth().height(5.dp),
                 color = Color(0xFFD6B45A),
                 trackColor = Color(0x665D4B2C)
             )
+            Text(
+                BuildConfig.VERSION_NAME,
+                color = Color(0xFFE5C79A),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
+            )
         }
-        Text(
-            "الإصدار ${BuildConfig.VERSION_NAME}",
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
-            color = Color(0xFFE5C79A),
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium
-        )
     }
 }

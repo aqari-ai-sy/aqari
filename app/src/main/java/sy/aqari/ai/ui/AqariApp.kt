@@ -88,6 +88,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -208,15 +210,14 @@ private fun extractRateTimestamp(data: JSONObject): String {
 }
 
 private fun currencyLabel(code: String): String = when (code.uppercase()) {
-    "SYP" -> "ليرة سورية قديمة"
+    "SYP", "SYP_OLD" -> "ليرة سورية قديمة"
     "SYP_NEW" -> "ليرة سورية جديدة"
-    "USD" -> "عملة سابقة غير معتمدة"
-    else -> if (code.isBlank() || code == "null") "عملة غير محددة" else "عملة غير معتمدة"
+    else -> if (code.isBlank() || code == "null") "عملة غير محددة" else "عملة غير مدعومة"
 }
 
 private fun formatCurrencyAmount(raw: String, currency: String): String {
     val amount = raw.toDoubleOrNull() ?: return raw
-    return if (currency == "SYP" || currency == "SYP_NEW") String.format(java.util.Locale.US, "%.0f", amount) else raw
+    return if (currency == "SYP" || currency == "SYP_OLD" || currency == "SYP_NEW") String.format(java.util.Locale.US, "%.0f", amount) else raw
 }
 
 private fun cleanGeneratedAdText(raw: String): String {
@@ -289,6 +290,7 @@ fun AqariApp(
     notificationOfferId: Long = 0L,
     notificationType: String = "",
     notificationTargetPage: String = "",
+    welcomeGateAllowed: Boolean = true,
     onInitialDataLoaded: () -> Unit = {}
 ) {
     var page by remember {
@@ -809,7 +811,7 @@ fun AqariApp(
         )
     }
 
-    if (showWelcomeGate) {
+    if (showWelcomeGate && welcomeGateAllowed) {
         AlertDialog(
             onDismissRequest = {
                 preferenceStore.edit().putBoolean("welcome_gate_seen", true).apply()
@@ -1134,6 +1136,9 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
     val priceFocusRequester = remember { FocusRequester() }
     val currencyFocusRequester = remember { FocusRequester() }
     val contactFocusRequester = remember { FocusRequester() }
+    val addressFocusRequester = remember { FocusRequester() }
+    val areaFocusRequester = remember { FocusRequester() }
+    val descriptionFocusRequester = remember { FocusRequester() }
     val propertyImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
         scope.launch {
             propertyImages = withContext(Dispatchers.IO) {
@@ -1171,6 +1176,7 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
 
     selectedProperty?.let { property ->
         val images = property.optJSONArray("images") ?: JSONArray()
+        val descriptionText = property.optString("description").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
         val detailRows = listOf(
             "نوع العقار" to property.optString("property_type"),
             "نوع العرض" to property.optString("listing_type"),
@@ -1180,95 +1186,157 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
             "المساحة" to property.optString("area_m2").let { if (it.isBlank() || it == "null") "" else it + " م²" },
             "الطابق" to property.optString("floor"),
             "الإكساء" to property.optString("finishing"),
-            "نوع الملكية" to property.optString("deed_type"),
-            "تفاصيل العقار" to property.optString("description")
+            "نوع الملكية" to property.optString("deed_type")
         ).filter { it.second.isNotBlank() && it.second != "null" }
-        AlertDialog(
+        Dialog(
             onDismissRequest = { selectedProperty = null },
-            shape = RoundedCornerShape(26.dp),
-            containerColor = MaterialTheme.colorScheme.surface,
-            title = {
-                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    Text("بطاقة العقار", color = AqariGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text(property.optString("title"), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
-                    Text(
-                        listOf(property.optString("property_type"), property.optString("listing_type"), property.optString("city"))
-                            .filter { it.isNotBlank() }.joinToString("  •  "),
-                        color = AqariGold, fontSize = 11.sp
-                    )
-                }
-            },
-            text = {
-                Column(
-                    Modifier.heightIn(max = 540.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(11.dp)
-                ) {
-                    if (images.length() > 0) {
-                        AsyncImage(
-                            model = images.optString(0),
-                            contentDescription = "الصورة الرئيسية للعقار",
-                            modifier = Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(18.dp)),
-                            contentScale = ContentScale.Crop
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(0.94f).heightIn(max = 720.dp),
+                shape = RoundedCornerShape(28.dp),
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = 18.dp
+            ) {
+                Column(Modifier.fillMaxWidth()) {
+                    Box(Modifier.fillMaxWidth().height(220.dp)) {
+                        if (images.length() > 0) {
+                            AsyncImage(
+                                model = images.optString(0),
+                                contentDescription = "الصورة الرئيسية للعقار",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Box(
+                                Modifier.fillMaxSize().background(
+                                    Brush.linearGradient(listOf(Color(0xFF151B22), Color(0xFF5A482B), Color(0xFF17130D)))
+                                ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Outlined.HomeWork, contentDescription = null, tint = AqariGold, modifier = Modifier.size(72.dp))
+                            }
+                        }
+                        Box(
+                            Modifier.fillMaxSize().background(
+                                Brush.verticalGradient(listOf(Color(0x22000000), Color(0xEE080A0D)))
+                            )
                         )
-                    }
-                    Card(colors = CardDefaults.cardColors(containerColor = AqariGold.copy(alpha = 0.10f)), shape = RoundedCornerShape(16.dp)) {
-                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("السعر المطلوب", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                        IconButton(
+                            onClick = { selectedProperty = null },
+                            modifier = Modifier.align(Alignment.TopEnd).padding(9.dp)
+                                .background(Color(0x99000000), CircleShape)
+                        ) {
+                            Icon(Icons.Outlined.Close, contentDescription = "إغلاق بطاقة العقار", tint = Color.White)
+                        }
+                        Column(
+                            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 18.dp, vertical = 15.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text("AQARI AI  ·  بطاقة عقارية مميزة", color = Color(0xFFFFD98A), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text(property.optString("title").ifBlank { "عقار مميز" }, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
                             Text(
-                                formatCurrencyAmount(property.optString("price"), property.optString("currency")) + " " + currencyLabel(property.optString("currency")),
-                                color = AqariGold, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold
+                                listOf(property.optString("property_type"), property.optString("listing_type"), property.optString("city"))
+                                    .filter { it.isNotBlank() }.joinToString("  •  "),
+                                color = Color(0xFFF2E5C9), fontSize = 11.sp, maxLines = 1
                             )
                         }
                     }
-                    if (images.length() > 1) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            for (imageIndex in 1 until images.length()) {
-                                AsyncImage(
-                                    model = images.optString(imageIndex),
-                                    contentDescription = "صورة إضافية للعقار",
-                                    modifier = Modifier.weight(1f).height(82.dp).clip(RoundedCornerShape(10.dp)),
-                                    contentScale = ContentScale.Crop
+                    Column(
+                        Modifier.fillMaxWidth().weight(1f, fill = false)
+                            .heightIn(max = 420.dp).verticalScroll(rememberScrollState())
+                            .padding(15.dp),
+                        verticalArrangement = Arrangement.spacedBy(11.dp)
+                    ) {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = AqariGold.copy(alpha = 0.12f)),
+                            shape = RoundedCornerShape(18.dp),
+                            border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.35f))
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("السعر المطلوب", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                                Text(
+                                    formatCurrencyAmount(property.optString("price"), property.optString("currency")) + " " + currencyLabel(property.optString("currency")),
+                                    color = AqariGold, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold
                                 )
                             }
                         }
-                    }
-                    detailRows.forEach { (label, value) ->
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(label, color = AqariGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                Text(value, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, lineHeight = 19.sp)
+                        detailRows.chunked(2).forEach { pair ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                pair.forEach { (label, value) ->
+                                    Card(
+                                        modifier = Modifier.weight(1f),
+                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f)),
+                                        shape = RoundedCornerShape(14.dp)
+                                    ) {
+                                        Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Text(label, color = AqariGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                            Text(value, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, lineHeight = 18.sp)
+                                        }
+                                    }
+                                }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                        if (descriptionText.isNotBlank()) {
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f)),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    Text("مواصفات العقار", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                    Text(descriptionText, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, lineHeight = 21.sp)
+                                }
+                            }
+                        }
+                        if (images.length() > 1) {
+                            Text("صور إضافية", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                for (imageIndex in 1 until minOf(images.length(), 5)) {
+                                    AsyncImage(
+                                        model = images.optString(imageIndex),
+                                        contentDescription = "صورة إضافية للعقار",
+                                        modifier = Modifier.weight(1f).height(78.dp).clip(RoundedCornerShape(11.dp)),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                }
                             }
                         }
                     }
-                }
-            },
-            confirmButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    TextButton(onClick = {
-                        scope.launch {
-                            val contact = AqariApi.contactProperty(context, property.optLong("id"))
-                            val phone = contact.optString("phone", contact.optString("whatsapp")).filter { it.isDigit() }
-                            if (contact.optBoolean("success") && phone.isNotBlank()) {
-                                runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + phone))) }
-                            } else error = contact.optString("_error", "تعذر جلب رقم الاتصال")
-                        }
-                    }) { Text("اتصال", color = AqariGold) }
-                    TextButton(onClick = {
-                        scope.launch {
-                            val contact = AqariApi.contactProperty(context, property.optLong("id"))
-                            val phone = contact.optString("whatsapp", contact.optString("phone")).filter { it.isDigit() }
-                            if (contact.optBoolean("success") && phone.isNotBlank()) {
-                                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + phone))) }
-                            } else error = contact.optString("_error", "تعذر جلب رقم واتساب")
-                        }
-                    }) { Text("واتساب", color = AqariGold) }
-                    TextButton(onClick = { selectedProperty = null }) { Text("إغلاق") }
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedButton(
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                scope.launch {
+                                    val contact = AqariApi.contactProperty(context, property.optLong("id"))
+                                    val phone = contact.optString("phone", contact.optString("whatsapp")).filter { it.isDigit() }
+                                    if (contact.optBoolean("success") && phone.isNotBlank()) {
+                                        runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + phone))) }
+                                    } else error = contact.optString("_error", "تعذر جلب رقم الاتصال")
+                                }
+                            }
+                        ) { Text("اتصال") }
+                        Button(
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                scope.launch {
+                                    val contact = AqariApi.contactProperty(context, property.optLong("id"))
+                                    val phone = contact.optString("whatsapp", contact.optString("phone")).filter { it.isDigit() }
+                                    if (contact.optBoolean("success") && phone.isNotBlank()) {
+                                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + phone))) }
+                                    } else error = contact.optString("_error", "تعذر جلب رقم واتساب")
+                                }
+                            }
+                        ) { Text("واتساب") }
+                        TextButton(onClick = { selectedProperty = null }) { Text("إغلاق", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
                 }
             }
-        )
+        }
     }
     LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
         item { Text("السوق العقاري", color = AqariGold, fontSize = 25.sp, fontWeight = FontWeight.Bold) }
@@ -1375,8 +1443,8 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                         }
                         GovernoratePicker(governorate, { governorate = it }, "المحافظة")
                         OutlinedTextField(city, { city = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المدينة") })
-                        OutlinedTextField(address, { address = it }, modifier = Modifier.fillMaxWidth(), label = { Text("العنوان التفصيلي") })
-                        OutlinedTextField(areaM2, { areaM2 = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المساحة بالمتر المربع") })
+                        OutlinedTextField(address, { address = it }, modifier = Modifier.fillMaxWidth().focusRequester(addressFocusRequester), label = { Text("العنوان التفصيلي") })
+                        OutlinedTextField(areaM2, { areaM2 = it }, modifier = Modifier.fillMaxWidth().focusRequester(areaFocusRequester), label = { Text("المساحة بالمتر المربع") })
                         OutlinedTextField(floor, { floor = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الطابق") })
                         OutlinedTextField(finishing, { finishing = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الإكساء") })
                         OutlinedTextField(deedType, { deedType = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نوع الملكية / السند") })
@@ -1392,7 +1460,7 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                             FilterChip(selected = propertyCurrency == "SYP", onClick = { propertyCurrency = "SYP" }, label = { Text("ليرة سورية قديمة") })
                         }
                         OutlinedTextField(contactPhone, { contactPhone = it }, modifier = Modifier.fillMaxWidth().focusRequester(contactFocusRequester), label = { Text("رقم التواصل") })
-                        OutlinedTextField(description, { description = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل العقار") }, minLines = 3)
+                        OutlinedTextField(description, { description = it }, modifier = Modifier.fillMaxWidth().focusRequester(descriptionFocusRequester), label = { Text("مواصفات العقار") }, minLines = 3)
                         if (message.isNotBlank()) Text(message, color = AqariGold, fontSize = 12.sp)
                         if (propertyValidationMessage.isNotBlank()) {
                             Text(propertyValidationMessage, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
@@ -1400,23 +1468,32 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                         Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
                             val missing = when {
                                 title.isBlank() -> "title"
+                                address.isBlank() -> "address"
+                                areaM2.toDoubleOrNull()?.let { it > 0 } != true -> "area"
                                 price.toDoubleOrNull()?.let { it > 0 } != true -> "price"
                                 propertyCurrency.isBlank() -> "currency"
                                 contactPhone.isBlank() -> "contact"
+                                description.isBlank() -> "description"
                                 else -> ""
                             }
                             if (missing.isNotBlank()) {
                                 propertyValidationMessage = when (missing) {
                                     "title" -> "يرجى إدخال عنوان الإعلان."
+                                    "address" -> "يرجى إدخال العنوان التفصيلي."
+                                    "area" -> "يرجى إدخال مساحة صحيحة أكبر من صفر."
                                     "price" -> "يرجى إدخال سعر صحيح للعقار."
                                     "currency" -> "يرجى اختيار العملة قبل إرسال الإعلان."
-                                    else -> "يرجى إدخال رقم التواصل."
+                                    "contact" -> "يرجى إدخال رقم التواصل."
+                                    else -> "يرجى إدخال مواصفات العقار."
                                 }
                                 when (missing) {
                                     "title" -> titleFocusRequester.requestFocus()
+                                    "address" -> addressFocusRequester.requestFocus()
+                                    "area" -> areaFocusRequester.requestFocus()
                                     "price" -> priceFocusRequester.requestFocus()
                                     "currency" -> currencyFocusRequester.requestFocus()
                                     "contact" -> contactFocusRequester.requestFocus()
+                                    "description" -> descriptionFocusRequester.requestFocus()
                                 }
                             } else {
                                 propertyValidationMessage = ""
@@ -2125,10 +2202,13 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                 "super_deluxe" to "سوبر ديلوكس"
             )
             val selectedPrice = claddingPrices?.optJSONObject(claddingLevel)
-            val currencyCode = selectedPrice?.optString("currency").orEmpty()
-            val currencyLabel = "ليرة سورية جديدة"
-            val isNewCurrency = currencyCode == "SYP_NEW"
-            val meterPrice = if (isNewCurrency) selectedPrice?.optDouble("price", Double.NaN) ?: Double.NaN else Double.NaN
+            val currencyCode = selectedPrice?.optString("currency").orEmpty().uppercase()
+            val currencyLabel = when (currencyCode) {
+                "SYP_NEW" -> "ليرة سورية جديدة"
+                "SYP_OLD", "SYP" -> "ليرة سورية قديمة"
+                else -> ""
+            }
+            val meterPrice = if (currencyCode in setOf("SYP_NEW", "SYP_OLD", "SYP")) selectedPrice?.optDouble("price", Double.NaN) ?: Double.NaN else Double.NaN
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("حاسبة الإكساء", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
@@ -2149,9 +2229,9 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                     } else if (meterPrice.isFinite() && meterPrice > 0) {
                         Text("سعر المتر: " + String.format(java.util.Locale.US, "%,.2f", meterPrice) + " " + currencyLabel,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-                    } else if (!isNewCurrency && claddingError.isBlank()) {
+                    } else if (currencyLabel.isBlank() && claddingError.isBlank()) {
                         Text(
-                            "أسعار الإكساء لم تُحدّث بعد بالليرة السورية الجديدة. لن نحسب التكلفة قبل اعتماد الأسعار الجديدة.",
+                            "لم يحدد المدير عملة صحيحة لهذا المستوى. اختر الليرة السورية القديمة أو الجديدة من صفحة الإدارة.",
                             color = MaterialTheme.colorScheme.error,
                             fontSize = 12.sp,
                             lineHeight = 19.sp
@@ -3834,9 +3914,7 @@ private fun MyListingsPage(context: Context) {
     var editingId by remember { mutableStateOf(0L) }
     var editTitle by remember { mutableStateOf("") }
     var editPrice by remember { mutableStateOf("") }
-    var editOriginalPrice by remember { mutableStateOf("") }
-    var editLegacyCurrency by remember { mutableStateOf(false) }
-    var editPriceConfirmed by remember { mutableStateOf(false) }
+    var editCurrency by remember { mutableStateOf("") }
     var editDescription by remember { mutableStateOf("") }
     var editPhone by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
@@ -3866,18 +3944,16 @@ private fun MyListingsPage(context: Context) {
                     Text(formatCurrencyAmount(row.optString("price"), row.optString("currency")) + " " + currencyLabel(row.optString("currency")) + " · " + row.optString("city"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     if (editingId == id) {
                         OutlinedTextField(editTitle, { editTitle = it }, modifier = Modifier.fillMaxWidth(), label = { Text("العنوان") })
-                        OutlinedTextField(editPrice, { editPrice = it }, modifier = Modifier.fillMaxWidth(), label = { Text("السعر بالليرة السورية الجديدة") })
-                        if (editLegacyCurrency) {
-                            Text("السعر الحالي محفوظ بعملة سابقة. أدخل قيمته الصحيحة بالليرة السورية الجديدة قبل الحفظ.", color = MaterialTheme.colorScheme.error, fontSize = 12.sp, lineHeight = 18.sp)
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(checked = editPriceConfirmed, onCheckedChange = { editPriceConfirmed = it })
-                                Text("أؤكد أنني حوّلت السعر إلى الليرة السورية الجديدة", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                            }
+                        OutlinedTextField(editPrice, { editPrice = it }, modifier = Modifier.fillMaxWidth(), label = { Text("السعر") })
+                        Text("اختر العملة دون تحويل تلقائي", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(selected = editCurrency == "SYP_NEW", onClick = { editCurrency = "SYP_NEW" }, label = { Text("ليرة سورية جديدة") })
+                            FilterChip(selected = editCurrency == "SYP", onClick = { editCurrency = "SYP" }, label = { Text("ليرة سورية قديمة") })
                         }
                         OutlinedTextField(editDescription, { editDescription = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الوصف") }, minLines = 2)
                         OutlinedTextField(editPhone, { editPhone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم التواصل") })
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            Button(enabled = editTitle.isNotBlank() && editPrice.toDoubleOrNull() != null && editPhone.isNotBlank() && (!editLegacyCurrency || (editPrice != editOriginalPrice && editPriceConfirmed)), onClick = {
+                            Button(enabled = editTitle.isNotBlank() && (editPrice.toDoubleOrNull()?.let { it > 0 } == true) && editPhone.isNotBlank() && editCurrency.isNotBlank(), onClick = {
                                 scope.launch {
                                     val body = JSONObject()
                                         .put("title", editTitle).put("property_type", row.optString("property_type"))
@@ -3886,7 +3962,7 @@ private fun MyListingsPage(context: Context) {
                                         .put("floor", row.optString("floor")).put("finishing", row.optString("finishing"))
                                         .put("deed_type", row.optString("deed_type"))
                                         .put("details", row.optJSONObject("details") ?: JSONObject())
-                                        .put("price", editPrice.toDoubleOrNull()).put("currency", "SYP_NEW")
+                                        .put("price", editPrice.toDoubleOrNull()).put("currency", editCurrency)
                                         .put("description", editDescription).put("contact_phone", AqariApi.normalizePhone(editPhone))
                                         .put("whatsapp", AqariApi.normalizePhone(editPhone))
                                         .put("images", row.optJSONArray("images") ?: JSONArray())
@@ -3904,9 +3980,7 @@ private fun MyListingsPage(context: Context) {
                             editingId = id
                             editTitle = row.optString("title")
                             editPrice = row.optString("price")
-                            editOriginalPrice = row.optString("price")
-                            editLegacyCurrency = row.optString("currency") != "SYP_NEW"
-                            editPriceConfirmed = false
+                            editCurrency = if (row.optString("currency") == "SYP_NEW") "SYP_NEW" else if (row.optString("currency") in setOf("SYP", "SYP_OLD")) "SYP" else ""
                             editDescription = row.optString("description")
                             editPhone = row.optString("contact_phone")
                         }) { Text("تعديل") }
