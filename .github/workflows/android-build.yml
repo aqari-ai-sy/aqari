@@ -2,7 +2,7 @@
 name: Android Debug Build
 on:
   push:
-    branches: [aqari-user-app-native-clean, feature/android-user-2.0.1-debug, feature/android-user-2.0.1-debug-clean]
+    branches: [aqari-user-app-native-clean, feature/android-user-2.0.1-debug, feature/android-user-2.0.1-debug-clean, work/android-2.0.1-debug-complete]
   pull_request:
     branches: [aqari-user-app-native-clean]
   workflow_dispatch:
