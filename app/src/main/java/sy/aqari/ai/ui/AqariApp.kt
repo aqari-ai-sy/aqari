@@ -88,6 +88,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -2952,6 +2953,9 @@ private fun ProfilePage(
     var registerPassword by remember { mutableStateOf("") }
     var registerAccountType by remember { mutableStateOf("personal") }
     var registerGovernorate by remember { mutableStateOf("") }
+    var registrationConsentAccepted by remember { mutableStateOf(false) }
+    var registrationConsentError by remember { mutableStateOf("") }
+    var registrationPolicyDialog by remember { mutableStateOf<String?>(null) }
     var otpCode by remember { mutableStateOf("") }
     var verificationId by remember { mutableStateOf("") }
     var otpSent by remember { mutableStateOf(false) }
@@ -3072,7 +3076,7 @@ private fun ProfilePage(
                                 loading = false
                             }
                         }) { Text(if (loading) "جار تسجيل الدخول..." else "تسجيل الدخول") }
-                        TextButton(onClick = { registerMode = !registerMode; forgotMode = false; error = ""; otpSent = false }) {
+                        TextButton(onClick = { registerMode = !registerMode; forgotMode = false; error = ""; otpSent = false; registrationConsentAccepted = false; registrationConsentError = "" }) {
                             Text(if (registerMode) "العودة لتسجيل الدخول" else "إنشاء حساب جديد", color = AqariGold)
                         }
                         if (!registerMode) TextButton(onClick = { forgotMode = !forgotMode; forgotOtpSent = false; error = "" }) {
@@ -3141,6 +3145,43 @@ private fun ProfilePage(
                             OutlinedTextField(registerPhone, { registerPhone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم الهاتف") })
                             OutlinedTextField(registerPassword, { registerPassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("كلمة المرور") }, visualTransformation = PasswordVisualTransformation())
                             GovernoratePicker(registerGovernorate, { registerGovernorate = it })
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Checkbox(
+                                    checked = registrationConsentAccepted,
+                                    onCheckedChange = {
+                                        registrationConsentAccepted = it
+                                        if (it) registrationConsentError = ""
+                                    },
+                                    colors = CheckboxDefaults.colors(checkedColor = AqariGold)
+                                )
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(
+                                        "أوافق على سياسة الخصوصية وسياسة الاستخدام الخاصة بتطبيق عقاري AI.",
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        fontSize = 12.sp,
+                                        lineHeight = 18.sp
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                        Text(
+                                            "سياسة الخصوصية",
+                                            modifier = Modifier.clickable { registrationPolicyDialog = "privacy" },
+                                            color = Color(0xFFFF6262),
+                                            fontSize = 12.sp,
+                                            textDecoration = TextDecoration.Underline
+                                        )
+                                        Text(
+                                            "سياسة الاستخدام",
+                                            modifier = Modifier.clickable { registrationPolicyDialog = "terms" },
+                                            color = Color(0xFFFF6262),
+                                            fontSize = 12.sp,
+                                            textDecoration = TextDecoration.Underline
+                                        )
+                                    }
+                                }
+                            }
+                            if (registrationConsentError.isNotBlank()) {
+                                Text(registrationConsentError, color = Color(0xFFFF6262), fontSize = 12.sp, lineHeight = 18.sp)
+                            }
                             Button(enabled = !loading && registerPhone.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = {
                                 scope.launch {
                                     loading = true
@@ -3154,16 +3195,21 @@ private fun ProfilePage(
                             if (otpSent) {
                                 OutlinedTextField(otpCode, { otpCode = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رمز التحقق") })
                                 Button(enabled = !loading && otpCode.isNotBlank() && registerName.isNotBlank() && registerGovernorate.isNotBlank() && registerPassword.length >= 6, modifier = Modifier.fillMaxWidth(), onClick = {
-                                    scope.launch {
-                                        loading = true
-                                        val r = AqariApi.register(context, registerPhone, verificationId, otpCode, registerPassword, registerName, registerGovernorate, registerAccountType)
-                                        if (r.optBoolean("success")) {
-                                            onAuthStateChanged(registerAccountType, r.optBoolean("isBusinessAccount"))
-                                            val p = AqariApi.profile(context); if (p.optBoolean("success")) { profile = p; governorate = p.optString("governorate") }
-                                            error = r.optString("message", "تم إنشاء الحساب")
-                                            onLoginSuccess()
-                                        } else error = r.optString("_error", r.optString("error", "تعذر إنشاء الحساب"))
-                                        loading = false
+                                    if (!registrationConsentAccepted) {
+                                        registrationConsentError = "يرجى الضغط على مربع الموافقة على سياسة الخصوصية وسياسة الاستخدام قبل إنشاء الحساب."
+                                    } else {
+                                        registrationConsentError = ""
+                                        scope.launch {
+                                            loading = true
+                                            val r = AqariApi.register(context, registerPhone, verificationId, otpCode, registerPassword, registerName, registerGovernorate, registerAccountType, legalConsent = true)
+                                            if (r.optBoolean("success")) {
+                                                onAuthStateChanged(registerAccountType, r.optBoolean("isBusinessAccount"))
+                                                val p = AqariApi.profile(context); if (p.optBoolean("success")) { profile = p; governorate = p.optString("governorate") }
+                                                error = r.optString("message", "تم إنشاء الحساب")
+                                                onLoginSuccess()
+                                            } else error = r.optString("_error", r.optString("error", "تعذر إنشاء الحساب"))
+                                            loading = false
+                                        }
                                     }
                                 }) { Text("تأكيد الرمز وإنشاء الحساب") }
                             }
@@ -3462,6 +3508,29 @@ private fun ProfilePage(
             }
         }
         if (error.isNotBlank()) item { Text(error, color = AqariGold, fontSize = 12.sp) }
+    }
+    registrationPolicyDialog?.let { policy ->
+        val policyTitle = if (policy == "privacy") "سياسة الخصوصية" else "سياسة الاستخدام"
+        val policyBody = if (policy == "privacy") PRIVACY_POLICY_TEXT else TERMS_OF_USE_TEXT
+        AlertDialog(
+            onDismissRequest = { registrationPolicyDialog = null },
+            title = { Text(policyTitle, color = AqariGold, fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    policyBody,
+                    modifier = Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 12.sp,
+                    lineHeight = 21.sp
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { registrationPolicyDialog = null }) {
+                    Text("إغلاق", color = AqariGold)
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface
+        )
     }
 }
 
