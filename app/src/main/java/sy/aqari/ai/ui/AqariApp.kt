@@ -219,6 +219,13 @@ private fun formatCurrencyAmount(raw: String, currency: String): String {
     return if (currency == "SYP" || currency == "SYP_NEW") String.format(java.util.Locale.US, "%.0f", amount) else raw
 }
 
+private fun cleanGeneratedAdText(raw: String): String {
+    return raw.trim()
+        .replace(Regex("""(?im)^\\s*إليك(?:م)?\\s+(?:خمسة|5)\\s+نماذج(?:\\s+إعلانية)?\\s*[:：-]?\\s*"""), "")
+        .replace(Regex("""(?im)^\\s*(?:النموذج|النسخة|الإعلان)\\s*(?:الأول|الثاني|الثالث|الرابع|الخامس|[1-5])\\s*[:：-]?\\s*"""), "")
+        .trim()
+}
+
 @Composable
 private fun AqariLuxuryCard(content: @Composable () -> Unit) {
     Card(
@@ -846,20 +853,20 @@ fun AqariApp(
     if (showPublishGate) {
         AlertDialog(
             onDismissRequest = { showPublishGate = false },
-            title = { Text("النشر مخصص للحساب التجاري", color = AqariGold, fontWeight = FontWeight.Bold) },
+            title = { Text("ترقية الحساب التجاري", color = AqariGold, fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    "حسابك الشخصي يتيح لك تصفح السوق العقاري ومتابعة العقارات، لكنه لا يملك صلاحية نشر إعلان أو إضافة عقار. لتفعيل النشر، تواصل مع فريق الدعم لطلب تفعيل الحساب التجاري.",
+                    "حسابك الشخصي يتيح لك التصفح وإنشاء الطلبات، أما نشر العقارات فيتطلب ترقية الحساب إلى العضوية التجارية وتفعيل الاشتراك. تابع مع فريق الدعم لمعرفة إجراءات الترقية والتفعيل.",
                     color = MaterialTheme.colorScheme.onSurface, lineHeight = 22.sp
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     showPublishGate = false
-                    val message = "مرحباً فريق دعم عقاري AI، أرغب بتفعيل حسابي التجاري حتى أتمكن من نشر العقارات والإعلانات في السوق العقاري. يرجى توضيح متطلبات التفعيل والخطوات اللازمة."
+                    val message = "مرحباً فريق دعم عقاري AI، أرغب بترقية حسابي إلى العضوية التجارية والاشتراك حتى أتمكن من نشر العقارات والإعلانات في السوق العقاري. يرجى توضيح إجراءات الترقية والتفعيل والتكلفة والمدة."
                     val uri = Uri.parse("https://wa.me/$SUPPORT_PHONE?text=" + Uri.encode(message))
                     context.startActivity(Intent(Intent.ACTION_VIEW, uri))
-                }) { Text("التواصل مع الدعم", color = AqariGold, fontWeight = FontWeight.Bold) }
+                }) { Text("متابعة الترقية", color = AqariGold, fontWeight = FontWeight.Bold) }
             },
             dismissButton = { TextButton(onClick = { showPublishGate = false }) { Text("لاحقاً") } },
             containerColor = MaterialTheme.colorScheme.surface
@@ -1245,8 +1252,8 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Text("إضافة عقار / نشر إعلان", color = AqariGold, fontWeight = FontWeight.Bold)
                     if (role == AccountRole.PERSONAL) {
-                        Text("الحساب الشخصي للتصفح والطلبات فقط. نشر الإعلانات يتطلب تفعيل حساب تجاري.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                        Button(onClick = onPublish, modifier = Modifier.fillMaxWidth()) { Text("طلب تفعيل الحساب التجاري") }
+                        Text("حسابك الشخصي يتيح التصفح وإنشاء الطلبات. للانتقال إلى نشر العقارات، يلزم ترقية الحساب إلى العضوية التجارية وتفعيل الاشتراك.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                        Button(onClick = onPublish, modifier = Modifier.fillMaxWidth()) { Text("ترقية إلى الحساب التجاري") }
                     } else if (!commercialActivated) {
                         Text("يجب تفعيل العضوية التجارية بكود معتمد قبل النشر.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     } else {
@@ -2395,7 +2402,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                                 } else {
                                     val array = response.optJSONArray("ads")
                                     adResults = if (array == null) emptyList() else
-                                        (0 until minOf(array.length(), 5)).map { array.optString(it).trim() }.filter { it.isNotBlank() }
+                                        (0 until minOf(array.length(), 5)).map { cleanGeneratedAdText(array.optString(it)) }.filter { it.isNotBlank() }
                                     if (adResults.isEmpty()) adError = "لم تصل نسخ إعلانية من الخادم."
                                 }
                             } catch (error: Exception) {
