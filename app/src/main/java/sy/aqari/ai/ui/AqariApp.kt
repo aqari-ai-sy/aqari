@@ -1099,6 +1099,7 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
     var filterListingType by remember { mutableStateOf("الكل") }
     var title by remember { mutableStateOf("") }
     var propertyType by remember { mutableStateOf("شقة") }
+    var propertyTypeExpanded by remember { mutableStateOf(false) }
     var listingType by remember { mutableStateOf("بيع") }
     var address by remember { mutableStateOf("") }
     var areaM2 by remember { mutableStateOf("") }
@@ -1245,7 +1246,14 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                         }
                         if (showPublishForm) {
                         OutlinedTextField(title, { title = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان الإعلان") })
-                        OutlinedTextField(propertyType, { propertyType = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نوع العقار") })
+                        ExposedDropdownMenuBox(expanded = propertyTypeExpanded, onExpandedChange = { propertyTypeExpanded = !propertyTypeExpanded }) {
+                            OutlinedTextField(value = propertyType, onValueChange = {}, readOnly = true, modifier = Modifier.menuAnchor().fillMaxWidth(), label = { Text("نوع العقار") }, trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = propertyTypeExpanded) })
+                            ExposedDropdownMenu(expanded = propertyTypeExpanded, onDismissRequest = { propertyTypeExpanded = false }) {
+                                listOf("شقة", "محل", "أرض زراعية", "أرض معدل البناء", "فيلا").forEach { option ->
+                                    DropdownMenuItem(text = { Text(option) }, onClick = { propertyType = option; propertyTypeExpanded = false })
+                                }
+                            }
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilterChip(selected = listingType == "بيع", onClick = { listingType = "بيع" }, label = { Text("بيع") })
                             FilterChip(selected = listingType == "إيجار", onClick = { listingType = "إيجار" }, label = { Text("إيجار") })
