@@ -563,8 +563,8 @@ private fun extractRecords(data:JSONObject,key:String):JSONArray {
 }
 
 private fun recordTitle(section:String,o:JSONObject,index:Int):String {
+    if(section=="duplicateAccounts") return if(o.optString("_kind")=="ip") "عنوان شبكة مشترك" else "جهاز مشترك"
     val keys=when(section) {
-        "duplicateAccounts" -> listOf(if(o.optString("_kind")=="ip") "عنوان شبكة مشترك" else "جهاز مشترك")
         "ads"->listOf("title","tag")
         "offices"->listOf("name")
         "popups"->listOf("title")
