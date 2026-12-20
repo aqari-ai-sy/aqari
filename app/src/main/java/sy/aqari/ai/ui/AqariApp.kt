@@ -3203,7 +3203,7 @@ private fun ReverseRequestsPage(
                                         Text("العرض الذي وصلك الإشعار بشأنه", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                     }
                                     Text(offer.optString("office_name", "مكتب عقاري"), color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                    Text(formatCurrencyAmount(offer.optString("price"), offer.optString("currency")) + " " + currencyLabel(offer.optString("currency", "USD")), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                                    Text(formatCurrencyAmount(offer.optString("price"), offer.optString("currency")) + " " + currencyLabel(offer.optString("currency")), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                                     if (offer.optString("description").isNotBlank()) Text(offer.optString("description"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 18.sp)
                                     when {
                                         accepted -> Text("هذا هو العرض الذي اخترته.", color = AqariGold, fontSize = 11.sp)
