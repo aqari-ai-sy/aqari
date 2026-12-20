@@ -127,6 +127,27 @@ private enum class AppPage(val title: String, val icon: ImageVector) {
     LEGAL_TOOLS("الأدوات العقارية القانونية", Icons.Outlined.Gavel)
 }
 
+private fun notificationDestination(type: String, targetPage: String): AppPage = when (targetPage.lowercase()) {
+    "complaints" -> AppPage.COMPLAINTS
+    "reverse", "reverse_requests", "requests" -> AppPage.REVERSE
+    "market", "property_market" -> AppPage.MARKET
+    "offices", "agency_directory" -> AppPage.OFFICES
+    "profile", "account" -> AppPage.PROFILE
+    "listings", "my_listings" -> AppPage.MY_LISTINGS
+    "app_download", "updates" -> AppPage.APP_DOWNLOAD
+    "notifications" -> AppPage.NOTIFICATIONS
+    else -> when {
+        type.startsWith("reverse_") -> AppPage.REVERSE
+        type == "complaint_reply" -> AppPage.COMPLAINTS
+        type.contains("update", ignoreCase = true) -> AppPage.APP_DOWNLOAD
+        type.contains("profile", ignoreCase = true) || type.contains("account", ignoreCase = true) -> AppPage.PROFILE
+        type.contains("listing", ignoreCase = true) -> AppPage.MY_LISTINGS
+        type.contains("office", ignoreCase = true) -> AppPage.OFFICES
+        type.contains("market", ignoreCase = true) || type.contains("property", ignoreCase = true) -> AppPage.MARKET
+        else -> AppPage.NOTIFICATIONS
+    }
+}
+
 private const val SUPPORT_PHONE = "963950509594"
 
 private fun formatRateTimestamp(raw: String): String {
@@ -254,21 +275,13 @@ fun AqariApp(
     notificationNavigationRequest: Int = 0,
     notificationRequestId: Long = 0L,
     notificationOfferId: Long = 0L,
-    notificationType: String = ""
+    notificationType: String = "",
+    notificationTargetPage: String = ""
 ) {
     var page by remember {
         mutableStateOf(
-            when {
-                notificationNavigationRequest <= 0 -> AppPage.HOME
-                notificationType.startsWith("reverse_") -> AppPage.REVERSE
-                notificationType == "complaint_reply" -> AppPage.COMPLAINTS
-                notificationType.contains("update", ignoreCase = true) -> AppPage.APP_DOWNLOAD
-                notificationType.contains("profile", ignoreCase = true) || notificationType.contains("account", ignoreCase = true) -> AppPage.PROFILE
-                notificationType.contains("listing", ignoreCase = true) -> AppPage.MY_LISTINGS
-                notificationType.contains("office", ignoreCase = true) -> AppPage.OFFICES
-                notificationType.contains("market", ignoreCase = true) || notificationType.contains("property", ignoreCase = true) -> AppPage.MARKET
-                else -> AppPage.NOTIFICATIONS
-            }
+            if (notificationNavigationRequest > 0) notificationDestination(notificationType, notificationTargetPage)
+            else AppPage.HOME
         )
     }
     val navigationHistory = remember { mutableStateListOf(page) }
@@ -288,17 +301,13 @@ fun AqariApp(
         mutableLongStateOf(if (notificationType == "reverse_offer_received" && notificationOfferId == 0L) notificationRequestId else notificationOfferId)
     }
     var deepLinkType by remember { mutableStateOf(notificationType) }
-    LaunchedEffect(notificationNavigationRequest, notificationRequestId, notificationOfferId, notificationType) {
+    LaunchedEffect(notificationNavigationRequest, notificationRequestId, notificationOfferId, notificationType, notificationTargetPage) {
         if (notificationNavigationRequest > 0) {
             val legacyOfferNotification = notificationType == "reverse_offer_received" && notificationOfferId == 0L
             deepLinkRequestId = if (legacyOfferNotification) 0L else notificationRequestId
             deepLinkOfferId = if (legacyOfferNotification) notificationRequestId else notificationOfferId
             deepLinkType = notificationType
-            page = when {
-                notificationType.startsWith("reverse_") -> AppPage.REVERSE
-                notificationType.contains("update", ignoreCase = true) -> AppPage.APP_DOWNLOAD
-                else -> AppPage.NOTIFICATIONS
-            }
+            page = notificationDestination(notificationType, notificationTargetPage)
         }
     }
     val context = LocalContext.current
@@ -664,12 +673,11 @@ fun AqariApp(
                                         deepLinkRequestId = notification.optLong("related_id")
                                         page = AppPage.COMPLAINTS
                                     }
-                                    type.contains("update", ignoreCase = true) || titleAndMessage.contains("تحديث التطبيق") || titleAndMessage.contains("إصدار جديد") -> page = AppPage.APP_DOWNLOAD
-                                    type.contains("profile", ignoreCase = true) || type.contains("account", ignoreCase = true) -> page = AppPage.PROFILE
-                                    type.contains("listing", ignoreCase = true) || titleAndMessage.contains("إعلانك") || titleAndMessage.contains("عقارك") -> page = AppPage.MY_LISTINGS
-                                    type.contains("office", ignoreCase = true) || titleAndMessage.contains("مكتب") -> page = AppPage.OFFICES
-                                    type.contains("market", ignoreCase = true) || type.contains("property", ignoreCase = true) || titleAndMessage.contains("السوق العقاري") -> page = AppPage.MARKET
-                                    else -> page = AppPage.NOTIFICATIONS
+                                    else -> {
+                                        deepLinkRequestId = notification.optLong("related_id")
+                                        deepLinkType = type
+                                        page = notificationDestination(type, notification.optString("target_page"))
+                                    }
                                 }
                             }
                             AppPage.REVERSE -> ReverseRequestsPage(
