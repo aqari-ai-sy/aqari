@@ -1124,6 +1124,7 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
     var city by remember { mutableStateOf("حماة") }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
+    var showPublishForm by remember { mutableStateOf(false) }
     var propertyImages by remember { mutableStateOf(listOf<String>()) }
     val scope = rememberCoroutineScope()
     val propertyImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
@@ -1240,6 +1241,10 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                     } else if (!commercialActivated) {
                         Text("يجب تفعيل العضوية التجارية بكود معتمد قبل النشر.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     } else {
+                        OutlinedButton(onClick = { showPublishForm = !showPublishForm }, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (showPublishForm) "إخفاء نموذج النشر" else "فتح نموذج نشر إعلان")
+                        }
+                        if (showPublishForm) {
                         OutlinedTextField(title, { title = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان الإعلان") })
                         OutlinedTextField(propertyType, { propertyType = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نوع العقار") })
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1273,10 +1278,11 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                                     .put("whatsapp", AqariApi.normalizePhone(contactPhone)).put("images", JSONArray().apply { propertyImages.forEach { put(it) } })
                                 val result = AqariApi.publishProperty(context, body)
                                 message = result.optString("message", result.optString("_error", "تعذر إرسال الإعلان"))
-                                if (result.optBoolean("success")) { title = ""; price = ""; description = ""; contactPhone = ""; address = ""; areaM2 = ""; floor = ""; finishing = ""; deedType = ""; propertyImages = emptyList(); load("") }
+                                if (result.optBoolean("success")) { title = ""; price = ""; description = ""; contactPhone = ""; address = ""; areaM2 = ""; floor = ""; finishing = ""; deedType = ""; propertyImages = emptyList(); showPublishForm = false; load("") }
                                 busy = false
                             }
                         }) { Text(if (busy) "جار الإرسال..." else "إرسال الإعلان للفحص الذكي") }
+                        }
                     }
                 }
             }
@@ -1291,6 +1297,7 @@ private fun OfficesPage(context: Context) {
     var error by remember { mutableStateOf("") }
     var search by remember { mutableStateOf("") }
     var governorate by remember { mutableStateOf("") }
+    var expandedOfficeKey by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     suspend fun reload(region: String) {
         loading = true
@@ -1344,10 +1351,17 @@ private fun OfficesPage(context: Context) {
                         }
                         Text("موثّق", color = AqariGold, fontSize = 10.sp)
                     }
-                    if (office.optString("address").isNotBlank()) Text("العنوان: ${office.optString("address")}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                    if (office.optString("description").isNotBlank()) Text(office.optString("description"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 19.sp)
-                    if (office.optString("working_hours").isNotBlank()) Text("الدوام: ${office.optString("working_hours")}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                    if (office.optString("contact_person").isNotBlank()) Text("المسؤول: ${office.optString("contact_person")}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                    if (office.optString("address").isNotBlank()) Text("العنوان: ${office.optString("address")}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 2)
+                    val officeKey = office.optString("id").ifBlank { office.optString("name") }
+                    val detailsExpanded = expandedOfficeKey == officeKey
+                    TextButton(onClick = { expandedOfficeKey = if (detailsExpanded) "" else officeKey }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp)) {
+                        Text(if (detailsExpanded) "إخفاء التفاصيل" else "تفاصيل المكتب", color = AqariGold, fontSize = 11.sp)
+                    }
+                    if (detailsExpanded) {
+                        if (office.optString("description").isNotBlank()) Text(office.optString("description"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 19.sp)
+                        if (office.optString("working_hours").isNotBlank()) Text("الدوام: ${office.optString("working_hours")}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                        if (office.optString("contact_person").isNotBlank()) Text("المسؤول: ${office.optString("contact_person")}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                    }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(enabled = phone.isNotBlank(), modifier = Modifier.weight(1f), onClick = {
                             runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) }
