@@ -1,6 +1,9 @@
 package sy.aqari.ai.admin
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -118,6 +121,7 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AdminApp(initialToken:String, initialRememberMe:Boolean, saveToken:(String,Boolean)->Unit) {
+    val context = LocalContext.current
     var token by remember { mutableStateOf(initialToken) }
     var rememberMe by remember { mutableStateOf(initialRememberMe) }
     var section by remember { mutableStateOf(sections.first()) }
@@ -163,6 +167,19 @@ private fun AdminApp(initialToken:String, initialRememberMe:Boolean, saveToken:(
                         }
                         Spacer(Modifier.height(16.dp))
                         Text("إدارة كاملة مرتبطة بالموقع والخادم",color=Muted,fontSize=12.sp)
+                        Spacer(Modifier.height(12.dp))
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/aqari-ai-sy/aqari")))},
+                                modifier=Modifier.weight(1f),
+                                contentPadding=PaddingValues(horizontal=8.dp,vertical=5.dp)
+                            ) { Icon(Icons.Default.Code,null,modifier=Modifier.size(15.dp));Spacer(Modifier.width(4.dp));Text("GitHub",fontSize=11.sp) }
+                            OutlinedButton(
+                                onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://dashboard.render.com/web/srv-dc3rar49v7es73d1p460")))},
+                                modifier=Modifier.weight(1f),
+                                contentPadding=PaddingValues(horizontal=8.dp,vertical=5.dp)
+                            ) { Icon(Icons.Default.Cloud,null,modifier=Modifier.size(15.dp));Spacer(Modifier.width(4.dp));Text("Render",fontSize=11.sp) }
+                        }
                     }
                     HorizontalDivider(color=Panel2)
                     LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(vertical=8.dp)) {
