@@ -1088,6 +1088,7 @@ private fun HomeFeature(title: String, detail: String, icon: ImageVector, onClic
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MarketPage(context: Context, role: AccountRole, commercialActivated: Boolean, onPublish: () -> Unit) {
     val properties = remember { mutableStateListOf<JSONObject>() }
