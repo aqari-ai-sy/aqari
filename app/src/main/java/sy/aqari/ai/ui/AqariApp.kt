@@ -4013,9 +4013,14 @@ private fun ComplaintsPage(context: Context, targetComplaintId: Long = 0L) {
 
     LaunchedEffect(Unit) { loadComplaintHistory() }
     val orderedComplaints = complaints.sortedByDescending { it.optLong("id") == targetComplaintId && targetComplaintId > 0L }
-    LaunchedEffect(targetComplaintId, complaints.size) {
-        if (targetComplaintId > 0L && orderedComplaints.isNotEmpty()) {
-            listState.animateScrollToItem(1)
+    LaunchedEffect(targetComplaintId, complaints.size, historyLoading, historyError) {
+        if (targetComplaintId > 0L && orderedComplaints.isNotEmpty() && AqariApi.hasSession(context)) {
+            val targetCardIndex = 1 +
+                (if (targetComplaintId > 0L) 1 else 0) +
+                1 +
+                (if (historyLoading) 1 else 0) +
+                (if (historyError.isNotBlank()) 1 else 0)
+            listState.animateScrollToItem(targetCardIndex)
         }
     }
 
