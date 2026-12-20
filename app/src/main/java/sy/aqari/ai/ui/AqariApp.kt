@@ -134,6 +134,7 @@ private fun notificationDestination(type: String, targetPage: String): AppPage =
     "offices", "agency_directory" -> AppPage.OFFICES
     "profile", "account" -> AppPage.PROFILE
     "listings", "my_listings" -> AppPage.MY_LISTINGS
+    "my_ads", "myads", "ads" -> AppPage.MY_ADS
     "app_download", "updates" -> AppPage.APP_DOWNLOAD
     "notifications" -> AppPage.NOTIFICATIONS
     else -> when {
@@ -142,6 +143,7 @@ private fun notificationDestination(type: String, targetPage: String): AppPage =
         type.contains("update", ignoreCase = true) -> AppPage.APP_DOWNLOAD
         type.contains("profile", ignoreCase = true) || type.contains("account", ignoreCase = true) -> AppPage.PROFILE
         type.contains("listing", ignoreCase = true) -> AppPage.MY_LISTINGS
+        type.startsWith("ad_") || type.contains("classified", ignoreCase = true) -> AppPage.MY_ADS
         type.contains("office", ignoreCase = true) -> AppPage.OFFICES
         type.contains("market", ignoreCase = true) || type.contains("property", ignoreCase = true) -> AppPage.MARKET
         else -> AppPage.NOTIFICATIONS
