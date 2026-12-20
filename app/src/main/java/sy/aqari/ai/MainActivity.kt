@@ -15,6 +15,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Image
@@ -90,14 +91,17 @@ class MainActivity : ComponentActivity() {
         setContent {
             AqariTheme {
                 var showSplash by remember { mutableStateOf(true) }
+                var initialDataLoaded by remember { mutableStateOf(false) }
                 val permissionLauncher = rememberLauncherForActivityResult(
                     ActivityResultContracts.RequestPermission()
                 ) { granted ->
                     if (granted) PushNotifications.register(this@MainActivity)
                 }
-                LaunchedEffect(Unit) {
-                    delay(5000L)
-                    showSplash = false
+                LaunchedEffect(initialDataLoaded) {
+                    if (initialDataLoaded) {
+                        delay(350L)
+                        showSplash = false
+                    }
                 }
                 LaunchedEffect(showSplash) {
                     if (!showSplash) {
@@ -110,12 +114,21 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
-                if (showSplash) {
-                    Box(Modifier.fillMaxSize()) { AqariSplashScreen() }
-                } else {
-                    Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), color = MaterialTheme.colorScheme.background) {
-                        AqariApp(notificationNavigationRequest, notificationRequestId, notificationOfferId, notificationType, notificationTargetPage)
+                Box(Modifier.fillMaxSize()) {
+                    Surface(
+                        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+                        color = MaterialTheme.colorScheme.background
+                    ) {
+                        AqariApp(
+                            notificationNavigationRequest,
+                            notificationRequestId,
+                            notificationOfferId,
+                            notificationType,
+                            notificationTargetPage,
+                            onInitialDataLoaded = { initialDataLoaded = true }
+                        )
                     }
+                    if (showSplash) AqariSplashScreen()
                 }
             }
         }
@@ -129,15 +142,10 @@ class MainActivity : ComponentActivity() {
 
 @androidx.compose.runtime.Composable
 private fun AqariSplashScreen() {
-    val progress by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = 1f,
-        animationSpec = tween(durationMillis = 5000, easing = androidx.compose.animation.core.LinearEasing),
-        label = "splash-progress"
-    )
     Box(
-        Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(Color(0xFF080A0D), Color(0xFF17130B), Color(0xFF080A0D)))
-        )
+        Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFF080A0D), Color(0xFF17130B), Color(0xFF080A0D))))
+            .clickable { }
     ) {
         Column(
             modifier = Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 38.dp),
@@ -155,7 +163,6 @@ private fun AqariSplashScreen() {
             Text("عقاري AI", color = Color(0xFFE5C77A), fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
             Text("جاري تحميل المعلومات...", color = Color(0xFFE8D9B4), fontSize = 14.sp, fontWeight = FontWeight.Medium)
             androidx.compose.material3.LinearProgressIndicator(
-                progress = progress,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(5.dp),
                 color = Color(0xFFD6B45A),
                 trackColor = Color(0x665D4B2C)
