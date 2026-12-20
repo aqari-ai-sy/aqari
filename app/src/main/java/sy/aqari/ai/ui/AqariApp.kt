@@ -2197,7 +2197,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
             }
             val levelNames = listOf(
                 "ordinary" to "عادي",
-                "medium" to "متوسط",
+                "medium" to "وسط",
                 "premium" to "ممتاز",
                 "super_deluxe" to "سوبر ديلوكس"
             )
