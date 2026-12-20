@@ -106,8 +106,6 @@ class MainActivity : ComponentActivity() {
                 }
                 LaunchedEffect(showSplash) {
                     if (!showSplash) {
-                        delay(6500L)
-                        welcomeGateAllowed = true
                         if (Build.VERSION.SDK_INT >= 33 &&
                             ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
                         ) {
@@ -115,6 +113,8 @@ class MainActivity : ComponentActivity() {
                         } else {
                             PushNotifications.register(this@MainActivity)
                         }
+                        delay(6500L)
+                        welcomeGateAllowed = true
                     }
                 }
                 Box(Modifier.fillMaxSize()) {
