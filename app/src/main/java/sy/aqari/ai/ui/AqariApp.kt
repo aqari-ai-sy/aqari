@@ -2335,8 +2335,8 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                                     adError = response.optString("_error", "تعذر إنشاء الإعلانات.")
                                 } else {
                                     val array = response.optJSONArray("ads")
-                                    adResults = if (array == null) emptyList() else
-                                        (0 until minOf(array.length(), 5)).map { array.optString(it).trim() }.filter { it.isNotBlank() }
+                                    adResults = if (array == null || array.length() == 0) emptyList() else
+                                        listOf(array.optString(0).trim()).filter { it.isNotBlank() }
                                     if (adResults.isEmpty()) adError = "لم تصل نسخ إعلانية من الخادم."
                                 }
                             } catch (error: Exception) {
@@ -2345,7 +2345,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                                 busy = false
                             }
                         }
-                    }) { Text(if (busy) "جار الإنشاء..." else "إنشاء 5 نماذج إعلانية") }
+                    }) { Text(if (busy) "جار الإنشاء..." else "إنشاء الإعلان") }
                     if (adError.isNotBlank()) Text(adError, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                     adResults.forEachIndexed { index, ad ->
                         Card(
@@ -2353,7 +2353,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("النموذج ${index + 1}", color = AqariGold, fontWeight = FontWeight.Bold)
+                                Text("النموذج الإعلاني المقترح", color = AqariGold, fontWeight = FontWeight.Bold)
                                 Text(ad, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, lineHeight = 20.sp)
                                 OutlinedButton(
                                     onClick = { clipboard.setText(AnnotatedString(ad)) },
