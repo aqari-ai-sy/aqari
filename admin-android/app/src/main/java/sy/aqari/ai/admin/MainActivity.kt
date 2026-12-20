@@ -484,13 +484,25 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
                         send("/api/admin/reverse-requests/"+item.optString("id")+"/action",body)
                     } } }
                     "duplicateAccounts" -> { { action -> scope.launch {
+                        val parts=action.split("#",limit=2)
+                        val actionName=parts[0]
+                        val durationValue=parts.getOrNull(1).orEmpty()
+                        val duration:Any=if(durationValue=="permanent") JSONObject.NULL else durationValue.toIntOrNull() ?: 24
                         val isIp=item.optString("_kind")=="ip"
-                        if(action=="block_ip" && isIp) {
-                            send("/api/admin/duplicate-accounts/ip/"+item.optString("ip_hash")+"/control",JSONObject().put("reason","حظر إداري بسبب مشاركة عنوان الشبكة").put("durationHours",JSONObject.NULL))
-                        } else {
-                            val path=if(isIp) "/api/admin/duplicate-accounts/ip/"+item.optString("ip_hash")+"/warn" else "/api/admin/duplicate-accounts/"+item.optString("device_hash")+"/warn"
-                            val message=item.optString("_warningTemplate").ifBlank { "تنبيه من إدارة عقاري AI: رصد النظام نشاطاً مشتركاً بين عدة حسابات. يرجى مراجعة سياسة استخدام الحسابات." }
-                            send(path,JSONObject().put("message",message))
+                        when(actionName) {
+                            "block_ip" -> send(
+                                "/api/admin/duplicate-accounts/ip/"+item.optString("ip_hash")+"/control",
+                                JSONObject().put("reason","حظر إداري بسبب مشاركة عنوان الشبكة").put("durationHours",duration)
+                            )
+                            "block_device" -> send(
+                                "/api/admin/duplicate-accounts/"+item.optString("device_hash")+"/control",
+                                JSONObject().put("blocked",true).put("reason","حظر إداري بسبب ارتباط عدة حسابات بالجهاز").put("durationHours",duration)
+                            )
+                            else -> {
+                                val path=if(isIp) "/api/admin/duplicate-accounts/ip/"+item.optString("ip_hash")+"/warn" else "/api/admin/duplicate-accounts/"+item.optString("device_hash")+"/warn"
+                                val message=item.optString("_warningTemplate").ifBlank { "تنبيه من إدارة عقاري AI: رصد النظام نشاطاً مشتركاً بين عدة حسابات. يرجى مراجعة سياسة استخدام الحسابات." }
+                                send(path,JSONObject().put("message",message))
+                            }
                         }
                     } } }
                     "ai" -> { { _ -> scope.launch { send("/api/admin/ai-activity/read",JSONObject()) } } }
@@ -552,6 +564,7 @@ private fun extractRecords(data:JSONObject,key:String):JSONArray {
 
 private fun recordTitle(section:String,o:JSONObject,index:Int):String {
     val keys=when(section) {
+        "duplicateAccounts" -> listOf(if(o.optString("_kind")=="ip") "عنوان شبكة مشترك" else "جهاز مشترك")
         "ads"->listOf("title","tag")
         "offices"->listOf("name")
         "popups"->listOf("title")
@@ -594,6 +607,8 @@ private fun RecordCard(title:String,item:JSONObject,section:String,onEdit:(()->U
         else->false
     }
     var confirmDelete by remember(item.optString("id")) { mutableStateOf(false) }
+    var showDuplicateBlockDialog by remember(item.optString("id")) { mutableStateOf(false) }
+    var blockDuration by remember(item.optString("id")) { mutableStateOf("24") }
     Card(Modifier.fillMaxWidth(),shape=RoundedCornerShape(16.dp),colors=CardDefaults.cardColors(containerColor=Panel)) {
         Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(7.dp)) {
             Row(verticalAlignment=Alignment.Top) {
@@ -664,14 +679,18 @@ private fun RecordCard(title:String,item:JSONObject,section:String,onEdit:(()->U
                 Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(7.dp),verticalAlignment=Alignment.CenterVertically) {
                     if(onEdit!=null) OutlinedButton(onClick=onEdit,contentPadding=PaddingValues(horizontal=9.dp,vertical=5.dp)) { Icon(Icons.Default.Edit,null,modifier=Modifier.size(14.dp));Text("تعديل",fontSize=11.sp) }
                     if(onToggle!=null) {
-                        val toggleLabel=when(section) {
-                            "duplicateAccounts" -> if(active) "رفع الحظر" else "حظر الجهاز"
-                            "users","businessAccounts" -> if(active) "إيقاف الحساب" else "تفعيل الحساب"
-                            "ads","popups" -> if(active) "إيقاف" else "نشر"
-                            "offices" -> if(active) "إخفاء" else "إظهار"
-                            else -> if(active) "إيقاف" else "تفعيل"
+                        if(section=="duplicateAccounts" && !active) {
+                            OutlinedButton(onClick={showDuplicateBlockDialog=true},contentPadding=PaddingValues(horizontal=9.dp,vertical=5.dp)) { Text("حظر الجهاز",fontSize=11.sp) }
+                        } else {
+                            val toggleLabel=when(section) {
+                                "duplicateAccounts" -> "رفع الحظر"
+                                "users","businessAccounts" -> if(active) "إيقاف الحساب" else "تفعيل الحساب"
+                                "ads","popups" -> if(active) "إيقاف" else "نشر"
+                                "offices" -> if(active) "إخفاء" else "إظهار"
+                                else -> if(active) "إيقاف" else "تفعيل"
+                            }
+                            OutlinedButton(onClick={onToggle(!active)},contentPadding=PaddingValues(horizontal=9.dp,vertical=5.dp)) { Text(toggleLabel,fontSize=11.sp) }
                         }
-                        OutlinedButton(onClick={onToggle(!active)},contentPadding=PaddingValues(horizontal=9.dp,vertical=5.dp)) { Text(toggleLabel,fontSize=11.sp) }
                     }
                     if(onDelete!=null) OutlinedButton(onClick={confirmDelete=true},colors=ButtonDefaults.outlinedButtonColors(contentColor=Red),contentPadding=PaddingValues(horizontal=9.dp,vertical=5.dp)) { Icon(Icons.Default.Delete,null,modifier=Modifier.size(14.dp));Text("حذف",fontSize=11.sp) }
                 }
@@ -688,7 +707,7 @@ private fun RecordCard(title:String,item:JSONObject,section:String,onEdit:(()->U
                             }
                         }
                         "duplicateAccounts" -> Row(horizontalArrangement=Arrangement.spacedBy(4.dp)) {
-                            if(item.optString("_kind")=="ip") TextButton(onClick={onAction("block_ip")}) { Text("حظر الحسابات المرتبطة",color=Red,fontSize=10.sp) }
+                            if(item.optString("_kind")=="ip") TextButton(onClick={showDuplicateBlockDialog=true}) { Text("حظر الحسابات المرتبطة",color=Red,fontSize=10.sp) }
                             TextButton(onClick={onAction("warn")}) { Text("إرسال تحذير للمستخدمين",fontSize=10.sp) }
                         }
                         "users","businessAccounts" -> TextButton(onClick={onAction("suspend")}) { Text("تعليق لمدة 24 ساعة",fontSize=10.sp) }
@@ -698,6 +717,33 @@ private fun RecordCard(title:String,item:JSONObject,section:String,onEdit:(()->U
                 }
             }
         }
+    }
+    if(showDuplicateBlockDialog && section=="duplicateAccounts") {
+        val durationOptions=listOf("24" to "24 ساعة","168" to "7 أيام","720" to "30 يوماً","permanent" to "دائم")
+        val isIp=item.optString("_kind")=="ip"
+        AlertDialog(
+            onDismissRequest={showDuplicateBlockDialog=false},
+            title={Text(if(isIp) "حظر الحسابات المرتبطة بالشبكة" else "حظر الجهاز المشترك",color=Gold,fontWeight=FontWeight.Bold)},
+            text={
+                Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                    Text("اختر مدة الحظر. يمكنك رفع الحظر لاحقاً من بطاقة الجهاز.",color=Muted,fontSize=12.sp,lineHeight=18.sp)
+                    durationOptions.forEach { (value,label) ->
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            RadioButton(selected=blockDuration==value,onClick={blockDuration=value})
+                            Text(label,color=Color.White,fontSize=12.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton={
+                Button(onClick={
+                    onAction?.invoke((if(isIp) "block_ip#" else "block_device#")+blockDuration)
+                    showDuplicateBlockDialog=false
+                },colors=ButtonDefaults.buttonColors(containerColor=Red,contentColor=Color.White)) { Text("تأكيد الحظر") }
+            },
+            dismissButton={TextButton(onClick={showDuplicateBlockDialog=false}) { Text("إلغاء",color=Muted) }},
+            containerColor=Panel
+        )
     }
     if(confirmDelete) {
         AlertDialog(
@@ -1127,15 +1173,17 @@ private fun NoticeCard(message:String) {
 
 @Composable
 private fun StatusPill(text:String) {
-    val good=text.contains("منشور")||text.contains("ظاهر")||text.contains("مفعّل")||text.contains("approved")||text.contains("resolved")
-    Surface(color=(if(good) Green else Blue).copy(alpha=0.14f),shape=RoundedCornerShape(30.dp)) {
-        Text(text,color=if(good) Green else Blue,fontSize=10.sp,modifier=Modifier.padding(horizontal=9.dp,vertical=5.dp))
+    val bad=text.contains("محظور")||text.contains("موقوف")||text.contains("مرفوض")||text.contains("مخفي")
+    val good=text.contains("منشور")||text.contains("ظاهر")||text.contains("مفعّل")||text.contains("موثّق")||text.contains("approved")||text.contains("resolved")
+    val color=if(bad) Red else if(good) Green else Blue
+    Surface(color=color.copy(alpha=0.14f),shape=RoundedCornerShape(30.dp)) {
+        Text(text,color=color,fontSize=10.sp,modifier=Modifier.padding(horizontal=9.dp,vertical=5.dp))
     }
 }
 
 private fun defaultRecord(section:String):JSONObject = when(section) {
-    "ads" -> JSONObject().put("tag","إعلان").put("title","").put("description","").put("button_text","اعرف المزيد").put("target_url","https://").put("active",true).put("sort_order",0).put("duration_days",30)
-    "offices" -> JSONObject().put("name","").put("phone","").put("alternate_phone","").put("whatsapp","").put("region","").put("address","").put("contact_person","").put("email","").put("website","").put("facebook_url","").put("instagram_url","").put("map_url","").put("working_hours","").put("description","").put("is_verified",true).put("is_featured",false)
+    "ads" -> JSONObject().put("tag","إعلان").put("title","").put("description","").put("image_url","").put("button_text","اعرف المزيد").put("target_url","https://").put("active",true).put("sort_order",0).put("duration_days",30)
+    "offices" -> JSONObject().put("name","").put("phone","").put("alternate_phone","").put("whatsapp","").put("region","").put("address","").put("contact_person","").put("email","").put("website","").put("facebook_url","").put("instagram_url","").put("map_url","").put("logo_url","").put("working_hours","").put("description","").put("is_verified",true).put("is_featured",false)
     "popups" -> JSONObject().put("title","").put("message","").put("image_url","").put("button_text","اعرف المزيد").put("target_url","").put("page_scope","all").put("delay_seconds",2).put("duration_seconds",10).put("repeat_interval_seconds",20).put("frequency","once_per_session").put("active",true)
     "releases" -> JSONObject().put("version","").put("title","").put("notes","").put("release_type","stable").put("published",true)
     "market" -> JSONObject().put("title","").put("property_type","شقة").put("listing_type","بيع").put("governorate","").put("city","").put("address","").put("area_m2",0).put("price",0).put("currency","SYP_NEW").put("description","").put("contact_name","").put("contact_phone","").put("whatsapp","").put("images",JSONArray())
@@ -1159,6 +1207,10 @@ private fun displayStatus(s:String):String = when(s) {
 
 private val labels=mapOf(
     "id" to "المعرّف","name" to "الاسم","title" to "العنوان","description" to "الوصف","message" to "الرسالة",
+    "image_url" to "رابط صورة الإعلان","logo_url" to "رابط شعار المكتب","target_url" to "الرابط عند الضغط","button_text" to "نص الزر",
+    "sort_order" to "ترتيب الظهور","duration_days" to "مدة العرض بالأيام","page_scope" to "مكان الظهور",
+    "delay_seconds" to "تأخير الظهور بالثواني","duration_seconds" to "مدة العرض بالثواني","repeat_interval_seconds" to "الفاصل بين مرات الظهور",
+    "frequency" to "تكرار الظهور","phone_count" to "عدد الحسابات المرتبطة","phones" to "أرقام الحسابات","platforms" to "أنواع الأجهزة","last_seen" to "آخر نشاط",
     "status" to "الحالة","type" to "النوع","created_at" to "تاريخ الإنشاء","updated_at" to "آخر تحديث",
     "phone" to "الهاتف","alternate_phone" to "هاتف بديل","whatsapp" to "واتساب","email" to "البريد الإلكتروني",
     "username" to "اسم المستخدم","role" to "الصلاحية","active" to "التفعيل","enabled" to "التفعيل",
@@ -1197,7 +1249,7 @@ private fun formatValue(key:String,value:Any?):String {
     if(value==null||value===JSONObject.NULL) return "—"
     if(value is Boolean) return if(value) "نعم" else "لا"
     val raw=value.toString()
-    if(raw=="USD") return "دولار"
+    if(raw=="USD") return "عملة سابقة غير معتمدة"
     if(raw=="SYP") return "ليرة سورية"
     if(raw=="SYP_NEW") return "ليرة سورية جديدة"
     if(raw=="SYP_OLD") return "ليرة سورية قديمة"
