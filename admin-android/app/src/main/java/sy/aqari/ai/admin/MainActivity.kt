@@ -1,6 +1,9 @@
 package sy.aqari.ai.admin
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -100,7 +103,15 @@ class MainActivity : ComponentActivity() {
         setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             MaterialTheme(colorScheme=darkColorScheme(primary=Gold,secondary=Gold,background=Bg,surface=Panel,onPrimary=Color.Black,onBackground=Color.White,onSurface=Color.White)) {
-                AdminApp(prefs.getString("token","").orEmpty()) { prefs.edit().putString("token",it).apply() }
+                AdminApp(
+                    initialToken = prefs.getString("token","").orEmpty(),
+                    initialRememberMe = prefs.getBoolean("remember_admin_session", true)
+                ) { token, remember ->
+                    prefs.edit()
+                        .putString("token", if (remember) token else "")
+                        .putBoolean("remember_admin_session", remember)
+                        .apply()
+                }
             }
             }
         }
@@ -109,8 +120,10 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AdminApp(initialToken:String, saveToken:(String)->Unit) {
+private fun AdminApp(initialToken:String, initialRememberMe:Boolean, saveToken:(String,Boolean)->Unit) {
+    val context = LocalContext.current
     var token by remember { mutableStateOf(initialToken) }
+    var rememberMe by remember { mutableStateOf(initialRememberMe) }
     var section by remember { mutableStateOf(sections.first()) }
     var refresh by remember { mutableIntStateOf(0) }
     var drawer by remember { mutableStateOf(false) }
@@ -124,14 +137,14 @@ private fun AdminApp(initialToken:String, saveToken:(String)->Unit) {
     val scope = rememberCoroutineScope()
 
     if (token.isBlank()) {
-        LoginPage(username,password,loginError,busy,{username=it},{password=it}) {
+        LoginPage(username,password,loginError,busy,rememberMe,{rememberMe=it},{username=it},{password=it}) {
             busy=true; loginError=""
             scope.launch {
                 try {
                     val result=api.request("/api/admin/login","", "POST",JSONObject().put("username",username.trim()).put("password",password))
                     val newToken=result.optString("token")
                     if(newToken.isBlank()) throw IllegalStateException("لم يصل رمز الدخول من الخادم")
-                    token=newToken; saveToken(newToken); password=""
+                    token=newToken; saveToken(newToken,rememberMe); password=""
                 } catch(e:Exception) { loginError=e.message ?: "تعذر تسجيل الدخول" }
                 finally { busy=false }
             }
@@ -154,6 +167,19 @@ private fun AdminApp(initialToken:String, saveToken:(String)->Unit) {
                         }
                         Spacer(Modifier.height(16.dp))
                         Text("إدارة كاملة مرتبطة بالموقع والخادم",color=Muted,fontSize=12.sp)
+                        Spacer(Modifier.height(12.dp))
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://github.com/aqari-ai-sy/aqari")))},
+                                modifier=Modifier.weight(1f),
+                                contentPadding=PaddingValues(horizontal=8.dp,vertical=5.dp)
+                            ) { Icon(Icons.Default.Code,null,modifier=Modifier.size(15.dp));Spacer(Modifier.width(4.dp));Text("GitHub",fontSize=11.sp) }
+                            OutlinedButton(
+                                onClick={context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse("https://dashboard.render.com/web/srv-dc3rar49v7es73d1p460")))},
+                                modifier=Modifier.weight(1f),
+                                contentPadding=PaddingValues(horizontal=8.dp,vertical=5.dp)
+                            ) { Icon(Icons.Default.Cloud,null,modifier=Modifier.size(15.dp));Spacer(Modifier.width(4.dp));Text("Render",fontSize=11.sp) }
+                        }
                     }
                     HorizontalDivider(color=Panel2)
                     LazyColumn(Modifier.weight(1f),contentPadding=PaddingValues(vertical=8.dp)) {
@@ -173,7 +199,7 @@ private fun AdminApp(initialToken:String, saveToken:(String)->Unit) {
                         icon={Icon(Icons.Default.Logout,null,tint=Red)},
                         label={Text("تسجيل الخروج",color=Red)},
                         selected=false,
-                        onClick={token="";saveToken("");drawer=false},
+                        onClick={token="";saveToken("",rememberMe);drawer=false},
                         modifier=Modifier.padding(10.dp)
                     )
                 }
@@ -200,7 +226,7 @@ private fun AdminApp(initialToken:String, saveToken:(String)->Unit) {
 }
 
 @Composable
-private fun LoginPage(user:String,pass:String,error:String,busy:Boolean,onUser:(String)->Unit,onPass:(String)->Unit,onLogin:()->Unit) {
+private fun LoginPage(user:String,pass:String,error:String,busy:Boolean,rememberMe:Boolean,onRememberMe:(Boolean)->Unit,onUser:(String)->Unit,onPass:(String)->Unit,onLogin:()->Unit) {
     Box(Modifier.fillMaxSize().background(Bg).padding(22.dp),contentAlignment=Alignment.Center) {
         Column(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(24.dp)).padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally) {
             Surface(color=GoldDark,shape=RoundedCornerShape(18.dp),modifier=Modifier.size(68.dp)) {
@@ -213,6 +239,10 @@ private fun LoginPage(user:String,pass:String,error:String,busy:Boolean,onUser:(
             OutlinedTextField(user,onUser,label={Text("اسم المستخدم")},singleLine=true,modifier=Modifier.fillMaxWidth())
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(pass,onPass,label={Text("كلمة المرور")},singleLine=true,visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
+            Row(Modifier.fillMaxWidth().padding(top=8.dp),verticalAlignment=Alignment.CenterVertically) {
+                Checkbox(checked=rememberMe,onCheckedChange=onRememberMe,colors=CheckboxDefaults.colors(checkedColor=Gold))
+                Text("تذكرني على هذا الجهاز",color=Muted,fontSize=12.sp)
+            }
             if(error.isNotBlank()) Text(error,color=Red,fontSize=12.sp,modifier=Modifier.padding(top=10.dp))
             Spacer(Modifier.height(18.dp))
             Button(onClick=onLogin,enabled=!busy&&user.isNotBlank()&&pass.isNotBlank(),modifier=Modifier.fillMaxWidth().height(52.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Color.Black)) {
@@ -255,7 +285,10 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
         actionBusy=true;notice=""
         try {
             val result=api.request(path,token,method,body)
-            notice=result.optString("message","تم تنفيذ العملية بنجاح.")
+            notice=if(path.startsWith("/api/admin/complaints/") && body.optString("admin_reply").isNotBlank()) {
+                if(result.optBoolean("notification_sent")) "تم حفظ الرد وإرسال إشعار لصاحب الشكوى على رقم هاتفه."
+                else "تم حفظ الرد، لكن لم يتوفر رقم هاتف صالح لإرسال الإشعار."
+            } else result.optString("message","تم تنفيذ العملية بنجاح.")
             load()
         } catch(e:Exception) { notice=e.message ?: "تعذر تنفيذ العملية" }
         finally { actionBusy=false }
@@ -646,6 +679,56 @@ private fun coerceValue(old:Any?,text:String):Any {
     return text
 }
 
+private val bannerColorChoices = listOf(
+    "#251b11" to "أسود ذهبي",
+    "#090B10" to "أسود داكن",
+    "#202A35" to "كحلي",
+    "#26352B" to "أخضر داكن",
+    "#3A2630" to "عنابي",
+    "#F4E7C7" to "عاجي",
+    "#FFFFFF" to "أبيض",
+    "#D6B45A" to "ذهبي",
+    "#E5A15B" to "برتقالي",
+    "#5B83B8" to "أزرق"
+)
+
+private fun bannerColor(value:String):Color {
+    if(value.equals("transparent",true)) return Color.Transparent
+    return runCatching { Color(android.graphics.Color.parseColor(value)) }.getOrDefault(Color(0xFF251B11))
+}
+
+@Composable
+private fun BannerColorPicker(label:String,value:String,allowTransparent:Boolean,onSelect:(String)->Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val choices = if(allowTransparent) listOf("transparent" to "شفاف") + bannerColorChoices else bannerColorChoices
+    val selectedName = choices.firstOrNull { it.first.equals(value,true) }?.second ?: value
+    Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
+        Text(label,color=Muted,fontSize=11.sp,fontWeight=FontWeight.SemiBold)
+        Box {
+            OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    Surface(color=bannerColor(value),shape=RoundedCornerShape(5.dp),modifier=Modifier.size(22.dp),border=androidx.compose.foundation.BorderStroke(1.dp,Muted)) {}
+                    Text(selectedName,modifier=Modifier.weight(1f),color=Color.White)
+                    Icon(Icons.Default.ArrowDropDown,null,tint=Gold)
+                }
+            }
+            DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}) {
+                choices.forEach { (hex,name) ->
+                    DropdownMenuItem(
+                        text={
+                            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                                Surface(color=bannerColor(hex),shape=RoundedCornerShape(5.dp),modifier=Modifier.size(20.dp),border=androidx.compose.foundation.BorderStroke(1.dp,Muted)) {}
+                                Text(name,color=Color.White)
+                            }
+                        },
+                        onClick={onSelect(hex);expanded=false}
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun BannerEditor(value:JSONObject,busy:Boolean,onSave:(JSONObject)->Unit) {
     var message by remember(value) { mutableStateOf(value.optString("message")) }
@@ -656,8 +739,15 @@ private fun BannerEditor(value:JSONObject,busy:Boolean,onSave:(JSONObject)->Unit
     EditorCard("إعدادات الشريط المتحرك") {
         OutlinedTextField(message,{message=it},label={Text("نص الشريط")},modifier=Modifier.fillMaxWidth(),minLines=2)
         OutlinedTextField(speed,{speed=it},label={Text("سرعة الحركة بالثواني")},modifier=Modifier.fillMaxWidth())
-        OutlinedTextField(bg,{bg=it},label={Text("لون الخلفية HEX أو transparent")},modifier=Modifier.fillMaxWidth())
-        OutlinedTextField(fg,{fg=it},label={Text("لون النص HEX")},modifier=Modifier.fillMaxWidth())
+        BannerColorPicker("لون خلفية الشريط",bg,true){bg=it}
+        BannerColorPicker("لون النص",fg,false){fg=it}
+        Column(Modifier.fillMaxWidth().background(Panel2,RoundedCornerShape(12.dp)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+            Text("معاينة مباشرة",color=Muted,fontSize=10.sp)
+            Box(Modifier.fillMaxWidth().background(bannerColor(bg),RoundedCornerShape(8.dp)).padding(14.dp)) {
+                Text(message.ifBlank { "عقاري AI — المستشار العقاري الذكي" },color=bannerColor(fg),fontWeight=FontWeight.Bold,fontSize=13.sp)
+            }
+            if(bg=="transparent") Text("الخلفية شفافة وستظهر فوق لون الواجهة.",color=Muted,fontSize=10.sp)
+        }
         CheckLine("الشريط مفعّل",enabled){enabled=it}
         SaveButton(busy){onSave(JSONObject().put("message",message).put("speed_seconds",speed.toIntOrNull()?:20).put("enabled",enabled).put("background_color",bg).put("text_color",fg))}
     }
@@ -679,24 +769,46 @@ private fun CladdingEditor(value:JSONObject,busy:Boolean,onSave:(JSONObject)->Un
     val levels=listOf("ordinary" to "عادي","medium" to "متوسط","premium" to "ممتاز","super_deluxe" to "سوبر ديلوكس")
     val fields=remember(value) { levels.associate { it.first to (value.optJSONObject(it.first) ?: JSONObject()) } }
     val prices=remember(value) { levels.associate { it.first to mutableStateOf(fields[it.first]?.optString("price").orEmpty()) } }
-    val currencies=remember(value) { levels.associate { it.first to mutableStateOf(fields[it.first]?.optString("currency","USD") ?: "USD") } }
-    EditorCard("أسعار الإكساء") {
+    val confirmed=remember(value) { levels.associate { it.first to mutableStateOf(false) } }
+    EditorCard("أسعار الإكساء · الليرة السورية الجديدة فقط") {
+        Text(
+            "قد تكون الأسعار المحفوظة سابقاً بالدولار أو بالليرة القديمة. أدخل القيمة الصحيحة بالليرة السورية الجديدة لكل مستوى، ثم أكّدها قبل الحفظ.",
+            color=Red,fontSize=11.sp,lineHeight=18.sp
+        )
         levels.forEach { (key,label) ->
             Text(label,color=Gold,fontWeight=FontWeight.Bold)
-            OutlinedTextField(prices[key]!!.value,{prices[key]!!.value=it},label={Text("السعر")},modifier=Modifier.fillMaxWidth())
-            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected=currencies[key]!!.value=="USD",onClick={currencies[key]!!.value="USD"},label={Text("دولار")})
-                FilterChip(selected=currencies[key]!!.value=="SYP",onClick={currencies[key]!!.value="SYP"},label={Text("ليرة سورية")})
+            OutlinedTextField(
+                prices[key]!!.value,
+                { prices[key]!!.value=it; confirmed[key]!!.value=false },
+                label={Text("السعر بالليرة السورية الجديدة")},
+                modifier=Modifier.fillMaxWidth()
+            )
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Checkbox(
+                    checked=confirmed[key]!!.value,
+                    onCheckedChange={confirmed[key]!!.value=it},
+                    colors=CheckboxDefaults.colors(checkedColor=Gold)
+                )
+                Text("أؤكد أن السعر أعلاه بالليرة السورية الجديدة",color=Muted,fontSize=11.sp)
             }
         }
-        SaveButton(busy) {
-            val body=JSONObject()
-            levels.forEach { (key,_) -> body.put(key,JSONObject().put("price",prices[key]!!.value.toDoubleOrNull()?:0.0).put("currency",currencies[key]!!.value)) }
-            onSave(body)
+        Button(
+            onClick={
+                val body=JSONObject()
+                levels.forEach { (key,_) ->
+                    body.put(key,JSONObject().put("price",prices[key]!!.value.toDoubleOrNull()?:0.0).put("currency","SYP_NEW"))
+                }
+                onSave(body)
+            },
+            enabled=!busy && levels.all { (key,_) -> prices[key]!!.value.toDoubleOrNull()?.let { it > 0 } == true && confirmed[key]!!.value },
+            modifier=Modifier.fillMaxWidth(),
+            colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Color.Black)
+        ) {
+            if(busy) CircularProgressIndicator(modifier=Modifier.size(18.dp),strokeWidth=2.dp,color=Color.Black)
+            else Text("حفظ أسعار الليرة الجديدة")
         }
     }
 }
-
 @Composable
 private fun AiControlsEditor(value:JSONObject,busy:Boolean,onSave:(JSONObject)->Unit) {
     var edit by remember(value) { mutableStateOf(value.optBoolean("allowEdit")) }
