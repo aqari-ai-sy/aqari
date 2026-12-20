@@ -217,6 +217,9 @@ object AqariApi {
         .put("message", message).put("category", category).put("email", email)
         .put("attachment_data_url", attachmentDataUrl))
 
+    suspend fun myComplaints(context: Context): JSONObject =
+        request(context, "/api/my/complaints", authenticated = true)
+
     suspend fun generateAd(context: Context, area: String, specs: String, price: String): JSONObject =
         request(context, "/api/generate-ad", "POST", JSONObject().put("area", area).put("specs", specs).put("price", price))
     suspend fun generateContract(context: Context, type: String, details: String): JSONObject =
