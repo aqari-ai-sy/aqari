@@ -625,7 +625,7 @@ private fun RecordCard(title:String,item:JSONObject,section:String,onEdit:(()->U
                 }
                 val state=when {
                     item.has("blocked") -> if(item.optBoolean("blocked")) "محظور" else "غير محظور"
-                    item.optBoolean("is_suspended")->"موقوف"
+                    item.has("is_suspended") -> if(item.optBoolean("is_suspended")) "موقوف" else "نشط"
                     item.has("active")->if(active)"مفعّل" else "متوقف"
                     item.has("is_verified")->if(active)"موثّق" else "غير موثّق"
                     item.has("status")->displayStatus(item.optString("status"))
@@ -1197,7 +1197,7 @@ private fun NoticeCard(message:String) {
 @Composable
 private fun StatusPill(text:String) {
     val bad=text.contains("محظور")||text.contains("موقوف")||text.contains("مرفوض")||text.contains("مخفي")
-    val good=text.contains("منشور")||text.contains("ظاهر")||text.contains("مفعّل")||text.contains("موثّق")||text.contains("approved")||text.contains("resolved")
+    val good=text.contains("منشور")||text.contains("ظاهر")||text.contains("مفعّل")||text.contains("موثّق")||text.contains("نشط")||text.contains("approved")||text.contains("resolved")
     val color=if(bad) Red else if(good) Green else Blue
     Surface(color=color.copy(alpha=0.14f),shape=RoundedCornerShape(30.dp)) {
         Text(text,color=color,fontSize=10.sp,modifier=Modifier.padding(horizontal=9.dp,vertical=5.dp))
