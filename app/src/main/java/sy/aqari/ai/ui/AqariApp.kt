@@ -331,6 +331,14 @@ fun AqariApp(
     var activePopup by remember { mutableStateOf<JSONObject?>(null) }
     val seenPopupSession = remember { mutableSetOf<String>() }
     val preferenceStore = remember(context) { context.getSharedPreferences("aqari-native-preferences", Context.MODE_PRIVATE) }
+    var showWelcomeGate by remember(context) {
+        mutableStateOf(
+            notificationNavigationRequest <= 0 &&
+                !AqariApi.hasSession(context) &&
+                !preferenceStore.getBoolean("welcome_gate_seen", false)
+        )
+    }
+    var openRegisterOnProfile by remember { mutableStateOf(false) }
     var devicePerformance by remember { mutableStateOf(preferenceStore.getString("device_performance", "strong") ?: "strong") }
     var musicDisabled by remember { mutableStateOf(preferenceStore.getBoolean("disable_background_music", false)) }
     var fontSize by remember { mutableStateOf(preferenceStore.getFloat("font_size", 14f).coerceIn(12f, 34f)) }
@@ -648,7 +656,9 @@ fun AqariApp(
                                     navigationHistory.add(AppPage.HOME)
                                     page = AppPage.HOME
                                 },
-                                onAccountDeleted = { page = AppPage.HOME }
+                                onAccountDeleted = { page = AppPage.HOME },
+                                initialRegisterMode = openRegisterOnProfile,
+                                onInitialRegisterConsumed = { openRegisterOnProfile = false }
                             )
 
                             AppPage.CONTRACT_COMPARE, AppPage.CHECKLIST, AppPage.PROPERTY_CARD,
@@ -774,6 +784,47 @@ fun AqariApp(
                     showMusicOptions = false
                 }) {
                     Text("تعطيل الموسيقى نهائياً", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    }
+
+    if (showWelcomeGate) {
+        AlertDialog(
+            onDismissRequest = {
+                preferenceStore.edit().putBoolean("welcome_gate_seen", true).apply()
+                showWelcomeGate = false
+            },
+            title = { Text("مرحباً بك في عقاري AI", color = AqariGold, fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "منصتك العقارية الذكية. يمكنك تسجيل الدخول، إنشاء حساب جديد، أو متابعة التصفح كزائر.",
+                    color = MaterialTheme.colorScheme.onSurface,
+                    lineHeight = 22.sp
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    preferenceStore.edit().putBoolean("welcome_gate_seen", true).apply()
+                    openRegisterOnProfile = false
+                    showWelcomeGate = false
+                    page = AppPage.PROFILE
+                }) { Text("تسجيل الدخول", color = AqariGold, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = {
+                        preferenceStore.edit().putBoolean("welcome_gate_seen", true).apply()
+                        openRegisterOnProfile = true
+                        showWelcomeGate = false
+                        page = AppPage.PROFILE
+                    }) { Text("إنشاء حساب", color = AqariGold) }
+                    TextButton(onClick = {
+                        preferenceStore.edit().putBoolean("welcome_gate_seen", true).apply()
+                        showWelcomeGate = false
+                        page = AppPage.HOME
+                    }) { Text("الاستمرار كزائر", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             },
             containerColor = MaterialTheme.colorScheme.surface
@@ -2976,11 +3027,16 @@ private fun ProfilePage(
     onFontSizeChange: (Float) -> Unit,
     onAuthStateChanged: (String, Boolean) -> Unit,
     onLoginSuccess: () -> Unit,
-    onAccountDeleted: () -> Unit
+    onAccountDeleted: () -> Unit,
+    initialRegisterMode: Boolean = false,
+    onInitialRegisterConsumed: () -> Unit = {}
 ) {
     var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var registerMode by remember { mutableStateOf(false) }
+    var registerMode by remember { mutableStateOf(initialRegisterMode) }
+    LaunchedEffect(initialRegisterMode) {
+        if (initialRegisterMode) onInitialRegisterConsumed()
+    }
     var forgotMode by remember { mutableStateOf(false) }
     var forgotOtpSent by remember { mutableStateOf(false) }
     var forgotVerificationId by remember { mutableStateOf("") }
