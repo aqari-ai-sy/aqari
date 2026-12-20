@@ -276,7 +276,8 @@ fun AqariApp(
     notificationRequestId: Long = 0L,
     notificationOfferId: Long = 0L,
     notificationType: String = "",
-    notificationTargetPage: String = ""
+    notificationTargetPage: String = "",
+    onInitialDataLoaded: () -> Unit = {}
 ) {
     var page by remember {
         mutableStateOf(
@@ -358,6 +359,8 @@ fun AqariApp(
         else if (musicMode == "auto") musicController.play()
     }
     LaunchedEffect(Unit) {
+        try {
+            kotlinx.coroutines.withTimeoutOrNull(30_000L) {
         if (AqariApi.hasSession(context)) runCatching { AqariApi.profile(context) }.getOrNull()?.let { profile ->
             if (profile.optBoolean("success")) {
                 val type = profile.optString("accountType", "personal")
@@ -418,6 +421,10 @@ fun AqariApp(
         val popups = popupResponse.optJSONArray("popups")
         popupCampaigns.clear()
         if (popups != null) for (i in 0 until popups.length()) popups.optJSONObject(i)?.let { popupCampaigns.add(it) }
+            }
+        } finally {
+            onInitialDataLoaded()
+        }
     }
     LaunchedEffect(fireworksEnabled, fireworksRepeatMode, fireworksIntervalSeconds, devicePerformance) {
         fireworksActive = false
