@@ -3300,13 +3300,18 @@ private fun ProfilePage(
                                 Text(registrationConsentError, color = Color(0xFFFF6262), fontSize = 12.sp, lineHeight = 18.sp)
                             }
                             Button(enabled = !loading && registerPhone.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = {
-                                scope.launch {
-                                    loading = true
-                                    val r = AqariApi.sendOtp(context, registerPhone)
-                                    verificationId = r.optString("verificationId")
-                                    otpSent = r.optBoolean("success") && verificationId.isNotBlank()
-                                    error = if (otpSent) "تم إرسال رمز التحقق. أدخله لإكمال التسجيل." else r.optString("_error", r.optString("error", "تعذر إرسال الرمز"))
-                                    loading = false
+                                if (!registrationConsentAccepted) {
+                                    registrationConsentError = "قبل إرسال رمز التحقق، اضغط على مربع الموافقة على سياسة الخصوصية وسياسة الاستخدام."
+                                } else {
+                                    registrationConsentError = ""
+                                    scope.launch {
+                                        loading = true
+                                        val r = AqariApi.sendOtp(context, registerPhone)
+                                        verificationId = r.optString("verificationId")
+                                        otpSent = r.optBoolean("success") && verificationId.isNotBlank()
+                                        error = if (otpSent) "تم إرسال رمز التحقق. أدخله لإكمال التسجيل." else r.optString("_error", r.optString("error", "تعذر إرسال الرمز"))
+                                        loading = false
+                                    }
                                 }
                             }) { Text(if (otpSent) "إعادة إرسال رمز التحقق" else "إرسال رمز التحقق") }
                             if (otpSent) {
