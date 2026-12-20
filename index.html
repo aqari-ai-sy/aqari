@@ -1407,7 +1407,7 @@ function marketCard(p){
  const body=document.createElement('div');body.className='market-property-body';
  const title=document.createElement('h3');title.textContent=p.title||'عقار بدون عنوان';
  const meta=document.createElement('div');meta.className='market-property-meta';meta.textContent=[p.property_type,p.listing_type,p.city,p.address,p.area_m2?p.area_m2+' م²':''].filter(Boolean).join(' · ');
- const price=document.createElement('div');price.className='market-property-price';price.textContent=['SYP','SYP_NEW'].includes(p.currency)?Number(p.price).toLocaleString('en-US')+' '+marketCurrencyLabel(p.currency):'السعر بحاجة إلى تحديث العملة';
+ const price=document.createElement('div');price.className='market-property-price';price.textContent=['SYP','SYP_OLD','SYP_NEW'].includes(p.currency)?Number(p.price).toLocaleString('en-US')+' '+marketCurrencyLabel(p.currency):'السعر بحاجة إلى تحديث العملة';
  const specs=p.details&&typeof p.details==='object'?p.details:{};
  const specLine=[p.floor?'الطابق '+p.floor:'',specs.bedrooms_text?'عدد الغرف: '+specs.bedrooms_text:'',p.finishing?'الإكساء: '+p.finishing:'',p.deed_type?'الطابو: '+p.deed_type:''].filter(Boolean).join(' · ');
  const actions=document.createElement('div');actions.className='market-property-actions';
@@ -1439,7 +1439,7 @@ function openMarketDetails(p){
  const images=Array.isArray(p.images)?p.images.filter(x=>typeof x==='string'&&x):[];
  if(images.length){const gallery=document.createElement('div');gallery.className='market-details-gallery';images.forEach((src,i)=>{const img=document.createElement('img');img.src=src;img.alt='صورة العقار '+(i+1);img.loading='lazy';img.addEventListener('click',()=>{const viewer=document.createElement('div');viewer.className='market-image-viewer';const full=document.createElement('img');full.src=src;full.alt=img.alt;viewer.append(full);viewer.addEventListener('click',()=>viewer.remove());document.body.append(viewer)});gallery.append(img)});content.append(gallery)}
  const specs=p.details&&typeof p.details==='object'?p.details:{};
- const rows=[['نوع العقار',p.property_type],['نوع العرض',p.listing_type],['المحافظة',p.governorate],['المدينة / المنطقة',p.city],['العنوان',p.address],['المساحة',p.area_m2?p.area_m2+' م²':''],['الطابق',p.floor],['عدد الغرف',specs.bedrooms_text],['حالة الإكساء',p.finishing],['نوع الطابو',p.deed_type],['السعر',['SYP','SYP_NEW'].includes(p.currency)?Number(p.price).toLocaleString('en-US')+' '+marketCurrencyLabel(p.currency):'بحاجة إلى تحديث العملة'],['التفاصيل الإضافية',p.description]];
+ const rows=[['نوع العقار',p.property_type],['نوع العرض',p.listing_type],['المحافظة',p.governorate],['المدينة / المنطقة',p.city],['العنوان',p.address],['المساحة',p.area_m2?p.area_m2+' م²':''],['الطابق',p.floor],['عدد الغرف',specs.bedrooms_text],['حالة الإكساء',p.finishing],['نوع الطابو',p.deed_type],['السعر',['SYP','SYP_OLD','SYP_NEW'].includes(p.currency)?Number(p.price).toLocaleString('en-US')+' '+marketCurrencyLabel(p.currency):'بحاجة إلى تحديث العملة'],['التفاصيل الإضافية',p.description]];
  const table=document.createElement('dl');table.className='market-details-list';rows.filter(x=>x[1]!==null&&x[1]!==undefined&&String(x[1]).trim()!=='').forEach(([label,value])=>{const wrap=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=String(value);wrap.append(dt,dd);table.append(wrap)});content.append(table);
  modal.hidden=false;modal.querySelector('.market-details-close').focus();
 }
@@ -1674,8 +1674,8 @@ function showReversePanel(which){
  if(which==='notifications')loadReverseNotifications();
  if(which==='create'){const governorate=document.getElementById('rrGovernorate'),user=getCurrentUser();if(governorate&&!governorate.value&&user?.governorate)governorate.value=user.governorate;updateReverseRequestFields();}
 }
-function reverseCurrencyLabel(code){return ({SYP:'ليرة سورية قديمة',SYP_NEW:'ليرة سورية جديدة'})[String(code||'').trim()]||'عملة بحاجة إلى تحديث';}
-function marketCurrencyLabel(code){return ({SYP:'ليرة سورية قديمة',SYP_NEW:'ليرة سورية جديدة'})[String(code||'').trim()]||'عملة بحاجة إلى تحديث';}
+function reverseCurrencyLabel(code){return ({SYP:'ليرة سورية قديمة',SYP_OLD:'ليرة سورية قديمة',SYP_NEW:'ليرة سورية جديدة'})[String(code||'').trim()]||'عملة بحاجة إلى تحديث';}
+function marketCurrencyLabel(code){return ({SYP:'ليرة سورية قديمة',SYP_OLD:'ليرة سورية قديمة',SYP_NEW:'ليرة سورية جديدة'})[String(code||'').trim()]||'عملة بحاجة إلى تحديث';}
 function escapeReverseHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const reverseGovernorateField=document.getElementById('rrGovernorate');
 reverseGovernorateField?.addEventListener('change',()=>{
