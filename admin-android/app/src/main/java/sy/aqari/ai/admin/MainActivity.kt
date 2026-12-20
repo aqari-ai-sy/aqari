@@ -100,7 +100,15 @@ class MainActivity : ComponentActivity() {
         setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             MaterialTheme(colorScheme=darkColorScheme(primary=Gold,secondary=Gold,background=Bg,surface=Panel,onPrimary=Color.Black,onBackground=Color.White,onSurface=Color.White)) {
-                AdminApp(prefs.getString("token","").orEmpty()) { prefs.edit().putString("token",it).apply() }
+                AdminApp(
+                    initialToken = prefs.getString("token","").orEmpty(),
+                    initialRememberMe = prefs.getBoolean("remember_admin_session", true)
+                ) { token, remember ->
+                    prefs.edit()
+                        .putString("token", if (remember) token else "")
+                        .putBoolean("remember_admin_session", remember)
+                        .apply()
+                }
             }
             }
         }
@@ -109,8 +117,9 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AdminApp(initialToken:String, saveToken:(String)->Unit) {
+private fun AdminApp(initialToken:String, initialRememberMe:Boolean, saveToken:(String,Boolean)->Unit) {
     var token by remember { mutableStateOf(initialToken) }
+    var rememberMe by remember { mutableStateOf(initialRememberMe) }
     var section by remember { mutableStateOf(sections.first()) }
     var refresh by remember { mutableIntStateOf(0) }
     var drawer by remember { mutableStateOf(false) }
@@ -124,14 +133,14 @@ private fun AdminApp(initialToken:String, saveToken:(String)->Unit) {
     val scope = rememberCoroutineScope()
 
     if (token.isBlank()) {
-        LoginPage(username,password,loginError,busy,{username=it},{password=it}) {
+        LoginPage(username,password,loginError,busy,rememberMe,{rememberMe=it},{username=it},{password=it}) {
             busy=true; loginError=""
             scope.launch {
                 try {
                     val result=api.request("/api/admin/login","", "POST",JSONObject().put("username",username.trim()).put("password",password))
                     val newToken=result.optString("token")
                     if(newToken.isBlank()) throw IllegalStateException("لم يصل رمز الدخول من الخادم")
-                    token=newToken; saveToken(newToken); password=""
+                    token=newToken; saveToken(newToken,rememberMe); password=""
                 } catch(e:Exception) { loginError=e.message ?: "تعذر تسجيل الدخول" }
                 finally { busy=false }
             }
@@ -173,7 +182,7 @@ private fun AdminApp(initialToken:String, saveToken:(String)->Unit) {
                         icon={Icon(Icons.Default.Logout,null,tint=Red)},
                         label={Text("تسجيل الخروج",color=Red)},
                         selected=false,
-                        onClick={token="";saveToken("");drawer=false},
+                        onClick={token="";saveToken("",rememberMe);drawer=false},
                         modifier=Modifier.padding(10.dp)
                     )
                 }
@@ -200,7 +209,7 @@ private fun AdminApp(initialToken:String, saveToken:(String)->Unit) {
 }
 
 @Composable
-private fun LoginPage(user:String,pass:String,error:String,busy:Boolean,onUser:(String)->Unit,onPass:(String)->Unit,onLogin:()->Unit) {
+private fun LoginPage(user:String,pass:String,error:String,busy:Boolean,rememberMe:Boolean,onRememberMe:(Boolean)->Unit,onUser:(String)->Unit,onPass:(String)->Unit,onLogin:()->Unit) {
     Box(Modifier.fillMaxSize().background(Bg).padding(22.dp),contentAlignment=Alignment.Center) {
         Column(Modifier.fillMaxWidth().background(Panel,RoundedCornerShape(24.dp)).padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally) {
             Surface(color=GoldDark,shape=RoundedCornerShape(18.dp),modifier=Modifier.size(68.dp)) {
@@ -213,6 +222,10 @@ private fun LoginPage(user:String,pass:String,error:String,busy:Boolean,onUser:(
             OutlinedTextField(user,onUser,label={Text("اسم المستخدم")},singleLine=true,modifier=Modifier.fillMaxWidth())
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(pass,onPass,label={Text("كلمة المرور")},singleLine=true,visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
+            Row(Modifier.fillMaxWidth().padding(top=8.dp),verticalAlignment=Alignment.CenterVertically) {
+                Checkbox(checked=rememberMe,onCheckedChange=onRememberMe,colors=CheckboxDefaults.colors(checkedColor=Gold))
+                Text("تذكرني على هذا الجهاز",color=Muted,fontSize=12.sp)
+            }
             if(error.isNotBlank()) Text(error,color=Red,fontSize=12.sp,modifier=Modifier.padding(top=10.dp))
             Spacer(Modifier.height(18.dp))
             Button(onClick=onLogin,enabled=!busy&&user.isNotBlank()&&pass.isNotBlank(),modifier=Modifier.fillMaxWidth().height(52.dp),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Color.Black)) {
@@ -739,24 +752,46 @@ private fun CladdingEditor(value:JSONObject,busy:Boolean,onSave:(JSONObject)->Un
     val levels=listOf("ordinary" to "عادي","medium" to "متوسط","premium" to "ممتاز","super_deluxe" to "سوبر ديلوكس")
     val fields=remember(value) { levels.associate { it.first to (value.optJSONObject(it.first) ?: JSONObject()) } }
     val prices=remember(value) { levels.associate { it.first to mutableStateOf(fields[it.first]?.optString("price").orEmpty()) } }
-    val currencies=remember(value) { levels.associate { it.first to mutableStateOf(fields[it.first]?.optString("currency","USD") ?: "USD") } }
-    EditorCard("أسعار الإكساء") {
+    val confirmed=remember(value) { levels.associate { it.first to mutableStateOf(false) } }
+    EditorCard("أسعار الإكساء · الليرة السورية الجديدة فقط") {
+        Text(
+            "قد تكون الأسعار المحفوظة سابقاً بالدولار أو بالليرة القديمة. أدخل القيمة الصحيحة بالليرة السورية الجديدة لكل مستوى، ثم أكّدها قبل الحفظ.",
+            color=Red,fontSize=11.sp,lineHeight=18.sp
+        )
         levels.forEach { (key,label) ->
             Text(label,color=Gold,fontWeight=FontWeight.Bold)
-            OutlinedTextField(prices[key]!!.value,{prices[key]!!.value=it},label={Text("السعر")},modifier=Modifier.fillMaxWidth())
-            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected=currencies[key]!!.value=="USD",onClick={currencies[key]!!.value="USD"},label={Text("دولار")})
-                FilterChip(selected=currencies[key]!!.value=="SYP",onClick={currencies[key]!!.value="SYP"},label={Text("ليرة سورية")})
+            OutlinedTextField(
+                prices[key]!!.value,
+                { prices[key]!!.value=it; confirmed[key]!!.value=false },
+                label={Text("السعر بالليرة السورية الجديدة")},
+                modifier=Modifier.fillMaxWidth()
+            )
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Checkbox(
+                    checked=confirmed[key]!!.value,
+                    onCheckedChange={confirmed[key]!!.value=it},
+                    colors=CheckboxDefaults.colors(checkedColor=Gold)
+                )
+                Text("أؤكد أن السعر أعلاه بالليرة السورية الجديدة",color=Muted,fontSize=11.sp)
             }
         }
-        SaveButton(busy) {
-            val body=JSONObject()
-            levels.forEach { (key,_) -> body.put(key,JSONObject().put("price",prices[key]!!.value.toDoubleOrNull()?:0.0).put("currency",currencies[key]!!.value)) }
-            onSave(body)
+        Button(
+            onClick={
+                val body=JSONObject()
+                levels.forEach { (key,_) ->
+                    body.put(key,JSONObject().put("price",prices[key]!!.value.toDoubleOrNull()?:0.0).put("currency","SYP_NEW"))
+                }
+                onSave(body)
+            },
+            enabled=!busy && levels.all { (key,_) -> prices[key]!!.value.toDoubleOrNull()?.let { it > 0 } == true && confirmed[key]!!.value },
+            modifier=Modifier.fillMaxWidth(),
+            colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Color.Black)
+        ) {
+            if(busy) CircularProgressIndicator(modifier=Modifier.size(18.dp),strokeWidth=2.dp,color=Color.Black)
+            else Text("حفظ أسعار الليرة الجديدة")
         }
     }
 }
-
 @Composable
 private fun AiControlsEditor(value:JSONObject,busy:Boolean,onSave:(JSONObject)->Unit) {
     var edit by remember(value) { mutableStateOf(value.optBoolean("allowEdit")) }
