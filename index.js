@@ -2007,7 +2007,7 @@ function normalizeCladdingPrices(source={}) {
     const item=source?.[key]||{};
     const rawPrice=item.price;
     const price=rawPrice===null||rawPrice===undefined||rawPrice===''?NaN:Number(rawPrice);
-    const rawCurrency=String(item.currency||'USD').toUpperCase();
+    const rawCurrency=String(item.currency||'SYP_NEW').toUpperCase();
     const currency=rawCurrency==='SYP'?'SYP_OLD':rawCurrency;
     result[key]={
       price:Number.isFinite(price)&&price>0&&price<=1000000000000?price:null,
