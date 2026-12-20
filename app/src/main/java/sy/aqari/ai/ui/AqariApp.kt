@@ -1168,16 +1168,107 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
         (filterListingType == "الكل" || property.optString("listing_type").contains(filterListingType, ignoreCase = true))
     }
     LaunchedEffect(Unit) { load("") }
+
     selectedProperty?.let { property ->
-        AlertDialog(onDismissRequest = { selectedProperty = null },
-            title = { Text(property.optString("title"), color = AqariGold, fontWeight = FontWeight.Bold) },
-            text = { Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                val images = property.optJSONArray("images") ?: JSONArray()
-                for (imageIndex in 0 until images.length()) AsyncImage(model = images.optString(imageIndex), contentDescription = "صورة العقار", modifier = Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop)
-                listOf("نوع العقار" to property.optString("property_type"), "نوع العرض" to property.optString("listing_type"), "المحافظة" to property.optString("governorate"), "المدينة" to property.optString("city"), "العنوان" to property.optString("address"), "المساحة" to property.optString("area_m2").let { if (it.isBlank() || it == "null") "" else "$it م²" }, "الطابق" to property.optString("floor"), "الإكساء" to property.optString("finishing"), "نوع الملكية" to property.optString("deed_type"), "السعر" to (formatCurrencyAmount(property.optString("price"), property.optString("currency")) + " " + currencyLabel(property.optString("currency"))), "تفاصيل العقار" to property.optString("description")).filter { it.second.isNotBlank() && it.second != "null" }.forEach { (label, value) ->
-                    Text(label, color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 12.sp); Text(value, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
+        val images = property.optJSONArray("images") ?: JSONArray()
+        val detailRows = listOf(
+            "نوع العقار" to property.optString("property_type"),
+            "نوع العرض" to property.optString("listing_type"),
+            "المحافظة" to property.optString("governorate"),
+            "المدينة" to property.optString("city"),
+            "العنوان" to property.optString("address"),
+            "المساحة" to property.optString("area_m2").let { if (it.isBlank() || it == "null") "" else it + " م²" },
+            "الطابق" to property.optString("floor"),
+            "الإكساء" to property.optString("finishing"),
+            "نوع الملكية" to property.optString("deed_type"),
+            "تفاصيل العقار" to property.optString("description")
+        ).filter { it.second.isNotBlank() && it.second != "null" }
+        AlertDialog(
+            onDismissRequest = { selectedProperty = null },
+            shape = RoundedCornerShape(26.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            title = {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text("بطاقة العقار", color = AqariGold, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(property.optString("title"), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+                    Text(
+                        listOf(property.optString("property_type"), property.optString("listing_type"), property.optString("city"))
+                            .filter { it.isNotBlank() }.joinToString("  •  "),
+                        color = AqariGold, fontSize = 11.sp
+                    )
                 }
-            } }, confirmButton = { TextButton(onClick = { selectedProperty = null }) { Text("إغلاق") } })
+            },
+            text = {
+                Column(
+                    Modifier.heightIn(max = 540.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(11.dp)
+                ) {
+                    if (images.length() > 0) {
+                        AsyncImage(
+                            model = images.optString(0),
+                            contentDescription = "الصورة الرئيسية للعقار",
+                            modifier = Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(18.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                    Card(colors = CardDefaults.cardColors(containerColor = AqariGold.copy(alpha = 0.10f)), shape = RoundedCornerShape(16.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("السعر المطلوب", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                            Text(
+                                formatCurrencyAmount(property.optString("price"), property.optString("currency")) + " " + currencyLabel(property.optString("currency")),
+                                color = AqariGold, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold
+                            )
+                        }
+                    }
+                    if (images.length() > 1) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            for (imageIndex in 1 until images.length()) {
+                                AsyncImage(
+                                    model = images.optString(imageIndex),
+                                    contentDescription = "صورة إضافية للعقار",
+                                    modifier = Modifier.weight(1f).height(82.dp).clip(RoundedCornerShape(10.dp)),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
+                        }
+                    }
+                    detailRows.forEach { (label, value) ->
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(label, color = AqariGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text(value, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, lineHeight = 19.sp)
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    TextButton(onClick = {
+                        scope.launch {
+                            val contact = AqariApi.contactProperty(context, property.optLong("id"))
+                            val phone = contact.optString("phone", contact.optString("whatsapp")).filter { it.isDigit() }
+                            if (contact.optBoolean("success") && phone.isNotBlank()) {
+                                runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + phone))) }
+                            } else error = contact.optString("_error", "تعذر جلب رقم الاتصال")
+                        }
+                    }) { Text("اتصال", color = AqariGold) }
+                    TextButton(onClick = {
+                        scope.launch {
+                            val contact = AqariApi.contactProperty(context, property.optLong("id"))
+                            val phone = contact.optString("whatsapp", contact.optString("phone")).filter { it.isDigit() }
+                            if (contact.optBoolean("success") && phone.isNotBlank()) {
+                                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + phone))) }
+                            } else error = contact.optString("_error", "تعذر جلب رقم واتساب")
+                        }
+                    }) { Text("واتساب", color = AqariGold) }
+                    TextButton(onClick = { selectedProperty = null }) { Text("إغلاق") }
+                }
+            }
+        )
     }
     LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
         item { Text("السوق العقاري", color = AqariGold, fontSize = 25.sp, fontWeight = FontWeight.Bold) }
