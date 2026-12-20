@@ -1831,7 +1831,13 @@ async function loadUserNotifications(){
   if(!rows.length){host.textContent='لا توجد إشعارات جديدة حالياً.';return;}
   rows.forEach(n=>{
    const card=document.createElement('article');card.className='notification-item is-read';
-   const targetPage=String(n.target_page||((String(n.notification_type||'').startsWith('reverse_'))?'reverseRequests':'notifications'));
+   const notificationType=String(n.notification_type||'');
+   const fallbackTarget=notificationType.startsWith('reverse_')?'reverseRequests':
+    (notificationType==='ad_approved'||notificationType==='ad_rejected')?'myads':
+    notificationType==='complaint_reply'?'complaints':
+    notificationType==='app_update'?'appdownload':
+    notificationType==='account_warning'?'profile':'notifications';
+   const targetPage=String(n.target_page||fallbackTarget);
    const validNotificationPages=new Set(['home','chat','agencies','reverseRequests','notifications','publish','legaltools','tools','calculator','whatsappOffers','card','compare','cladding','shares','checklist','adgen','exchange','contract','tools','contact','myads','complaints','profile','appdownload','referral','privacy','terms']);
    if(validNotificationPages.has(targetPage)){card.classList.add('notification-item-actionable');card.tabIndex=0;card.setAttribute('role','link');card.setAttribute('aria-label',(n.title||'إشعار')+' — فتح '+targetPage);const openTarget=()=>go(targetPage);card.addEventListener('click',openTarget);card.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openTarget();}})}
    const head=document.createElement('div');head.className='notification-item-head';
