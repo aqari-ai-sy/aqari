@@ -2417,14 +2417,14 @@ app.post('/api/admin/duplicate-accounts/:hash/warn', requireAdmin, async(req,res
   const phones=await pool.query('SELECT DISTINCT phone FROM account_device_activity WHERE device_hash=$1',[hash]);
   if(!phones.rowCount)return res.status(404).json({error:'لا توجد أرقام مرتبطة بهذا الجهاز'});
   const title='تحذير من إدارة عقاري AI';
-  for(const row of phones.rows) await pool.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type) VALUES($1,$2,$3,'account_warning')",[row.phone,title,message]);
+  for(const row of phones.rows) await pool.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,target_page) VALUES($1,$2,$3,'account_warning','profile')",[row.phone,title,message]);
   res.json({success:true,sent_count:phones.rowCount,phones:phones.rows.map(x=>x.phone)});
  }catch(e){console.error('Duplicate device warning:',e.message);res.status(500).json({error:'تعذر إرسال التحذير'});}
 });
 app.post('/api/admin/duplicate-accounts/ip/:hash/warn', requireAdmin, async(req,res)=>{
  const hash=String(req.params.hash||''),message=String(req.body?.message||'').trim().slice(0,2000);
  if(!/^[a-f0-9]{64}$/.test(hash)||message.length<5)return res.status(400).json({error:'بيانات التحذير غير صالحة'});
- try{await duplicateAccountsSchemaReady;const r=await pool.query('SELECT DISTINCT phone FROM (SELECT phone FROM account_ip_activity WHERE ip_hash=$1 UNION SELECT phone FROM account_device_activity WHERE ip_hash=$1) shared_ip_phones',[hash]);if(!r.rowCount)return res.status(404).json({error:'لا توجد حسابات مسجلة على عنوان IP هذا'});for(const x of r.rows)await pool.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type) VALUES($1,'تحذير من إدارة عقاري AI',$2,'account_warning')",[x.phone,message]);res.json({success:true,sent_count:r.rowCount});}
+ try{await duplicateAccountsSchemaReady;const r=await pool.query('SELECT DISTINCT phone FROM (SELECT phone FROM account_ip_activity WHERE ip_hash=$1 UNION SELECT phone FROM account_device_activity WHERE ip_hash=$1) shared_ip_phones',[hash]);if(!r.rowCount)return res.status(404).json({error:'لا توجد حسابات مسجلة على عنوان IP هذا'});for(const x of r.rows)await pool.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,target_page) VALUES($1,'تحذير من إدارة عقاري AI',$2,'account_warning','profile')",[x.phone,message]);res.json({success:true,sent_count:r.rowCount});}
  catch(e){console.error('Shared IP warning:',e.message);res.status(500).json({error:'تعذر إرسال التحذير'});}
 });
 app.post('/api/admin/duplicate-accounts/ip/:hash/control', requireAdmin, async(req,res)=>{
@@ -2519,7 +2519,7 @@ app.post('/api/admin/market/properties', requireAdmin, async (req,res) => {
       }
       if(status!==p.status&&(status==='approved'||status==='rejected')){
         const recipient=await pool.query('SELECT phone FROM users WHERE phone=$1',[p.contact_phone]);
-        if(recipient.rowCount)await pool.query('INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id) VALUES($1,$2,$3,$4,$5)',[recipient.rows[0].phone,status==='approved'?'تم قبول إعلانك العقاري':'تم رفض إعلانك العقاري',status==='approved'?'تمت الموافقة على إعلانك ونشره في السوق العقاري.':'لم تتم الموافقة على إعلانك. السبب: '+(moderation.reason||'يرجى مراجعة تفاصيل الإعلان.'),status==='approved'?'ad_approved':'ad_rejected',id]);
+        if(recipient.rowCount)await pool.query('INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id,target_page) VALUES($1,$2,$3,$4,$5,'myads')',[recipient.rows[0].phone,status==='approved'?'تم قبول إعلانك العقاري':'تم رفض إعلانك العقاري',status==='approved'?'تمت الموافقة على إعلانك ونشره في السوق العقاري.':'لم تتم الموافقة على إعلانك. السبب: '+(moderation.reason||'يرجى مراجعة تفاصيل الإعلان.'),status==='approved'?'ad_approved':'ad_rejected',id]);
       }
       return res.json({success:true,property:saved.rows[0],moderation:{verdict:moderation.verdict,reason:moderation.reason}});
     }
@@ -2733,8 +2733,8 @@ async function notifyAppReleaseUsers(releaseId, notificationKind = 'automatic') 
     const message = (String(release.title || 'أصبح إصدار جديد متاحاً') +
       (release.notes ? ' — ' + String(release.notes) : '')).slice(0,2000);
     const inserted = await client.query(
-      `INSERT INTO user_notifications(recipient_phone,title,message,notification_type)
-       SELECT phone,$1,$2,'app_update' FROM users
+      `INSERT INTO user_notifications(recipient_phone,title,message,notification_type,target_page)
+       SELECT phone,$1,$2,'app_update','appdownload' FROM users
        WHERE COALESCE(is_suspended,FALSE)=FALSE
        RETURNING id`,
       [title, message]
@@ -3195,7 +3195,7 @@ app.post('/api/reverse-requests',requireSession,requireReverseAccount,requireRev
    VALUES($1,$2,$3,$4,$5,$6,$7,NULL,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17,$18,$19,$20) RETURNING id,status,created_at`,
    [req.authPhone,kind,type,governorate,city,address,area,roomsText,address,floor,finishing,deedType,hasNassiya,hasUtilities,advance,JSON.stringify(spec),budgetMin,budget,currency,details]);
   const oppositeRole=req.reverseAccountType==='business'?'personal':'business';
-  try{   await pool.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id) SELECT phone,'طلب عقاري جديد في محافظتك',$2,'reverse_request_new',$3 FROM users WHERE account_type=$1 AND governorate=$4 AND phone<>$5 AND ($1<>'business' OR (is_business_account=TRUE AND (business_subscription_expires_at IS NULL OR business_subscription_expires_at>NOW())))`,
+  try{   await pool.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id,target_page) SELECT phone,'طلب عقاري جديد في محافظتك',$2,'reverse_request_new',$3,'reverseRequests' FROM users WHERE account_type=$1 AND governorate=$4 AND phone<>$5 AND ($1<>'business' OR (is_business_account=TRUE AND (business_subscription_expires_at IS NULL OR business_subscription_expires_at>NOW())))`,
     [oppositeRole,'يوجد طلب '+kind+' جديد على '+type+' في محافظة '+governorate+'. افتح قسم طلبات المنافسة والعروض للاطلاع عليه.',r.rows[0].id,governorate,req.authPhone]);
   }catch(notificationError){console.error('Reverse Request Notification Error:',notificationError.message);}
   res.status(201).json({success:true,request:r.rows[0],message:'تم نشر طلبك بنجاح. سيظهر تلقائياً للطرف الآخر في محافظة '+governorate+'، وسيصله إشعار بالطلب.'});
@@ -3226,7 +3226,7 @@ app.put('/api/reverse-requests/:id',requireSession,requireReverseAccount,require
   await client.query("UPDATE reverse_property_requests SET request_kind=$1,property_type=$2,governorate=$3,city=$4,area_name=$5,area_m2=$6,rooms_count=$7,budget_max=$8,currency=$9,details=$10,advance_max=$11,updated_at=NOW() WHERE id=$12",
    [kind,type,governorate,city,areaName,area,rooms,budget,currency,details,advance,id]);
   if(offices.rowCount){
-   await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id) SELECT unnest($1::text[]),'تعديل على طلب عقاري','قام صاحب الطلب بتعديل تفاصيل الطلب رقم #'||$2||'. تمت إعادة الطلب للمكاتب لمراجعة التفاصيل وتقديم عروض جديدة.','reverse_request_updated',$2",
+   await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id,target_page) SELECT unnest($1::text[]),'تعديل على طلب عقاري','قام صاحب الطلب بتعديل تفاصيل الطلب رقم #'||$2||'. تمت إعادة الطلب للمكاتب لمراجعة التفاصيل وتقديم عروض جديدة.','reverse_request_updated',$2,'reverseRequests'",
     [offices.rows.map(x=>x.office_phone),id]);
    await client.query("DELETE FROM reverse_property_offers WHERE request_id=$1",[id]);
   }
@@ -3245,7 +3245,7 @@ app.delete('/api/reverse-requests/:id',requireSession,requireReverseAccount,requ
   if(!q.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الطلب غير موجود ضمن طلباتك'});}
   if(q.rows[0].status!=='open'||q.rows[0].accepted_offer_id){await client.query('ROLLBACK');return res.status(409).json({error:'لا يمكن حذف طلب تم قبول أحد عروضه أو إغلاقه'});}
   const offices=await client.query("SELECT DISTINCT office_phone FROM reverse_property_offers WHERE request_id=$1",[id]);
-  if(offices.rowCount)await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id) SELECT unnest($1::text[]),'تم سحب طلب عقاري','قام صاحب الطلب بحذف الطلب رقم #'||$2||'.','reverse_request_deleted',$2",[offices.rows.map(x=>x.office_phone),id]);
+  if(offices.rowCount)await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id,target_page) SELECT unnest($1::text[]),'تم سحب طلب عقاري','قام صاحب الطلب بحذف الطلب رقم #'||$2||'.','reverse_request_deleted',$2,'reverseRequests'",[offices.rows.map(x=>x.office_phone),id]);
   await client.query("DELETE FROM reverse_property_requests WHERE id=$1",[id]);
   await client.query('COMMIT');res.json({success:true,message:'تم حذف طلبك وإبلاغ المكاتب التي تفاعلت معه.'});
  }catch(error){if(client)await client.query('ROLLBACK').catch(()=>{});console.error('Reverse Request Delete Error:',error.message);res.status(500).json({error:'تعذر حذف الطلب حالياً'});}
@@ -3338,8 +3338,8 @@ app.post('/api/reverse-requests/:id/offers',requireSession,requireReverseAccount
   const r=await pool.query(`INSERT INTO reverse_property_offers(request_id,office_phone,price,currency,description,advance_amount)
    VALUES($1,$2,$3,$4,$5,$6) RETURNING id,status,created_at`,[id,req.authPhone,price,currency,description,advance]);
   try{
-   await pool.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id,related_offer_id)
-    SELECT buyer_phone,'وصلك عرض جديد على طلبك العقاري','وصل عرض جديد على طلبك رقم #'||($1::bigint)::text||'. افتح قسم طلبات المنافسة والعروض لمراجعته.','reverse_offer_received',$1::bigint,$2::bigint
+   await pool.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id,related_offer_id,target_page)
+    SELECT buyer_phone,'وصلك عرض جديد على طلبك العقاري','وصل عرض جديد على طلبك رقم #'||($1::bigint)::text||'. افتح قسم طلبات المنافسة والعروض لمراجعته.','reverse_offer_received',$1::bigint,$2::bigint,'reverseRequests'
     FROM reverse_property_requests WHERE id=$1::bigint`,[id,r.rows[0].id]);
   }catch(notificationError){
    console.error('Reverse Offer Notification Error:',notificationError.message);
@@ -3361,7 +3361,7 @@ app.post('/api/reverse-requests/:requestId/reject/:offerId',requireSession,requi
   const o=await client.query("SELECT id,office_phone FROM reverse_property_offers WHERE id=$1 AND request_id=$2 AND status='pending' AND admin_suspended=FALSE FOR UPDATE",[offerId,requestId]);
   if(!o.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'العرض غير متاح'});}
   await client.query("UPDATE reverse_property_offers SET status='not_selected' WHERE id=$1",[offerId]);
-  await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id,related_offer_id) VALUES($1,'لم يتم اختيار عرضكم','اختار صاحب الطلب عرضاً آخر أو رفض عرضكم على الطلب رقم #'||$2,'reverse_offer_rejected',$3,$4)",[o.rows[0].office_phone,String(requestId),requestId,offerId]);
+  await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id,related_offer_id,target_page) VALUES($1,'لم يتم اختيار عرضكم','اختار صاحب الطلب عرضاً آخر أو رفض عرضكم على الطلب رقم #'||$2,'reverse_offer_rejected',$3,$4,'reverseRequests')",[o.rows[0].office_phone,String(requestId),requestId,offerId]);
   await client.query('COMMIT');res.json({success:true,message:'تم رفض العرض وإزالته من قائمة عروضك وإشعار المكتب.'});
  }catch(error){if(client)await client.query('ROLLBACK').catch(()=>{});console.error('Reverse Offer Reject Error:',error.message);res.status(500).json({error:'تعذر رفض العرض حالياً'});}
  finally{if(client)client.release();}
@@ -3441,14 +3441,14 @@ app.post('/api/admin/reverse-requests/:id/action', requireAdmin, async(req,res)=
       if(q.rows[0].status==='closed'){await client.query('ROLLBACK');return res.status(409).json({error:'الطلب مغلق مسبقاً'});}
       await client.query("UPDATE reverse_property_requests SET status='closed',updated_at=NOW() WHERE id=$1",[id]);
       await client.query("UPDATE reverse_property_offers SET status='not_selected' WHERE request_id=$1 AND status='pending'",[id]);
-      await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id) VALUES($1,'تم إغلاق طلبك العقاري','تم إغلاق الطلب من إدارة المنصة. يمكنك التواصل مع الدعم عند الحاجة.','reverse_request_admin_closed',$2)",[q.rows[0].buyer_phone,id]);
+      await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id,target_page) VALUES($1,'تم إغلاق طلبك العقاري','تم إغلاق الطلب من إدارة المنصة. يمكنك التواصل مع الدعم عند الحاجة.','reverse_request_admin_closed',$2,'reverseRequests')",[q.rows[0].buyer_phone,id]);
     }else{
       if(!Number.isSafeInteger(offerId)||offerId<1){await client.query('ROLLBACK');return res.status(400).json({error:'حدد العرض المراد رفضه'});}
       const o=await client.query("SELECT id,office_phone,status FROM reverse_property_offers WHERE id=$1 AND request_id=$2 FOR UPDATE",[offerId,id]);
       if(!o.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'العرض غير موجود ضمن هذا الطلب'});}
       if(o.rows[0].status!=='pending'){await client.query('ROLLBACK');return res.status(409).json({error:'لا يمكن رفض عرض تم حسمه مسبقاً'});}
       await client.query("UPDATE reverse_property_offers SET status='not_selected' WHERE id=$1",[offerId]);
-      await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id) VALUES($1,'تحديث على عرض مكتبكم','تم رفض العرض إدارياً على الطلب رقم #'||$2,'reverse_offer_admin_rejected',$3)",[o.rows[0].office_phone,String(id),id]);
+      await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id,target_page) VALUES($1,'تحديث على عرض مكتبكم','تم رفض العرض إدارياً على الطلب رقم #'||$2,'reverse_offer_admin_rejected',$3,'reverseRequests')",[o.rows[0].office_phone,String(id),id]);
     }
     await client.query('COMMIT');
     const messages={delete_request:'تم حذف الطلب وجميع عروضه من الطرفين.',suspend_request:'تم تعليق الطلب وإخفاؤه عن المكاتب.',activate_request:'تمت إعادة تفعيل الطلب.',delete_offer:'تم حذف العرض نهائياً من حساب المكتب ومن عروض المشتري.',suspend_offer:'تم تعليق العرض وإخفاؤه عن الطرفين.',activate_offer:'تمت إعادة تفعيل العرض.',close_request:'تم إغلاق الطلب.',reject_offer:'تم رفض العرض إدارياً.'};
