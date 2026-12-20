@@ -330,7 +330,6 @@ fun AqariApp(
     var role by remember { mutableStateOf(if (accountPrefs.getString("account_type", "personal") == "business") AccountRole.BUSINESS else AccountRole.PERSONAL) }
     // Server profile is authoritative; persisted role avoids the wrong-role flash after relaunch.
     var commercialActivationConfirmed by remember { mutableStateOf(accountPrefs.getBoolean("business_active", false)) }
-    var showPublishGate by remember { mutableStateOf(false) }
     var showTicker by remember { mutableStateOf(true) }
     var darkMode by remember(context) { mutableStateOf(context.getSharedPreferences("aqari-native-preferences", Context.MODE_PRIVATE).getBoolean("dark_mode", true)) }
     var tickerText by remember { mutableStateOf("عقاري AI — المستشار العقاري الذكي") }
@@ -354,6 +353,7 @@ fun AqariApp(
         )
     }
     var openRegisterOnProfile by remember { mutableStateOf(false) }
+    var openAccountTypeSection by remember { mutableStateOf(false) }
     var devicePerformance by remember { mutableStateOf(preferenceStore.getString("device_performance", "strong") ?: "strong") }
     var musicDisabled by remember { mutableStateOf(preferenceStore.getBoolean("disable_background_music", false)) }
     var fontSize by remember { mutableStateOf(preferenceStore.getFloat("font_size", 14f).coerceIn(12f, 34f)) }
@@ -645,7 +645,7 @@ fun AqariApp(
                                 context = context,
                                 role = role,
                                 commercialActivated = commercialActivationConfirmed,
-                                onPublish = { showPublishGate = true }
+                                onPublish = { openAccountTypeSection = true; page = AppPage.PROFILE }
                             )
                             AppPage.PROFILE -> ProfilePage(
                                 context, role, commercialActivationConfirmed, darkMode,
@@ -679,7 +679,9 @@ fun AqariApp(
                                 },
                                 onAccountDeleted = { page = AppPage.HOME },
                                 initialRegisterMode = openRegisterOnProfile,
-                                onInitialRegisterConsumed = { openRegisterOnProfile = false }
+                                onInitialRegisterConsumed = { openRegisterOnProfile = false },
+                                focusAccountType = openAccountTypeSection,
+                                onAccountTypeFocusConsumed = { openAccountTypeSection = false }
                             )
 
                             AppPage.CONTRACT_COMPARE, AppPage.CHECKLIST, AppPage.PROPERTY_CARD,
@@ -698,11 +700,12 @@ fun AqariApp(
                                         deepLinkRequestId = if (legacyOfferNotification) 0L else relatedId
                                         deepLinkOfferId = if (legacyOfferNotification) relatedId else relatedOfferId
                                         deepLinkType = type
-                                        page = AppPage.REVERSE
+                                        page = notificationDestination(type, notification.optString("target_page"))
                                     }
                                     type == "complaint_reply" -> {
                                         deepLinkRequestId = notification.optLong("related_id")
-                                        page = AppPage.COMPLAINTS
+                                        deepLinkType = type
+                                        page = notificationDestination(type, notification.optString("target_page"))
                                     }
                                     else -> {
                                         deepLinkRequestId = notification.optLong("related_id")
@@ -852,28 +855,7 @@ fun AqariApp(
         )
     }
 
-    if (showPublishGate) {
-        AlertDialog(
-            onDismissRequest = { showPublishGate = false },
-            title = { Text("ترقية الحساب التجاري", color = AqariGold, fontWeight = FontWeight.Bold) },
-            text = {
-                Text(
-                    "حسابك الشخصي يتيح لك التصفح وإنشاء الطلبات، أما نشر العقارات فيتطلب ترقية الحساب إلى العضوية التجارية وتفعيل الاشتراك. تابع مع فريق الدعم لمعرفة إجراءات الترقية والتفعيل.",
-                    color = MaterialTheme.colorScheme.onSurface, lineHeight = 22.sp
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showPublishGate = false
-                    val message = "مرحباً فريق دعم عقاري AI، أرغب بترقية حسابي إلى العضوية التجارية والاشتراك حتى أتمكن من نشر العقارات والإعلانات في السوق العقاري. يرجى توضيح إجراءات الترقية والتفعيل والتكلفة والمدة."
-                    val uri = Uri.parse("https://wa.me/$SUPPORT_PHONE?text=" + Uri.encode(message))
-                    context.startActivity(Intent(Intent.ACTION_VIEW, uri))
-                }) { Text("متابعة الترقية", color = AqariGold, fontWeight = FontWeight.Bold) }
-            },
-            dismissButton = { TextButton(onClick = { showPublishGate = false }) { Text("لاحقاً") } },
-            containerColor = MaterialTheme.colorScheme.surface
-        )
-    }
+
 }
 
 
@@ -995,12 +977,32 @@ private fun HomePage(context: Context, role: AccountRole, commercialActivated: B
                         fontSize = 12.sp,
                         lineHeight = 20.sp
                     )
-                    Button(
-                        onClick = { onOpen(AppPage.ADVISOR) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(13.dp)
-                    ) { Text("ابدأ استشارتك القانونية") }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Button(
+                            onClick = { onOpen(AppPage.ADVISOR) },
+                            modifier = Modifier.weight(1.15f),
+                            shape = RoundedCornerShape(14.dp)
+                        ) { Text("ابدأ استشارتك ✧", fontSize = 12.sp, maxLines = 1) }
+                        OutlinedButton(
+                            onClick = { onOpen(AppPage.MARKET) },
+                            modifier = Modifier.weight(0.85f),
+                            shape = RoundedCornerShape(14.dp)
+                        ) { Text("السوق العقاري ⌂", fontSize = 12.sp, maxLines = 1) }
+                    }
                 }
+            }
+        }
+        // Original 2.0.0 introduction tiles: keep directly below the advisor card.
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                HomeIntroFeature("استشارات عقارية", "قانونية وذكية", Icons.Outlined.Gavel, Modifier.weight(1f))
+                HomeIntroFeature("فهم العقود", "وتبسيط البنود", Icons.Outlined.Description, Modifier.weight(1f))
+            }
+        }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                HomeIntroFeature("أدوات عقارية", "للحساب والمقارنة", Icons.Outlined.Calculate, Modifier.weight(1f))
+                HomeIntroFeature("معلومات مالية", "أسعار صرف محدثة", Icons.Outlined.CurrencyExchange, Modifier.weight(1f))
             }
         }
         item {
@@ -1085,6 +1087,26 @@ private fun HomeIntroFeature(title: String, detail: String, icon: ImageVector, m
         }
     }
 }
+@Composable
+private fun HomeIntroFeature(title: String, detail: String, icon: ImageVector, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier.aspectRatio(1f),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(22.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+    ) {
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.End
+        ) {
+            Text(title, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, textAlign = TextAlign.End, maxLines = 2)
+            Spacer(Modifier.height(12.dp))
+            Text(detail, color = AqariGold, fontSize = 19.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
+        }
+    }
+}
+
 @Composable
 private fun HomeFeature(title: String, detail: String, icon: ImageVector, onClick: () -> Unit) {
     Card(Modifier.fillMaxWidth().clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
@@ -1351,7 +1373,7 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
             ) {
                 Icon(Icons.Outlined.AddHome, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text(if (showPublishForm) "إخفاء نموذج نشر العقار" else "نشر عقار")
+                Text("أضف عقار")
             }
         }
         item {
@@ -1419,9 +1441,11 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
             }
         }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text("إضافة عقار / نشر إعلان", color = AqariGold, fontWeight = FontWeight.Bold)
+            if (showPublishForm) {
+                Dialog(onDismissRequest = { showPublishForm = false }) {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().heightIn(max = 620.dp).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("إضافة عقار", color = AqariGold, fontWeight = FontWeight.Bold)
                     if (role == AccountRole.PERSONAL) {
                         Text("حسابك الشخصي يتيح التصفح وإنشاء الطلبات. للانتقال إلى نشر العقارات، يلزم ترقية الحساب إلى العضوية التجارية وتفعيل الاشتراك.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     } else if (!commercialActivated) {
@@ -1515,6 +1539,7 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                         }
                     }
                 }
+                    }
             }
         }
     }
@@ -3284,13 +3309,22 @@ private fun ProfilePage(
     onLoginSuccess: () -> Unit,
     onAccountDeleted: () -> Unit,
     initialRegisterMode: Boolean = false,
-    onInitialRegisterConsumed: () -> Unit = {}
+    onInitialRegisterConsumed: () -> Unit = {},
+    focusAccountType: Boolean = false,
+    onAccountTypeFocusConsumed: () -> Unit = {}
 ) {
+    val profileListState = rememberLazyListState()
     var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var registerMode by remember { mutableStateOf(initialRegisterMode) }
     LaunchedEffect(initialRegisterMode) {
         if (initialRegisterMode) onInitialRegisterConsumed()
+    }
+    LaunchedEffect(focusAccountType) {
+        if (focusAccountType) {
+            profileListState.animateScrollToItem(6)
+            onAccountTypeFocusConsumed()
+        }
     }
     var forgotMode by remember { mutableStateOf(false) }
     var forgotOtpSent by remember { mutableStateOf(false) }
@@ -3386,7 +3420,8 @@ private fun ProfilePage(
     }
     LaunchedEffect(Unit) { refreshProfile() }
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 14.dp),
+        state = profileListState,
+        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
