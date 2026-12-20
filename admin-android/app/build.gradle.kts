@@ -11,7 +11,7 @@ android {
         minSdk = 23
         targetSdk = 35
         versionCode = 20001
-        versionName = "2.0.1"
+        versionName = "2.0.1 DEBUG"
     }
     signingConfigs {
         create("release") {
