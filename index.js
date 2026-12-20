@@ -303,6 +303,13 @@ const userGovernorateSchemaReady = pool.query("ALTER TABLE users ADD COLUMN IF N
   .then(() => console.log('✅ User governorate storage ready'))
   .catch(error => { console.error('❌ User governorate schema failed:', error.message); throw error; });
 
+const legalConsentSchemaReady = pool.query(`
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS privacy_policy_accepted_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS terms_policy_accepted_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS legal_policy_version VARCHAR(40) NOT NULL DEFAULT ''
+`).then(() => console.log('✅ Legal consent storage ready'))
+  .catch(error => { console.error('❌ Legal consent schema failed:', error.message); throw error; });
+
 
 const duplicateAccountsSchemaReady = pool.query(`
  CREATE TABLE IF NOT EXISTS account_device_activity (
@@ -837,6 +844,7 @@ async function verifyOtpChallenge(verificationId, phone, purpose, code) {
 app.post('/api/register', async (req, res) => {
   try { if(await denyBlockedDevice(req,res)) return; } catch(e){ return res.status(503).json({error:'تعذر التحقق من حالة الجهاز'}); }
   const { phone, verificationId, code, password, name } = req.body;
+  if (req.body?.legalConsent !== true) return res.status(400).json({ error: 'يرجى الموافقة على سياسة الخصوصية وسياسة الاستخدام قبل إنشاء الحساب.' });
   const accountType=String(req.body?.accountType||'personal').trim();
   const governorate=String(req.body?.governorate||'').trim();
   const syrianGovernorates=['دمشق','ريف دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','الحسكة','دير الزور','الرقة','السويداء','درعا','القنيطرة'];
@@ -845,7 +853,7 @@ app.post('/api/register', async (req, res) => {
   if (!['personal','business'].includes(accountType)) return res.status(400).json({ error: 'نوع الحساب غير صالح' });
   if (!syrianGovernorates.includes(governorate)) return res.status(400).json({ error: 'اختر المحافظة من قائمة المحافظات السورية' });
   try {
-    await userGovernorateSchemaReady;
+    await Promise.all([userGovernorateSchemaReady, legalConsentSchemaReady]);
     const registrationFlag = await pool.query("SELECT enabled FROM site_feature_flags WHERE feature_key='user_accounts'");
     if (registrationFlag.rowCount && !registrationFlag.rows[0].enabled) return res.status(503).json({ error: 'إنشاء الحسابات متوقف مؤقتاً من إدارة المنصة.' });
     if (!await verifyOtpChallenge(verificationId, phone, 'register', code)) return res.status(400).json({ error: 'رمز التحقق غير صحيح أو منتهي الصلاحية' });
@@ -855,8 +863,8 @@ app.post('/api/register', async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
     await pool.query(
-      'INSERT INTO users (phone, name, password_hash, account_type, is_business_account, governorate) VALUES ($1, $2, $3, $4, false, $5) RETURNING id, phone',
-      [phone, name.trim(), hashedPassword, accountType, governorate]
+      'INSERT INTO users (phone, name, password_hash, account_type, is_business_account, governorate, privacy_policy_accepted_at, terms_policy_accepted_at, legal_policy_version) VALUES ($1, $2, $3, $4, false, $5, NOW(), NOW(), $6) RETURNING id, phone',
+      [phone, name.trim(), hashedPassword, accountType, governorate, '2026-12-16']
     );
 
     const createdUser = await pool.query('SELECT id, phone FROM users WHERE phone=$1', [phone]);
