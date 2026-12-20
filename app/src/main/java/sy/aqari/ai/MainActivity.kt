@@ -151,7 +151,7 @@ private fun AqariSplashScreen() {
             painter = painterResource(id = R.drawable.new_logo),
             contentDescription = "شعار عقاري AI",
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
+            contentScale = ContentScale.Fit
         )
         Column(
             modifier = Modifier.align(Alignment.BottomCenter)
