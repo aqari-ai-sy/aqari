@@ -255,7 +255,10 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
         actionBusy=true;notice=""
         try {
             val result=api.request(path,token,method,body)
-            notice=result.optString("message","تم تنفيذ العملية بنجاح.")
+            notice=if(path.startsWith("/api/admin/complaints/") && body.optString("admin_reply").isNotBlank()) {
+                if(result.optBoolean("notification_sent")) "تم حفظ الرد وإرسال إشعار لصاحب الشكوى على رقم هاتفه."
+                else "تم حفظ الرد، لكن لم يتوفر رقم هاتف صالح لإرسال الإشعار."
+            } else result.optString("message","تم تنفيذ العملية بنجاح.")
             load()
         } catch(e:Exception) { notice=e.message ?: "تعذر تنفيذ العملية" }
         finally { actionBusy=false }
@@ -646,6 +649,56 @@ private fun coerceValue(old:Any?,text:String):Any {
     return text
 }
 
+private val bannerColorChoices = listOf(
+    "#251b11" to "أسود ذهبي",
+    "#090B10" to "أسود داكن",
+    "#202A35" to "كحلي",
+    "#26352B" to "أخضر داكن",
+    "#3A2630" to "عنابي",
+    "#F4E7C7" to "عاجي",
+    "#FFFFFF" to "أبيض",
+    "#D6B45A" to "ذهبي",
+    "#E5A15B" to "برتقالي",
+    "#5B83B8" to "أزرق"
+)
+
+private fun bannerColor(value:String):Color {
+    if(value.equals("transparent",true)) return Color.Transparent
+    return runCatching { Color(android.graphics.Color.parseColor(value)) }.getOrDefault(Color(0xFF251B11))
+}
+
+@Composable
+private fun BannerColorPicker(label:String,value:String,allowTransparent:Boolean,onSelect:(String)->Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val choices = if(allowTransparent) listOf("transparent" to "شفاف") + bannerColorChoices else bannerColorChoices
+    val selectedName = choices.firstOrNull { it.first.equals(value,true) }?.second ?: value
+    Column(verticalArrangement=Arrangement.spacedBy(5.dp)) {
+        Text(label,color=Muted,fontSize=11.sp,fontWeight=FontWeight.SemiBold)
+        Box {
+            OutlinedButton(onClick={expanded=true},modifier=Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                    Surface(color=bannerColor(value),shape=RoundedCornerShape(5.dp),modifier=Modifier.size(22.dp),border=androidx.compose.foundation.BorderStroke(1.dp,Muted)) {}
+                    Text(selectedName,modifier=Modifier.weight(1f),color=Color.White)
+                    Icon(Icons.Default.ArrowDropDown,null,tint=Gold)
+                }
+            }
+            DropdownMenu(expanded=expanded,onDismissRequest={expanded=false}) {
+                choices.forEach { (hex,name) ->
+                    DropdownMenuItem(
+                        text={
+                            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+                                Surface(color=bannerColor(hex),shape=RoundedCornerShape(5.dp),modifier=Modifier.size(20.dp),border=androidx.compose.foundation.BorderStroke(1.dp,Muted)) {}
+                                Text(name,color=Color.White)
+                            }
+                        },
+                        onClick={onSelect(hex);expanded=false}
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun BannerEditor(value:JSONObject,busy:Boolean,onSave:(JSONObject)->Unit) {
     var message by remember(value) { mutableStateOf(value.optString("message")) }
@@ -656,8 +709,15 @@ private fun BannerEditor(value:JSONObject,busy:Boolean,onSave:(JSONObject)->Unit
     EditorCard("إعدادات الشريط المتحرك") {
         OutlinedTextField(message,{message=it},label={Text("نص الشريط")},modifier=Modifier.fillMaxWidth(),minLines=2)
         OutlinedTextField(speed,{speed=it},label={Text("سرعة الحركة بالثواني")},modifier=Modifier.fillMaxWidth())
-        OutlinedTextField(bg,{bg=it},label={Text("لون الخلفية HEX أو transparent")},modifier=Modifier.fillMaxWidth())
-        OutlinedTextField(fg,{fg=it},label={Text("لون النص HEX")},modifier=Modifier.fillMaxWidth())
+        BannerColorPicker("لون خلفية الشريط",bg,true){bg=it}
+        BannerColorPicker("لون النص",fg,false){fg=it}
+        Column(Modifier.fillMaxWidth().background(Panel2,RoundedCornerShape(12.dp)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+            Text("معاينة مباشرة",color=Muted,fontSize=10.sp)
+            Box(Modifier.fillMaxWidth().background(bannerColor(bg),RoundedCornerShape(8.dp)).padding(14.dp)) {
+                Text(message.ifBlank { "عقاري AI — المستشار العقاري الذكي" },color=bannerColor(fg),fontWeight=FontWeight.Bold,fontSize=13.sp)
+            }
+            if(bg=="transparent") Text("الخلفية شفافة وستظهر فوق لون الواجهة.",color=Muted,fontSize=10.sp)
+        }
         CheckLine("الشريط مفعّل",enabled){enabled=it}
         SaveButton(busy){onSave(JSONObject().put("message",message).put("speed_seconds",speed.toIntOrNull()?:20).put("enabled",enabled).put("background_color",bg).put("text_color",fg))}
     }
