@@ -98,11 +98,9 @@ class MainActivity : ComponentActivity() {
                 ) { granted ->
                     if (granted) PushNotifications.register(this@MainActivity)
                 }
-                LaunchedEffect(initialDataLoaded) {
-                    if (initialDataLoaded) {
-                        delay(350L)
-                        showSplash = false
-                    }
+                LaunchedEffect(Unit) {
+                    delay(5000L)
+                    showSplash = false
                 }
                 LaunchedEffect(showSplash) {
                     if (!showSplash) {
@@ -117,7 +115,9 @@ class MainActivity : ComponentActivity() {
                         welcomeGateAllowed = true
                     }
                 }
-                Box(Modifier.fillMaxSize()) {
+                if (showSplash) {
+                    Box(Modifier.fillMaxSize()) { AqariSplashScreen() }
+                } else {
                     Surface(
                         Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
                         color = MaterialTheme.colorScheme.background
@@ -132,7 +132,6 @@ class MainActivity : ComponentActivity() {
                             onInitialDataLoaded = { initialDataLoaded = true }
                         )
                     }
-                    if (showSplash) AqariSplashScreen()
                 }
             }
         }
@@ -146,38 +145,40 @@ class MainActivity : ComponentActivity() {
 
 @androidx.compose.runtime.Composable
 private fun AqariSplashScreen() {
+    val progress by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = 1f,
+        animationSpec = tween(durationMillis = 5000, easing = androidx.compose.animation.core.LinearEasing),
+        label = "splash-progress"
+    )
     Box(Modifier.fillMaxSize()) {
         Image(
-            painter = painterResource(id = R.drawable.new_logo),
-            contentDescription = "شعار عقاري AI",
+            painter = painterResource(id = R.drawable.splash_screen),
+            contentDescription = "شاشة بداية عقاري AI",
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Fit
+            contentScale = ContentScale.Crop
         )
         Column(
-            modifier = Modifier.align(Alignment.BottomCenter)
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .background(Color(0xCC080A0D))
-                .padding(horizontal = 30.dp, vertical = 22.dp),
+                .padding(horizontal = 54.dp)
+                .padding(bottom = 30.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(11.dp)
+            verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            Text(
-                "جاري تحميل المعلومات",
-                color = Color(0xFFFFE5A8),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold
-            )
             androidx.compose.material3.LinearProgressIndicator(
+                progress = progress,
                 modifier = Modifier.fillMaxWidth().height(5.dp),
-                color = Color(0xFFD6B45A),
-                trackColor = Color(0x665D4B2C)
+                color = Color(0xFF79DCE5),
+                trackColor = Color(0x665D7782)
             )
             Text(
-                BuildConfig.VERSION_NAME,
+                "الإصدار ${BuildConfig.VERSION_NAME}",
                 color = Color(0xFFE5C79A),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium
             )
         }
     }
+}
 }
