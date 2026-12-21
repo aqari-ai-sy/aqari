@@ -310,7 +310,7 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
   <div class="actions"><button class="primary" id="sendNotificationBtn">إرسال الإشعار الآن</button><button class="secondary" id="refreshNotificationsBtn">تحديث المركز</button></div><div id="notificationsNotice" class="notice"></div>
  </div>
  <div class="panel"><div class="top"><div><h2 style="margin:0">التحكم بأنواع الإشعارات</h2><p class="muted">إيقاف أي نوع يمنع إنشاءه تلقائياً من الخادم، وإعادة تفعيله تعيد عمله.</p></div><button class="secondary" id="saveNotificationSettingsBtn">حفظ الإعدادات</button></div><div id="notificationSettings" class="module-grid" style="margin-top:14px">جاري تحميل الإعدادات...</div></div>
- <div class="panel"><div class="top"><div><h2 style="margin:0">سجل الإشعارات المرسلة</h2><p class="muted">آخر 100 إشعار، مع المستلم وحالة القراءة.</p></div><button class="secondary" id="refreshNotificationHistoryBtn">تحديث السجل</button></div><div id="notificationHistory" class="muted" style="margin-top:12px">جاري التحميل...</div></div>
+ <div class="panel"><div class="top"><div><h2 style="margin:0">سجل الإشعارات المرسلة</h2><p class="muted">آخر 100 إشعار، مع المستلم وحالة القراءة.</p></div><button class="secondary" id="refreshNotificationHistoryBtn">تحديث السجل</button></div><div class="grid" style="margin-top:12px"><div><label for="notificationReadFilter">فلترة حسب حالة القراءة</label><select id="notificationReadFilter"><option value="all">كل الإشعارات</option><option value="read">مقروءة فقط</option><option value="unread">غير مقروءة فقط</option></select></div><div id="notificationReadCounts" class="muted" style="align-self:end;padding:10px 0">مقروءة: 0 · غير مقروءة: 0</div></div><div id="notificationHistory" class="muted" style="margin-top:12px">جاري التحميل...</div></div>
 </div>
 <div id="maintenanceSection" class="hidden"><div class="panel"><h2>وضع الصيانة</h2><p class="muted">عند التفعيل، تتوقف واجهات الموقع العامة وواجهات API غير الإدارية، وتبقى لوحة الإدارة متاحة.</p><label><input id="maintenanceEnabled" type="checkbox" style="width:auto;vertical-align:middle"> تفعيل وضع الصيانة</label><label>رسالة الصيانة للزوار</label><textarea id="maintenanceMessage" maxlength="500"></textarea><div class="actions"><button class="primary" id="saveMaintenanceBtn">حفظ الإعدادات</button><button class="secondary" id="refreshMaintenanceBtn">استعادة الإعدادات</button></div><div id="maintenanceNotice" class="notice"></div></div></div>
 <div id="auditSection" class="hidden"><div class="panel"><div class="top"><div><h2>سجل العمليات الإدارية</h2><p class="muted">يسجل طلبات الإدارة التي تمر عبر واجهات API بعد التفعيل.</p></div><button class="secondary" id="refreshAuditBtn">تحديث</button></div><div id="auditList" class="muted">جاري تحميل السجل...</div></div></div>
@@ -909,6 +909,23 @@ $('refreshReverseRequestsBtn').onclick=loadAdminReverseRequests;
 const notificationTargetLabels={home:'الرئيسية',chat:'المستشار العقاري الذكي',agencies:'دليل المكاتب',reverseRequests:'اطلب وخليهم يتنافسوا',publish:'السوق العقاري',notifications:'مركز الإشعارات',profile:'الملف الشخصي',tools:'مركز الأدوات',legaltools:'الأدوات العقارية القانونية',calculator:'حاسبة التكاليف',card:'بطاقة العقار',compare:'مقارنة العقود والبنود',cladding:'حاسبة الإكساء',shares:'حاسبة الأسهم',checklist:'قائمة الفحص',adgen:'كاتب الإعلانات',exchange:'سعر الصرف',contract:'مسودات العقود',contact:'تواصل معنا',myads:'إعلاناتي',complaints:'الشكاوى والمقترحات',appdownload:'تحميل التطبيق',referral:'الإحالات',privacy:'سياسة الخصوصية',terms:'شروط الاستخدام'};
 const notificationLabels={general:'الإشعارات العامة',reverse_offer_received:'وصول عرض جديد للمشتري',reverse_offer_accepted:'قبول عرض المكتب',reverse_offer_rejected:'رفض عرض المكتب',reverse_request_new:'طلب جديد ضمن محافظة المكتب',reverse_request_updated:'تعديل طلب عقاري',reverse_request_deleted:'حذف طلب عقاري',reverse_request_admin_closed:'إغلاق طلب من الإدارة',reverse_offer_admin_rejected:'رفض عرض من الإدارة',admin_broadcast:'السماح بإرسال إشعار جديد من الإدارة',ad_approved:'قبول الإعلان',ad_rejected:'رفض الإعلان',app_update:'تحديثات التطبيق'};
 let notificationSettings={};
+let adminNotificationHistory=[];
+function renderAdminNotificationHistory(){
+ const historyHost=$('notificationHistory'),countsHost=$('notificationReadCounts');
+ const readCount=adminNotificationHistory.filter(n=>!!n.read_at).length,unreadCount=adminNotificationHistory.length-readCount;
+ if(countsHost)countsHost.textContent='مقروءة: '+readCount+' · غير مقروءة: '+unreadCount;
+ const filter=$('notificationReadFilter')?.value||'all';
+ const visible=adminNotificationHistory.filter(n=>filter==='read'?!!n.read_at:filter==='unread'?!n.read_at:true);
+ historyHost.replaceChildren();
+ if(!visible.length){historyHost.textContent=adminNotificationHistory.length?'لا توجد إشعارات ضمن حالة القراءة المحددة.':'لا توجد إشعارات مسجلة بعد.';return;}
+ visible.forEach(n=>{
+  const card=el('article','item'),top=el('div','itemtop'),info=el('div');
+  info.append(el('h3','',n.title||'إشعار'),el('div','meta',(n.name||'مستخدم')+' · '+(n.recipient_phone||'')+' · '+(notificationLabels[n.notification_type]||n.notification_type)+' · الوجهة: '+(notificationTargetLabels[n.target_page]||'مركز الإشعارات')+' · '+new Date(n.created_at).toLocaleString('ar')));
+  top.append(info,el('span','status'+(n.read_at?'':' off'),n.read_at?'مقروء':'غير مقروء'));
+  card.append(top,el('p','',n.message||''));historyHost.append(card);
+ });
+}
+$('notificationReadFilter')?.addEventListener('change',renderAdminNotificationHistory);
 async function loadAdminNotifications(){
  const settingsHost=$('notificationSettings'),historyHost=$('notificationHistory'),aiHost=$('aiRejectionNotifications');
  settingsHost.textContent='جاري تحميل الإعدادات...';historyHost.textContent='جاري تحميل السجل...';if(aiHost)aiHost.textContent='جاري تحميل التنبيهات...';
@@ -937,14 +954,8 @@ async function loadAdminNotifications(){
     actions.append(open);card.append(top,reason,actions);aiHost.append(card);
    });
   }
-  historyHost.replaceChildren();
-  if(!(d.recent||[]).length)historyHost.textContent='لا توجد إشعارات مسجلة بعد.';
-  else d.recent.forEach(n=>{
-   const card=el('article','item'),top=el('div','itemtop'),info=el('div');
-   info.append(el('h3','',n.title||'إشعار'),el('div','meta',(n.name||'مستخدم')+' · '+(n.recipient_phone||'')+' · '+(notificationLabels[n.notification_type]||n.notification_type)+' · الوجهة: '+(notificationTargetLabels[n.target_page]||'مركز الإشعارات')+' · '+new Date(n.created_at).toLocaleString('ar')));
-   top.append(info,el('span','status'+(n.read_at?'':' off'),n.read_at?'مقروء':'غير مقروء'));
-   card.append(top,el('p','',n.message||''));historyHost.append(card);
-  });
+  adminNotificationHistory=d.recent||[];
+  renderAdminNotificationHistory();
  }catch(e){settingsHost.textContent=e.message;historyHost.textContent=e.message;if(aiHost)aiHost.textContent=e.message;notice('notificationsNotice',e.message,true)}
 }
 $('refreshAiRejectionsBtn').onclick=loadAdminNotifications;
