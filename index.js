@@ -3495,6 +3495,7 @@ app.post('/api/notifications/guest-device-token',async(req,res)=>{
   await pool.query(`INSERT INTO aqari_guest_device_tokens(fcm_token,device_id,platform,updated_at)
    VALUES($1,$2,$3,NOW()) ON CONFLICT(fcm_token) DO UPDATE SET device_id=EXCLUDED.device_id,platform=EXCLUDED.platform,updated_at=NOW()`,
    [token,deviceId,platform]);
+  await pool.query('DELETE FROM aqari_device_tokens WHERE fcm_token=$1',[token]);
   res.json({success:true,registered:true,guest:true});
  }catch(error){console.error('FCM Guest Token Registration Error:',error.message);res.status(500).json({error:'تعذر تسجيل إشعارات الزائر'});}
 });
@@ -3508,6 +3509,7 @@ app.post('/api/notifications/device-token',requireSession,async(req,res)=>{
   await pool.query(`INSERT INTO aqari_device_tokens(fcm_token,owner_phone,platform,updated_at)
    VALUES($1,$2,$3,NOW()) ON CONFLICT(fcm_token) DO UPDATE SET owner_phone=EXCLUDED.owner_phone,platform=EXCLUDED.platform,updated_at=NOW()`,
    [token,req.authPhone,platform]);
+  await pool.query('DELETE FROM aqari_guest_device_tokens WHERE fcm_token=$1',[token]);
   res.json({success:true,registered:true});
  }catch(error){console.error('FCM User Token Registration Error:',error.message);res.status(500).json({error:'تعذر تسجيل جهاز الإشعارات'});}
 });
@@ -3539,6 +3541,7 @@ app.post('/api/notifications/web-push-subscription',requireSession,async(req,res
    VALUES($1,$2,$3::jsonb,NOW())
    ON CONFLICT(endpoint) DO UPDATE SET owner_phone=EXCLUDED.owner_phone,subscription=EXCLUDED.subscription,updated_at=NOW()`,
    [endpoint,req.authPhone,JSON.stringify(subscription)]);
+  await pool.query('DELETE FROM aqari_guest_web_push_subscriptions WHERE endpoint=$1',[endpoint]);
   res.json({success:true,registered:true});
  }catch(error){console.error('Web Push Subscription Save Error:',error.message);res.status(500).json({error:'تعذر حفظ اشتراك إشعارات المتصفح'});}
 });
@@ -3558,6 +3561,7 @@ app.post('/api/notifications/guest-web-push-subscription',async(req,res)=>{
    VALUES($1,$2,$3::jsonb,NOW())
    ON CONFLICT(endpoint) DO UPDATE SET device_id=EXCLUDED.device_id,subscription=EXCLUDED.subscription,updated_at=NOW()`,
    [endpoint,deviceId,JSON.stringify(subscription)]);
+  await pool.query('DELETE FROM aqari_web_push_subscriptions WHERE endpoint=$1',[endpoint]);
   res.json({success:true,registered:true,guest:true});
  }catch(error){console.error('Guest Web Push Subscription Save Error:',error.message);res.status(500).json({error:'تعذر حفظ اشتراك إشعارات الزائر'});}
 });
