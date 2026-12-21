@@ -144,7 +144,11 @@ function allowedByRateLimit(key, max, windowMs) {
   return true;
 }
 function requestIp(req) {
-  return String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').split(',').pop().trim();
+  // Reverse proxies append their own address to X-Forwarded-For. The original
+  // client address is the first entry; taking the last entry groups every
+  // visitor behind the same proxy and creates false shared-IP alerts.
+  const forwarded=String(req.headers['x-forwarded-for']||'').split(',').map(v=>v.trim()).filter(Boolean);
+  return forwarded[0] || String(req.socket?.remoteAddress || 'unknown').trim();
 }
 function normalizeOtpCode(value) {
   return String(value ?? '').trim()
