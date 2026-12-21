@@ -55,7 +55,7 @@ jobs:
           test -s "$APK"
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n1)
           test -n "$AAPT"
-          "$AAPT" dump badging "$APK" | grep -F "package: name='sy.aqari.ai' versionCode='20001' versionName='2.0.1 DEBUG'"
+          "$AAPT" dump badging "$APK" | grep -F "package: name='sy.aqari.ai' versionCode='20001' versionName='2.0.1'"
       - uses: actions/upload-artifact@v4
         with:
           name: aqari-ai-debug-test-apk
