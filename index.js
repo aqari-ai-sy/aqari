@@ -2012,11 +2012,11 @@ function normalizeCladdingPrices(source={}) {
     const item=source?.[key]||{};
     const rawPrice=item.price;
     const price=rawPrice===null||rawPrice===undefined||rawPrice===''?NaN:Number(rawPrice);
-    const rawCurrency=String(item.currency||'USD').toUpperCase();
+    const rawCurrency=String(item.currency||'').toUpperCase();
     const currency=rawCurrency==='SYP'?'SYP_OLD':rawCurrency;
     result[key]={
       price:Number.isFinite(price)&&price>0&&price<=1000000000000?price:null,
-      currency:['USD','SYP_OLD','SYP_NEW'].includes(currency)?currency:'USD'
+      currency:['SYP_OLD','SYP_NEW'].includes(currency)?currency:''
     };
   }
   result.updatedAt=source?.updatedAt||null;
@@ -2051,7 +2051,7 @@ app.post('/api/admin/cladding-prices', requireAdmin, async (req,res)=>{
   const prices={};
   for (const key of keys) {
     const raw=req.body?.[key], price=Number(raw?.price), currency=String(raw?.currency||'').toUpperCase();
-    if (!raw || !Number.isFinite(price) || price<=0 || price>1000000000000 || currency !== 'SYP_NEW') {
+    if (!raw || !Number.isFinite(price) || price<=0 || price>1000000000000 || !['SYP_OLD','SYP_NEW'].includes(currency)) {
       return res.status(400).json({error:'تحقق من سعر وعملة كل مستوى من مستويات الإكساء الأربعة.'});
     }
     prices[key]={price,currency};
