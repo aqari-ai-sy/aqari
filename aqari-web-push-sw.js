@@ -5,8 +5,6 @@ self.addEventListener('push', event => {
  const title = String(payload.title || 'عقاري AI');
  const options = {
   body: String(payload.body || 'لديك إشعار جديد.'),
-  icon: payload.icon || 'https://aqari-ai-sy.github.io/aqari/logo.jpg',
-  badge: payload.badge || 'https://aqari-ai-sy.github.io/aqari/logo.jpg',
   dir: 'rtl',
   lang: 'ar',
   tag: payload.data && payload.data.notification_id ? 'aqari-' + payload.data.notification_id : 'aqari-notification',

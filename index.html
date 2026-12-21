@@ -927,7 +927,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
        <div class="field" id="rrUtilitiesField"><label for="rrUtilities">هل توجد منافع؟</label><select id="rrUtilities" name="has_utilities"><option value="">اختر</option><option value="true">نعم</option><option value="false">لا</option></select></div>
        <div class="field"><label for="rrBudgetMin">الميزانية من</label><input id="rrBudgetMin" name="budget_min" type="number" min="0" step="0.01" required placeholder="الحد الأدنى"></div>
        <div class="field"><label for="rrBudget">الميزانية إلى</label><input id="rrBudget" name="budget_max" type="number" min="1" step="0.01" required placeholder="الحد الأعلى"></div>
-       <div class="field"><label for="rrCurrency">عملة الميزانية</label><select id="rrCurrency" name="currency" required><option value="SYP_NEW" selected>ليرة سورية جديدة</option></select></div>
+       <div class="field"><label for="rrCurrency">عملة الميزانية</label><select id="rrCurrency" name="currency" required><option value="">اختر العملة</option><option value="SYP_NEW">ليرة سورية جديدة</option><option value="SYP">ليرة سورية قديمة</option></select></div>
        <div class="field" id="rrAdvanceField"><label for="rrAdvance">السلفة</label><input id="rrAdvance" name="advance_max" type="text" maxlength="120" autocomplete="off"></div>
        <div class="field" style="grid-column:1/-1"><label for="rrDetails">تفاصيل إضافية (اختياري)</label><textarea id="rrDetails" name="details" maxlength="3000" rows="4" placeholder="اكتب أي شروط أو مواصفات إضافية"></textarea></div>
       </div>
@@ -935,7 +935,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
      </form>
     </div>
     <div id="reverseMinePanel" style="display:none;text-align:right"><h2 style="color:var(--gold2)">طلباتي المنشورة</h2><div id="reverseMineList"></div></div>
-    <div id="reverseOfferFormPanel" class="market-card" style="display:none;max-width:760px;margin:18px auto;padding:22px;text-align:right;border:1px solid var(--line);border-radius:18px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="color:var(--gold2);margin:0">تجهيز عرضك على الطلب</h2><button class="btn" type="button" onclick="closeReverseOfferForm()">إلغاء</button></div><p class="muted">أدخل تفاصيل عرضك، وسيصل لصاحب الطلب ليقارنه مع بقية العروض.</p><form id="reverseOfficeOfferForm" onsubmit="submitReverseOfficeOffer(event)"><input type="hidden" id="reverseOfferRequestId"><div class="form-grid"><div class="field"><label for="reverseOfferPrice">سعر العرض *</label><input id="reverseOfferPrice" type="number" min="1" step="0.01" required placeholder="أدخل السعر"></div><div class="field"><label for="reverseOfferCurrency">العملة *</label><select id="reverseOfferCurrency" required><option value="SYP_NEW" selected>ليرة سورية جديدة</option></select></div><div class="field"><label for="reverseOfferAdvance">السلفة</label><input id="reverseOfferAdvance" type="text" maxlength="120" autocomplete="off"></div><div class="field" style="grid-column:1/-1"><label for="reverseOfferDescription">تفاصيل العرض *</label><textarea id="reverseOfferDescription" rows="4" maxlength="1500" required placeholder="اشرح مواصفات العقار وموقعه وحالته وما يتضمنه العرض"></textarea></div></div><div style="display:flex;justify-content:flex-start;margin-top:16px"><button class="btn gold" id="reverseOfferSubmitBtn" type="submit">إرسال العرض لصاحب الطلب</button></div></form></div>
+    <div id="reverseOfferFormPanel" class="market-card" style="display:none;max-width:760px;margin:18px auto;padding:22px;text-align:right;border:1px solid var(--line);border-radius:18px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="color:var(--gold2);margin:0">تجهيز عرضك على الطلب</h2><button class="btn" type="button" onclick="closeReverseOfferForm()">إلغاء</button></div><p class="muted">أدخل تفاصيل عرضك، وسيصل لصاحب الطلب ليقارنه مع بقية العروض.</p><form id="reverseOfficeOfferForm" onsubmit="submitReverseOfficeOffer(event)"><input type="hidden" id="reverseOfferRequestId"><div class="form-grid"><div class="field"><label for="reverseOfferPrice">سعر العرض *</label><input id="reverseOfferPrice" type="number" min="1" step="0.01" required placeholder="أدخل السعر"></div><div class="field"><label for="reverseOfferCurrency">العملة *</label><select id="reverseOfferCurrency" required><option value="">اختر العملة</option><option value="SYP_NEW">ليرة سورية جديدة</option><option value="SYP">ليرة سورية قديمة</option></select></div><div class="field"><label for="reverseOfferAdvance">السلفة</label><input id="reverseOfferAdvance" type="text" maxlength="120" autocomplete="off"></div><div class="field" style="grid-column:1/-1"><label for="reverseOfferDescription">تفاصيل العرض *</label><textarea id="reverseOfferDescription" rows="4" maxlength="1500" required placeholder="اشرح مواصفات العقار وموقعه وحالته وما يتضمنه العرض"></textarea></div></div><div style="display:flex;justify-content:flex-start;margin-top:16px"><button class="btn gold" id="reverseOfferSubmitBtn" type="submit">إرسال العرض لصاحب الطلب</button></div></form></div>
     <div id="reverseOfficesPanel" style="display:none;text-align:right"><h2 style="color:var(--gold2)">الطلبات المتاحة في محافظتك</h2><p class="muted">تظهر هنا الطلبات المفتوحة للطرف الآخر في محافظتك، سواء نشرها مشتري أو مكتب عقاري.</p><div id="reverseOfficeList"></div></div>
     <div id="reverseOffersPanel" style="display:none;text-align:right"><h2 style="color:var(--gold2)">الطلبات التي أرسلت عليها عروضاً</h2><div id="reverseOffersList"></div></div>
     <div id="reverseNotificationsPanel" style="display:none;text-align:right"><h2 style="color:var(--gold2)">إشعاراتك</h2><div id="reverseNotificationsList"></div></div>
@@ -966,7 +966,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
       <div class="field" data-market-field="finishing"><label for="mpFinishing">حالة الإكساء</label><input id="mpFinishing" type="text" maxlength="120" placeholder="اكتب حالة الإكساء بالتفصيل"></div>
       <div class="field" data-market-field="deed"><label for="mpDeedType">نوع الطابو</label><input id="mpDeedType" type="text" maxlength="120" placeholder="اكتب نوع الطابو أو وضع الملكية"></div>
       <div class="field"><label for="mpPrice">السعر *</label><input id="mpPrice" type="number" min="1" step="0.01" required placeholder="السعر المطلوب"></div>
-      <div class="field"><label for="mpCurrency">العملة</label><select id="mpCurrency" required><option value="SYP_NEW" selected>ليرة سورية جديدة</option></select></div>
+      <div class="field"><label for="mpCurrency">العملة</label><select id="mpCurrency" required><option value="">اختر العملة</option><option value="SYP_NEW">ليرة سورية جديدة</option><option value="SYP">ليرة سورية قديمة</option></select></div>
       <div class="field"><label for="mpPhone">رقم التواصل (اتصال وواتساب) *</label><input id="mpPhone" type="tel" maxlength="40" required placeholder="+963..."><small class="muted">سيُستخدم الرقم نفسه تلقائياً للاتصال والواتساب.</small></div>
       <div class="field" style="grid-column:1/-1"><label for="mpImageFiles">صور العقار من معرض الهاتف (حتى 8 صور)</label><input id="mpImageFiles" type="file" accept="image/*" multiple><small class="muted">اختر الصور مباشرة من المعرض. سيتم تجهيزها تلقائياً.</small><div id="mpImagePreview" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"></div></div>
       <div class="field" style="grid-column:1/-1"><label for="mpDescription">تفاصيل إضافية</label><textarea id="mpDescription" maxlength="3000" rows="4" placeholder="اكتب وصفاً واضحاً ومعلومات إضافية عن العقار..."></textarea></div>
@@ -1057,7 +1057,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
   </section>
   <section class="page" id="privacy">
    <div class="eyebrow">AQARI AI · PRIVACY</div><h1 class="page-title">سياسة الخصوصية</h1>
-   <p class="sub">آخر تحديث: 16 ديسمبر 2026</p>
+   <p class="sub">آخر تحديث: 21 ديسمبر 2026</p>
    <div class="panel legal-copy" style="max-width:900px;line-height:2">
     <h3>1. نطاق هذه السياسة</h3>
     <p>توضح هذه السياسة كيفية تعامل عقاري AI مع المعلومات عند استخدام الموقع والتطبيقات وخدمات المساعد الذكي والسوق العقاري ودليل المكاتب والطلبات والعروض والإشعارات والأدوات. نعالج المعلومات بالقدر اللازم لتشغيل هذه الخدمات وحمايتها وتحسينها.</p>
@@ -1070,7 +1070,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
      <li><b>الطلبات والعروض:</b> تفاصيل الطلب العقاري والمحافظة المختارة والعروض والرسائل المرتبطة به وحالات القبول أو الرفض والإشعارات الناتجة عنها.</li>
      <li><b>المكاتب والحسابات التجارية:</b> بيانات المكتب ووسائل الاتصال والعنوان والروابط والشعار والمعلومات التي يضيفها صاحب المكتب أو المسؤول عنه.</li>
      <li><b>الدعم:</b> نصوص الشكاوى والمقترحات والمرفقات التي تختار إرسالها.</li>
-     <li><b>بيانات التشغيل:</b> رموز جلسات الدخول، ومعرّفات أجهزة الإشعارات عند تفعيلها، وسجلات تقنية أساسية وبيانات الأعطال والأمان، والتفضيلات المحفوظة محلياً على جهازك.</li>
+     <li><b>بيانات التشغيل:</b> رموز جلسات الدخول، ومعرّف تثبيت عشوائي للتطبيق أو المتصفح، ورمز جهاز الإشعارات أو اشتراك المتصفح عند تفعيل الإشعارات، وسجلات تقنية أساسية وبيانات الأعطال والأمان، والتفضيلات المحفوظة محلياً على جهازك.</li>
     </ul>
     <h3>3. كيف نستخدم المعلومات؟</h3>
     <ul>
@@ -1079,7 +1079,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
      <li>تشغيل المساعد النصي والصوري والصوتي، وحفظ المحادثات للحسابات المسجلة وفق وظائف المنصة.</li>
      <li>نشر الإعلانات والعقارات وإدارة حالاتها، واستخدام أنظمة آلية للمساعدة في فحص المحتوى وتصنيفه أو قبوله أو رفضه وفق ضوابط المنصة.</li>
      <li>مطابقة الطلبات مع المكاتب وفق المحافظة المحددة في الطلب أو الحساب، وإيصال الطلبات والعروض ذات الصلة، وإرسال إشعارات عند وصول عرض أو قبوله أو تغيّر حالته.</li>
-     <li>إرسال الإشعارات العامة والتنبيهات المتعلقة بالحساب والإعلانات والطلبات والعروض.</li>
+     <li>إرسال الإشعارات العامة التي يرسلها المسؤول يدوياً إلى الفئات المحددة في مركز الإدارة. ويمكن أن تصل الإشعارات العامة إلى زوار الموقع ومستخدمي التطبيق الذين فعّلوا الإشعارات، بينما تبقى إشعارات الحساب والطلبات والعروض الخاصة مرتبطة بالحساب المسجل.</li>
      <li>معالجة الشكاوى والمقترحات، ومنع الاحتيال وإساءة الاستخدام، وتشخيص الأعطال وتحسين الأداء.</li>
      <li>احتساب الإحالات والزيارات وفق آلية برنامج «شارك واربح» المعلنة.</li>
     </ul>
@@ -1092,14 +1092,14 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
     <h3>6. الاحتفاظ بالمعلومات وحقوقك</h3>
     <p>نحتفظ بالمعلومات للمدة اللازمة لتشغيل الميزات وتحقيق الأغراض الموضحة، أو للوفاء بالالتزامات القانونية وحل النزاعات وحماية أمن المنصة. يمكنك طلب تصحيح بياناتك أو الاستفسار عن حذف الحساب والبيانات عبر قسم «تواصل معنا». قد نطلب التحقق من هويتك، وقد نحتفظ بسجلات محدودة عندما يكون ذلك ضرورياً لأسباب قانونية أو أمنية أو لمنع الاحتيال.</p>
     <h3>7. الإشعارات والروابط الخارجية</h3>
-    <p>إذا فعّلت الإشعارات، قد نعالج رمز الجهاز أو التطبيق لإيصال التنبيهات، ويمكنك إيقاف إشعارات الجهاز من إعداداته. وقد تتضمن المنصة روابط لخدمات خارجية تخضع لسياسات الخصوصية الخاصة بها.</p>
+    <p>إذا فعّلت إشعارات Android أو إشعارات المتصفح، قد نعالج رمز الجهاز أو اشتراك المتصفح ومعرّف تثبيت عشوائياً لإيصال الإشعارات الإدارية العامة التي يرسلها المسؤول يدوياً. يمكن للزائر تفعيل هذه الإشعارات دون إنشاء حساب، ولا يعني ذلك إتاحة إشعارات الحساب أو الطلبات أو العروض الخاصة به. يمكنك إيقاف الإشعارات أو إلغاء إذنها من إعدادات الجهاز أو المتصفح. وقد تتضمن المنصة روابط لخدمات خارجية تخضع لسياسات الخصوصية الخاصة بها.</p>
     <h3>8. الأطفال والتعديلات والتواصل</h3>
     <p>المنصة ليست موجهة للأطفال. وقد نحدّث هذه السياسة عند إضافة ميزات أو تغيير طريقة المعالجة، وسننشر النسخة المعدلة هنا مع تحديث تاريخها. للاستفسارات أو طلبات الخصوصية، استخدم قسم «تواصل معنا» داخل عقاري AI.</p>
    </div>
   </section>
   <section class="page" id="terms">
    <div class="eyebrow">AQARI AI · TERMS OF USE</div><h1 class="page-title">سياسة الاستخدام والشروط</h1>
-   <p class="sub">آخر تحديث: 16 ديسمبر 2026</p>
+   <p class="sub">آخر تحديث: 21 ديسمبر 2026</p>
    <div class="panel legal-copy" style="max-width:900px;line-height:2">
     <h3>1. الموافقة على الشروط</h3>
     <p>باستخدامك موقع عقاري AI أو تطبيقاته أو إنشاء حساب فيها، فإنك توافق على هذه الشروط وسياسة الخصوصية. إذا لم توافق عليها، فتوقف عن استخدام الخدمات التي تتطلب الموافقة.</p>
@@ -1124,7 +1124,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
      <li>لا تستخدم الأدوات أو المخرجات الآلية للتحايل على القانون أو تضليل المستخدمين.</li>
     </ul>
     <h3>8. الإشعارات والخدمات الخارجية</h3>
-    <p>قد ترسل المنصة إشعارات مرتبطة بالحساب والإعلانات والطلبات والعروض والدعم. يعتمد وصولها على إعدادات الجهاز والشبكة ومزودي الخدمة، ولا نضمن وصول كل إشعار فوراً. وقد تعتمد بعض الميزات على خدمات خارجية قد تتغير أو تتوقف وفق شروط مزوديها.</p>
+    <p>قد ترسل المنصة إشعارات مرتبطة بالحساب والإعلانات والطلبات والعروض والدعم إلى الحسابات المسجلة. كما قد تصل الإشعارات العامة التي يرسلها المسؤول يدوياً إلى زوار الموقع ومستخدمي التطبيق الذين فعّلوا إشعارات المتصفح أو Android، حتى دون تسجيل الدخول. لا يحصل الزائر على إشعارات الطلبات أو العروض أو الحساب الخاصة بالمستخدمين المسجلين. يعتمد وصول الإشعارات على إذن المستخدم وإعدادات الجهاز والشبكة ومزودي الخدمة، ولا نضمن وصول كل إشعار فوراً. وقد تعتمد بعض الميزات على خدمات خارجية قد تتغير أو تتوقف وفق شروط مزوديها.</p>
     <h3>9. برنامج «شارك واربح»</h3>
     <p>تُحتسب زيارات الإحالة وفق الآلية التقنية وشروط المسابقة المعلنة. قد لا تُحتسب الزيارات المكررة أو غير الصالحة، ويجوز استبعاد المشاركات التي يثبت فيها التلاعب أو إساءة الاستخدام. تخضع الجوائز والأهلية ومواعيد إعلان الفائزين لما يرد في إعلان المسابقة وتحديثاته الرسمية.</p>
     <h3>10. توفر الخدمة والملكية الفكرية</h3>
@@ -1674,8 +1674,8 @@ function showReversePanel(which){
  if(which==='notifications')loadReverseNotifications();
  if(which==='create'){const governorate=document.getElementById('rrGovernorate'),user=getCurrentUser();if(governorate&&!governorate.value&&user?.governorate)governorate.value=user.governorate;updateReverseRequestFields();}
 }
-function reverseCurrencyLabel(code){return ({SYP:'ليرة سورية قديمة',SYP_NEW:'ليرة سورية جديدة'})[String(code||'').trim()]||'عملة بحاجة إلى تحديث';}
-function marketCurrencyLabel(code){return ({SYP:'ليرة سورية قديمة',SYP_NEW:'ليرة سورية جديدة'})[String(code||'').trim()]||'عملة بحاجة إلى تحديث';}
+function reverseCurrencyLabel(code){return ({SYP:'ليرة سورية قديمة',SYP_OLD:'ليرة سورية قديمة',SYP_NEW:'ليرة سورية جديدة'})[String(code||'').trim()]||'عملة بحاجة إلى تحديث';}
+function marketCurrencyLabel(code){return ({SYP:'ليرة سورية قديمة',SYP_OLD:'ليرة سورية قديمة',SYP_NEW:'ليرة سورية جديدة'})[String(code||'').trim()]||'عملة بحاجة إلى تحديث';}
 function escapeReverseHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const reverseGovernorateField=document.getElementById('rrGovernorate');
 reverseGovernorateField?.addEventListener('change',()=>{
@@ -2468,8 +2468,8 @@ async function refreshCladdingPrices(){
  const preview=document.getElementById('cladLivePrice');
  const level=document.getElementById('cladLevel')?.value||'ordinary';
  const cached=window.aqariCladdingPrices&&window.aqariCladdingPrices[level];
- const usable=item=>item&&item.currency==='SYP_NEW'&&Number.isFinite(Number(item.price))&&Number(item.price)>0;
- const currencyLabel=()=>'ليرة سورية جديدة';
+ const usable=item=>item&&['SYP_NEW','SYP','SYP_OLD'].includes(item.currency)&&Number.isFinite(Number(item.price))&&Number(item.price)>0;
+ const currencyLabel=item=>item?.currency==='SYP_NEW'?'ليرة سورية جديدة':'ليرة سورية قديمة';
  try{
   const response=await fetch(BACKEND_URL+'/api/cladding-prices',{cache:'no-store',headers:{'Cache-Control':'no-cache','Pragma':'no-cache'}});
   const data=await response.json();
@@ -2481,7 +2481,7 @@ async function refreshCladdingPrices(){
     return window.aqariCladdingPrices;
    }
    window.aqariCladdingPrices=data.prices;
-   if(preview)preview.textContent=selected&&selected.currency!=='SYP_NEW'?'يجب تحديث سعر هذا المستوى بالليرة السورية الجديدة من لوحة الإدارة قبل استخدام الحاسبة.':'سعر هذا المستوى غير مضبوط في لوحة الإدارة.';
+   if(preview)preview.textContent=selected&&!['SYP_NEW','SYP','SYP_OLD'].includes(selected.currency)?'يجب تحديد عملة سورية صحيحة لهذا المستوى من لوحة الإدارة.':'سعر هذا المستوى غير مضبوط في لوحة الإدارة.';
    return data.prices;
   }
   window.aqariCladdingPrices=data.prices;
@@ -2510,8 +2510,8 @@ async function calcCladding(){
  try{
   const prices=await refreshCladdingPrices(),selected=prices?.[level];
   if(!selected||!Number.isFinite(Number(selected.price))||Number(selected.price)<=0)throw new Error('سعر هذا المستوى غير مضبوط في لوحة الإدارة.');
-  if(selected.currency!=='SYP_NEW')throw new Error('أسعار هذا المستوى لم تُحدّث بعد بالليرة السورية الجديدة.');
-  const perMeter=Number(selected.price),total=area*perMeter,currency='ليرة سورية جديدة',stamp=formatAqariTimestamp(prices.updatedAt);
+  if(!['SYP_NEW','SYP','SYP_OLD'].includes(selected.currency))throw new Error('يجب تحديد عملة سورية صحيحة لهذا المستوى من لوحة الإدارة.');
+  const perMeter=Number(selected.price),total=area*perMeter,currency=selected.currency==='SYP_NEW'?'ليرة سورية جديدة':'ليرة سورية قديمة',stamp=formatAqariTimestamp(prices.updatedAt);
   r.textContent='سعر المتر: '+perMeter.toLocaleString('ar')+' '+currency+' — الإجمالي: '+total.toLocaleString('ar')+' '+currency+(stamp?' — آخر تحديث: '+stamp+' بتوقيت دمشق':'');
  }catch(error){r.textContent='تعذر تحميل أحدث سعر من الخادم: '+(error.message||'تحقق من الاتصال وحاول مجدداً.')}
  finally{if(button){button.disabled=false;button.textContent='احسب التكلفة'}}
@@ -3056,11 +3056,16 @@ body:has(#chat.active) .content{max-width:none;width:100%;padding:22px 24px 12px
 <script id="aqari-web-push-client">
 (()=>{
  const PUBLIC_KEY='BBo5uaJwORw8xVNj5ASFvYDseq3aWf7hW3PlH33-Gu-PqOCi-z7V6I2es-d5aIa1xzNcvhWhloUjW97vNbDIvkk';
- const SUB_KEY='aqari-web-push-subscription-v1',OWNER_KEY='aqari-web-push-owner-v1';
+ const SUB_KEY='aqari-web-push-subscription-v1',OWNER_KEY='aqari-web-push-owner-v1',DEVICE_KEY='aqari-web-push-device-v1';
  const prompt=document.getElementById('aqariWebPushPrompt'),enable=document.getElementById('aqariWebPushEnable'),status=document.getElementById('aqariWebPushStatus');
  if(!prompt||!enable||!status)return;
  const supported=('Notification'in window)&&('serviceWorker'in navigator)&&('PushManager'in window);
  const setStatus=value=>{status.textContent=value||''};
+ const guestDeviceId=()=>{
+  let id=localStorage.getItem(DEVICE_KEY);
+  if(!id){id=(crypto&&crypto.randomUUID)?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem(DEVICE_KEY,id)}
+  return id;
+ };
  const decodeKey=value=>{const pad='='.repeat((4-value.length%4)%4),raw=atob((value+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0))};
  async function getSubscription(){
   const registration=await navigator.serviceWorker.register(new URL('./aqari-web-push-sw.js',location.href).pathname,{scope:new URL('./',location.href).pathname});
@@ -3072,14 +3077,21 @@ body:has(#chat.active) .content{max-width:none;width:100%;padding:22px 24px 12px
  }
  async function syncSubscription(){
   const user=typeof getCurrentUser==='function'?getCurrentUser():null;
-  if(!user?.token||!user?.phone)return false;
   let subscription=null;
   try{subscription=JSON.parse(localStorage.getItem(SUB_KEY)||'null')}catch{}
   if(!subscription&&Notification.permission==='granted')subscription=await getSubscription();
   if(!subscription)return false;
-  if(localStorage.getItem(OWNER_KEY)===String(user.phone))return true;
-  await apiOnce('/api/notifications/web-push-subscription',{method:'POST',body:JSON.stringify({subscription})});
-  localStorage.setItem(OWNER_KEY,String(user.phone));
+  if(user?.token&&user?.phone){
+   if(localStorage.getItem(OWNER_KEY)===String(user.phone))return true;
+   await apiOnce('/api/notifications/web-push-subscription',{method:'POST',body:JSON.stringify({subscription})});
+   await apiOnce('/api/notifications/guest-web-push-subscription',{method:'DELETE',body:JSON.stringify({endpoint:subscription.endpoint,device_id:guestDeviceId()})}).catch(()=>{});
+   localStorage.setItem(OWNER_KEY,String(user.phone));
+   return true;
+  }
+  const deviceId=guestDeviceId(),guestOwner='guest:'+deviceId;
+  if(localStorage.getItem(OWNER_KEY)===guestOwner)return true;
+  await apiOnce('/api/notifications/guest-web-push-subscription',{method:'POST',body:JSON.stringify({subscription,device_id:deviceId})});
+  localStorage.setItem(OWNER_KEY,guestOwner);
   return true;
  }
  function renderState(){
@@ -3091,7 +3103,7 @@ body:has(#chat.active) .content{max-width:none;width:100%;padding:22px 24px 12px
   }
   if(Notification.permission==='granted'){
    prompt.classList.add('is-enabled');enable.disabled=true;enable.innerHTML='<span>الإشعارات مفعّلة</span><b aria-hidden="true">✓</b>';
-   setStatus(getCurrentUser()?.token?'تم السماح بالإشعارات على هذا المتصفح.':'تم السماح بها؛ سجّل الدخول لربطها بحسابك.');
+   setStatus('الإشعارات مفعّلة على هذا المتصفح؛ ستصلك الإشعارات الإدارية العامة حتى عند التصفح كزائر.');
   }else if(Notification.permission==='denied'){
    prompt.classList.remove('is-enabled');enable.disabled=true;enable.innerHTML='<span>الإشعارات محظورة</span><b aria-hidden="true">!</b>';
    setStatus('اسمح بالإشعارات من إعدادات الموقع في المتصفح ثم أعد تحميل الصفحة.');
@@ -3109,7 +3121,7 @@ body:has(#chat.active) .content{max-width:none;width:100%;padding:22px 24px 12px
    await getSubscription();
    await syncSubscription();
    renderState();
-   setStatus(getCurrentUser()?.token?'تم تفعيل الإشعارات وربطها بحسابك بنجاح.':'تم تفعيلها؛ سجّل الدخول لربطها بحسابك.');
+   setStatus('تم تفعيل الإشعارات على هذا المتصفح. ستصلك الإشعارات الإدارية العامة عند إرسالها.');
   }catch(error){enable.disabled=false;setStatus(error.message||'تعذر تفعيل الإشعارات. حاول مرة أخرى.')}
  }
  enable.addEventListener('click',activate);

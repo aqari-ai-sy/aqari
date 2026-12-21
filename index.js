@@ -1596,7 +1596,12 @@ app.post('/api/admin/notifications/send', requireAdmin, async(req,res)=>{
     AND ($3='all' OR ($3='personal' AND COALESCE(u.account_type,'personal')<>'business') OR ($3='business' AND u.account_type='business') OR ($3='specific' AND u.phone=$4))
    RETURNING id
   `,[title,message,audience,targetPhone,targetPage]);
-  res.status(201).json({success:true,sent_count:result.rowCount,message:'تم إرسال الإشعار إلى '+result.rowCount+' حساب'});
+  let guestBroadcastQueued=false;
+  if(audience==='all'){
+   await pool.query('INSERT INTO aqari_guest_notifications(title,message,target_page) VALUES($1,$2,$3)',[title,message,targetPage]);
+   guestBroadcastQueued=true;
+  }
+  res.status(201).json({success:true,sent_count:result.rowCount,guest_broadcast_queued:guestBroadcastQueued,message:'تم تسجيل الإشعار للحسابات المستهدفة'+(guestBroadcastQueued?' ولأجهزة الزوار التي فعّلت الإشعارات':'')});
  }catch(error){console.error('Admin Notification Send Error:',error.message);res.status(500).json({error:'تعذر إرسال الإشعار'});}
 });
 
@@ -2007,11 +2012,11 @@ function normalizeCladdingPrices(source={}) {
     const item=source?.[key]||{};
     const rawPrice=item.price;
     const price=rawPrice===null||rawPrice===undefined||rawPrice===''?NaN:Number(rawPrice);
-    const rawCurrency=String(item.currency||'USD').toUpperCase();
+    const rawCurrency=String(item.currency||'').toUpperCase();
     const currency=rawCurrency==='SYP'?'SYP_OLD':rawCurrency;
     result[key]={
       price:Number.isFinite(price)&&price>0&&price<=1000000000000?price:null,
-      currency:['USD','SYP_OLD','SYP_NEW'].includes(currency)?currency:'USD'
+      currency:['SYP_OLD','SYP_NEW'].includes(currency)?currency:''
     };
   }
   result.updatedAt=source?.updatedAt||null;
@@ -2046,7 +2051,7 @@ app.post('/api/admin/cladding-prices', requireAdmin, async (req,res)=>{
   const prices={};
   for (const key of keys) {
     const raw=req.body?.[key], price=Number(raw?.price), currency=String(raw?.currency||'').toUpperCase();
-    if (!raw || !Number.isFinite(price) || price<=0 || price>1000000000000 || currency !== 'SYP_NEW') {
+    if (!raw || !Number.isFinite(price) || price<=0 || price>1000000000000 || !['SYP_OLD','SYP_NEW'].includes(currency)) {
       return res.status(400).json({error:'تحقق من سعر وعملة كل مستوى من مستويات الإكساء الأربعة.'});
     }
     prices[key]={price,currency};
@@ -2275,7 +2280,7 @@ app.post('/api/market/properties', requireSession, requireBusinessAccount, async
     whatsapp:normalizeSyrianMarketPhone(b.whatsapp||b.contact_phone).slice(0,40),
     images:Array.isArray(b.images)?b.images.filter(x=>typeof x==='string'&&(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(x)||/^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\//i.test(x))).slice(0,8):[]
   };
-  if(!clean.title||!clean.contact_phone||!Number.isFinite(clean.price)||clean.price<=0||!['SYP_NEW'].includes(clean.currency)||!['بيع','إيجار'].includes(clean.listing_type)) return res.status(400).json({error:'عنوان الإعلان ورقم التواصل والسعر ونوع العرض مطلوبة'});
+  if(!clean.title||!clean.contact_phone||!Number.isFinite(clean.price)||clean.price<=0||!['SYP_NEW','SYP','SYP_OLD'].includes(clean.currency)||!['بيع','إيجار'].includes(clean.listing_type)) return res.status(400).json({error:'عنوان الإعلان ورقم التواصل والسعر ونوع العرض مطلوبة'});
   if(['أرض زراعية','أرض معدّة للبناء'].includes(clean.property_type)&&clean.listing_type!=='بيع') return res.status(400).json({error:'الأراضي الزراعية وأراضي البناء متاحة للبيع فقط.'});
   try {
     const moderation=await moderateMarketProperty(clean);
@@ -2310,7 +2315,7 @@ app.put('/api/market/properties/:id',requireSession,requireBusinessAccount,async
  const id=Number(req.params.id),b=req.body||{};if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'معرّف الإعلان غير صالح'});
  const title=String(b.title||'').trim().slice(0,180),type=String(b.property_type||'شقة سكنية').slice(0,40),listing=String(b.listing_type||'بيع'),price=Number(b.price),phone=normalizeSyrianMarketPhone(b.contact_phone).slice(0,40);
  const images=Array.isArray(b.images)?b.images.filter(x=>typeof x==='string'&&(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(x)||/^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\//i.test(x))).slice(0,8):[];
- if(!title||!phone||!Number.isFinite(price)||price<=0||!['SYP_NEW'].includes(String(b.currency||''))||!['بيع','إيجار'].includes(listing))return res.status(400).json({error:'العنوان والسعر ورقم التواصل ونوع العرض مطلوبة'});
+ if(!title||!phone||!Number.isFinite(price)||price<=0||!['SYP_NEW','SYP','SYP_OLD'].includes(String(b.currency||''))||!['بيع','إيجار'].includes(listing))return res.status(400).json({error:'العنوان والسعر ورقم التواصل ونوع العرض مطلوبة'});
  if(['أرض زراعية','أرض معدّة للبناء'].includes(type)&&listing!=='بيع')return res.status(400).json({error:'الأراضي متاحة للبيع فقط.'});
  try{
   const own=await pool.query('SELECT id FROM market_properties WHERE id=$1 AND owner_phone=$2',[id,req.authPhone]);if(!own.rowCount)return res.status(404).json({error:'الإعلان غير موجود ضمن منشورات حسابك'});
@@ -2548,11 +2553,11 @@ app.post('/api/admin/market/properties', requireAdmin, async (req,res) => {
     if(action==='save') {
       const title=String(b.title||'').trim().slice(0,180), phone=normalizeSyrianMarketPhone(b.contact_phone).slice(0,40);
       const region=String(b.governorate||'').trim().slice(0,80), price=Number(b.price);
-      if(!title||!phone||!region||!Number.isFinite(price)||price<=0) return res.status(400).json({error:'العنوان والمحافظة ورقم التواصل والسعر مطلوبة'});
+      if(!title||!phone||!region||!Number.isFinite(price)||price<=0||!['SYP_NEW','SYP','SYP_OLD'].includes(String(b.currency||''))) return res.status(400).json({error:'العنوان والمحافظة ورقم التواصل والسعر والعملة السورية مطلوبة'});
       const vals=[
         title,String(b.property_type||'شقة').slice(0,40),String(b.listing_type||'بيع'),region,
         String(b.city||'').slice(0,100),String(b.address||'').slice(0,500),Number(b.area_m2)||null,
-        price,String(b.currency||'USD'),String(b.description||'').slice(0,3000),
+        price,String(b.currency||''),String(b.description||'').slice(0,3000),
         String(b.contact_name||'').slice(0,120),phone,normalizeSyrianMarketPhone(b.whatsapp||phone).slice(0,40),
         JSON.stringify(Array.isArray(b.images)?b.images.filter(x=>typeof x==='string'&&/^https:\/\//i.test(x)).slice(0,8):[])
       ];
@@ -3136,6 +3141,28 @@ const reverseRequestsSchemaReady = (async () => {
     platform VARCHAR(20) NOT NULL DEFAULT 'android',
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS aqari_guest_device_tokens (
+    fcm_token TEXT PRIMARY KEY,
+    device_id VARCHAR(128) NOT NULL,
+    platform VARCHAR(20) NOT NULL DEFAULT 'android',
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS aqari_guest_device_id_idx ON aqari_guest_device_tokens(device_id)`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS aqari_guest_web_push_subscriptions (
+    endpoint TEXT PRIMARY KEY,
+    device_id VARCHAR(128) NOT NULL,
+    subscription JSONB NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS aqari_guest_notifications (
+    id BIGSERIAL PRIMARY KEY,
+    title VARCHAR(160) NOT NULL,
+    message TEXT NOT NULL,
+    target_page VARCHAR(40) NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    push_sent_at TIMESTAMPTZ,
+    push_attempts INTEGER NOT NULL DEFAULT 0
+  )`);
   await pool.query(`CREATE TABLE IF NOT EXISTS aqari_web_push_subscriptions (
     endpoint TEXT PRIMARY KEY,
     owner_phone TEXT NOT NULL REFERENCES users(phone) ON DELETE CASCADE,
@@ -3180,7 +3207,7 @@ app.post('/api/reverse-requests',requireSession,requireReverseAccount,requireRev
  const floor=String(b.floor||spec.floor||'').slice(0,80),finishing=String(spec.finishing||'').slice(0,120),deedType=String(spec.deed_type||'').slice(0,120);
  const hasNassiya=typeof spec.has_nassiya==='boolean'?spec.has_nassiya:null,hasUtilities=typeof spec.has_utilities==='boolean'?spec.has_utilities:null;
  const shop=type==='محل تجاري';
- if(!['دمشق','ريف دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','الحسكة','دير الزور','الرقة','السويداء','درعا','القنيطرة'].includes(governorate)||!['شراء','استئجار'].includes(kind)||!['شقة','محل تجاري'].includes(type)||!['SYP_NEW'].includes(currency)||!Number.isFinite(budget)||budget<=0)return res.status(400).json({error:'حدد المحافظة ونوع الطلب والعقار والميزانية والعملة السورية بشكل صحيح'});
+ if(!['دمشق','ريف دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','الحسكة','دير الزور','الرقة','السويداء','درعا','القنيطرة'].includes(governorate)||!['شراء','استئجار'].includes(kind)||!['شقة','محل تجاري'].includes(type)||!['SYP_NEW','SYP','SYP_OLD'].includes(currency)||!Number.isFinite(budget)||budget<=0)return res.status(400).json({error:'حدد المحافظة ونوع الطلب والعقار والميزانية والعملة السورية بشكل صحيح'});
  if(!Number.isFinite(budgetMin)||budgetMin<0||budgetMin>budget)return res.status(400).json({error:'حدد الحد الأدنى والأعلى للميزانية بشكل صحيح'});
  if(shop&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'حدد مساحة المحل بالمتر المربع'});
  if(!finishing.trim())return res.status(400).json({error:'حدد نوع الإكساء'});
@@ -3210,7 +3237,7 @@ app.put('/api/reverse-requests/:id',requireSession,requireReverseAccount,require
  const budget=b.budget_max===''||b.budget_max==null?null:Number(b.budget_max),advance=String(b.advance_max??'').trim().slice(0,120)||null,currency=String(b.currency||'').slice(0,12),details=String(b.details||'').trim().slice(0,2000);
  const agricultural=type==='أرض زراعية',shop=type==='محل تجاري',rental=kind==='استئجار';
  if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'معرّف الطلب غير صالح'});
- if(!['دمشق','ريف دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','الحسكة','دير الزور','الرقة','السويداء','درعا','القنيطرة'].includes(governorate)||!['شراء','استئجار'].includes(kind)||!type||!['SYP_NEW'].includes(currency)||!Number.isFinite(budget)||budget<=0)return res.status(400).json({error:'حدد المحافظة ونوع الطلب والعقار والميزانية والعملة السورية بشكل صحيح'});
+ if(!['دمشق','ريف دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','الحسكة','دير الزور','الرقة','السويداء','درعا','القنيطرة'].includes(governorate)||!['شراء','استئجار'].includes(kind)||!type||!['SYP_NEW','SYP','SYP_OLD'].includes(currency)||!Number.isFinite(budget)||budget<=0)return res.status(400).json({error:'حدد المحافظة ونوع الطلب والعقار والميزانية والعملة السورية بشكل صحيح'});
  if(!agricultural&&!shop&&!rental&&(!Number.isInteger(rooms)||rooms<1||rooms>100))return res.status(400).json({error:'حدد عدد الغرف المطلوبة'});
  if((agricultural||shop)&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'حدد المساحة المطلوبة بالمتر المربع'});
  if(!agricultural&&!shop&&!rental&&area!==null&&(!Number.isFinite(area)||area<=0))return res.status(400).json({error:'المساحة غير صحيحة'});
@@ -3326,7 +3353,7 @@ app.post('/api/reverse-requests/:id/offers',requireSession,requireReverseAccount
  await reverseRequestsSchemaReady;
  const id=Number(req.params.id),b=req.body||{},price=Number(b.price);
  const currency=String(b.currency||'').slice(0,12);
- if(!Number.isSafeInteger(id)||id<1||!Number.isFinite(price)||price<=0||!['SYP_NEW'].includes(currency))return res.status(400).json({error:'حدد الطلب وسعراً صحيحاً وعملة سورية للعرض'});
+ if(!Number.isSafeInteger(id)||id<1||!Number.isFinite(price)||price<=0||!['SYP_NEW','SYP','SYP_OLD'].includes(currency))return res.status(400).json({error:'حدد الطلب وسعراً صحيحاً وعملة سورية للعرض'});
  const description=String(b.description||'').trim().slice(0,1500);
  const advance=String(b.advance_amount??'').trim().slice(0,120)||null;
  try{
@@ -3457,6 +3484,22 @@ app.post('/api/admin/reverse-requests/:id/action', requireAdmin, async(req,res)=
   finally{if(client)client.release();}
 });
 
+app.post('/api/notifications/guest-device-token',async(req,res)=>{
+ await reverseRequestsSchemaReady;
+ const token=String(req.body?.token||'').trim();
+ const deviceId=String(req.get('X-Aqari-Device-Id')||req.body?.device_id||'').trim();
+ const platform=String(req.body?.platform||'android').slice(0,20);
+ if(token.length<40||token.length>4096)return res.status(400).json({error:'رمز جهاز الإشعارات غير صالح'});
+ if(deviceId.length<8||deviceId.length>128)return res.status(400).json({error:'معرّف الجهاز غير صالح'});
+ try{
+  await pool.query(`INSERT INTO aqari_guest_device_tokens(fcm_token,device_id,platform,updated_at)
+   VALUES($1,$2,$3,NOW()) ON CONFLICT(fcm_token) DO UPDATE SET device_id=EXCLUDED.device_id,platform=EXCLUDED.platform,updated_at=NOW()`,
+   [token,deviceId,platform]);
+  await pool.query('DELETE FROM aqari_device_tokens WHERE fcm_token=$1',[token]);
+  res.json({success:true,registered:true,guest:true});
+ }catch(error){console.error('FCM Guest Token Registration Error:',error.message);res.status(500).json({error:'تعذر تسجيل إشعارات الزائر'});}
+});
+
 app.post('/api/notifications/device-token',requireSession,async(req,res)=>{
  await reverseRequestsSchemaReady;
  const token=String(req.body?.token||'').trim();
@@ -3466,6 +3509,7 @@ app.post('/api/notifications/device-token',requireSession,async(req,res)=>{
   await pool.query(`INSERT INTO aqari_device_tokens(fcm_token,owner_phone,platform,updated_at)
    VALUES($1,$2,$3,NOW()) ON CONFLICT(fcm_token) DO UPDATE SET owner_phone=EXCLUDED.owner_phone,platform=EXCLUDED.platform,updated_at=NOW()`,
    [token,req.authPhone,platform]);
+  await pool.query('DELETE FROM aqari_guest_device_tokens WHERE fcm_token=$1',[token]);
   res.json({success:true,registered:true});
  }catch(error){console.error('FCM User Token Registration Error:',error.message);res.status(500).json({error:'تعذر تسجيل جهاز الإشعارات'});}
 });
@@ -3497,9 +3541,41 @@ app.post('/api/notifications/web-push-subscription',requireSession,async(req,res
    VALUES($1,$2,$3::jsonb,NOW())
    ON CONFLICT(endpoint) DO UPDATE SET owner_phone=EXCLUDED.owner_phone,subscription=EXCLUDED.subscription,updated_at=NOW()`,
    [endpoint,req.authPhone,JSON.stringify(subscription)]);
+  await pool.query('DELETE FROM aqari_guest_web_push_subscriptions WHERE endpoint=$1',[endpoint]);
   res.json({success:true,registered:true});
  }catch(error){console.error('Web Push Subscription Save Error:',error.message);res.status(500).json({error:'تعذر حفظ اشتراك إشعارات المتصفح'});}
 });
+app.post('/api/notifications/guest-web-push-subscription',async(req,res)=>{
+ await reverseRequestsSchemaReady;
+ const subscription=req.body?.subscription;
+ const endpoint=String(subscription?.endpoint||'').trim();
+ const p256dh=String(subscription?.keys?.p256dh||'').trim();
+ const auth=String(subscription?.keys?.auth||'').trim();
+ const deviceId=String(req.get('X-Aqari-Device-Id')||req.body?.device_id||'').trim();
+ if(!webPushConfigured)return res.status(503).json({error:'إشعارات المتصفح غير مفعّلة على الخادم حالياً'});
+ if(deviceId.length<8||deviceId.length>128)return res.status(400).json({error:'معرّف الجهاز غير صالح'});
+ if(!/^https:\/\//i.test(endpoint)||endpoint.length>4096||p256dh.length<20||auth.length<10)
+  return res.status(400).json({error:'بيانات اشتراك إشعارات المتصفح غير صالحة'});
+ try{
+  await pool.query(`INSERT INTO aqari_guest_web_push_subscriptions(endpoint,device_id,subscription,updated_at)
+   VALUES($1,$2,$3::jsonb,NOW())
+   ON CONFLICT(endpoint) DO UPDATE SET device_id=EXCLUDED.device_id,subscription=EXCLUDED.subscription,updated_at=NOW()`,
+   [endpoint,deviceId,JSON.stringify(subscription)]);
+  await pool.query('DELETE FROM aqari_web_push_subscriptions WHERE endpoint=$1',[endpoint]);
+  res.json({success:true,registered:true,guest:true});
+ }catch(error){console.error('Guest Web Push Subscription Save Error:',error.message);res.status(500).json({error:'تعذر حفظ اشتراك إشعارات الزائر'});}
+});
+app.delete('/api/notifications/guest-web-push-subscription',async(req,res)=>{
+ await reverseRequestsSchemaReady;
+ const endpoint=String(req.body?.endpoint||'').trim();
+ const deviceId=String(req.get('X-Aqari-Device-Id')||req.body?.device_id||'').trim();
+ if(!endpoint||deviceId.length<8||deviceId.length>128)return res.status(400).json({error:'بيانات إلغاء الاشتراك غير صالحة'});
+ try{
+  await pool.query('DELETE FROM aqari_guest_web_push_subscriptions WHERE endpoint=$1 AND device_id=$2',[endpoint,deviceId]);
+  res.json({success:true,removed:true});
+ }catch(error){console.error('Guest Web Push Subscription Delete Error:',error.message);res.status(500).json({error:'تعذر إلغاء اشتراك إشعارات الزائر'});}
+});
+
 app.delete('/api/notifications/web-push-subscription',requireSession,async(req,res)=>{
  await reverseRequestsSchemaReady;
  const endpoint=String(req.body?.endpoint||'').trim();
@@ -3554,6 +3630,7 @@ async function sendFcmTokens(tokens, title, body, data) {
   });
   if(invalid.length)await pool.query('DELETE FROM aqari_device_tokens WHERE fcm_token=ANY($1::text[])',[invalid]).catch(()=>{});
   if(invalid.length)await pool.query('DELETE FROM aqari_admin_device_tokens WHERE fcm_token=ANY($1::text[])',[invalid]).catch(()=>{});
+  if(invalid.length)await pool.query('DELETE FROM aqari_guest_device_tokens WHERE fcm_token=ANY($1::text[])',[invalid]).catch(()=>{});
  }
 }
 
@@ -3565,8 +3642,6 @@ async function sendWebPushSubscriptions(ownerPhone, title, body, data) {
    await webpush.sendNotification(row.subscription,JSON.stringify({
     title:String(title||'عقاري AI').slice(0,160),
     body:String(body||'').slice(0,1800),
-    icon:'https://aqari-ai-sy.github.io/aqari/logo.jpg',
-    badge:'https://aqari-ai-sy.github.io/aqari/logo.jpg',
     data:{...(data||{}),url:(data&&data.url)||'https://aqari-ai-sy.github.io/aqari/#notifications'}
    }),{TTL:86400});
   }catch(error){
@@ -3574,6 +3649,27 @@ async function sendWebPushSubscriptions(ownerPhone, title, body, data) {
     await pool.query('DELETE FROM aqari_web_push_subscriptions WHERE endpoint=$1',[row.endpoint]).catch(()=>{});
    }else{
     console.error('Web Push Delivery Error:',error.statusCode||'',error.message);
+    throw error;
+   }
+  }
+ }
+}
+
+async function sendGuestWebPushSubscriptions(title, body, data) {
+ if(!webPushConfigured)return;
+ const rows=await pool.query('SELECT endpoint,subscription FROM aqari_guest_web_push_subscriptions');
+ for(const row of rows.rows){
+  try{
+   await webpush.sendNotification(row.subscription,JSON.stringify({
+    title:String(title||'عقاري AI').slice(0,160),
+    body:String(body||'').slice(0,1800),
+    data:{...(data||{}),url:(data&&data.url)||'https://aqari-ai-sy.github.io/aqari/?aqari_notification_target=notifications'}
+   }),{TTL:86400});
+  }catch(error){
+   if(error.statusCode===404||error.statusCode===410){
+    await pool.query('DELETE FROM aqari_guest_web_push_subscriptions WHERE endpoint=$1',[row.endpoint]).catch(()=>{});
+   }else{
+    console.error('Guest Web Push Delivery Error:',error.statusCode||'',error.message);
     throw error;
    }
   }
@@ -3613,6 +3709,33 @@ async function flushPendingPushNotifications(){
     await sendWebPushSubscriptions(item.recipient_phone,item.title,item.message,pushData);
     await pool.query('UPDATE user_notifications SET push_sent_at=NOW() WHERE id=$1',[item.id]);
    }catch(error){console.error('FCM Delivery Error:',item.id,error.message);}
+  }
+  const guestPending=await pool.query(`WITH batch AS (
+    SELECT id FROM aqari_guest_notifications
+    WHERE push_sent_at IS NULL AND push_attempts<5
+    ORDER BY id LIMIT 100 FOR UPDATE SKIP LOCKED
+   )
+   UPDATE aqari_guest_notifications n SET push_attempts=n.push_attempts+1
+   FROM batch WHERE n.id=batch.id
+   RETURNING n.id,n.title,n.message,n.target_page`);
+  for(const item of guestPending.rows){
+   try{
+    const guestTokens=await pool.query('SELECT fcm_token FROM aqari_guest_device_tokens');
+    const requestedGuestTarget=String(item.target_page||'').trim();
+    // Guests have no private account notification center; keep the push content visible and send a default/notifications target to the public home page.
+    const guestTargetPage=!requestedGuestTarget||requestedGuestTarget.toLowerCase()==='notifications'?'home':requestedGuestTarget;
+    const pushData={
+     notification_id:'guest-'+item.id,
+     type:'admin_broadcast',
+     related_id:'',
+     related_offer_id:'',
+     target_page:guestTargetPage,
+     url:'https://aqari-ai-sy.github.io/aqari/?aqari_notification_target='+encodeURIComponent(guestTargetPage)
+    };
+    if(firebaseMessaging)await sendFcmTokens(guestTokens.rows.map(x=>x.fcm_token),item.title,item.message,pushData);
+    await sendGuestWebPushSubscriptions(item.title,item.message,pushData);
+    await pool.query('UPDATE aqari_guest_notifications SET push_sent_at=NOW() WHERE id=$1',[item.id]);
+   }catch(error){console.error('Guest Broadcast Delivery Error:',item.id,error.message);}
   }
  }catch(error){console.error('FCM Queue Error:',error.message);}
  finally{pushFlushRunning=false;}

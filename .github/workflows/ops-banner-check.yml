@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: "22"
           cache: "npm"
-      - run: npm ci
+      - run: npm install --no-audit --no-fund
       - name: Check backend syntax
         run: node --check index.js
       - name: Check inline homepage scripts
