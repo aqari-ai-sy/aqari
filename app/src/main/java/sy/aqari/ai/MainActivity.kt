@@ -15,6 +15,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.Image
@@ -45,6 +46,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import coil.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,6 +65,7 @@ class MainActivity : ComponentActivity() {
     private var notificationRequestId by mutableLongStateOf(0L)
     private var notificationOfferId by mutableLongStateOf(0L)
     private var notificationType by mutableStateOf("")
+    private var notificationTargetPage by mutableStateOf("")
 
     private fun consumeNotificationIntent(source: Intent?) {
         val incomingType = source?.getStringExtra("notification_type").orEmpty()
@@ -74,6 +78,7 @@ class MainActivity : ComponentActivity() {
         notificationOfferId = source.getStringExtra("notification_offer_id")?.toLongOrNull()
             ?: source.getLongExtra("notification_offer_id", 0L)
         notificationType = source.getStringExtra("notification_type").orEmpty()
+        notificationTargetPage = source.getStringExtra("notification_target_page").orEmpty()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -86,14 +91,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             AqariTheme {
                 var showSplash by remember { mutableStateOf(true) }
+                var initialDataLoaded by remember { mutableStateOf(false) }
+                var welcomeGateAllowed by remember { mutableStateOf(false) }
                 val permissionLauncher = rememberLauncherForActivityResult(
                     ActivityResultContracts.RequestPermission()
                 ) { granted ->
                     if (granted) PushNotifications.register(this@MainActivity)
                 }
-                LaunchedEffect(Unit) {
-                    delay(5000L)
-                    showSplash = false
+                LaunchedEffect(initialDataLoaded) {
+                    if (initialDataLoaded) {
+                        delay(350L)
+                        showSplash = false
+                    }
                 }
                 LaunchedEffect(showSplash) {
                     if (!showSplash) {
@@ -104,14 +113,26 @@ class MainActivity : ComponentActivity() {
                         } else {
                             PushNotifications.register(this@MainActivity)
                         }
+                        delay(6500L)
+                        welcomeGateAllowed = true
                     }
                 }
-                if (showSplash) {
-                    Box(Modifier.fillMaxSize()) { AqariSplashScreen() }
-                } else {
-                    Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), color = MaterialTheme.colorScheme.background) {
-                        AqariApp(notificationNavigationRequest, notificationRequestId, notificationOfferId, notificationType)
+                Box(Modifier.fillMaxSize()) {
+                    Surface(
+                        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+                        color = MaterialTheme.colorScheme.background
+                    ) {
+                        AqariApp(
+                            notificationNavigationRequest,
+                            notificationRequestId,
+                            notificationOfferId,
+                            notificationType,
+                            notificationTargetPage,
+                            welcomeGateAllowed = welcomeGateAllowed,
+                            onInitialDataLoaded = { initialDataLoaded = true }
+                        )
                     }
+                    if (showSplash) AqariSplashScreen()
                 }
             }
         }
@@ -125,35 +146,34 @@ class MainActivity : ComponentActivity() {
 
 @androidx.compose.runtime.Composable
 private fun AqariSplashScreen() {
-    val progress by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = 1f,
-        animationSpec = tween(durationMillis = 5000, easing = androidx.compose.animation.core.LinearEasing),
-        label = "splash-progress"
-    )
     Box(Modifier.fillMaxSize()) {
         Image(
-            painter = painterResource(id = R.drawable.splash_screen),
-            contentDescription = "شاشة بداية عقاري AI",
+            painter = painterResource(id = R.drawable.new_logo),
+            contentDescription = "شعار عقاري AI",
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
+            contentScale = ContentScale.Fit
         )
         Column(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
+            modifier = Modifier.align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(horizontal = 54.dp)
-                .padding(bottom = 30.dp),
+                .background(Color(0xCC080A0D))
+                .padding(horizontal = 30.dp, vertical = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(9.dp)
+            verticalArrangement = Arrangement.spacedBy(11.dp)
         ) {
+            Text(
+                "جاري تحميل المعلومات",
+                color = Color(0xFFFFE5A8),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold
+            )
             androidx.compose.material3.LinearProgressIndicator(
-                progress = progress,
                 modifier = Modifier.fillMaxWidth().height(5.dp),
-                color = Color(0xFF79DCE5),
-                trackColor = Color(0x665D7782)
+                color = Color(0xFFD6B45A),
+                trackColor = Color(0x665D4B2C)
             )
             Text(
-                "الإصدار ${BuildConfig.VERSION_NAME}",
+                BuildConfig.VERSION_NAME,
                 color = Color(0xFFE5C79A),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium
