@@ -1596,7 +1596,12 @@ app.post('/api/admin/notifications/send', requireAdmin, async(req,res)=>{
     AND ($3='all' OR ($3='personal' AND COALESCE(u.account_type,'personal')<>'business') OR ($3='business' AND u.account_type='business') OR ($3='specific' AND u.phone=$4))
    RETURNING id
   `,[title,message,audience,targetPhone,targetPage]);
-  res.status(201).json({success:true,sent_count:result.rowCount,message:'تم إرسال الإشعار إلى '+result.rowCount+' حساب'});
+  let guestBroadcastQueued=false;
+  if(audience==='all'){
+   await pool.query('INSERT INTO aqari_guest_notifications(title,message,target_page) VALUES($1,$2,$3)',[title,message,targetPage]);
+   guestBroadcastQueued=true;
+  }
+  res.status(201).json({success:true,sent_count:result.rowCount,guest_broadcast_queued:guestBroadcastQueued,message:'تم تسجيل الإشعار للحسابات المستهدفة'+(guestBroadcastQueued?' ولأجهزة الزوار التي فعّلت الإشعارات':'')});
  }catch(error){console.error('Admin Notification Send Error:',error.message);res.status(500).json({error:'تعذر إرسال الإشعار'});}
 });
 
@@ -3136,6 +3141,28 @@ const reverseRequestsSchemaReady = (async () => {
     platform VARCHAR(20) NOT NULL DEFAULT 'android',
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS aqari_guest_device_tokens (
+    fcm_token TEXT PRIMARY KEY,
+    device_id VARCHAR(128) NOT NULL,
+    platform VARCHAR(20) NOT NULL DEFAULT 'android',
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS aqari_guest_device_id_idx ON aqari_guest_device_tokens(device_id)`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS aqari_guest_web_push_subscriptions (
+    endpoint TEXT PRIMARY KEY,
+    device_id VARCHAR(128) NOT NULL,
+    subscription JSONB NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS aqari_guest_notifications (
+    id BIGSERIAL PRIMARY KEY,
+    title VARCHAR(160) NOT NULL,
+    message TEXT NOT NULL,
+    target_page VARCHAR(40) NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    push_sent_at TIMESTAMPTZ,
+    push_attempts INTEGER NOT NULL DEFAULT 0
+  )`);
   await pool.query(`CREATE TABLE IF NOT EXISTS aqari_web_push_subscriptions (
     endpoint TEXT PRIMARY KEY,
     owner_phone TEXT NOT NULL REFERENCES users(phone) ON DELETE CASCADE,
@@ -3457,6 +3484,21 @@ app.post('/api/admin/reverse-requests/:id/action', requireAdmin, async(req,res)=
   finally{if(client)client.release();}
 });
 
+app.post('/api/notifications/guest-device-token',async(req,res)=>{
+ await reverseRequestsSchemaReady;
+ const token=String(req.body?.token||'').trim();
+ const deviceId=String(req.get('X-Aqari-Device-Id')||req.body?.device_id||'').trim();
+ const platform=String(req.body?.platform||'android').slice(0,20);
+ if(token.length<40||token.length>4096)return res.status(400).json({error:'رمز جهاز الإشعارات غير صالح'});
+ if(deviceId.length<8||deviceId.length>128)return res.status(400).json({error:'معرّف الجهاز غير صالح'});
+ try{
+  await pool.query(`INSERT INTO aqari_guest_device_tokens(fcm_token,device_id,platform,updated_at)
+   VALUES($1,$2,$3,NOW()) ON CONFLICT(fcm_token) DO UPDATE SET device_id=EXCLUDED.device_id,platform=EXCLUDED.platform,updated_at=NOW()`,
+   [token,deviceId,platform]);
+  res.json({success:true,registered:true,guest:true});
+ }catch(error){console.error('FCM Guest Token Registration Error:',error.message);res.status(500).json({error:'تعذر تسجيل إشعارات الزائر'});}
+});
+
 app.post('/api/notifications/device-token',requireSession,async(req,res)=>{
  await reverseRequestsSchemaReady;
  const token=String(req.body?.token||'').trim();
@@ -3500,6 +3542,36 @@ app.post('/api/notifications/web-push-subscription',requireSession,async(req,res
   res.json({success:true,registered:true});
  }catch(error){console.error('Web Push Subscription Save Error:',error.message);res.status(500).json({error:'تعذر حفظ اشتراك إشعارات المتصفح'});}
 });
+app.post('/api/notifications/guest-web-push-subscription',async(req,res)=>{
+ await reverseRequestsSchemaReady;
+ const subscription=req.body?.subscription;
+ const endpoint=String(subscription?.endpoint||'').trim();
+ const p256dh=String(subscription?.keys?.p256dh||'').trim();
+ const auth=String(subscription?.keys?.auth||'').trim();
+ const deviceId=String(req.get('X-Aqari-Device-Id')||req.body?.device_id||'').trim();
+ if(!webPushConfigured)return res.status(503).json({error:'إشعارات المتصفح غير مفعّلة على الخادم حالياً'});
+ if(deviceId.length<8||deviceId.length>128)return res.status(400).json({error:'معرّف الجهاز غير صالح'});
+ if(!/^https:\/\//i.test(endpoint)||endpoint.length>4096||p256dh.length<20||auth.length<10)
+  return res.status(400).json({error:'بيانات اشتراك إشعارات المتصفح غير صالحة'});
+ try{
+  await pool.query(`INSERT INTO aqari_guest_web_push_subscriptions(endpoint,device_id,subscription,updated_at)
+   VALUES($1,$2,$3::jsonb,NOW())
+   ON CONFLICT(endpoint) DO UPDATE SET device_id=EXCLUDED.device_id,subscription=EXCLUDED.subscription,updated_at=NOW()`,
+   [endpoint,deviceId,JSON.stringify(subscription)]);
+  res.json({success:true,registered:true,guest:true});
+ }catch(error){console.error('Guest Web Push Subscription Save Error:',error.message);res.status(500).json({error:'تعذر حفظ اشتراك إشعارات الزائر'});}
+});
+app.delete('/api/notifications/guest-web-push-subscription',async(req,res)=>{
+ await reverseRequestsSchemaReady;
+ const endpoint=String(req.body?.endpoint||'').trim();
+ const deviceId=String(req.get('X-Aqari-Device-Id')||req.body?.device_id||'').trim();
+ if(!endpoint||deviceId.length<8||deviceId.length>128)return res.status(400).json({error:'بيانات إلغاء الاشتراك غير صالحة'});
+ try{
+  await pool.query('DELETE FROM aqari_guest_web_push_subscriptions WHERE endpoint=$1 AND device_id=$2',[endpoint,deviceId]);
+  res.json({success:true,removed:true});
+ }catch(error){console.error('Guest Web Push Subscription Delete Error:',error.message);res.status(500).json({error:'تعذر إلغاء اشتراك إشعارات الزائر'});}
+});
+
 app.delete('/api/notifications/web-push-subscription',requireSession,async(req,res)=>{
  await reverseRequestsSchemaReady;
  const endpoint=String(req.body?.endpoint||'').trim();
@@ -3554,6 +3626,7 @@ async function sendFcmTokens(tokens, title, body, data) {
   });
   if(invalid.length)await pool.query('DELETE FROM aqari_device_tokens WHERE fcm_token=ANY($1::text[])',[invalid]).catch(()=>{});
   if(invalid.length)await pool.query('DELETE FROM aqari_admin_device_tokens WHERE fcm_token=ANY($1::text[])',[invalid]).catch(()=>{});
+  if(invalid.length)await pool.query('DELETE FROM aqari_guest_device_tokens WHERE fcm_token=ANY($1::text[])',[invalid]).catch(()=>{});
  }
 }
 
@@ -3574,6 +3647,29 @@ async function sendWebPushSubscriptions(ownerPhone, title, body, data) {
     await pool.query('DELETE FROM aqari_web_push_subscriptions WHERE endpoint=$1',[row.endpoint]).catch(()=>{});
    }else{
     console.error('Web Push Delivery Error:',error.statusCode||'',error.message);
+    throw error;
+   }
+  }
+ }
+}
+
+async function sendGuestWebPushSubscriptions(title, body, data) {
+ if(!webPushConfigured)return;
+ const rows=await pool.query('SELECT endpoint,subscription FROM aqari_guest_web_push_subscriptions');
+ for(const row of rows.rows){
+  try{
+   await webpush.sendNotification(row.subscription,JSON.stringify({
+    title:String(title||'عقاري AI').slice(0,160),
+    body:String(body||'').slice(0,1800),
+    icon:'https://aqari-ai-sy.github.io/aqari/logo.jpg',
+    badge:'https://aqari-ai-sy.github.io/aqari/logo.jpg',
+    data:{...(data||{}),url:(data&&data.url)||'https://aqari-ai-sy.github.io/aqari/?aqari_notification_target=notifications'}
+   }),{TTL:86400});
+  }catch(error){
+   if(error.statusCode===404||error.statusCode===410){
+    await pool.query('DELETE FROM aqari_guest_web_push_subscriptions WHERE endpoint=$1',[row.endpoint]).catch(()=>{});
+   }else{
+    console.error('Guest Web Push Delivery Error:',error.statusCode||'',error.message);
     throw error;
    }
   }
@@ -3613,6 +3709,30 @@ async function flushPendingPushNotifications(){
     await sendWebPushSubscriptions(item.recipient_phone,item.title,item.message,pushData);
     await pool.query('UPDATE user_notifications SET push_sent_at=NOW() WHERE id=$1',[item.id]);
    }catch(error){console.error('FCM Delivery Error:',item.id,error.message);}
+  }
+  const guestPending=await pool.query(`WITH batch AS (
+    SELECT id FROM aqari_guest_notifications
+    WHERE push_sent_at IS NULL AND push_attempts<5
+    ORDER BY id LIMIT 100 FOR UPDATE SKIP LOCKED
+   )
+   UPDATE aqari_guest_notifications n SET push_attempts=n.push_attempts+1
+   FROM batch WHERE n.id=batch.id
+   RETURNING n.id,n.title,n.message,n.target_page`);
+  for(const item of guestPending.rows){
+   try{
+    const guestTokens=await pool.query('SELECT fcm_token FROM aqari_guest_device_tokens');
+    const pushData={
+     notification_id:'guest-'+item.id,
+     type:'admin_broadcast',
+     related_id:'',
+     related_offer_id:'',
+     target_page:item.target_page||'',
+     url:'https://aqari-ai-sy.github.io/aqari/?aqari_notification_target='+encodeURIComponent(item.target_page||'notifications')
+    };
+    if(firebaseMessaging)await sendFcmTokens(guestTokens.rows.map(x=>x.fcm_token),item.title,item.message,pushData);
+    await sendGuestWebPushSubscriptions(item.title,item.message,pushData);
+    await pool.query('UPDATE aqari_guest_notifications SET push_sent_at=NOW() WHERE id=$1',[item.id]);
+   }catch(error){console.error('Guest Broadcast Delivery Error:',item.id,error.message);}
   }
  }catch(error){console.error('FCM Queue Error:',error.message);}
  finally{pushFlushRunning=false;}
