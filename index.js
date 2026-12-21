@@ -1322,7 +1322,8 @@ const exchangeRateNotificationSchemaReady = pool.query(`
 
 function formatExchangeRateNotification(rate) {
  const formatted=Number(rate).toLocaleString('en-US',{maximumFractionDigits:0});
- return {title:'💱 تحديث سعر صرف السوق',message:'سعر مبيع الدولار في السوق الآن: '+formatted+' ليرة سورية. المصدر: سعر السوق في عقاري AI.',targetPage:'exchange'};
+ const buy=Number(rate.buy).toLocaleString('en-US',{maximumFractionDigits:0});
+ return {title:'💱 تحديث سعر صرف السوق',message:'سعر شراء الدولار في السوق الآن: '+buy+' ليرة سورية.\nسعر مبيع الدولار في السوق الآن: '+formatted+' ليرة سورية. المصدر: سعر السوق في عقاري AI.',targetPage:'exchange'};
 }
 async function enqueueExchangeRateNotification(scheduleKey=null) {
  await exchangeRateNotificationSchemaReady;
