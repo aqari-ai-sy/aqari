@@ -1302,6 +1302,72 @@ async function refreshRateCache() {
   return rateRefreshPromise;
 }
 
+
+const exchangeRateNotificationSchemaReady = pool.query(`
+ CREATE TABLE IF NOT EXISTS aqari_exchange_notification_settings (
+  id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id=1),
+  settings JSONB NOT NULL DEFAULT '{"enabled":false,"times":[],"timezone":"Asia/Damascus"}'::jsonb,
+  last_sent_key TEXT,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+ );
+ INSERT INTO aqari_exchange_notification_settings(id,settings)
+ VALUES(1,'{"enabled":false,"times":[],"timezone":"Asia/Damascus"}'::jsonb)
+ ON CONFLICT(id) DO NOTHING;
+`).then(()=>console.info('[Exchange notifications] Schedule settings ready'))
+ .catch(error=>{console.error('[Exchange notifications] Settings schema failed:',error.message);throw error;});
+
+function formatExchangeRateNotification(rate) {
+ const formatted=Number(rate).toLocaleString('en-US',{maximumFractionDigits:0});
+ return {title:'💱 تحديث سعر صرف السوق',message:'سعر مبيع الدولار في السوق الآن: '+formatted+' ليرة سورية. المصدر: سعر السوق في عقاري AI.',targetPage:'exchange'};
+}
+async function enqueueExchangeRateNotification(scheduleKey=null) {
+ await exchangeRateNotificationSchemaReady;
+ let payload=rateCache.data;
+ const cacheAge=rateCache.ts?Date.now()-rateCache.ts:Infinity;
+ if(!payload||cacheAge>RATE_CACHE_TTL_MS) payload=await refreshRateCache();
+ if(!payload) throw new Error('تعذر جلب سعر السوق من المصدر الحالي؛ لم يُرسل الإشعار.');
+ const marketUSD=payload.marketRates?.find(item=>item.currency==='USD');
+ const marketSell=Number(marketUSD?.sell);
+ if(!Number.isFinite(marketSell)||marketSell<=0) throw new Error('مصدر سعر السوق لم يُرجع سعر مبيع صالحاً؛ لم يُرسل الإشعار.');
+ const notification=formatExchangeRateNotification(marketSell);
+ const client=await pool.connect();
+ try{
+  await client.query('BEGIN');
+  await client.query('SELECT pg_advisory_xact_lock($1)',[72120261221]);
+  const state=await client.query('SELECT last_sent_key FROM aqari_exchange_notification_settings WHERE id=1 FOR UPDATE');
+  if(scheduleKey&&state.rows[0]?.last_sent_key===scheduleKey){await client.query('ROLLBACK');return {sent:false,duplicate:true};}
+  const accounts=await client.query(`
+   INSERT INTO user_notifications(recipient_phone,title,message,notification_type,target_page)
+   SELECT phone,$1,$2,'exchange_rate_update','exchange'
+   FROM users WHERE COALESCE(is_suspended,FALSE)=FALSE
+   RETURNING id
+  `,[notification.title,notification.message]);
+  const visitors=await client.query(`
+   INSERT INTO aqari_guest_notifications(title,message,target_page)
+   VALUES($1,$2,'exchange') RETURNING id
+  `,[notification.title,notification.message]);
+  if(scheduleKey) await client.query('UPDATE aqari_exchange_notification_settings SET last_sent_key=$1,updated_at=NOW() WHERE id=1',[scheduleKey]);
+  await client.query('COMMIT');
+  return {sent:true,accountCount:accounts.rowCount,guestQueueCount:visitors.rowCount,rate:marketSell,notification};
+ }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}
+ finally{client.release();}
+}
+async function runExchangeRateNotificationSchedule(){
+ try{
+  await exchangeRateNotificationSchemaReady;
+  const result=await pool.query('SELECT settings,last_sent_key FROM aqari_exchange_notification_settings WHERE id=1');
+  const settings=result.rows[0]?.settings||{};
+  if(settings.enabled!==true||!Array.isArray(settings.times)||!settings.times.length)return;
+  const now=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Damascus'}));
+  const hhmm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  if(!settings.times.includes(hhmm))return;
+  const day=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+  const key=day+'T'+hhmm;
+  const outcome=await enqueueExchangeRateNotification(key);
+  if(outcome.sent)console.info('[Exchange notifications] Queued scheduled update',key,'accounts:',outcome.accountCount);
+ }catch(error){console.error('[Exchange notifications] Scheduler error:',error.message);}
+}
+
 app.get('/api/get-rate', async (_req, res) => {
   res.set('Cache-Control', 'no-store');
   try {
@@ -1541,6 +1607,30 @@ app.post('/api/admin/login', (req, res) => {
 });
 
 
+
+
+app.get('/api/admin/exchange-rate-notifications',requireAdmin,async(_req,res)=>{
+ try{await exchangeRateNotificationSchemaReady;const r=await pool.query('SELECT settings,last_sent_key,updated_at FROM aqari_exchange_notification_settings WHERE id=1');res.set('Cache-Control','no-store');res.json({success:true,...(r.rows[0]||{settings:{enabled:false,times:[],timezone:'Asia/Damascus'},last_sent_key:null})});}
+ catch(error){console.error('Exchange Notification Settings Read Error:',error.message);res.status(500).json({error:'تعذر تحميل إعدادات إشعارات سعر الصرف'});}
+});
+app.post('/api/admin/exchange-rate-notifications',requireAdmin,async(req,res)=>{
+ const enabled=req.body?.enabled===true;
+ const raw=req.body?.times;
+ if(!Array.isArray(raw)||raw.length>12)return res.status(400).json({error:'أدخل قائمة أوقات صحيحة (حتى 12 موعداً يومياً).'});
+ const times=[...new Set(raw.map(v=>String(v||'').trim()))].sort();
+ if(times.some(v=>!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(v)))return res.status(400).json({error:'صيغة الوقت غير صحيحة. استخدم ساعة ودقيقة بنظام 24 ساعة.'});
+ if(enabled&&!times.length)return res.status(400).json({error:'حدد موعد إرسال واحداً على الأقل قبل التفعيل.'});
+ try{
+  await exchangeRateNotificationSchemaReady;
+  const settings={enabled,times,timezone:'Asia/Damascus'};
+  await pool.query('UPDATE aqari_exchange_notification_settings SET settings=$1::jsonb,updated_at=NOW() WHERE id=1',[JSON.stringify(settings)]);
+  res.json({success:true,settings,message:'تم حفظ جدول إشعارات سعر الصرف.'});
+ }catch(error){console.error('Exchange Notification Settings Save Error:',error.message);res.status(500).json({error:'تعذر حفظ جدول إشعارات سعر الصرف'});}
+});
+app.post('/api/admin/exchange-rate-notifications/send-now',requireAdmin,async(_req,res)=>{
+ try{const result=await enqueueExchangeRateNotification();if(!result.sent)return res.status(409).json({error:'لم يتم إنشاء الإشعار.'});res.status(201).json({success:true,account_recipient_count:result.accountCount,visitor_queue_count:result.guestQueueCount,rate:result.rate,message:'تم وضع إشعار سعر السوق في قائمة الإرسال.'});}
+ catch(error){console.error('Exchange Notification Manual Send Error:',error.message);res.status(503).json({error:error.message||'تعذر إرسال تحديث سعر الصرف'});}
+});
 
 app.get('/api/admin/notifications', requireAdmin, async (_req,res)=>{
  await reverseRequestsSchemaReady;
@@ -3760,6 +3850,8 @@ async function flushPendingPushNotifications(){
  finally{pushFlushRunning=false;}
 }
 setInterval(flushPendingPushNotifications,5000);
+setInterval(runExchangeRateNotificationSchedule,60000);
+setTimeout(runExchangeRateNotificationSchedule,20000);
 setTimeout(flushPendingPushNotifications,15000);
 
 const PORT = process.env.PORT || 3000;
