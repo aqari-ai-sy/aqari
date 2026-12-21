@@ -3321,7 +3321,7 @@ private fun ProfilePage(
     }
     LaunchedEffect(focusAccountType) {
         if (focusAccountType) {
-            profileListState.animateScrollToItem(6)
+            profileListState.animateScrollToItem(4)
             onAccountTypeFocusConsumed()
         }
     }
