@@ -3725,13 +3725,16 @@ async function flushPendingPushNotifications(){
   for(const item of guestPending.rows){
    try{
     const guestTokens=await pool.query('SELECT fcm_token FROM aqari_guest_device_tokens');
+    const requestedGuestTarget=String(item.target_page||'').trim();
+    // Guests have no private account notification center; keep the push content visible and send a default/notifications target to the public home page.
+    const guestTargetPage=!requestedGuestTarget||requestedGuestTarget.toLowerCase()==='notifications'?'home':requestedGuestTarget;
     const pushData={
      notification_id:'guest-'+item.id,
      type:'admin_broadcast',
      related_id:'',
      related_offer_id:'',
-     target_page:item.target_page||'',
-     url:'https://aqari-ai-sy.github.io/aqari/?aqari_notification_target='+encodeURIComponent(item.target_page||'notifications')
+     target_page:guestTargetPage,
+     url:'https://aqari-ai-sy.github.io/aqari/?aqari_notification_target='+encodeURIComponent(guestTargetPage)
     };
     if(firebaseMessaging)await sendFcmTokens(guestTokens.rows.map(x=>x.fcm_token),item.title,item.message,pushData);
     await sendGuestWebPushSubscriptions(item.title,item.message,pushData);
