@@ -1355,90 +1355,7 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
             }
         }
     }
-    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item { Text("السوق العقاري", color = AqariGold, fontSize = 25.sp, fontWeight = FontWeight.Bold) }
-        item {
-            Button(
-                onClick = {
-                    if (role == AccountRole.PERSONAL) onPublish()
-                    else showPublishForm = !showPublishForm
-                },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Icon(Icons.Outlined.AddHome, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("أضف عقار")
-            }
-        }
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(query, { query = it }, modifier = Modifier.weight(1f), label = { Text("ابحث بالعقار أو المحافظة") }, singleLine = true)
-                Spacer(Modifier.width(8.dp))
-                Button(onClick = { scope.launch { load(query) } }) { Text("بحث") }
-            }
-        }
-        item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(14.dp)) {
-                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text("تصفية النتائج", color = AqariGold, fontWeight = FontWeight.Bold)
-                    GovernoratePicker(filterGovernorate, { filterGovernorate = it }, "المحافظة")
-                    TextButton(onClick = { filterGovernorate = "" }) { Text("كل المحافظات", color = AqariGold) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("الكل", "شقة", "منزل", "فيلا", "أرض").forEach { option ->
-                            FilterChip(selected = filterPropertyType == option, onClick = { filterPropertyType = option }, label = { Text(option) })
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("الكل", "بيع", "إيجار").forEach { option ->
-                            FilterChip(selected = filterListingType == option, onClick = { filterListingType = option }, label = { Text(option) })
-                        }
-                    }
-                    Text("النتائج المطابقة: ${filteredProperties.size}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                }
-            }
-        }
-        if (loading) item { Text("جار تحميل العقارات...", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error) }
-        if (!loading && filteredProperties.isEmpty() && error.isBlank()) item { Text("لا توجد عقارات منشورة مطابقة للفلاتر الحالية.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-
-        items((filteredProperties.size + 1) / 2) { rowIndex ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-                filteredProperties.drop(rowIndex * 2).take(2).forEach { p ->
-                    Card(
-                        modifier = Modifier.weight(1f).clickable { selectedProperty = p },
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = RoundedCornerShape(17.dp),
-                        border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.28f)),
-                        elevation = CardDefaults.cardElevation(3.dp)
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(9.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            val photoArray = p.optJSONArray("images") ?: JSONArray()
-                            if (photoArray.length() > 0) {
-                                AsyncImage(model = photoArray.optString(0), contentDescription = "صورة العقار",
-                                    modifier = Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(12.dp)),
-                                    contentScale = ContentScale.Crop)
-                            }
-                            Text(p.optString("title").ifBlank { "عقار للبيع" }, color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2)
-                            Text(listOf(p.optString("property_type"), p.optString("city"), p.optString("governorate"))
-                                .filter { it.isNotBlank() }.distinct().joinToString(" · "),
-                                color = AqariGold, fontSize = 10.sp, maxLines = 1)
-                            Text(formatCurrencyAmount(p.optString("price"), p.optString("currency")) + " " + currencyLabel(p.optString("currency")),
-                                color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
-                            Text("المساحة: " + p.optString("area_m2", "غير محددة") + " م²",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, maxLines = 1)
-                            TextButton(onClick = { selectedProperty = p }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
-                                Text("تفاصيل", color = AqariGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
-                if (filteredProperties.drop(rowIndex * 2).take(2).size == 1) Spacer(Modifier.weight(1f))
-            }
-        }
-        item {
-            if (showPublishForm) {
+    if (showPublishForm) {
                 Dialog(onDismissRequest = { showPublishForm = false }) {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().heightIn(max = 620.dp).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -1539,7 +1456,89 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                     }
             }
         }
-    }
+    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+        item { Text("السوق العقاري", color = AqariGold, fontSize = 25.sp, fontWeight = FontWeight.Bold) }
+        item {
+            Button(
+                onClick = {
+                    if (role == AccountRole.PERSONAL) onPublish()
+                    else showPublishForm = !showPublishForm
+                },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Icon(Icons.Outlined.AddHome, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("أضف عقار")
+            }
+        }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(query, { query = it }, modifier = Modifier.weight(1f), label = { Text("ابحث بالعقار أو المحافظة") }, singleLine = true)
+                Spacer(Modifier.width(8.dp))
+                Button(onClick = { scope.launch { load(query) } }) { Text("بحث") }
+            }
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(14.dp)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("تصفية النتائج", color = AqariGold, fontWeight = FontWeight.Bold)
+                    GovernoratePicker(filterGovernorate, { filterGovernorate = it }, "المحافظة")
+                    TextButton(onClick = { filterGovernorate = "" }) { Text("كل المحافظات", color = AqariGold) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("الكل", "شقة", "منزل", "فيلا", "أرض").forEach { option ->
+                            FilterChip(selected = filterPropertyType == option, onClick = { filterPropertyType = option }, label = { Text(option) })
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("الكل", "بيع", "إيجار").forEach { option ->
+                            FilterChip(selected = filterListingType == option, onClick = { filterListingType = option }, label = { Text(option) })
+                        }
+                    }
+                    Text("النتائج المطابقة: ${filteredProperties.size}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                }
+            }
+        }
+        if (loading) item { Text("جار تحميل العقارات...", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error) }
+        if (!loading && filteredProperties.isEmpty() && error.isBlank()) item { Text("لا توجد عقارات منشورة مطابقة للفلاتر الحالية.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+
+        items((filteredProperties.size + 1) / 2) { rowIndex ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+                filteredProperties.drop(rowIndex * 2).take(2).forEach { p ->
+                    Card(
+                        modifier = Modifier.weight(1f).clickable { selectedProperty = p },
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        shape = RoundedCornerShape(17.dp),
+                        border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.28f)),
+                        elevation = CardDefaults.cardElevation(3.dp)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(9.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            val photoArray = p.optJSONArray("images") ?: JSONArray()
+                            if (photoArray.length() > 0) {
+                                AsyncImage(model = photoArray.optString(0), contentDescription = "صورة العقار",
+                                    modifier = Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(12.dp)),
+                                    contentScale = ContentScale.Crop)
+                            }
+                            Text(p.optString("title").ifBlank { "عقار للبيع" }, color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2)
+                            Text(listOf(p.optString("property_type"), p.optString("city"), p.optString("governorate"))
+                                .filter { it.isNotBlank() }.distinct().joinToString(" · "),
+                                color = AqariGold, fontSize = 10.sp, maxLines = 1)
+                            Text(formatCurrencyAmount(p.optString("price"), p.optString("currency")) + " " + currencyLabel(p.optString("currency")),
+                                color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+                            Text("المساحة: " + p.optString("area_m2", "غير محددة") + " م²",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, maxLines = 1)
+                            TextButton(onClick = { selectedProperty = p }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+                                Text("تفاصيل", color = AqariGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+                if (filteredProperties.drop(rowIndex * 2).take(2).size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+
 }
 
 }
