@@ -17,6 +17,9 @@ import kotlinx.coroutines.launch
 class AqariFirebaseMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
         super.onNewToken(token)
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
             if (AqariApi.hasSession(applicationContext)) AqariApi.registerDeviceToken(applicationContext, token)
             else AqariApi.registerGuestDeviceToken(applicationContext, token)
