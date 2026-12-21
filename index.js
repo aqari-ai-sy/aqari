@@ -1618,7 +1618,7 @@ app.post('/api/admin/exchange-rate-notifications',requireAdmin,async(req,res)=>{
  const raw=req.body?.times;
  if(!Array.isArray(raw)||raw.length>12)return res.status(400).json({error:'أدخل قائمة أوقات صحيحة (حتى 12 موعداً يومياً).'});
  const times=[...new Set(raw.map(v=>String(v||'').trim()))].sort();
- if(times.some(v=>!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(v)))return res.status(400).json({error:'صيغة الوقت غير صحيحة. استخدم ساعة ودقيقة بنظام 24 ساعة.'});
+ if(times.some(v=>!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)))return res.status(400).json({error:'صيغة الوقت غير صحيحة. استخدم ساعة ودقيقة بنظام 24 ساعة.'});
  if(enabled&&!times.length)return res.status(400).json({error:'حدد موعد إرسال واحداً على الأقل قبل التفعيل.'});
  try{
   await exchangeRateNotificationSchemaReady;
