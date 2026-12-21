@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.Manifest
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.core.app.NotificationCompat
@@ -46,7 +47,8 @@ class AqariFirebaseMessagingService : FirebaseMessagingService() {
             this, pendingRequestCode, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(this, PushNotifications.CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setLargeIcon(BitmapFactory.decodeResource(resources, R.drawable.aqari_logo))
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
