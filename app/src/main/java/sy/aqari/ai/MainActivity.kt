@@ -145,11 +145,6 @@ class MainActivity : ComponentActivity() {
 
 @androidx.compose.runtime.Composable
 private fun AqariSplashScreen() {
-    val progress by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = 1f,
-        animationSpec = tween(durationMillis = 5000, easing = androidx.compose.animation.core.LinearEasing),
-        label = "splash-progress"
-    )
     Box(Modifier.fillMaxSize()) {
         Image(
             painter = painterResource(id = R.drawable.splash_screen),
@@ -167,7 +162,6 @@ private fun AqariSplashScreen() {
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             androidx.compose.material3.LinearProgressIndicator(
-                progress = progress,
                 modifier = Modifier.fillMaxWidth().height(5.dp),
                 color = Color(0xFF79DCE5),
                 trackColor = Color(0x665D7782)
