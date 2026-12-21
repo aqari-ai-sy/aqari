@@ -963,33 +963,33 @@ private fun FireworksOverlay() {
 @Composable
 private fun HomePage(context: Context, role: AccountRole, commercialActivated: Boolean, ads: List<JSONObject>, onOpen: (AppPage) -> Unit) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(vertical = 14.dp)
+        Modifier.fillMaxSize().padding(horizontal = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(vertical = 18.dp)
     ) {
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                shape = RoundedCornerShape(24.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+                shape = RoundedCornerShape(28.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
             ) {
                 Column(
-                    Modifier.fillMaxWidth().padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(11.dp)
+                    Modifier.fillMaxWidth().padding(22.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     Text("المستشار العقاري الذكي", color = AqariGold, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "قبل ما توقّع… استشر عقاري AI.",
+                        "قبل ما توقّع… خلّي عقاري AI يراجع معك الصورة كاملة.",
                         color = MaterialTheme.colorScheme.onSurface,
-                        fontSize = 23.sp,
-                        lineHeight = 32.sp,
+                        fontSize = 25.sp,
+                        lineHeight = 36.sp,
                         fontWeight = FontWeight.ExtraBold
                     )
                     Text(
-                        "افهم العقود والبنود، راجع المخاطر، وتعرّف إلى الإجراءات العقارية في سوريا.",
+                        "مستشارك القانوني العقاري الذكي لفهم العقود، مراجعة البنود، تبسيط الإجراءات، والتنبيه إلى المخاطر والأسئلة التي تستحق التحقق قبل أي خطوة عقارية.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 12.sp,
-                        lineHeight = 20.sp
+                        fontSize = 13.sp,
+                        lineHeight = 23.sp
                     )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         Button(
@@ -1006,7 +1006,8 @@ private fun HomePage(context: Context, role: AccountRole, commercialActivated: B
                 }
             }
         }
-        // Original 2.0.0 introduction tiles: keep directly below the advisor card.
+
+        // Four original quick-access tiles remain directly below the main consultation action.
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 HomeIntroFeature("استشارات عقارية", "قانونية وذكية", Icons.Outlined.Gavel, Modifier.weight(1f))
@@ -1019,41 +1020,15 @@ private fun HomePage(context: Context, role: AccountRole, commercialActivated: B
                 HomeIntroFeature("معلومات مالية", "أسعار صرف محدثة", Icons.Outlined.CurrencyExchange, Modifier.weight(1f))
             }
         }
-        item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp)) {
-                    HomeQuickAction("مقارنة العقود والبنود", "راجع البنود واكتشف نقاط الانتباه", Icons.Outlined.Description) {
-                        onOpen(AppPage.CONTRACT_COMPARE)
-                    }
-                    Divider(color = MaterialTheme.colorScheme.outlineVariant)
-                    HomeQuickAction("مسودات العقود", "جهّز مسودة أولية قابلة للمراجعة", Icons.Outlined.Gavel) {
-                        onOpen(AppPage.CONTRACT_DRAFTS)
-                    }
-                    Divider(color = MaterialTheme.colorScheme.outlineVariant)
-                    HomeQuickAction("الأدوات العقارية", "حاسبات وقوائم مساعدة", Icons.Outlined.Calculate) {
-                        onOpen(AppPage.TOOLS)
-                    }
-                }
-            }
-        }
+
         if (ads.isNotEmpty()) {
-            item { Text("إعلانات مميزة", color = AqariGold, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+            item { Text("الإعلانات المميزة", color = AqariGold, fontSize = 19.sp, fontWeight = FontWeight.Bold) }
             items(ads) { ad ->
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                ) {
-                    Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        Text(ad.optString("tag").ifBlank { "إعلان" }, color = AqariGold, fontSize = 10.sp)
-                        Text(ad.optString("title"), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        if (ad.optString("description").isNotBlank()) {
-                            Text(ad.optString("description"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 17.sp, maxLines = 3)
-                        }
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text(ad.optString("tag").ifBlank { "إعلان" }, color = AqariGold, fontSize = 11.sp)
+                        Text(ad.optString("title"), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                        Text(ad.optString("description"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 19.sp)
                         val target = ad.optString("target_url")
                         if (target.startsWith("https://") || target.startsWith("http://")) {
                             TextButton(onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target))) } }) {
@@ -1062,6 +1037,47 @@ private fun HomePage(context: Context, role: AccountRole, commercialActivated: B
                         }
                     }
                 }
+            }
+        }
+
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(22.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().padding(18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("خلّي إعلانك يوصل لعملاء جدد", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text("مساحتك للتعريف بعقارك أو خدمتك عبر عقاري AI.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 19.sp)
+                        Button(onClick = { onOpen(AppPage.MY_ADS) }, shape = RoundedCornerShape(13.dp)) {
+                            Text("أضف إعلانك")
+                        }
+                    }
+                    Icon(Icons.Outlined.Campaign, null, tint = AqariGold, modifier = Modifier.size(42.dp))
+                }
+            }
+        }
+
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("كيف يساعدك عقاري AI؟", color = AqariGold, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text("مساحة عملك القانونية العقارية", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+            }
+        }
+        item {
+            HomeFeature("⚖  فهم العقد العقاري", "بسّط صياغة العقد وافهم الالتزامات والحقوق قبل التوقيع.", Icons.Outlined.Gavel) {
+                onOpen(AppPage.ADVISOR)
+            }
+        }
+        item {
+            HomeFeature("⌕  مراجعة البنود والمخاطر", "اكتشف البنود الغامضة والنقاط التي تحتاج إلى تحقق قانوني.", Icons.Outlined.Search) {
+                onOpen(AppPage.CONTRACT_COMPARE)
+            }
+        }
+        item {
+            HomeFeature("▤  تجهيز مسودة عقد", "رتّب البيانات الأساسية في مسودة أولية قابلة للمراجعة.", Icons.Outlined.Description) {
+                onOpen(AppPage.CONTRACT_DRAFTS)
             }
         }
     }
