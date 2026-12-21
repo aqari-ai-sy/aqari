@@ -3056,11 +3056,16 @@ body:has(#chat.active) .content{max-width:none;width:100%;padding:22px 24px 12px
 <script id="aqari-web-push-client">
 (()=>{
  const PUBLIC_KEY='BBo5uaJwORw8xVNj5ASFvYDseq3aWf7hW3PlH33-Gu-PqOCi-z7V6I2es-d5aIa1xzNcvhWhloUjW97vNbDIvkk';
- const SUB_KEY='aqari-web-push-subscription-v1',OWNER_KEY='aqari-web-push-owner-v1';
+ const SUB_KEY='aqari-web-push-subscription-v1',OWNER_KEY='aqari-web-push-owner-v1',DEVICE_KEY='aqari-web-push-device-v1';
  const prompt=document.getElementById('aqariWebPushPrompt'),enable=document.getElementById('aqariWebPushEnable'),status=document.getElementById('aqariWebPushStatus');
  if(!prompt||!enable||!status)return;
  const supported=('Notification'in window)&&('serviceWorker'in navigator)&&('PushManager'in window);
  const setStatus=value=>{status.textContent=value||''};
+ const guestDeviceId=()=>{
+  let id=localStorage.getItem(DEVICE_KEY);
+  if(!id){id=(crypto&&crypto.randomUUID)?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem(DEVICE_KEY,id)}
+  return id;
+ };
  const decodeKey=value=>{const pad='='.repeat((4-value.length%4)%4),raw=atob((value+pad).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,c=>c.charCodeAt(0))};
  async function getSubscription(){
   const registration=await navigator.serviceWorker.register(new URL('./aqari-web-push-sw.js',location.href).pathname,{scope:new URL('./',location.href).pathname});
@@ -3072,14 +3077,21 @@ body:has(#chat.active) .content{max-width:none;width:100%;padding:22px 24px 12px
  }
  async function syncSubscription(){
   const user=typeof getCurrentUser==='function'?getCurrentUser():null;
-  if(!user?.token||!user?.phone)return false;
   let subscription=null;
   try{subscription=JSON.parse(localStorage.getItem(SUB_KEY)||'null')}catch{}
   if(!subscription&&Notification.permission==='granted')subscription=await getSubscription();
   if(!subscription)return false;
-  if(localStorage.getItem(OWNER_KEY)===String(user.phone))return true;
-  await apiOnce('/api/notifications/web-push-subscription',{method:'POST',body:JSON.stringify({subscription})});
-  localStorage.setItem(OWNER_KEY,String(user.phone));
+  if(user?.token&&user?.phone){
+   if(localStorage.getItem(OWNER_KEY)===String(user.phone))return true;
+   await apiOnce('/api/notifications/web-push-subscription',{method:'POST',body:JSON.stringify({subscription})});
+   await apiOnce('/api/notifications/guest-web-push-subscription',{method:'DELETE',body:JSON.stringify({endpoint:subscription.endpoint,device_id:guestDeviceId()})}).catch(()=>{});
+   localStorage.setItem(OWNER_KEY,String(user.phone));
+   return true;
+  }
+  const deviceId=guestDeviceId(),guestOwner='guest:'+deviceId;
+  if(localStorage.getItem(OWNER_KEY)===guestOwner)return true;
+  await apiOnce('/api/notifications/guest-web-push-subscription',{method:'POST',body:JSON.stringify({subscription,device_id:deviceId})});
+  localStorage.setItem(OWNER_KEY,guestOwner);
   return true;
  }
  function renderState(){
@@ -3091,7 +3103,7 @@ body:has(#chat.active) .content{max-width:none;width:100%;padding:22px 24px 12px
   }
   if(Notification.permission==='granted'){
    prompt.classList.add('is-enabled');enable.disabled=true;enable.innerHTML='<span>الإشعارات مفعّلة</span><b aria-hidden="true">✓</b>';
-   setStatus(getCurrentUser()?.token?'تم السماح بالإشعارات على هذا المتصفح.':'تم السماح بها؛ سجّل الدخول لربطها بحسابك.');
+   setStatus('الإشعارات مفعّلة على هذا المتصفح؛ ستصلك الإشعارات الإدارية العامة حتى عند التصفح كزائر.');
   }else if(Notification.permission==='denied'){
    prompt.classList.remove('is-enabled');enable.disabled=true;enable.innerHTML='<span>الإشعارات محظورة</span><b aria-hidden="true">!</b>';
    setStatus('اسمح بالإشعارات من إعدادات الموقع في المتصفح ثم أعد تحميل الصفحة.');
@@ -3109,7 +3121,7 @@ body:has(#chat.active) .content{max-width:none;width:100%;padding:22px 24px 12px
    await getSubscription();
    await syncSubscription();
    renderState();
-   setStatus(getCurrentUser()?.token?'تم تفعيل الإشعارات وربطها بحسابك بنجاح.':'تم تفعيلها؛ سجّل الدخول لربطها بحسابك.');
+   setStatus('تم تفعيل الإشعارات على هذا المتصفح. ستصلك الإشعارات الإدارية العامة عند إرسالها.');
   }catch(error){enable.disabled=false;setStatus(error.message||'تعذر تفعيل الإشعارات. حاول مرة أخرى.')}
  }
  enable.addEventListener('click',activate);
