@@ -25,13 +25,16 @@ object PushNotifications {
     }
 
     fun register(context: Context) {
-        if (!AqariApi.hasSession(context)) return
         // Firebase needs the project's google-services.json; absence is handled without crashing the app.
         if (FirebaseApp.getApps(context).isEmpty()) return
         runCatching {
             FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
                 if (token.isNotBlank()) {
-                    scope.launch { AqariApi.registerDeviceToken(context.applicationContext, token) }
+                    scope.launch {
+                        val appContext = context.applicationContext
+                        if (AqariApi.hasSession(appContext)) AqariApi.registerDeviceToken(appContext, token)
+                        else AqariApi.registerGuestDeviceToken(appContext, token)
+                    }
                 }
             }
         }
