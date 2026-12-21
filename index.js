@@ -1358,10 +1358,10 @@ async function runExchangeRateNotificationSchedule(){
   const result=await pool.query('SELECT settings,last_sent_key FROM aqari_exchange_notification_settings WHERE id=1');
   const settings=result.rows[0]?.settings||{};
   if(settings.enabled!==true||!Array.isArray(settings.times)||!settings.times.length)return;
-  const now=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Damascus'}));
-  const hhmm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Damascus',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(part=>[part.type,part.value]));
+  const hhmm=parts.hour+':'+parts.minute;
   if(!settings.times.includes(hhmm))return;
-  const day=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
+  const day=parts.year+'-'+parts.month+'-'+parts.day;
   const key=day+'T'+hhmm;
   const outcome=await enqueueExchangeRateNotification(key);
   if(outcome.sent)console.info('[Exchange notifications] Queued scheduled update',key,'accounts:',outcome.accountCount);
