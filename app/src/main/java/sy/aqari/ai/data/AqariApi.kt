@@ -202,6 +202,12 @@ object AqariApi {
         request(context, "/api/notifications/device-token", "POST",
             JSONObject().put("token", token).put("platform", "android"), true)
 
+    suspend fun registerGuestDeviceToken(context: Context, token: String): JSONObject =
+        request(context, "/api/notifications/guest-device-token", "POST",
+            JSONObject().put("token", token).put("platform", "android").put("device_id",
+                context.getSharedPreferences("aqari_device_identity", Context.MODE_PRIVATE)
+                    .getString("installation_id", "").orEmpty()), false)
+
     suspend fun notifications(context: Context): JSONObject = request(context, "/api/notifications", authenticated = true)
     suspend fun markNotificationRead(context: Context, id: Long): JSONObject =
         request(context, "/api/notifications/$id/read", "POST", JSONObject(), true)
