@@ -2503,11 +2503,12 @@ app.get('/api/admin/duplicate-accounts', requireAdmin, async(req,res)=>{
     SELECT ip_hash,phone,MAX(platform) AS platform,MAX(last_seen) AS last_seen
     FROM ip_activity WHERE ip_hash<>'' GROUP BY ip_hash,phone
    )
-   SELECT ip_hash, array_agg(phone ORDER BY phone) AS phones,
-    array_agg(DISTINCT platform ORDER BY platform) AS platforms,
-    COUNT(*)::int AS phone_count, MAX(last_seen) AS last_seen
-   FROM per_account GROUP BY ip_hash
-   HAVING COUNT(*)>1 ORDER BY MAX(last_seen) DESC LIMIT 100
+   SELECT a.ip_hash, ARRAY[a.phone,b.phone] AS phones,
+    ARRAY(SELECT DISTINCT p.platform FROM per_account p WHERE p.ip_hash=a.ip_hash AND p.phone IN (a.phone,b.phone) ORDER BY p.platform) AS platforms,
+    2::int AS phone_count, GREATEST(a.last_seen,b.last_seen) AS last_seen
+   FROM per_account a
+   JOIN per_account b ON b.ip_hash=a.ip_hash AND a.phone<b.phone
+   ORDER BY GREATEST(a.last_seen,b.last_seen) DESC LIMIT 500
   `);
   const setting=await pool.query("SELECT setting_value FROM duplicate_account_settings WHERE setting_key='warning_template'");
   res.set('Cache-Control','no-store');
@@ -2542,14 +2543,14 @@ app.post('/api/admin/duplicate-accounts/:hash/warn', requireAdmin, async(req,res
 app.post('/api/admin/duplicate-accounts/ip/:hash/warn', requireAdmin, async(req,res)=>{
  const hash=String(req.params.hash||''),message=String(req.body?.message||'').trim().slice(0,2000);
  if(!/^[a-f0-9]{64}$/.test(hash)||message.length<5)return res.status(400).json({error:'بيانات التحذير غير صالحة'});
- try{await duplicateAccountsSchemaReady;const r=await pool.query('SELECT DISTINCT phone FROM (SELECT phone FROM account_ip_activity WHERE ip_hash=$1 UNION SELECT phone FROM account_device_activity WHERE ip_hash=$1) shared_ip_phones',[hash]);if(!r.rowCount)return res.status(404).json({error:'لا توجد حسابات مسجلة على عنوان IP هذا'});for(const x of r.rows)await pool.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,target_page) VALUES($1,'تحذير من إدارة عقاري AI',$2,'account_warning','profile')",[x.phone,message]);res.json({success:true,sent_count:r.rowCount});}
+ try{await duplicateAccountsSchemaReady;const selected=Array.isArray(req.body?.phones)?[...new Set(req.body.phones.map(x=>String(x)))].slice(0,2):[];if(selected.length!==2)return res.status(400).json({error:'يجب تحديد رقمين فقط لكل اشتباه'});const r=await pool.query("SELECT phone FROM (SELECT phone FROM account_ip_activity WHERE ip_hash=$1 UNION SELECT phone FROM account_device_activity WHERE ip_hash=$1) shared_ip_phones WHERE phone=ANY($2::text[])",[hash,selected]);if(r.rowCount!==2)return res.status(404).json({error:'لم يعد الرقمان مرتبطين بعنوان IP هذا'});for(const x of r.rows)await pool.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,target_page) VALUES($1,'تحذير من إدارة عقاري AI',$2,'account_warning','profile')",[x.phone,message]);res.json({success:true,sent_count:r.rowCount,phones:r.rows.map(x=>x.phone)});}
  catch(e){console.error('Shared IP warning:',e.message);res.status(500).json({error:'تعذر إرسال التحذير'});}
 });
 app.post('/api/admin/duplicate-accounts/ip/:hash/control', requireAdmin, async(req,res)=>{
  const hash=String(req.params.hash||''),reason=String(req.body?.reason||'').trim().slice(0,500),durationHours=req.body?.durationHours===null?null:Number(req.body?.durationHours);
  if(!/^[a-f0-9]{64}$/.test(hash)||reason.length<3)return res.status(400).json({error:'سبب الحظر مطلوب'});
  if(durationHours!==null&&(!Number.isFinite(durationHours)||durationHours<1||durationHours>8760))return res.status(400).json({error:'مدة الحظر غير صالحة'});
- try{await accountSuspensionSchemaReady;await duplicateAccountsSchemaReady;const phones=await pool.query('SELECT DISTINCT phone FROM (SELECT phone FROM account_ip_activity WHERE ip_hash=$1 UNION SELECT phone FROM account_device_activity WHERE ip_hash=$1 AND ip_hash<>\'\') shared_ip_phones',[hash]);if(!phones.rowCount)return res.status(404).json({error:'لا توجد حسابات مسجلة على عنوان IP هذا'});const values=phones.rows.map(x=>x.phone);const until=durationHours===null?null:new Date(Date.now()+durationHours*3600000);const r=await pool.query("UPDATE users SET is_suspended=TRUE,suspension_reason=$2,suspended_at=NOW(),suspended_until=$3,session_version=session_version+1 WHERE phone=ANY($1::text[]) RETURNING id,phone",[values,reason,until]);res.json({success:true,blocked_count:r.rowCount,blocked_phones:r.rows.map(x=>x.phone),blocked_until:until});}
+ try{await accountSuspensionSchemaReady;await duplicateAccountsSchemaReady;const selected=Array.isArray(req.body?.phones)?[...new Set(req.body.phones.map(x=>String(x)))].slice(0,2):[];if(selected.length!==2)return res.status(400).json({error:'يجب تحديد رقمين فقط لكل اشتباه'});const phones=await pool.query("SELECT phone FROM (SELECT phone FROM account_ip_activity WHERE ip_hash=$1 UNION SELECT phone FROM account_device_activity WHERE ip_hash=$1 AND ip_hash<>'') shared_ip_phones WHERE phone=ANY($2::text[])",[hash,selected]);if(phones.rowCount!==2)return res.status(404).json({error:'لم يعد الرقمان مرتبطين بعنوان IP هذا'});const values=phones.rows.map(x=>x.phone);const until=durationHours===null?null:new Date(Date.now()+durationHours*3600000);const r=await pool.query("UPDATE users SET is_suspended=TRUE,suspension_reason=$2,suspended_at=NOW(),suspended_until=$3,session_version=session_version+1 WHERE phone=ANY($1::text[]) RETURNING id,phone",[values,reason,until]);res.json({success:true,blocked_count:r.rowCount,blocked_phones:r.rows.map(x=>x.phone),blocked_until:until});}
  catch(e){console.error('Shared IP account control:',e.message);res.status(500).json({error:'تعذر حظر الحسابات المرتبطة بعنوان IP'});}
 });
 app.put('/api/admin/duplicate-accounts/warning-template', requireAdmin, async(req,res)=>{
