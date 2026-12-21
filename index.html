@@ -1674,8 +1674,8 @@ function showReversePanel(which){
  if(which==='notifications')loadReverseNotifications();
  if(which==='create'){const governorate=document.getElementById('rrGovernorate'),user=getCurrentUser();if(governorate&&!governorate.value&&user?.governorate)governorate.value=user.governorate;updateReverseRequestFields();}
 }
-function reverseCurrencyLabel(code){return ({SYP:'ليرة سورية قديمة',SYP_NEW:'ليرة سورية جديدة'})[String(code||'').trim()]||'عملة بحاجة إلى تحديث';}
-function marketCurrencyLabel(code){return ({SYP:'ليرة سورية قديمة',SYP_NEW:'ليرة سورية جديدة'})[String(code||'').trim()]||'عملة بحاجة إلى تحديث';}
+function reverseCurrencyLabel(code){return ({SYP:'ليرة سورية قديمة',SYP_OLD:'ليرة سورية قديمة',SYP_NEW:'ليرة سورية جديدة'})[String(code||'').trim()]||'عملة بحاجة إلى تحديث';}
+function marketCurrencyLabel(code){return ({SYP:'ليرة سورية قديمة',SYP_OLD:'ليرة سورية قديمة',SYP_NEW:'ليرة سورية جديدة'})[String(code||'').trim()]||'عملة بحاجة إلى تحديث';}
 function escapeReverseHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const reverseGovernorateField=document.getElementById('rrGovernorate');
 reverseGovernorateField?.addEventListener('change',()=>{
