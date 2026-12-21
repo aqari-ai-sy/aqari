@@ -3864,6 +3864,7 @@ private fun ProfilePage(
                                     if (mustLogout) {
                                         // Account deletion ends the local session exactly like an explicit logout.
                                         AqariApi.clearSession(context)
+                                        PushNotifications.register(context)
                                         profile = null
                                         onAuthStateChanged("personal", false)
                                         onRoleChange(AccountRole.PERSONAL)
@@ -3889,7 +3890,7 @@ private fun ProfilePage(
                     elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                 ) {
                     OutlinedButton(
-                        onClick = { AqariApi.clearSession(context); profile = null; onAuthStateChanged("personal", false); onRoleChange(AccountRole.PERSONAL) },
+                        onClick = { AqariApi.clearSession(context); PushNotifications.register(context); profile = null; onAuthStateChanged("personal", false); onRoleChange(AccountRole.PERSONAL) },
                         modifier = Modifier.fillMaxWidth().padding(10.dp)
                     ) { Text("تسجيل الخروج") }
                 }
