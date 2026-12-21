@@ -1321,9 +1321,9 @@ const exchangeRateNotificationSchemaReady = pool.query(`
  .catch(error=>{console.error('[Exchange notifications] Settings schema failed:',error.message);throw error;});
 
 function formatExchangeRateNotification(rate) {
- const formatted=Number(rate).toLocaleString('en-US',{maximumFractionDigits:0});
  const buy=Number(rate.buy).toLocaleString('en-US',{maximumFractionDigits:0});
- return {title:'💱 تحديث سعر صرف السوق',message:'سعر شراء الدولار في السوق الآن: '+buy+' ليرة سورية.\nسعر مبيع الدولار في السوق الآن: '+formatted+' ليرة سورية. المصدر: سعر السوق في عقاري AI.',targetPage:'exchange'};
+ const sell=Number(rate.sell).toLocaleString('en-US',{maximumFractionDigits:0});
+ return {title:'💱 تحديث سعر صرف السوق',message:'سعر شراء الدولار في السوق الآن: '+buy+' ليرة سورية.\nسعر مبيع الدولار في السوق الآن: '+sell+' ليرة سورية. المصدر: سعر السوق في عقاري AI.',targetPage:'exchange'};
 }
 async function enqueueExchangeRateNotification(scheduleKey=null) {
  await exchangeRateNotificationSchemaReady;
@@ -1332,9 +1332,11 @@ async function enqueueExchangeRateNotification(scheduleKey=null) {
  if(!payload||cacheAge>RATE_CACHE_TTL_MS) payload=await refreshRateCache();
  if(!payload) throw new Error('تعذر جلب سعر السوق من المصدر الحالي؛ لم يُرسل الإشعار.');
  const marketUSD=payload.marketRates?.find(item=>item.currency==='USD');
+ const marketBuy=Number(marketUSD?.buy);
  const marketSell=Number(marketUSD?.sell);
+ if(!Number.isFinite(marketBuy)||marketBuy<=0) throw new Error('مصدر سعر السوق لم يُرجع سعر شراء صالحاً؛ لم يُرسل الإشعار.');
  if(!Number.isFinite(marketSell)||marketSell<=0) throw new Error('مصدر سعر السوق لم يُرجع سعر مبيع صالحاً؛ لم يُرسل الإشعار.');
- const notification=formatExchangeRateNotification(marketSell);
+ const notification=formatExchangeRateNotification({buy:marketBuy,sell:marketSell});
  const client=await pool.connect();
  try{
   await client.query('BEGIN');
