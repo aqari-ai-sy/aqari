@@ -2,7 +2,7 @@
 name: Android Debug Build
 on:
   push:
-    branches: [aqari-user-app-native-clean]
+    branches: [aqari-user-app-native-clean, work/aqari-2.0.1-debug-user-requested-20261221]
   pull_request:
     branches: [aqari-user-app-native-clean]
   workflow_dispatch:
@@ -48,6 +48,14 @@ jobs:
           gradle-version: '8.9'
       - name: Build debug APK
         run: gradle :app:assembleDebug --no-daemon --max-workers=2
+      - name: Verify package and debug version
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n1)
+          test -n "$AAPT"
+          "$AAPT" dump badging "$APK" | grep -F "package: name='sy.aqari.ai' versionCode='20001' versionName='2.0.1 DEBUG'"
       - uses: actions/upload-artifact@v4
         with:
           name: aqari-ai-debug-test-apk
