@@ -547,11 +547,11 @@ function openSharedIpDialog(mode,item){
  const add=(label,node)=>{const w=el('label','duplicate-action-label',label);w.append(node);fields.append(w)};
  let message,reason,duration;
  if(mode==='warn'){
-  title.textContent='تحذير للحسابات على عنوان IP المشترك';message=el('textarea','');message.rows=7;message.maxLength=2000;message.value=$('duplicateWarningTemplate').value||'تنبيه من إدارة عقاري AI: رصد النظام استخدام عدة حسابات من عنوان IP مشترك. إذا كانت الحسابات تخص أشخاصاً مختلفين أو تستخدمون شبكة مشتركة، يرجى تجاهل هذا التنبيه والتواصل مع الإدارة عند الحاجة.';add('نص التحذير (يمكن تعديله)',message);submit.textContent='إرسال التحذير';
+  title.textContent='تحذير للرقمين على عنوان IP المشترك';message=el('textarea','');message.rows=7;message.maxLength=2000;message.value=$('duplicateWarningTemplate').value||'تنبيه من إدارة عقاري AI: رصد النظام استخدام عدة حسابات من عنوان IP مشترك. إذا كانت الحسابات تخص أشخاصاً مختلفين أو تستخدمون شبكة مشتركة، يرجى تجاهل هذا التنبيه والتواصل مع الإدارة عند الحاجة.';add('نص التحذير (يمكن تعديله)',message);submit.textContent='إرسال التحذير';
  }else{
-  title.textContent='حظر الحسابات المرتبطة بعنوان IP';reason=el('input','');reason.placeholder='سبب الإجراء الإداري';add('سبب الحظر',reason);duration=el('select','');[['1','ساعة واحدة'],['6','6 ساعات'],['24','24 ساعة'],['72','3 أيام'],['168','أسبوع'],['720','شهر'],['2160','3 أشهر'],['8760','سنة'],['permanent','دائم']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;duration.append(o)});add('مدة الحظر',duration);submit.textContent='تأكيد الحظر';
+  title.textContent='حظر الرقمين المرتبطين بعنوان IP';reason=el('input','');reason.placeholder='سبب الإجراء الإداري';add('سبب الحظر',reason);duration=el('select','');[['1','ساعة واحدة'],['6','6 ساعات'],['24','24 ساعة'],['72','3 أيام'],['168','أسبوع'],['720','شهر'],['2160','3 أشهر'],['8760','سنة'],['permanent','دائم']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;duration.append(o)});add('مدة الحظر',duration);submit.textContent='تأكيد الحظر';
  }
- submit.onclick=async()=>{try{submit.disabled=true;const body=mode==='warn'?{message:message.value}:{reason:reason.value,durationHours:duration.value==='permanent'?null:Number(duration.value)};await call('/api/admin/duplicate-accounts/ip/'+item.ip_hash+'/'+mode,{method:'POST',body:JSON.stringify(body)});noticeBox.style.display='block';noticeBox.textContent=mode==='warn'?'تم إرسال التحذير للحسابات المحددة.':'تم تطبيق الحظر على الحسابات المحددة.';await loadDuplicateAccounts()}catch(e){noticeBox.style.display='block';noticeBox.textContent=e.message}finally{submit.disabled=false}};
+ submit.onclick=async()=>{try{submit.disabled=true;const body=mode==='warn'?{message:message.value,phones}:{reason:reason.value,durationHours:duration.value==='permanent'?null:Number(duration.value),phones};await call('/api/admin/duplicate-accounts/ip/'+item.ip_hash+'/'+mode,{method:'POST',body:JSON.stringify(body)});noticeBox.style.display='block';noticeBox.textContent=mode==='warn'?'تم إرسال التحذير للحسابات المحددة.':'تم تطبيق الحظر على الحسابات المحددة.';await loadDuplicateAccounts()}catch(e){noticeBox.style.display='block';noticeBox.textContent=e.message}finally{submit.disabled=false}};
 }
 async function loadDuplicateAccounts(){
  const host=$('duplicateDevicesList'),ipHost=$('duplicateIpCandidates');host.textContent='جاري تحميل الحسابات...';
@@ -574,7 +574,7 @@ async function loadDuplicateAccounts(){
     adminButton('حظر الحسابات المرتبطة','danger',()=>openSharedIpDialog('control',item)),
     adminButton('إرسال تحذير','primary',()=>openSharedIpDialog('warn',item))
    ];
-   adminCard(ipHost,'اشتباه IP مشترك',meta,actions);
+   adminCard(ipHost,'اشتباه IP مشترك · رقمين',meta,actions);
   });
  }catch(e){host.textContent=e.message}
 }
