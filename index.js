@@ -2553,7 +2553,7 @@ app.post('/api/admin/market/properties', requireAdmin, async (req,res) => {
     if(action==='save') {
       const title=String(b.title||'').trim().slice(0,180), phone=normalizeSyrianMarketPhone(b.contact_phone).slice(0,40);
       const region=String(b.governorate||'').trim().slice(0,80), price=Number(b.price);
-      if(!title||!phone||!region||!Number.isFinite(price)||price<=0) return res.status(400).json({error:'العنوان والمحافظة ورقم التواصل والسعر مطلوبة'});
+      if(!title||!phone||!region||!Number.isFinite(price)||price<=0||!['SYP_NEW','SYP','SYP_OLD'].includes(String(b.currency||''))) return res.status(400).json({error:'العنوان والمحافظة ورقم التواصل والسعر والعملة السورية مطلوبة'});
       const vals=[
         title,String(b.property_type||'شقة').slice(0,40),String(b.listing_type||'بيع'),region,
         String(b.city||'').slice(0,100),String(b.address||'').slice(0,500),Number(b.area_m2)||null,
@@ -3642,8 +3642,6 @@ async function sendWebPushSubscriptions(ownerPhone, title, body, data) {
    await webpush.sendNotification(row.subscription,JSON.stringify({
     title:String(title||'عقاري AI').slice(0,160),
     body:String(body||'').slice(0,1800),
-    icon:'https://aqari-ai-sy.github.io/aqari/logo.jpg',
-    badge:'https://aqari-ai-sy.github.io/aqari/logo.jpg',
     data:{...(data||{}),url:(data&&data.url)||'https://aqari-ai-sy.github.io/aqari/#notifications'}
    }),{TTL:86400});
   }catch(error){
@@ -3665,8 +3663,6 @@ async function sendGuestWebPushSubscriptions(title, body, data) {
    await webpush.sendNotification(row.subscription,JSON.stringify({
     title:String(title||'عقاري AI').slice(0,160),
     body:String(body||'').slice(0,1800),
-    icon:'https://aqari-ai-sy.github.io/aqari/logo.jpg',
-    badge:'https://aqari-ai-sy.github.io/aqari/logo.jpg',
     data:{...(data||{}),url:(data&&data.url)||'https://aqari-ai-sy.github.io/aqari/?aqari_notification_target=notifications'}
    }),{TTL:86400});
   }catch(error){
