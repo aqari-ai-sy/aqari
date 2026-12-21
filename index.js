@@ -1583,7 +1583,7 @@ app.post('/api/admin/notifications/send', requireAdmin, async(req,res)=>{
  const targetPage=String(req.body?.target_page||'').trim();
  if(targetPage&&!allowedTargetPages.has(targetPage))return res.status(400).json({error:'وجهة الإشعار غير صالحة'});
  if(title.length<2||message.length<2)return res.status(400).json({error:'اكتب عنوان الإشعار ونصه أولاً'});
- if(!['all','personal','business','specific'].includes(audience))return res.status(400).json({error:'فئة المستلمين غير صالحة'});
+ if(!['all','personal','business','specific','visitors'].includes(audience))return res.status(400).json({error:'فئة المستلمين غير صالحة'});
  if(audience==='specific'&&!targetPhone)return res.status(400).json({error:'أدخل رقم الهاتف للمستلم'});
  try{
   const enabled=await pool.query("SELECT enabled FROM notification_controls WHERE notification_type='admin_broadcast'");
@@ -1596,12 +1596,31 @@ app.post('/api/admin/notifications/send', requireAdmin, async(req,res)=>{
     AND ($3='all' OR ($3='personal' AND COALESCE(u.account_type,'personal')<>'business') OR ($3='business' AND u.account_type='business') OR ($3='specific' AND u.phone=$4))
    RETURNING id
   `,[title,message,audience,targetPhone,targetPage]);
-  let guestBroadcastQueued=false;
-  if(audience==='all'){
+  const includesVisitors=audience==='all'||audience==='visitors';
+  let visitorDeviceCount=0;
+  if(includesVisitors){
+   const visitors=await pool.query(`
+    SELECT COUNT(DISTINCT device_id)::int AS count FROM (
+     SELECT device_id FROM aqari_guest_device_tokens
+     UNION
+     SELECT device_id FROM aqari_guest_web_push_subscriptions
+    ) visitor_devices
+   `);
+   visitorDeviceCount=visitors.rows[0]?.count||0;
    await pool.query('INSERT INTO aqari_guest_notifications(title,message,target_page) VALUES($1,$2,$3)',[title,message,targetPage]);
-   guestBroadcastQueued=true;
   }
-  res.status(201).json({success:true,sent_count:result.rowCount,guest_broadcast_queued:guestBroadcastQueued,message:'تم تسجيل الإشعار للحسابات المستهدفة'+(guestBroadcastQueued?' ولأجهزة الزوار التي فعّلت الإشعارات':'')});
+  const accountRecipientCount=result.rowCount;
+  const recipientCount=accountRecipientCount+visitorDeviceCount;
+  const audienceLabel=audience==='visitors'?'الزوار':audience==='all'?'الحسابات والزوار':'الحسابات';
+  res.status(201).json({
+   success:true,
+   sent_count:accountRecipientCount,
+   account_recipient_count:accountRecipientCount,
+   visitor_recipient_count:visitorDeviceCount,
+   recipient_count:recipientCount,
+   guest_broadcast_queued:includesVisitors,
+   message:`تم تسجيل الإشعار لـ ${accountRecipientCount} حساب و${visitorDeviceCount} زائر لديهم إشعارات مفعّلة (الإجمالي ${recipientCount})`
+  });
  }catch(error){console.error('Admin Notification Send Error:',error.message);res.status(500).json({error:'تعذر إرسال الإشعار'});}
 });
 
