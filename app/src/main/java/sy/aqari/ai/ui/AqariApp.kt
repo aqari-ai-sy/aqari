@@ -833,10 +833,7 @@ fun AqariApp(
 
     if (showWelcomeGate && welcomeGateAllowed) {
         AlertDialog(
-            onDismissRequest = {
-                preferenceStore.edit().putBoolean("welcome_gate_seen", true).apply()
-                showWelcomeGate = false
-            },
+            onDismissRequest = { },
             title = { Text("مرحباً بك في عقاري AI", color = AqariGold, fontWeight = FontWeight.Bold) },
             text = {
                 Text(
@@ -847,7 +844,7 @@ fun AqariApp(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    preferenceStore.edit().putBoolean("welcome_gate_seen", true).apply()
+                    preferenceStore.edit().putBoolean("welcome_gate_seen", true).putString("welcome_gate_choice", "login").apply()
                     openRegisterOnProfile = false
                     showWelcomeGate = false
                     page = AppPage.PROFILE
@@ -856,13 +853,13 @@ fun AqariApp(
             dismissButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(onClick = {
-                        preferenceStore.edit().putBoolean("welcome_gate_seen", true).apply()
+                        preferenceStore.edit().putBoolean("welcome_gate_seen", true).putString("welcome_gate_choice", "register").apply()
                         openRegisterOnProfile = true
                         showWelcomeGate = false
                         page = AppPage.PROFILE
                     }) { Text("إنشاء حساب", color = AqariGold) }
                     TextButton(onClick = {
-                        preferenceStore.edit().putBoolean("welcome_gate_seen", true).apply()
+                        preferenceStore.edit().putBoolean("welcome_gate_seen", true).putString("welcome_gate_choice", "guest").apply()
                         showWelcomeGate = false
                         page = AppPage.HOME
                     }) { Text("الاستمرار كزائر", color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -3582,7 +3579,7 @@ private fun ProfilePage(
                             }) { Text(if (otpSent) "إعادة إرسال رمز التحقق" else "إرسال رمز التحقق") }
                             if (otpSent) {
                                 OutlinedTextField(otpCode, { otpCode = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رمز التحقق") })
-                                Button(enabled = !loading && otpCode.isNotBlank() && registerName.isNotBlank() && registerGovernorate.isNotBlank() && registerPassword.length >= 6, modifier = Modifier.fillMaxWidth(), onClick = {
+                                Button(enabled = !loading && registrationConsentAccepted && otpCode.isNotBlank() && registerName.isNotBlank() && registerGovernorate.isNotBlank() && registerPassword.length >= 6, modifier = Modifier.fillMaxWidth(), onClick = {
                                     if (!registrationConsentAccepted) {
                                         registrationConsentError = "يرجى الضغط على مربع الموافقة على سياسة الخصوصية وسياسة الاستخدام قبل إنشاء الحساب."
                                     } else {
