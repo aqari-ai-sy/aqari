@@ -17,10 +17,9 @@ import kotlinx.coroutines.launch
 class AqariFirebaseMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        if (AqariApi.hasSession(this)) {
-            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                AqariApi.registerDeviceToken(applicationContext, token)
-            }
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            if (AqariApi.hasSession(applicationContext)) AqariApi.registerDeviceToken(applicationContext, token)
+            else AqariApi.registerGuestDeviceToken(applicationContext, token)
         }
     }
 
