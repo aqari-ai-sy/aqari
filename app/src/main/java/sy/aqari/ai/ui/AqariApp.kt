@@ -1428,7 +1428,9 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                                 color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
                             Text("المساحة: " + p.optString("area_m2", "غير محددة") + " م²",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, maxLines = 1)
-                            Text("عرض البطاقة والتفاصيل", color = AqariGold, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            TextButton(onClick = { selectedProperty = p }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
+                                Text("تفاصيل", color = AqariGold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
