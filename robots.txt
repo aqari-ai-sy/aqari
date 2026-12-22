@@ -1,2 +1,3 @@
 User-agent: *
 Disallow: /ops-room-7f2a9c.html
+Sitemap: https://aqari-ai-sy.github.io/aqari/sitemap.xml
