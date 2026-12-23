@@ -1074,27 +1074,39 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
 
   <section class="page" id="exchange"><div class="eyebrow">CURRENCY CONVERTER</div><h1 class="page-title">سعر الصرف</h1><p class="sub">تحديث تلقائي من مصدر سعر الصرف المرتبط بخادم عقاري AI، مع عرض أسعار السوق والمصرف المركزي.</p><div class="panel" style="max-width:760px"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px"><div><strong style="color:var(--gold2)">أسعار الدولار المباشرة</strong><div class="muted" id="rateStatus" style="margin-top:5px">جارٍ الاتصال بمصدر الأسعار…</div></div><button class="btn gold" onclick="fetchLiraScopeRate()">↻ تحديث السعر</button></div><div id="dollarRate" style="font-size:14px;line-height:1.9"><div class="muted">جارٍ تحميل الأسعار…</div></div><div class="divider" style="height:1px;background:var(--line);margin:18px 0"></div><h3 style="font-size:15px;margin:0 0 12px">حاسبة التحويل</h3><div class="form-grid"><div class="field"><label>المبلغ بالدولار ($)</label><input id="usdAmount" type="number" min="0" step="any" value="" oninput="convertCurrency()"></div><div class="field"><label>ما يعادله بالليرة السورية – حسب سعر المبيع</label><input id="sypAmount" type="text" readonly placeholder="بانتظار السعر المباشر"></div><div class="field"><label>المبلغ بالليرة السورية</label><input id="sypInput" type="number" min="0" step="any" placeholder="أدخل المبلغ" oninput="convertFromSyp()"></div><div class="field"><label>ما يعادله بالدولار ($) – حسب سعر المبيع</label><input id="usdOutput" type="text" readonly placeholder="بانتظار السعر المباشر"></div></div><div class="muted" style="margin-top:13px">الحاسبة تستخدم سعر مبيع الدولار في السوق عند توفره. الأسعار المعروضة من المصدر المرتبط بخادم المنصة.</div></div></section>
   <section class="page" id="referral">
-   <div class="eyebrow">AQARI AI · INVITE & WIN</div><h1 class="page-title">شارك واربح</h1>
+   <div class="eyebrow">AQARI AI · INVITE & WIN</div>
+   <h1 class="page-title">شارك واربح</h1>
    <p class="sub">شارك رمز دعوتك مع أصدقائك. يدخل الصديق الرمز عند إنشاء حساب جديد، ويُحتسب لك بعد إتمام التسجيل بنجاح.</p>
    <div class="panel" style="max-width:720px;margin-bottom:14px">
     <strong style="color:var(--gold2)">طريقة الاشتراك بالمسابقة</strong>
     <ol style="margin:10px 0 0;padding-right:22px;line-height:2">
      <li>سجّل الدخول إلى حسابك في عقاري AI.</li>
-     <li>افتح صفحة «شارك واربح» وخذ رمز دعوتك الخاص.</li>
+     <li>افتح صفحة «شارك واربح» واحصل على رمز دعوتك الخاص.</li>
      <li>انسخ الرمز وشاركه مع أصدقائك.</li>
-     <li>على صديقك إدخال الرمز في خانة «رمز الدعوة» أثناء إنشاء حساب جديد.</li>
-     <li>بعد إكمال التسجيل والتحقق من رقم الهاتف، تُضاف لك دعوة ناجحة.</li>
+     <li>يدخل صديقك الرمز في خانة «رمز الدعوة» أثناء إنشاء حساب جديد.</li>
+     <li>بعد إكمال التسجيل والتحقق من رقم الهاتف، تُحتسب لك دعوة ناجحة.</li>
     </ol>
-    <p class="muted" style="margin:10px 0 0;font-size:12px">تُحتسب الحسابات الجديدة فقط، مرة واحدة لكل حساب. لا تُحتسب الحسابات السابقة أو استخدام رمزك في حسابك الشخصي.</p>
+    <p class="muted" style="margin:10px 0 0;font-size:12px">تُحتسب الحسابات الجديدة فقط، مرة واحدة لكل حساب. لا تُحتسب الحسابات السابقة أو الدعوات الذاتية.</p>
    </div>
    <div class="panel" style="max-width:720px">
-    <div><strong style="color:var(--gold2)">رمز دعوتك الخاص</strong><div class="muted" style="margin-top:5px">رمز ثابت مرتبط بحسابك — شاركه نصياً دون الحاجة إلى رابط.</div></div>
+    <div>
+     <strong style="color:var(--gold2)">رمز دعوتك الخاص</strong>
+     <div class="muted" style="margin-top:5px">رمز ثابت مرتبط بحسابك — شاركه نصياً دون الحاجة إلى رابط.</div>
+    </div>
     <div id="referralLoginHint" class="muted" style="margin-top:16px">سجّل الدخول للحصول على رمز دعوتك والمشاركة في المسابقة.</div>
     <button id="referralGuestLogin" class="btn gold" type="button" onclick="openAuthModal('login')" hidden style="margin-top:12px">تسجيل الدخول للمتابعة</button>
     <div id="referralControls" hidden style="margin-top:14px">
-     <div class="field"><label>رمز الدعوة</label><input id="referralCodeDisplay" readonly dir="ltr" style="font-size:22px;text-align:center;letter-spacing:3px;font-weight:900;color:var(--gold2)"></div>
-     <div style="display:flex;gap:9px;flex-wrap:wrap"><button class="btn gold" onclick="shareReferralCode()">نسخ ومشاركة الرمز</button><button class="btn" onclick="loadReferralInfo()">تحديث</button></div>
-     <div class="panel" style="margin-top:16px;text-align:center"><div class="muted">التسجيلات الناجحة</div><strong id="referralRegistrationCount" style="display:block;font-size:25px;color:var(--gold2)">0</strong></div></div>
+     <div class="field">
+      <label>رمز الدعوة</label>
+      <input id="referralCodeDisplay" readonly dir="ltr" style="font-size:22px;text-align:center;letter-spacing:3px;font-weight:900;color:var(--gold2)">
+     </div>
+     <div style="display:flex;gap:9px;flex-wrap:wrap">
+      <button class="btn gold" type="button" onclick="shareReferralCode()">نسخ ومشاركة الرمز</button>
+      <button class="btn" type="button" onclick="loadReferralInfo()">تحديث</button>
+     </div>
+     <div class="panel" style="margin-top:16px;text-align:center">
+      <div class="muted">التسجيلات الناجحة</div>
+      <strong id="referralRegistrationCount" style="display:block;font-size:25px;color:var(--gold2)">0</strong>
      </div>
      <p class="muted" style="margin-top:12px;font-size:12px">يُحتسب كل حساب جديد مرة واحدة بعد نجاح التسجيل والتحقق من رقم الهاتف. لا تُحتسب الحسابات السابقة أو الدعوات الذاتية.</p>
     </div>
