@@ -1091,7 +1091,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
    <div class="panel" style="max-width:720px">
     <div>
      <strong style="color:var(--gold2)">رمز دعوتك الخاص</strong>
-     <div class="muted" style="margin-top:5px">رمز ثابت مرتبط بحسابك — شاركه نصياً دون الحاجة إلى رابط.</div>
+     <div class="muted" style="margin-top:5px">انسخ رمزك أو شارك دعوة جاهزة تتضمن الرمز ورابط الموقع.</div>
     </div>
     <div id="referralLoginHint" class="muted" style="margin-top:16px">سجّل الدخول للحصول على رمز دعوتك والمشاركة في المسابقة.</div>
     <button id="referralGuestLogin" class="btn gold" type="button" onclick="openAuthModal('login')" hidden style="margin-top:12px">تسجيل الدخول للمتابعة</button>
@@ -1101,7 +1101,8 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
       <input id="referralCodeDisplay" readonly dir="ltr" style="font-size:22px;text-align:center;letter-spacing:3px;font-weight:900;color:var(--gold2)">
      </div>
      <div style="display:flex;gap:9px;flex-wrap:wrap">
-      <button class="btn gold" type="button" onclick="shareReferralCode()">نسخ ومشاركة الرمز</button>
+      <button class="btn" type="button" onclick="copyReferralCode()">نسخ الرمز</button>
+      <button class="btn gold" type="button" onclick="shareReferralCode()">مشاركة الدعوة مع الرابط</button>
       <button class="btn" type="button" onclick="loadReferralInfo()">تحديث</button>
      </div>
      <div class="panel" style="margin-top:16px;text-align:center">
@@ -2406,17 +2407,33 @@ async function loadReferralInfo(){
   controls.hidden=false;hint.textContent='رمزك جاهز للمشاركة.';
  }catch(e){hint.textContent=e.message;controls.hidden=true}
 }
+async function copyReferralCode(){
+ const input=document.getElementById('referralCodeDisplay');
+ if(!input?.value){await loadReferralInfo();if(!input?.value)return}
+ let copied=false;
+ try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(input.value);copied=true}}catch(e){}
+ if(!copied){input.focus();input.select();copied=!!document.execCommand('copy')}
+ toast(copied?'تم نسخ رمز دعوتك':'تعذر النسخ تلقائياً. اضغط مطولاً على الرمز لنسخه.');
+}
 async function shareReferralCode(){
  const user=getCurrentUser();if(!user||!user.token){openAuthModal('login');return}
- const input=document.getElementById('referralCodeDisplay');if(!input.value){await loadReferralInfo();if(!input.value)return}
- const message='رمز دعوتي إلى عقاري AI: '+input.value+' — أدخله عند إنشاء حساب جديد للمشاركة في المسابقة.';
+ const input=document.getElementById('referralCodeDisplay');if(!input?.value){await loadReferralInfo();if(!input?.value)return}
+ const link='https://aqari-ai-sy.github.io/aqari/';
+ const message='🏡 انضم إلى عقاري AI!
+منصة المستشار العقاري الذكي والخدمات العقارية.
+
+افتح الموقع وأنشئ حساباً جديداً: '+link+'
+رمز دعوتي: '+input.value+'
+
+أدخل رمز الدعوة في خانته أثناء إنشاء الحساب حتى تُحتسب دعوتك ضمن المسابقة.
+بانتظار انضمامك! ✨';
  try{
-  if(navigator.share){await navigator.share({title:'دعوة إلى عقاري AI',text:message});toast('تم فتح المشاركة');return}
+  if(navigator.share){await navigator.share({title:'دعوة للانضمام إلى عقاري AI',text:message,url:link});return}
  }catch(e){if(e.name==='AbortError')return}
  let copied=false;
- try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(message);copied=true}}catch(e){}
- if(!copied){input.focus();input.select();copied=!!document.execCommand('copy')}
- if(copied)toast('تم نسخ رمز الدعوة');else toast('تعذر النسخ تلقائياً. اضغط مطولاً على الرمز لنسخه.');
+ try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(message);copied=true}}catch(e){}
+ if(!copied){const area=document.createElement('textarea');area.value=message;area.style.position='fixed';area.style.opacity='0';document.body.appendChild(area);area.select();copied=!!document.execCommand('copy');area.remove()}
+ toast(copied?'تم نسخ رسالة الدعوة مع الرابط والرمز':'تعذرت المشاركة والنسخ تلقائياً.');
 }
 
 function getCurrentUser(){try{return JSON.parse(localStorage.getItem('aqari_user')||'null')}catch(e){return null}}
