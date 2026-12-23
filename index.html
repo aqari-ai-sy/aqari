@@ -2380,7 +2380,6 @@ async function loadReferralInfo(){
   const d=await api('/api/referrals/me');
   document.getElementById('referralCodeDisplay').value=d.code;
   document.getElementById('referralRegistrationCount').textContent=Number(d.successful_registrations||0).toLocaleString('en');
-  document.getElementById('referralRank').textContent=d.rank?('#'+d.rank):'—';
   controls.hidden=false;hint.textContent='رمزك جاهز للمشاركة.';
  }catch(e){hint.textContent=e.message;controls.hidden=true}
 }
