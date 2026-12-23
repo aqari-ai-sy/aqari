@@ -2419,14 +2419,14 @@ async function shareReferralCode(){
  const user=getCurrentUser();if(!user||!user.token){openAuthModal('login');return}
  const input=document.getElementById('referralCodeDisplay');if(!input?.value){await loadReferralInfo();if(!input?.value)return}
  const link='https://aqari-ai-sy.github.io/aqari/';
- const message='🏡 انضم إلى عقاري AI!
+ const message=`🏡 انضم إلى عقاري AI!
 منصة المستشار العقاري الذكي والخدمات العقارية.
 
-افتح الموقع وأنشئ حساباً جديداً: '+link+'
-رمز دعوتي: '+input.value+'
+افتح الموقع وأنشئ حساباً جديداً: ${link}
+رمز دعوتي: ${input.value}
 
 أدخل رمز الدعوة في خانته أثناء إنشاء الحساب حتى تُحتسب دعوتك ضمن المسابقة.
-بانتظار انضمامك! ✨';
+بانتظار انضمامك! ✨`;
  try{
   if(navigator.share){await navigator.share({title:'دعوة للانضمام إلى عقاري AI',text:message,url:link});return}
  }catch(e){if(e.name==='AbortError')return}
