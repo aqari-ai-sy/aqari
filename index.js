@@ -314,6 +314,12 @@ const legalConsentSchemaReady = pool.query(`
 `).then(() => console.log('✅ Legal consent storage ready'))
   .catch(error => { console.error('❌ Legal consent schema failed:', error.message); throw error; });
 
+const referralRegistrationSchemaReady = pool.query(`
+  ALTER TABLE users ADD COLUMN IF NOT EXISTS referred_by_code VARCHAR(10);
+  CREATE INDEX IF NOT EXISTS users_referred_by_code_idx ON users(referred_by_code);
+`).then(() => console.log('✅ Referral registration tracking ready'))
+  .catch(error => { console.error('❌ Referral registration schema failed:', error.message); throw error; });
+
 
 const duplicateAccountsSchemaReady = pool.query(`
  CREATE TABLE IF NOT EXISTS account_device_activity (
@@ -857,18 +863,28 @@ app.post('/api/register', async (req, res) => {
   if (!['personal','business'].includes(accountType)) return res.status(400).json({ error: 'نوع الحساب غير صالح' });
   if (!syrianGovernorates.includes(governorate)) return res.status(400).json({ error: 'اختر المحافظة من قائمة المحافظات السورية' });
   try {
-    await Promise.all([userGovernorateSchemaReady, legalConsentSchemaReady]);
+    await Promise.all([userGovernorateSchemaReady, legalConsentSchemaReady, referralRegistrationSchemaReady]);
     const registrationFlag = await pool.query("SELECT enabled FROM site_feature_flags WHERE feature_key='user_accounts'");
     if (registrationFlag.rowCount && !registrationFlag.rows[0].enabled) return res.status(503).json({ error: 'إنشاء الحسابات متوقف مؤقتاً من إدارة المنصة.' });
     if (!await verifyOtpChallenge(verificationId, phone, 'register', code)) return res.status(400).json({ error: 'رمز التحقق غير صحيح أو منتهي الصلاحية' });
+
+    const referralCode = String(req.body?.referralCode || '').trim().toUpperCase();
+    let referredByCode = null;
+    if (referralCode) {
+      if (!/^[A-F0-9]{10}$/.test(referralCode)) return res.status(400).json({ error: 'رمز الدعوة غير صالح. تحقق من الرمز وحاول مجدداً.' });
+      const referrer = await pool.query('SELECT phone FROM users WHERE referral_code=$1 LIMIT 1', [referralCode]);
+      if (!referrer.rowCount) return res.status(400).json({ error: 'رمز الدعوة غير موجود.' });
+      if (String(referrer.rows[0].phone) === String(phone)) return res.status(400).json({ error: 'لا يمكنك استخدام رمز دعوتك الخاص.' });
+      referredByCode = referralCode;
+    }
 
     const checkUser = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
     if (checkUser.rows.length > 0) return res.status(400).json({ error: 'هذا الرقم مسجل مسبقاً' });
 
     const hashedPassword = await bcrypt.hash(password, 10);
     await pool.query(
-      'INSERT INTO users (phone, name, password_hash, account_type, is_business_account, governorate, privacy_policy_accepted_at, terms_policy_accepted_at, legal_policy_version) VALUES ($1, $2, $3, $4, false, $5, NOW(), NOW(), $6) RETURNING id, phone',
-      [phone, name.trim(), hashedPassword, accountType, governorate, '2026-12-16']
+      'INSERT INTO users (phone, name, password_hash, account_type, is_business_account, governorate, privacy_policy_accepted_at, terms_policy_accepted_at, legal_policy_version, referred_by_code) VALUES ($1, $2, $3, $4, false, $5, NOW(), NOW(), $6, $7) RETURNING id, phone',
+      [phone, name.trim(), hashedPassword, accountType, governorate, '2026-12-16', referredByCode]
     );
 
     const createdUser = await pool.query('SELECT id, phone FROM users WHERE phone=$1', [phone]);
@@ -1482,9 +1498,16 @@ app.get('/api/referrals/me', requireSession, async (req, res) => {
       }
     }
     if (!code) return res.status(503).json({ error: 'تعذر إنشاء رابط الإحالة، حاول مجدداً' });
-    const stats = await pool.query('SELECT count(*)::int AS unique_visits FROM referral_visits WHERE referral_code=$1', [code]);
+    const stats = await pool.query('SELECT count(*)::int AS successful_registrations FROM users WHERE referred_by_code=$1', [code]);
+    const rankResult = await pool.query(`
+      SELECT rank FROM (
+        SELECT referral_code, RANK() OVER (ORDER BY COUNT(*) DESC) AS rank
+        FROM users WHERE referral_code IS NOT NULL
+        GROUP BY referral_code
+      ) ranked WHERE referral_code=$1
+    `, [code]);
     res.set('Cache-Control','no-store');
-    res.json({ success:true, code, unique_visits:stats.rows[0].unique_visits });
+    res.json({ success:true, code, successful_registrations:stats.rows[0].successful_registrations, rank:rankResult.rows[0]?.rank || null });
   } catch (error) {
     console.error('Referral Profile Error:', error.message);
     res.status(500).json({ error: 'تعذر تحميل رابط الدعوة' });
@@ -1728,6 +1751,7 @@ app.get('/api/admin/referrals', requireAdmin, async (_req, res) => {
              COALESCE(u.referral_share_count,0)::int AS share_count,
              COALESCE(v.unique_visits,0)::int AS unique_visits,
              COALESCE(v.total_visits,0)::int AS total_visits,
+             COALESCE(r.successful_registrations,0)::int AS successful_registrations,
              v.last_visit
       FROM users u
       LEFT JOIN (
@@ -1735,12 +1759,17 @@ app.get('/api/admin/referrals', requireAdmin, async (_req, res) => {
                sum(visit_count) AS total_visits, max(last_seen) AS last_visit
         FROM referral_visits GROUP BY referral_code
       ) v ON v.referral_code=u.referral_code
+      LEFT JOIN (
+        SELECT referred_by_code, COUNT(*) AS successful_registrations
+        FROM users WHERE referred_by_code IS NOT NULL GROUP BY referred_by_code
+      ) r ON r.referred_by_code=u.referral_code
       WHERE u.referral_code IS NOT NULL OR u.referral_share_count > 0
-      ORDER BY COALESCE(v.unique_visits,0) DESC, u.created_at DESC
+      ORDER BY COALESCE(r.successful_registrations,0) DESC, u.created_at DESC
     `);
     const totals = await pool.query(`
       SELECT count(*)::int AS unique_visits,
-             COALESCE(sum(visit_count),0)::int AS total_visits
+             COALESCE(sum(visit_count),0)::int AS total_visits,
+             (SELECT count(*)::int FROM users WHERE referred_by_code IS NOT NULL) AS successful_registrations
       FROM referral_visits
     `);
     res.set('Cache-Control','no-store');
