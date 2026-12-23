@@ -848,7 +848,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
     <div class="section-head"><h3>إعلانات مميزة</h3><span class="muted">مساحات إعلانية تظهر لزوار عقاري AI</span></div>
     <article class="homepage-referral-promo" id="homepageReferralPromo" hidden aria-label="مسابقة شارك واربح">
      <div class="homepage-referral-promo-top"><span class="homepage-referral-promo-tag">AQARI AI · INVITE &amp; WIN</span><span class="homepage-referral-promo-trophy" aria-hidden="true">🏆</span></div>
-     <div class="homepage-referral-promo-content"><div class="homepage-referral-promo-copy"><h3>شارك واربح 1000 دولار!</h3><p>انسخ رابط الدعوة الخاص بك وشاركه مع أصدقائك، ونافس على المراكز الثلاثة الأولى.</p><div class="homepage-referral-prizes"><span>🥇 500$</span><span>🥈 300$</span><span>🥉 200$</span></div></div><button class="homepage-referral-promo-button" type="button" onclick="go('referral')">شارك واربح الآن <span aria-hidden="true">←</span></button></div>
+     <div class="homepage-referral-promo-content"><div class="homepage-referral-promo-copy"><h3>شارك واربح 1000 دولار!</h3><p>شارك رمز دعوتك مع أصدقائك، ونافس على المراكز الثلاثة الأولى مع كل تسجيل جديد ناجح.</p><div class="homepage-referral-prizes"><span>🥇 500$</span><span>🥈 300$</span><span>🥉 200$</span></div></div><button class="homepage-referral-promo-button" type="button" onclick="go('referral')">شارك واربح الآن <span aria-hidden="true">←</span></button></div>
     </article>
     <div class="ad-campaigns" id="adCampaigns" aria-live="polite"><div class="muted">جاري تحميل الإعلانات...</div></div>
     <div class="ad-showcase">
@@ -1074,15 +1074,20 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
 
   <section class="page" id="exchange"><div class="eyebrow">CURRENCY CONVERTER</div><h1 class="page-title">سعر الصرف</h1><p class="sub">تحديث تلقائي من مصدر سعر الصرف المرتبط بخادم عقاري AI، مع عرض أسعار السوق والمصرف المركزي.</p><div class="panel" style="max-width:760px"><div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px"><div><strong style="color:var(--gold2)">أسعار الدولار المباشرة</strong><div class="muted" id="rateStatus" style="margin-top:5px">جارٍ الاتصال بمصدر الأسعار…</div></div><button class="btn gold" onclick="fetchLiraScopeRate()">↻ تحديث السعر</button></div><div id="dollarRate" style="font-size:14px;line-height:1.9"><div class="muted">جارٍ تحميل الأسعار…</div></div><div class="divider" style="height:1px;background:var(--line);margin:18px 0"></div><h3 style="font-size:15px;margin:0 0 12px">حاسبة التحويل</h3><div class="form-grid"><div class="field"><label>المبلغ بالدولار ($)</label><input id="usdAmount" type="number" min="0" step="any" value="" oninput="convertCurrency()"></div><div class="field"><label>ما يعادله بالليرة السورية – حسب سعر المبيع</label><input id="sypAmount" type="text" readonly placeholder="بانتظار السعر المباشر"></div><div class="field"><label>المبلغ بالليرة السورية</label><input id="sypInput" type="number" min="0" step="any" placeholder="أدخل المبلغ" oninput="convertFromSyp()"></div><div class="field"><label>ما يعادله بالدولار ($) – حسب سعر المبيع</label><input id="usdOutput" type="text" readonly placeholder="بانتظار السعر المباشر"></div></div><div class="muted" style="margin-top:13px">الحاسبة تستخدم سعر مبيع الدولار في السوق عند توفره. الأسعار المعروضة من المصدر المرتبط بخادم المنصة.</div></div></section>
   <section class="page" id="referral">
-   <div class="eyebrow">AQARI AI · INVITE & GROW</div><h1 class="page-title">شارك عقاري AI</h1>
-   <p class="sub">انسخ رابطك الخاص وشاركه مع أصدقائك. كل متصفح جديد يزور المنصة من رابطك يُسجّل كزيارة فريدة.</p>
+   <div class="eyebrow">AQARI AI · INVITE & WIN</div><h1 class="page-title">شارك واربح</h1>
+   <p class="sub">شارك رمز دعوتك مع أصدقائك. يدخل الصديق الرمز عند إنشاء حساب جديد، ويُحتسب لك بعد إتمام التسجيل بنجاح.</p>
    <div class="panel" style="max-width:720px">
-    <div><strong style="color:var(--gold2)">رابط الدعوة الخاص بك</strong><div class="muted" style="margin-top:5px">الرابط مرتبط بحسابك، ولا يحتاج الزائر إلى تسجيل الدخول.</div></div>
-    <div id="referralLoginHint" class="muted" style="margin-top:16px">سجّل الدخول لإنشاء رابط الدعوة الخاص بك.</div>
+    <div><strong style="color:var(--gold2)">رمز دعوتك الخاص</strong><div class="muted" style="margin-top:5px">رمز ثابت مرتبط بحسابك — شاركه نصياً دون الحاجة إلى رابط.</div></div>
+    <div id="referralLoginHint" class="muted" style="margin-top:16px">سجّل الدخول للحصول على رمز دعوتك والمشاركة في المسابقة.</div>
     <button id="referralGuestLogin" class="btn gold" type="button" onclick="openAuthModal('login')" hidden style="margin-top:12px">تسجيل الدخول للمتابعة</button>
     <div id="referralControls" hidden style="margin-top:14px">
-     <div class="field"><label>رابطك الخاص</label><input id="referralLink" readonly dir="ltr" style="font-size:12px"></div>
-     <div style="display:flex;gap:9px;flex-wrap:wrap"><button class="btn gold" onclick="copyReferralLink()">نسخ الرابط ومشاركة</button><button class="btn" onclick="loadReferralInfo()">تحديث</button></div>
+     <div class="field"><label>رمز الدعوة</label><input id="referralCodeDisplay" readonly dir="ltr" style="font-size:22px;text-align:center;letter-spacing:3px;font-weight:900;color:var(--gold2)"></div>
+     <div style="display:flex;gap:9px;flex-wrap:wrap"><button class="btn gold" onclick="shareReferralCode()">نسخ ومشاركة الرمز</button><button class="btn" onclick="loadReferralInfo()">تحديث</button></div>
+     <div class="grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px">
+      <div class="panel" style="margin:0;text-align:center"><div class="muted">التسجيلات الناجحة</div><strong id="referralRegistrationCount" style="display:block;font-size:25px;color:var(--gold2)">0</strong></div>
+      <div class="panel" style="margin:0;text-align:center"><div class="muted">ترتيبك بالمسابقة</div><strong id="referralRank" style="display:block;font-size:25px;color:var(--gold2)">—</strong></div>
+     </div>
+     <p class="muted" style="margin-top:12px;font-size:12px">يُحتسب كل حساب جديد مرة واحدة بعد نجاح التسجيل والتحقق من رقم الهاتف. لا تُحتسب الحسابات السابقة أو الدعوات الذاتية.</p>
     </div>
    </div>
   </section>
@@ -1328,6 +1333,8 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
       <button class="auth-btn-outline" id="sendOtpBtn" onclick="requestOTP('register')">إرسال رمز التحقق</button>
       <div id="regOtpSection" style="display: none; margin-top: 15px;">
         <input type="text" id="regName" class="auth-input" placeholder="اسمك الكامل" dir="rtl">
+        <input type="text" id="regReferralCode" class="auth-input" placeholder="رمز دعوة (اختياري)" dir="ltr" maxlength="10" autocomplete="off" style="text-transform:uppercase">
+        <div class="auth-hint" style="text-align:right;margin:-5px 0 10px">إذا دعاك أحد مستخدمي عقاري AI، أدخل رمزه هنا.</div>
         <label for="regGovernorate" class="auth-hint" style="display:block;text-align:right;margin:10px 0 5px">المحافظة</label>
         <select id="regGovernorate" class="auth-input" required><option value="">اختر محافظتك</option><option value="دمشق">دمشق</option><option value="ريف دمشق">ريف دمشق</option><option value="حلب">حلب</option><option value="حمص">حمص</option><option value="حماة">حماة</option><option value="اللاذقية">اللاذقية</option><option value="طرطوس">طرطوس</option><option value="إدلب">إدلب</option><option value="الحسكة">الحسكة</option><option value="دير الزور">دير الزور</option><option value="الرقة">الرقة</option><option value="السويداء">السويداء</option><option value="درعا">درعا</option><option value="القنيطرة">القنيطرة</option></select>
         <label for="regAccountType" class="auth-hint" style="display:block;text-align:right;margin:10px 0 5px">نوع الحساب</label>
@@ -2368,33 +2375,28 @@ let currentVerificationId=null,isResending=false;
 
 async function loadReferralInfo(){
  const user=getCurrentUser(),hint=document.getElementById('referralLoginHint'),controls=document.getElementById('referralControls'),guestLogin=document.getElementById('referralGuestLogin');
- if(!user||!user.token){hint.textContent='أنت تتصفح كزائر. سجّل الدخول إلى حسابك لإنشاء رابط الدعوة والمشاركة في البرنامج.';controls.hidden=true;if(guestLogin)guestLogin.hidden=false;return}
+ if(!user||!user.token){hint.textContent='سجّل الدخول للحصول على رمز دعوتك والمشاركة في المسابقة.';controls.hidden=true;if(guestLogin)guestLogin.hidden=false;return}
  if(guestLogin)guestLogin.hidden=true;
- hint.textContent='جارٍ تجهيز رابط الدعوة...';
+ hint.textContent='جارٍ تجهيز رمز دعوتك...';
  try{
   const d=await api('/api/referrals/me');
-  const link=location.origin+location.pathname+'?ref='+encodeURIComponent(d.code);
-  document.getElementById('referralLink').value=link;
-  controls.hidden=false;hint.textContent='رابطك جاهز للمشاركة.';
+  document.getElementById('referralCodeDisplay').value=d.code;
+  document.getElementById('referralRegistrationCount').textContent=Number(d.successful_registrations||0).toLocaleString('en');
+  document.getElementById('referralRank').textContent=d.rank?('#'+d.rank):'—';
+  controls.hidden=false;hint.textContent='رمزك جاهز للمشاركة.';
  }catch(e){hint.textContent=e.message;controls.hidden=true}
 }
-async function copyReferralLink(){
+async function shareReferralCode(){
  const user=getCurrentUser();if(!user||!user.token){openAuthModal('login');return}
- const input=document.getElementById('referralLink');if(!input.value){await loadReferralInfo();if(!input.value)return}
+ const input=document.getElementById('referralCodeDisplay');if(!input.value){await loadReferralInfo();if(!input.value)return}
+ const message='رمز دعوتي إلى عقاري AI: '+input.value+' — أدخله عند إنشاء حساب جديد للمشاركة في المسابقة.';
+ try{
+  if(navigator.share){await navigator.share({title:'دعوة إلى عقاري AI',text:message});toast('تم فتح المشاركة');return}
+ }catch(e){if(e.name==='AbortError')return}
  let copied=false;
- try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(input.value);copied=true}}
- catch(e){}
+ try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(message);copied=true}}catch(e){}
  if(!copied){input.focus();input.select();copied=!!document.execCommand('copy')}
- if(!copied){toast('تعذر نسخ الرابط تلقائياً. اضغط مطولاً على الرابط لنسخه.');return}
- try{await api('/api/referrals/share',{method:'POST',body:JSON.stringify({})});toast('تم نسخ الرابط وتسجيل المشاركة')}
- catch(e){toast('تم نسخ الرابط، لكن تعذر تسجيل المشاركة')}
-}
-function trackReferralVisit(){
- const params=new URLSearchParams(location.search),code=(params.get('ref')||'').toUpperCase();
- if(!/^[A-F0-9]{10}$/.test(code))return;
- let visitorId=localStorage.getItem('aqari_ref_visitor');
- if(!visitorId){visitorId=(crypto.randomUUID?crypto.randomUUID():('v'+Date.now().toString(36)+Math.random().toString(36).slice(2)));localStorage.setItem('aqari_ref_visitor',visitorId)}
- api('/api/referrals/visit',{method:'POST',body:JSON.stringify({code,visitor_id:visitorId})}).catch(()=>{});
+ if(copied)toast('تم نسخ رمز الدعوة');else toast('تعذر النسخ تلقائياً. اضغط مطولاً على الرمز لنسخه.');
 }
 
 function getCurrentUser(){try{return JSON.parse(localStorage.getItem('aqari_user')||'null')}catch(e){return null}}
@@ -2420,7 +2422,7 @@ function logout(){try{const saved=JSON.parse(localStorage.getItem('aqari-web-pus
 async function handleLogin(){const phone=document.getElementById('loginPhone').value,password=document.getElementById('loginPassword').value,error=document.getElementById('loginError'),btn=document.getElementById('loginSubmitBtn');if(!phone||!password){error.textContent='أدخل رقم الهاتف وكلمة المرور';error.style.display='block';return}btn.disabled=true;try{const d=await api('/api/login',{method:'POST',body:JSON.stringify({phone:formatPhoneNumber(phone),password})});showUserProfile(d.phone,d.name,d.token,d);closeAuthModal();toast('أهلاً بعودتك '+(d.name||''))}catch(e){if(e.code==='ACCOUNT_SUSPENDED')showAccountSuspension({error:e.message,code:e.code,suspension:e.suspension});else{error.textContent=e.message;error.style.display='block'}}finally{btn.disabled=false}}
 async function requestOTP(context){const isReg=context==='register',phone=document.getElementById(isReg?'regPhone':'forgotPhone').value,btn=document.getElementById(isReg?'sendOtpBtn':'forgotSendOtpBtn'),section=document.getElementById(isReg?'regOtpSection':'forgotOtpSection');if(phone.replace(/\D/g,'').length<9){toast('أدخل رقم هاتف صحيح');return}btn.disabled=true;try{const d=await api('/api/send-otp',{method:'POST',body:JSON.stringify({phone:formatPhoneNumber(phone),purpose:isReg?'register':'password_reset'})});currentVerificationId=d.verificationId;section.style.display='block';btn.style.display='none';toast('تم إرسال رمز التحقق')}catch(e){toast(e.message);btn.disabled=false}finally{btn.textContent='إرسال رمز التحقق'}}
 async function resendOTP(context){if(isResending)return;isResending=true;const phone=document.getElementById(context==='register'?'regPhone':'forgotPhone').value;try{const d=await api('/api/send-otp',{method:'POST',body:JSON.stringify({phone:formatPhoneNumber(phone),purpose:context==='register'?'register':'password_reset'})});currentVerificationId=d.verificationId;toast('تمت إعادة إرسال الرمز')}catch(e){toast(e.message)}finally{setTimeout(()=>isResending=false,30000)}}
-async function handleRegister(){const phone=document.getElementById('regPhone').value,code=document.getElementById('regOtp').value,name=document.getElementById('regName').value.trim(),password=document.getElementById('regPassword').value,confirm=document.getElementById('regConfirmPassword').value,error=document.getElementById('regError'),consent=document.getElementById('regLegalConsent'),consentError=document.getElementById('regLegalConsentError');if(!consent?.checked){consentError.style.display='block';consent?.focus();consent?.closest('.legal-consent')?.scrollIntoView({behavior:'smooth',block:'center'});return}consentError.style.display='none';if(code.length!==6||name.length<2||!document.getElementById('regGovernorate')?.value||password.length<6||password!==confirm){error.textContent='تحقق من الرمز والاسم والمحافظة وكلمتي المرور (6 أحرف على الأقل)';error.style.display='block';return}const btn=document.getElementById('regSubmitBtn');btn.disabled=true;try{const d=await api('/api/register',{method:'POST',body:JSON.stringify({phone:formatPhoneNumber(phone),verificationId:currentVerificationId,code,password,name,governorate:document.getElementById('regGovernorate')?.value||'',accountType:document.getElementById('regAccountType')?.value||'personal',legalConsent:true})});currentVerificationId=null;showUserProfile(d.phone,d.name,d.token,d);closeAuthModal();toast(d.accountType==='business'?'تم إنشاء الحساب التجاري. أدخل كود التفعيل من قسم حسابي لفتح الخصائص التجارية.':'تم إنشاء الحساب بنجاح')}catch(e){error.textContent=e.message;error.style.display='block'}finally{btn.disabled=false}}
+async function handleRegister(){const phone=document.getElementById('regPhone').value,code=document.getElementById('regOtp').value,name=document.getElementById('regName').value.trim(),password=document.getElementById('regPassword').value,confirm=document.getElementById('regConfirmPassword').value,referralCode=(document.getElementById('regReferralCode')?.value||'').trim().toUpperCase(),error=document.getElementById('regError'),consent=document.getElementById('regLegalConsent'),consentError=document.getElementById('regLegalConsentError');if(!consent?.checked){consentError.style.display='block';consent?.focus();consent?.closest('.legal-consent')?.scrollIntoView({behavior:'smooth',block:'center'});return}consentError.style.display='none';if(code.length!==6||name.length<2||!document.getElementById('regGovernorate')?.value||password.length<6||password!==confirm){error.textContent='تحقق من الرمز والاسم والمحافظة وكلمتي المرور (6 أحرف على الأقل)';error.style.display='block';return}if(referralCode&&!/^[A-F0-9]{10}$/.test(referralCode)){error.textContent='رمز الدعوة يجب أن يتكون من 10 أحرف أو أرقام إنجليزية.';error.style.display='block';return}const btn=document.getElementById('regSubmitBtn');btn.disabled=true;try{const d=await api('/api/register',{method:'POST',body:JSON.stringify({phone:formatPhoneNumber(phone),verificationId:currentVerificationId,code,password,name,governorate:document.getElementById('regGovernorate')?.value||'',accountType:document.getElementById('regAccountType')?.value||'personal',referralCode,legalConsent:true})});currentVerificationId=null;showUserProfile(d.phone,d.name,d.token,d);closeAuthModal();toast(d.accountType==='business'?'تم إنشاء الحساب التجاري. أدخل كود التفعيل من قسم حسابي لفتح الخصائص التجارية.':'تم إنشاء الحساب بنجاح')}catch(e){error.textContent=e.message;error.style.display='block'}finally{btn.disabled=false}}
 async function handleForgotPassword(){const phone=document.getElementById('forgotPhone').value,code=document.getElementById('forgotOtp').value,newPassword=document.getElementById('forgotPassword').value,error=document.getElementById('forgotError');if(code.length!==6||newPassword.length<6){error.textContent='أدخل رمزاً صحيحاً وكلمة مرور من 6 أحرف على الأقل';error.style.display='block';return}try{await api('/api/reset-password',{method:'POST',body:JSON.stringify({phone:formatPhoneNumber(phone),verificationId:currentVerificationId,code,newPassword})});currentVerificationId=null;switchAuthView('login');toast('تم تغيير كلمة المرور')}catch(e){error.textContent=e.message;error.style.display='block'}}
 async function saveChatHistory(){const user=getCurrentUser();if(!user||!user.phone||!chatHistory.length)return;if(!currentSessionId)currentSessionId='session_'+Date.now();const first=chatHistory.find(m=>m.role==='user');const title=(first&&first.text?first.text:'محادثة بصورة').slice(0,35);try{await api('/api/save-chat',{method:'POST',body:JSON.stringify({phone:user.phone,sessionId:currentSessionId,history:chatHistory,title})});await loadSessionsList()}catch(e){toast('تعذر حفظ المحادثة: '+e.message)}}
 async function loadSessionsList(){const user=getCurrentUser(),box=document.getElementById('chatSessions'),count=document.getElementById('chatSessionsCount');if(!box||!user||!user.phone)return;try{const d=await api('/api/get-sessions',{method:'POST',body:JSON.stringify({phone:user.phone})});box.innerHTML='';const sessions=Array.isArray(d.sessions)?d.sessions:[];if(count)count.textContent=sessions.length;if(!sessions.length){const empty=document.createElement('div');empty.className='sessions-empty';empty.textContent='ما عندك محادثات محفوظة لسا.';box.append(empty);return}sessions.forEach(s=>{const row=document.createElement('div'),open=document.createElement('button'),del=document.createElement('button'),icon=document.createElement('span'),title=document.createElement('span');row.className='session-item';open.type='button';open.className='session-open';icon.className='session-icon';icon.textContent='◷';title.className='session-title';title.textContent=s.title||'محادثة بدون عنوان';open.append(icon,title);open.onclick=()=>openSession(s.id);del.type='button';del.className='session-delete';del.textContent='حذف';del.title='حذف المحادثة';del.onclick=()=>deleteSession(s.id);row.append(open,del);box.append(row)})}catch(e){box.innerHTML='<div class="sessions-empty">تعذر تحميل المحادثات السابقة</div>'}}
