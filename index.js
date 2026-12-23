@@ -866,8 +866,6 @@ app.post('/api/register', async (req, res) => {
     await Promise.all([userGovernorateSchemaReady, legalConsentSchemaReady, referralRegistrationSchemaReady]);
     const registrationFlag = await pool.query("SELECT enabled FROM site_feature_flags WHERE feature_key='user_accounts'");
     if (registrationFlag.rowCount && !registrationFlag.rows[0].enabled) return res.status(503).json({ error: 'إنشاء الحسابات متوقف مؤقتاً من إدارة المنصة.' });
-    if (!await verifyOtpChallenge(verificationId, phone, 'register', code)) return res.status(400).json({ error: 'رمز التحقق غير صحيح أو منتهي الصلاحية' });
-
     const referralCode = String(req.body?.referralCode || '').trim().toUpperCase();
     let referredByCode = null;
     if (referralCode) {
@@ -877,6 +875,8 @@ app.post('/api/register', async (req, res) => {
       if (String(referrer.rows[0].phone) === String(phone)) return res.status(400).json({ error: 'لا يمكنك استخدام رمز دعوتك الخاص.' });
       referredByCode = referralCode;
     }
+
+    if (!await verifyOtpChallenge(verificationId, phone, 'register', code)) return res.status(400).json({ error: 'رمز التحقق غير صحيح أو منتهي الصلاحية' });
 
     const checkUser = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
     if (checkUser.rows.length > 0) return res.status(400).json({ error: 'هذا الرقم مسجل مسبقاً' });
