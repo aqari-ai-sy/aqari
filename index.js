@@ -150,6 +150,33 @@ function requestIp(req) {
   const forwarded=String(req.headers['x-forwarded-for']||'').split(',').map(v=>v.trim()).filter(Boolean);
   return forwarded[0] || String(req.socket?.remoteAddress || 'unknown').trim();
 }
+function phoneLookupVariants(value) {
+  const digits = String(value || '').replace(/\D/g, '');
+  if (!digits) return [];
+  const variants = new Set([digits]);
+  if (digits.startsWith('963')) {
+    const national = digits.slice(3);
+    variants.add(national);
+    variants.add('0' + national);
+  } else if (digits.startsWith('0')) {
+    const national = digits.slice(1);
+    variants.add(national);
+    variants.add('963' + national);
+  } else if (digits.startsWith('9')) {
+    variants.add('963' + digits);
+    variants.add('0' + digits);
+  }
+  return [...variants];
+}
+async function findAccountByPhone(phone) {
+  const variants = phoneLookupVariants(phone);
+  if (!variants.length) return { rowCount: 0, rows: [] };
+  return pool.query(
+    "SELECT id, phone FROM users WHERE regexp_replace(phone, '[^0-9]', '', 'g') = ANY($1::text[]) LIMIT 1",
+    [variants]
+  );
+}
+
 function normalizeOtpCode(value) {
   return String(value ?? '').trim()
     .replace(/[٠-٩۰-۹]/g, digit => {
@@ -799,12 +826,12 @@ app.post('/api/send-otp', async (req, res) => {
   if (!allowedByRateLimit('otp-ip:' + ip, 5, 15 * 60 * 1000) || !allowedByRateLimit('otp-phone:' + phone, 3, 15 * 60 * 1000)) return res.status(429).json({ error: 'طلبات تحقق كثيرة. انتظر قليلاً ثم حاول مجدداً.' });
   try {
     if (purpose === 'password_reset') {
-      const account = await pool.query('SELECT 1 FROM users WHERE phone = $1 LIMIT 1', [phone]);
-      if (!account.rows.length) return res.status(404).json({ error: 'هذا الرقم غير مسجل في عقاري AI' });
+      const account = await findAccountByPhone(phone);
+      if (!account.rowCount) return res.status(404).json({ error: 'هذا الرقم غير مسجل في عقاري AI' });
     }
     if (purpose === 'register') {
-      const account = await pool.query('SELECT 1 FROM users WHERE phone = $1 LIMIT 1', [phone]);
-      if (account.rows.length) return res.status(409).json({ error: 'هذا الرقم مسجل مسبقاً' });
+      const account = await findAccountByPhone(phone);
+      if (account.rowCount) return res.status(409).json({ code: 'ACCOUNT_ALREADY_EXISTS', error: 'هذا الحساب يستخدم عقاري AI بالفعل. انتقل إلى تسجيل الدخول بدلاً من إنشاء حساب جديد.' });
     }
     const response = await axios.post('https://otprun.com/v1/verifications', { to: phone }, {
       headers: { 'Authorization': `Bearer ${process.env.OTP_RUN_API_KEY}`, 'Content-Type': 'application/json' }, timeout: 12000
@@ -876,10 +903,10 @@ app.post('/api/register', async (req, res) => {
       referredByCode = referralCode;
     }
 
-    if (!await verifyOtpChallenge(verificationId, phone, 'register', code)) return res.status(400).json({ error: 'رمز التحقق غير صحيح أو منتهي الصلاحية' });
+    const existingAccount = await findAccountByPhone(phone);
+    if (existingAccount.rowCount) return res.status(409).json({ code: 'ACCOUNT_ALREADY_EXISTS', error: 'هذا الحساب يستخدم عقاري AI بالفعل. انتقل إلى تسجيل الدخول بدلاً من إنشاء حساب جديد.' });
 
-    const checkUser = await pool.query('SELECT * FROM users WHERE phone = $1', [phone]);
-    if (checkUser.rows.length > 0) return res.status(400).json({ error: 'هذا الرقم مسجل مسبقاً' });
+    if (!await verifyOtpChallenge(verificationId, phone, 'register', code)) return res.status(400).json({ error: 'رمز التحقق غير صحيح أو منتهي الصلاحية' });
 
     const hashedPassword = await bcrypt.hash(password, 10);
     await pool.query(
