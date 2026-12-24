@@ -3610,6 +3610,35 @@ app.get('/api/admin/reverse-requests', requireAdmin, async (_req,res)=>{
     res.set('Cache-Control','no-store');res.json({success:true,requests:r.rows});
   }catch(error){console.error('Admin Reverse Requests List Error:',error.message);res.status(500).json({error:'تعذر تحميل طلبات المنافسة'});}
 });
+app.post('/api/admin/reverse-requests/:id/remind-buyer', requireAdmin, async(req,res)=>{
+  await reverseRequestsSchemaReady;
+  const id=Number(req.params.id);
+  if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'معرّف الطلب غير صالح'});
+  try{
+    const result=await pool.query(`
+      SELECT q.id,q.buyer_phone,q.status,COUNT(o.id)::int AS offers_count
+      FROM reverse_property_requests q
+      LEFT JOIN reverse_property_offers o ON o.request_id=q.id
+      WHERE q.id=$1
+      GROUP BY q.id
+    `,[id]);
+    if(!result.rowCount)return res.status(404).json({error:'الطلب غير موجود'});
+    const request=result.rows[0];
+    if(request.status==='closed')return res.status(409).json({error:'الطلب مغلق ولا يمكن إرسال تذكير له'});
+    if(request.offers_count<1)return res.status(409).json({error:'لا يوجد عرض على هذا الطلب حتى الآن'});
+    const title='تذكير مهم بخصوص طلبك العقاري';
+    const message='لديك عرض جديد بانتظار مراجعتك ضمن قسم «اطلب». يرجى الاطلاع عليه خلال 48 ساعة من استلام هذا التذكير، وإلا قد يتم حذف طلبك من قبل إدارة المنصة.';
+    await pool.query(
+      "INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id,target_page) VALUES($1,$2,$3,'reverse_request_offer_reminder',$4,'reverseRequests')",
+      [request.buyer_phone,title,message,id]
+    );
+    res.json({success:true,message:'تم إرسال تذكير الـ48 ساعة إلى المشتري. لن يُحذف الطلب تلقائياً؛ الحذف يبقى بيد الإدارة.'});
+  }catch(error){
+    console.error('Admin Reverse Request Buyer Reminder Error:',error.message);
+    res.status(500).json({error:'تعذر إرسال التذكير للمشتري'});
+  }
+});
+
 app.post('/api/admin/reverse-requests/:id/action', requireAdmin, async(req,res)=>{
   await reverseRequestsSchemaReady;
   const id=Number(req.params.id),action=String(req.body?.action||''),offerId=Number(req.body?.offer_id);
