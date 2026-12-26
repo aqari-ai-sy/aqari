@@ -2340,7 +2340,7 @@ app.post('/api/metrics/visit', async (req,res) => {
   }
 });
 
-app.get('/api/market/properties', async (req,res) => {
+app.get('/api/market/properties', requireSession, async (req,res) => {
   try {
     const q=String(req.query.q||'').trim().slice(0,100), type=String(req.query.type||'').slice(0,40);
     const values=[]; let where="status='approved'";
@@ -2524,13 +2524,13 @@ app.post('/api/market/properties/:id/status',requireSession,requireBusinessAccou
  catch(error){console.error('Market Property Status Error:',error.message);res.status(500).json({error:'تعذر تحديث حالة الإعلان'});}
 });
 
-app.post('/api/market/properties/:id/view', async (req,res) => {
+app.post('/api/market/properties/:id/view', requireSession, async (req,res) => {
   const id=Number(req.params.id);
   if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'معرّف العقار غير صالح'});
   try { await pool.query("UPDATE market_properties SET views_count=views_count+1 WHERE id=$1 AND status='approved'",[id]); res.json({success:true}); }
   catch(error){res.status(500).json({error:'تعذر تسجيل المشاهدة'});}
 });
-app.post('/api/market/properties/:id/contact', optionalSession, async (req,res) => {
+app.post('/api/market/properties/:id/contact', requireSession, async (req,res) => {
   const id=Number(req.params.id),method=String(req.body?.method||'call');
   if(!Number.isSafeInteger(id)||id<1||!['call','whatsapp'].includes(method))return res.status(400).json({error:'بيانات التواصل غير صالحة'});
   try {
