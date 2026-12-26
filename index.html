@@ -975,6 +975,17 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
    </div>
   </section>
   <section class="page" id="publish">
+   <div id="marketLoginGate" class="panel" hidden style="max-width:620px;margin:28px auto;text-align:center;padding:28px">
+    <div style="font-size:38px;margin-bottom:10px">🔐</div>
+    <h2 style="margin:0 0 10px">السوق العقاري للمستخدمين المسجّلين</h2>
+    <p class="muted" style="line-height:1.9">سجّل الدخول أو أنشئ حساباً لتصفح العقارات والتواصل مع المكاتب ومتابعة عروضك.</p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px">
+     <button class="btn gold" type="button" onclick="openAuthModal('login')">تسجيل الدخول</button>
+     <button class="btn" type="button" onclick="openAuthModal('register')">إنشاء حساب جديد</button>
+    </div>
+   </div>
+   <div id="marketContentShell">
+
    <div class="market-toolbar market-toolbar-live">
     <input id="marketSearch" type="search" placeholder="ابحث بالمدينة أو المنطقة أو العنوان" aria-label="بحث في العقارات">
     <select id="marketTypeFilter" aria-label="نوع العقار"><option value="">كل أنواع العقارات</option><option>شقة سكنية</option><option>محل تجاري</option><option>أرض زراعية</option><option>أرض معدّة للبناء</option><option>مكتب تجاري</option><option>منزل</option><option>فيلا</option></select>
@@ -1009,6 +1020,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
    </details>
    <div class="section-head" style="flex-wrap:wrap"><h3>العقارات المنشورة</h3><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="muted" id="marketResultCount"></span><button class="btn" type="button" id="marketMyListingsBtn" style="display:none">منشوراتي</button></div></div><section id="marketMyListingsPanel" class="panel" hidden style="margin-top:12px"><div class="section-head"><h3>منشوراتي</h3><button type="button" class="btn" id="marketMyListingsRefresh">تحديث</button></div><div id="marketMyListingsList" class="market-property-grid">جارٍ تحميل منشوراتك...</div></section>
    <div id="marketPropertiesList" class="market-property-grid" aria-live="polite">جارٍ تحميل العقارات...</div>
+   </div>
   </section>
   <section class="page" id="legaltools">
    <div class="eyebrow">LEGAL REAL ESTATE TOOLS</div><h1 class="page-title">الأدوات العقارية القانونية</h1><p class="sub">اختر الأداة التي تحتاجها؛ هذه الصفحة مخصصة للأدوات القانونية الثلاث فقط.</p><div class="tools-grid">
@@ -1550,6 +1562,13 @@ function openMarketDetails(p){
  const table=document.createElement('dl');table.className='market-details-list';rows.filter(x=>x[1]!==null&&x[1]!==undefined&&String(x[1]).trim()!=='').forEach(([label,value])=>{const wrap=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=String(value);wrap.append(dt,dd);table.append(wrap)});content.append(table);
  modal.hidden=false;modal.querySelector('.market-details-close').focus();
 }
+function renderMarketAccessGate(){
+ const allowed=!!getCurrentUser()?.token;
+ const gate=document.getElementById('marketLoginGate'),shell=document.getElementById('marketContentShell');
+ if(gate)gate.hidden=allowed;
+ if(shell)shell.hidden=!allowed;
+ return allowed;
+}
 async function loadMarketProperties(){
  const host=document.getElementById('marketPropertiesList');if(!host)return;host.textContent='جارٍ تحميل العروض العقارية...';
  try{
@@ -1982,7 +2001,7 @@ async function markReverseNotificationRead(id){
  catch(error){toast(error.message||'تعذر تحديث الإشعار');}
 }
 
-function go(id){if(id!=='home'&&!history.state?.aqariPageBackGuard){history.pushState({aqariPageBackGuard:true},'',location.href)}if(id==='reverseRequests')renderReverseAccessGate();applySiteFeatureState(id);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));if(id==='home'&&typeof window.showHomepageWelcome==='function')window.showHomepageWelcome();document.querySelectorAll('.nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.getElementById('crumb').textContent='عقاري AI / '+(titles[id]||id);document.getElementById('sidebar').classList.remove('open');document.body.classList.remove('sidebar-open');window.scrollTo(0,0);trackAqariVisit(id);if(id==='exchange')fetchLiraScopeRate();if(id==='agencies')loadAgencies();if(id==='reverseRequests')showReversePanel('default');if(id==='notifications')loadUserNotifications();if(id==='complaints')loadMyComplaints();if(id==='publish'){loadMarketProperties();loadMyMarketListings();}if(id==='referral')loadReferralInfo();if(typeof maybeShowSitePopup==='function')maybeShowSitePopup(id)}
+function go(id){if(id!=='home'&&!history.state?.aqariPageBackGuard){history.pushState({aqariPageBackGuard:true},'',location.href)}if(id==='reverseRequests')renderReverseAccessGate();applySiteFeatureState(id);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));if(id==='home'&&typeof window.showHomepageWelcome==='function')window.showHomepageWelcome();document.querySelectorAll('.nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.getElementById('crumb').textContent='عقاري AI / '+(titles[id]||id);document.getElementById('sidebar').classList.remove('open');document.body.classList.remove('sidebar-open');window.scrollTo(0,0);trackAqariVisit(id);if(id==='exchange')fetchLiraScopeRate();if(id==='agencies')loadAgencies();if(id==='reverseRequests')showReversePanel('default');if(id==='notifications')loadUserNotifications();if(id==='complaints')loadMyComplaints();if(id==='publish'&&renderMarketAccessGate()){loadMarketProperties();loadMyMarketListings();}if(id==='referral')loadReferralInfo();if(typeof maybeShowSitePopup==='function')maybeShowSitePopup(id)}
 
 window.addEventListener('popstate',()=>{const activePage=document.querySelector('.page.active');if(activePage&&activePage.id!=='home')go('home')});
 
@@ -2498,7 +2517,7 @@ function closeAuthModal(){document.getElementById('authModal').classList.remove(
 function openRegistrationPolicy(page){if(!['privacy','terms'].includes(page))return;closeAuthModal();go(page)}
 function switchAuthView(view){document.getElementById('viewLogin').style.display=view==='login'?'block':'none';document.getElementById('viewRegister').style.display=view==='register'?'block':'none';document.getElementById('viewForgot').style.display=view==='forgot'?'block':'none';document.getElementById('viewSuspended').style.display=view==='suspended'?'block':'none';document.querySelectorAll('.auth-error,.auth-success').forEach(e=>e.style.display='none')}
 function showAccountSuspension(data){const user=getCurrentUser();if(user)localStorage.removeItem('aqari_user');const suspension=data.suspension||{},message=data.message||data.error||'تم تعليق حسابك. تواصل مع الدعم لمراجعة التفاصيل.';const messageEl=document.getElementById('suspensionMessage'),support=document.getElementById('suspensionSupportBtn');if(messageEl)messageEl.textContent=message;if(support){const ready='مرحباً، أحتاج إلى مراجعة قرار تعليق حسابي في عقاري AI.\nاسم صاحب الحساب: '+(suspension.name||user?.name||'غير متوفر')+'\nرقم الهاتف: '+(suspension.phone||user?.phone||document.getElementById('loginPhone')?.value||'غير متوفر')+'\nرقم الحساب: '+(suspension.accountId||'غير متوفر')+'\nمدة التعليق: '+(suspension.duration||'غير محددة')+'\nسبب التعليق: '+(suspension.reason||'غير مذكور');support.href='https://wa.me/963950509594?text='+encodeURIComponent(ready)}const closeBtn=document.getElementById('authCloseBtn');if(closeBtn)closeBtn.style.display='none';const login=document.getElementById('loginBtn'),badge=document.getElementById('userBadge'),out=document.getElementById('logoutBtn');if(login)login.style.display='inline-block';if(badge)badge.style.display='none';if(out)out.style.display='none';document.getElementById('authModal').classList.add('active');switchAuthView('suspended')}
-function showUserProfile(phone,name,token,accountData={}){const oldUser=getCurrentUser()||{};localStorage.setItem('aqari_user',JSON.stringify({phone,name,governorate:accountData.governorate||oldUser.governorate||'',token:token||oldUser.token||null,accountType:accountData.accountType||oldUser.accountType||'personal',isBusinessAccount:accountData.isBusinessAccount===true,businessConversionUsed:accountData.businessConversionUsed===true,businessSubscriptionExpiresAt:accountData.businessSubscriptionExpiresAt||null}));refreshProfileIdentity();loadProfileAvatar();renderReverseAccessGate();if(document.getElementById('reverseRequests')?.classList.contains('active'))showReversePanel('default');const login=document.getElementById('loginBtn'),badge=document.getElementById('userBadge');if(login)login.style.display='none';if(badge){badge.style.display='inline-flex'}const status=document.getElementById('profileAccountStatus');if(status)status.textContent='مسجّل الدخول: '+(name||phone);const out=document.getElementById('logoutBtn');if(out)out.style.display='inline-block';updateHomepageReferralPromo();loadSessionsList()}
+function showUserProfile(phone,name,token,accountData={}){const oldUser=getCurrentUser()||{};localStorage.setItem('aqari_user',JSON.stringify({phone,name,governorate:accountData.governorate||oldUser.governorate||'',token:token||oldUser.token||null,accountType:accountData.accountType||oldUser.accountType||'personal',isBusinessAccount:accountData.isBusinessAccount===true,businessConversionUsed:accountData.businessConversionUsed===true,businessSubscriptionExpiresAt:accountData.businessSubscriptionExpiresAt||null}));refreshProfileIdentity();loadProfileAvatar();renderReverseAccessGate();if(document.getElementById('publish')?.classList.contains('active')&&renderMarketAccessGate()){loadMarketProperties();loadMyMarketListings();}if(document.getElementById('reverseRequests')?.classList.contains('active'))showReversePanel('default');const login=document.getElementById('loginBtn'),badge=document.getElementById('userBadge');if(login)login.style.display='none';if(badge){badge.style.display='inline-flex'}const status=document.getElementById('profileAccountStatus');if(status)status.textContent='مسجّل الدخول: '+(name||phone);const out=document.getElementById('logoutBtn');if(out)out.style.display='inline-block';updateHomepageReferralPromo();loadSessionsList()}
 function toggleAccountPassword(){const user=getCurrentUser(),nameInput=document.getElementById('accountNewName'),wrap=document.getElementById('accountPasswordWrap'),hint=document.getElementById('accountPasswordHint');if(!nameInput||!wrap)return;const changed=!!user&&nameInput.value.trim()!==(user.name||'');wrap.style.display=changed?'block':'none';if(!changed){const password=document.getElementById('accountPassword');if(password)password.value=''}if(hint)hint.textContent=changed?'أدخل كلمة المرور الحالية لتأكيد تغيير الاسم.':'كلمة المرور مطلوبة فقط عند تغيير الاسم.'}
 async function saveProfileGovernorate(value){
  const user=getCurrentUser(),notice=document.getElementById('profileGovernorateNotice');
