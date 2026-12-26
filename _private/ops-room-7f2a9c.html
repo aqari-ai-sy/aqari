@@ -1058,7 +1058,7 @@ async function loadContactLeads(){
    const contactActions=el('div','actions');
    const makeCallButton=(label,phone,style)=>{
     const button=adminButton(label,style,()=>{
-     const normalized=String(phone||'').replace(/[^\\d+]/g,'').replace(/(?!^)\\+/g,'');
+     const normalized=String(phone||'').replace(/[^\d+]/g,'').replace(/(?!^)\+/g,'');
      if(normalized)window.location.href='tel:'+normalized;
     });
     if(!String(phone||'').trim()){button.disabled=true;button.title='رقم الهاتف غير متوفر';}
