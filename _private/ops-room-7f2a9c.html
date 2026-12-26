@@ -522,7 +522,10 @@ async function loadAccountDowngradeRequests(){
   requests.forEach(r=>{
    const statusLabel=r.status==='pending'?'قيد المراجعة':r.status==='approved'?'تمت الموافقة':'مرفوض';
    const created=new Date(r.created_at).toLocaleString('ar');
-   const meta='رقم الهاتف: '+r.phone+' · تاريخ الطلب: '+created+' · الحالة: '+statusLabel+(r.admin_note?' · ملاحظة: '+r.admin_note:'');
+   const meta='رقم الهاتف: '+r.phone+' · تاريخ الطلب: '+created+' · الحالة: '+statusLabel;
+   const reasonLine=r.reason?'سبب التحويل: '+r.reason:'سبب التحويل: لم يذكر';
+   const adminNoteLine=r.admin_note?'ملاحظة الإدارة: '+r.admin_note:'';
+
    const actions=[];
    if(r.status==='pending'){
     actions.push(adminButton('موافقة وتحويل لشخصي','primary',async()=>{
@@ -536,7 +539,7 @@ async function loadAccountDowngradeRequests(){
      try{await call('/api/admin/account-downgrade-requests/'+r.id+'/review',{method:'POST',body:JSON.stringify({decision:'reject',note})});notice('accountDowngradeRequestsNotice','تم رفض الطلب وإشعار المستخدم.');await loadAccountDowngradeRequests()}catch(e){notice('accountDowngradeRequestsNotice',e.message,true)}
     }));
    }
-   adminCard(host,(r.user_name||'مستخدم')+' · طلب رقم '+r.id,meta,actions);
+   adminCard(host,(r.user_name||'مستخدم')+' · طلب رقم '+r.id,[meta,reasonLine,adminNoteLine].filter(Boolean).join(' · '),actions);
   });
  }catch(e){host.textContent=e.message}
 }
