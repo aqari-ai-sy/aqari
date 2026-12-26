@@ -1314,6 +1314,10 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
    </div>
    <p id="businessAccountDescription" class="muted" style="line-height:1.9;margin:10px 0"></p>
    <div id="businessConversionActions" style="display:none"></div>
+   <div id="accountDowngradeRequestBox" style="display:none;margin-top:12px;padding:13px;border:1px solid #b58b4b55;border-radius:14px;background:#d7ad620d">
+    <p id="accountDowngradeRequestStatus" class="muted" style="line-height:1.9;margin:0 0 10px"></p>
+    <button id="requestAccountDowngradeBtn" class="btn gold" type="button" onclick="submitAccountDowngradeRequest()">طلب تحويل الحساب إلى شخصي</button>
+   </div>
    <div id="businessActivationForm" style="display:none;margin-top:12px">
     <label for="businessActivationCode">كود تفعيل الحساب التجاري</label>
     <input id="businessActivationCode" class="auth-input" type="text" maxlength="40" autocomplete="off" placeholder="أدخل كود التفعيل" dir="ltr" style="margin:8px 0">
@@ -2354,6 +2358,30 @@ renderDevicePerformanceSettings();
 let businessConversionPending=false;
 let businessActivationReason='طلب تفعيل الحساب التجاري';
 function businessSupportMessage(user){return 'مرحباً فريق دعم عقاري AI،\n\nأرغب بالحصول على كود تفعيل الحساب التجاري.\n\nاسم الحساب: '+(user?.name||'غير محدد')+'\nرقم الهاتف: '+(user?.phone||'غير محدد')+'\nالطلب: تفعيل الحساب التجاري لاستخدام '+businessActivationReason+'\n\nيرجى تزويدي بكود التفعيل. شكراً لكم.'}
+async function refreshAccountDowngradeRequestStatus(){
+ const box=document.getElementById('accountDowngradeRequestBox'),status=document.getElementById('accountDowngradeRequestStatus'),button=document.getElementById('requestAccountDowngradeBtn'),user=getCurrentUser();
+ if(!box||!user?.token||user.accountType!=='business'||!user.isBusinessAccount){if(box)box.style.display='none';return}
+ box.style.display='block';if(status)status.textContent='جاري التحقق من طلبات التحويل...';
+ try{
+  const d=await apiOnce('/api/profile/account-downgrade-request');
+  const r=d.request;
+  if(r?.status==='pending'){status.textContent='لديك طلب تحويل إلى حساب شخصي قيد المراجعة. سيتم الرد خلال مدة أقصاها 48 ساعة.';button.disabled=true;button.textContent='طلبك قيد المراجعة';}
+  else if(r?.status==='rejected'){status.textContent='تم رفض طلب التحويل السابق.'+(r.admin_note?' ملاحظة الإدارة: '+r.admin_note:'')+' يمكنك تقديم طلب جديد.';button.disabled=false;button.textContent='إعادة تقديم طلب التحويل';}
+  else if(r?.status==='approved'){status.textContent='تمت الموافقة على طلبك. سجّل الخروج ثم ادخل مجدداً لتحديث نوع الحساب.';button.disabled=true;button.textContent='تمت الموافقة';}
+  else{status.textContent='يمكنك طلب تحويل حسابك التجاري إلى شخصي. لن يتغير نوع الحساب إلا بعد موافقة الإدارة.';button.disabled=false;button.textContent='طلب تحويل الحساب إلى شخصي';}
+ }catch(e){if(status)status.textContent=e.message||'تعذر تحميل حالة طلب التحويل';}
+}
+async function submitAccountDowngradeRequest(){
+ const button=document.getElementById('requestAccountDowngradeBtn'),status=document.getElementById('accountDowngradeRequestStatus');
+ if(!getCurrentUser()?.token){openAuthModal();return}
+ if(button)button.disabled=true;
+ try{
+  const d=await apiOnce('/api/profile/account-downgrade-request',{method:'POST',body:JSON.stringify({})});
+  if(status)status.textContent=d.message||'طلبك قيد المراجعة، وسيتم الرد خلال مدة أقصاها 48 ساعة.';
+  if(button){button.textContent='طلبك قيد المراجعة';button.disabled=true;}
+  toast('تم إرسال طلب التحويل إلى الإدارة');
+ }catch(e){if(status)status.textContent=e.message||'تعذر إرسال الطلب';if(button)button.disabled=false;}
+}
 function renderBusinessAccountPanel(){
  const panel=document.getElementById('businessAccountPanel'),user=getCurrentUser();if(!panel)return;
  if(!user||!user.phone){panel.style.display='none';return}
@@ -2372,6 +2400,7 @@ function renderBusinessAccountPanel(){
   form.style.display='none';
  }
  if(notice&&!businessConversionPending)notice.textContent='';
+ refreshAccountDowngradeRequestStatus();
 }
 function setRegisterAccountType(type){
  if(!['personal','business'].includes(type))return;
@@ -2381,6 +2410,7 @@ function setRegisterAccountType(type){
 async function changeAccountType(type){
  const user=getCurrentUser();if(!user?.token){openAuthModal();return}
  if(!['personal','business'].includes(type)||type===user.accountType)return;
+ if(type==='personal'&&user.accountType==='business'){await submitAccountDowngradeRequest();return;}
  const notice=document.getElementById('businessActivationNotice');
  if(type==='business'&&!user.isBusinessAccount){
   businessConversionPending=true;
