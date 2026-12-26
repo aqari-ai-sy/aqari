@@ -1316,7 +1316,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
    <div id="businessConversionActions" style="display:none"></div>
    <div id="accountDowngradeRequestBox" style="display:none;margin-top:12px;padding:13px;border:1px solid #b58b4b55;border-radius:14px;background:#d7ad620d">
     <p id="accountDowngradeRequestStatus" class="muted" style="line-height:1.9;margin:0 0 10px"></p>
-    <button id="requestAccountDowngradeBtn" class="btn gold" type="button" onclick="submitAccountDowngradeRequest()">طلب تحويل الحساب إلى شخصي</button>
+    <button id="requestAccountDowngradeBtn" class="btn gold" type="button" style="display:none" disabled>طلب تحويل الحساب إلى شخصي</button>
    </div>
    <div id="businessActivationForm" style="display:none;margin-top:12px">
     <label for="businessActivationCode">كود تفعيل الحساب التجاري</label>
@@ -1326,6 +1326,19 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
    </div>
    <div id="businessActivationNotice" class="muted" role="status" style="margin-top:10px"></div>
   </section>
+
+  <div id="accountDowngradeConfirmModal" role="dialog" aria-modal="true" aria-labelledby="accountDowngradeConfirmTitle" style="display:none;position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.78);align-items:center;justify-content:center;padding:20px" onclick="if(event.target===this)closeAccountDowngradeConfirm()">
+   <section style="width:min(100%,430px);background:#171511;border:1px solid #c69b50;border-radius:20px;padding:22px;box-shadow:0 20px 70px #000a;text-align:right">
+    <div style="font-size:28px;color:#e0b866;margin-bottom:10px">⚠</div>
+    <h3 id="accountDowngradeConfirmTitle" style="color:#f1d49a;margin:0 0 12px">تأكيد طلب التحويل إلى حساب شخصي</h3>
+    <p style="color:#e7e0d3;line-height:1.9;margin:0 0 12px">أنت على وشك إرسال طلب لتحويل حسابك التجاري إلى حساب شخصي.</p>
+    <p style="color:#e0b866;line-height:1.9;margin:0 0 18px">تنبيه: لن يتغير نوع حسابك الآن. سيبقى حسابك التجاري فعالاً إلى أن تراجع الإدارة الطلب وتوافق عليه. سيتم الرد خلال مدة أقصاها 48 ساعة.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+     <button id="confirmAccountDowngradeBtn" class="btn gold" type="button" onclick="confirmAccountDowngradeRequest()" style="flex:1">تأكيد وإرسال الطلب</button>
+     <button class="btn" type="button" onclick="closeAccountDowngradeConfirm()" style="flex:1">إلغاء</button>
+    </div>
+   </section>
+  </div>
 
   <div class="profile-v5-tools-label"><span>إعداداتك</span><i></i></div>
   <div class="profile-v5-tools-grid">
@@ -2358,7 +2371,7 @@ renderDevicePerformanceSettings();
 let businessConversionPending=false;
 let businessActivationReason='طلب تفعيل الحساب التجاري';
 function businessSupportMessage(user){return 'مرحباً فريق دعم عقاري AI،\n\nأرغب بالحصول على كود تفعيل الحساب التجاري.\n\nاسم الحساب: '+(user?.name||'غير محدد')+'\nرقم الهاتف: '+(user?.phone||'غير محدد')+'\nالطلب: تفعيل الحساب التجاري لاستخدام '+businessActivationReason+'\n\nيرجى تزويدي بكود التفعيل. شكراً لكم.'}
-async function refreshAccountDowngradeRequestStatus(){
+async async function refreshAccountDowngradeRequestStatus(){
  const box=document.getElementById('accountDowngradeRequestBox'),status=document.getElementById('accountDowngradeRequestStatus'),button=document.getElementById('requestAccountDowngradeBtn'),user=getCurrentUser();
  if(!box||!user?.token||user.accountType!=='business'||!user.isBusinessAccount){if(box)box.style.display='none';return}
  box.style.display='block';if(status)status.textContent='جاري التحقق من طلبات التحويل...';
@@ -2370,6 +2383,17 @@ async function refreshAccountDowngradeRequestStatus(){
   else if(r?.status==='approved'){const latest=getCurrentUser();if(latest?.accountType==='business'){localStorage.setItem('aqari_user',JSON.stringify({...latest,accountType:'personal'}));}status.textContent='تمت الموافقة على طلبك وتحويل حسابك إلى شخصي.';button.disabled=true;button.textContent='تمت الموافقة';document.querySelectorAll('[data-profile-account-type]').forEach(x=>x.classList.toggle('selected',x.dataset.profileAccountType==='personal'));const st=document.getElementById('businessAccountStatus');if(st)st.textContent='شخصي';}
   else{status.textContent='يمكنك طلب تحويل حسابك التجاري إلى شخصي. لن يتغير نوع الحساب إلا بعد موافقة الإدارة.';button.disabled=false;button.textContent='طلب تحويل الحساب إلى شخصي';}
  }catch(e){if(status)status.textContent=e.message||'تعذر تحميل حالة طلب التحويل';}
+}
+function openAccountDowngradeConfirm(){
+ const user=getCurrentUser();if(!user?.token){openAuthModal();return;}
+ const modal=document.getElementById('accountDowngradeConfirmModal');if(modal)modal.style.display='flex';
+}
+function closeAccountDowngradeConfirm(){
+ const modal=document.getElementById('accountDowngradeConfirmModal');if(modal)modal.style.display='none';
+}
+async function confirmAccountDowngradeRequest(){
+ closeAccountDowngradeConfirm();
+ await submitAccountDowngradeRequest();
 }
 async function submitAccountDowngradeRequest(){
  const button=document.getElementById('requestAccountDowngradeBtn'),status=document.getElementById('accountDowngradeRequestStatus');
@@ -2393,7 +2417,7 @@ function renderBusinessAccountPanel(){
  status.textContent=activated?(user.accountType==='business'?'تجاري مفعّل':'تفعيل تجاري محفوظ'):(user.accountType==='business'?'تجاري غير مفعّل':'شخصي');
  status.style.color=activated?'var(--green)':'var(--gold2)';
  if(user.accountType==='business'){
-  description.textContent=activated?'حسابك التجاري مفعّل. للتحويل إلى حساب شخصي، أرسل طلباً للإدارة من هنا. سيبقى حسابك التجاري فعالاً حتى الموافقة على الطلب، وسيتم الرد خلال مدة أقصاها 48 ساعة.':'اخترت الحساب التجاري. أدخل كود التفعيل مرة واحدة لفتح الخصائص التجارية.';
+  description.textContent=activated?'حسابك التجاري مفعّل. عند اختيار الحساب الشخصي سيظهر تأكيد مستقل قبل إرسال طلب التحويل إلى الإدارة.':'اخترت الحساب التجاري. أدخل كود التفعيل مرة واحدة لفتح الخصائص التجارية.';
   form.style.display=activated?'none':'block';
  }else{
   description.textContent=activated?'أنت تستخدم الحساب الشخصي حالياً. تفعيلك التجاري السابق محفوظ؛ يمكنك العودة إلى التجاري في أي وقت دون كود جديد.':'حسابك شخصي. عند اختيار التجاري لأول مرة ستحتاج إلى كود تفعيل.';
@@ -2407,10 +2431,10 @@ function setRegisterAccountType(type){
  const input=document.getElementById('regAccountType');if(input)input.value=type;
  document.querySelectorAll('[data-account-type]').forEach(button=>button.classList.toggle('selected',button.dataset.accountType===type));
 }
-async function changeAccountType(type){
+async async function changeAccountType(type){
  const user=getCurrentUser();if(!user?.token){openAuthModal();return}
  if(!['personal','business'].includes(type)||type===user.accountType)return;
- if(type==='personal'&&user.accountType==='business'){await submitAccountDowngradeRequest();return;}
+ if(type==='personal'&&user.accountType==='business'){openAccountDowngradeConfirm();return;}
  const notice=document.getElementById('businessActivationNotice');
  if(type==='business'&&!user.isBusinessAccount){
   businessConversionPending=true;
