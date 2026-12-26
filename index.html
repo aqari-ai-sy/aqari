@@ -2388,7 +2388,20 @@ async function refreshAccountDowngradeRequestStatus(){
    const latest=getCurrentUser();
    if(latest?.token){
     const canonical={...latest,accountType:d.account.accountType,isBusinessAccount:d.account.isBusinessAccount===true,businessConversionUsed:d.account.businessConversionUsed===true,businessSubscriptionExpiresAt:d.account.businessSubscriptionExpiresAt||null};
-    if(JSON.stringify(canonical)!==JSON.stringify(latest))localStorage.setItem('aqari_user',JSON.stringify(canonical));
+    if(JSON.stringify(canonical)!==JSON.stringify(latest)){
+     localStorage.setItem('aqari_user',JSON.stringify(canonical));
+     document.querySelectorAll('[data-profile-account-type]').forEach(x=>x.classList.toggle('selected',x.dataset.profileAccountType===canonical.accountType));
+     const accountStatus=document.getElementById('businessAccountStatus');
+     if(accountStatus)accountStatus.textContent=canonical.accountType==='business'?(canonical.isBusinessAccount?'تجاري مفعّل':'تجاري غير مفعّل'):'شخصي';
+     const description=document.getElementById('businessAccountDescription');
+     if(description)description.textContent=canonical.accountType==='business'?'حسابك التجاري مفعّل. يمكنك تصفح السوق ونشر العقارات واستخدام صلاحيات المكاتب.':'حسابك شخصي. يمكنك تصفح السوق العقاري وإنشاء طلباتك ومتابعة عروضك فقط. للعودة إلى الحساب التجاري يلزم كود تفعيل جديد.';
+     const requestBox=document.getElementById('accountDowngradeRequestBox');
+     if(requestBox&&canonical.accountType!=='business')requestBox.style.display='none';
+     const activationForm=document.getElementById('businessActivationForm');
+     if(activationForm&&canonical.accountType==='personal')activationForm.style.display='none';
+     renderMarketAccessGate();
+     configureReverseRole();
+    }
    }
   }
   if(r?.status==='pending'){status.textContent='لديك طلب تحويل إلى حساب شخصي قيد المراجعة. سيتم الرد خلال مدة أقصاها 48 ساعة.';button.disabled=true;button.textContent='طلبك قيد المراجعة';}
