@@ -917,6 +917,7 @@ app.post('/api/register', async (req, res) => {
     const createdUser = await pool.query('SELECT id, phone FROM users WHERE phone=$1', [phone]);
     if (!createdUser.rowCount) throw new Error('Created account could not be reloaded');
     await recordAccountDevice(req, phone);
+    await recordAdminEventNotification({eventType:'new_user',title:'تسجيل مستخدم جديد',message:'الاسم: '+name.trim()+' · الهاتف: '+phone+' · نوع الحساب: '+(accountType==='business'?'تجاري':'شخصي')+' · المحافظة: '+governorate,targetPage:'users',entityId:createdUser.rows[0].id});
     res.json({ success: true, message: 'تم إنشاء الحساب بنجاح', phone, name: name.trim(), governorate, accountType, isBusinessAccount:false, businessConversionUsed:false, token: issueToken(createdUser.rows[0]) });
   } catch (error) {
     console.error('Register Error:', error.response?.data || error.message);
@@ -2888,7 +2889,9 @@ app.post('/api/my/complaints/:id/messages',requireSession,async(req,res)=>{
   if(complaint.rows[0].status==='closed'){await client.query('ROLLBACK');return res.status(409).json({error:'هذه الشكوى مغلقة. لا يمكن إضافة رد جديد.'});}
   await client.query("INSERT INTO site_complaint_messages(complaint_id,sender_role,sender_phone,message) VALUES($1,'user',$2,$3)",[id,req.authPhone,message]);
   await client.query("UPDATE site_complaints SET status='in_progress',updated_at=NOW() WHERE id=$1",[id]);
-  await client.query('COMMIT');res.status(201).json({success:true,message:'تم إرسال ردك بنجاح.'});
+  await client.query('COMMIT');
+  await recordAdminEventNotification({eventType:'complaint_reply',title:'رد جديد على شكوى أو مقترح',message:'رقم الشكوى: #'+id+' · المستخدم: '+req.authPhone+' · '+message.slice(0,220),targetPage:'complaints',entityId:id});
+  res.status(201).json({success:true,message:'تم إرسال ردك بنجاح.'});
  }catch(error){await client.query('ROLLBACK').catch(()=>{});console.error('User Complaint Reply Error:',error.message);res.status(500).json({error:'تعذر إرسال ردك حالياً'});}
  finally{client.release();}
 });
