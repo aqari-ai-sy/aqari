@@ -1034,8 +1034,8 @@ app.post('/api/profile/account-type', requireSession, async (req, res) => {
     const user=current.rows[0];
     if(accountType==='personal'&&user.account_type==='business'&&user.is_business_account===true)
       return res.status(409).json({success:false,code:'ADMIN_APPROVAL_REQUIRED',error:'يتطلب تحويل الحساب التجاري إلى شخصي موافقة الإدارة. أرسل طلب التحويل من صفحة الملف الشخصي.'});
-    if(accountType==='business'&&user.account_type!=='business'&&!user.is_business_account)
-      return res.status(409).json({success:false,code:'BUSINESS_ACTIVATION_REQUIRED',error:'هذا الحساب لم يسبق تفعيله تجارياً. أدخل كود التفعيل أولاً.'});
+    if(accountType==='business'&&user.account_type!=='business')
+      return res.status(409).json({success:false,code:'BUSINESS_ACTIVATION_REQUIRED',error:'لا يمكن العودة إلى الحساب التجاري مباشرة. يلزم كود تفعيل تجاري جديد.'});
     const updated=await pool.query('UPDATE users SET account_type=$1 WHERE phone=$2 RETURNING account_type,is_business_account,business_conversion_used,business_subscription_expires_at',[accountType,req.authPhone]);
     const row=updated.rows[0];
     res.json({success:true,accountType:row.account_type,isBusinessAccount:row.is_business_account===true&&(!row.business_subscription_expires_at||new Date(row.business_subscription_expires_at).getTime()>Date.now()),businessConversionUsed:row.business_conversion_used===true,businessSubscriptionExpiresAt:row.business_subscription_expires_at||null});
@@ -3165,7 +3165,10 @@ app.post('/api/admin/account-downgrade-requests/:id/review',requireAdmin,async(r
   const found=await client.query("SELECT r.*,u.account_type,u.is_business_account FROM aqari_account_downgrade_requests r JOIN users u ON u.id=r.user_id WHERE r.id=$1 FOR UPDATE OF r,u",[id]);
   if(!found.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الطلب غير موجود'});}
   const request=found.rows[0];if(request.status!=='pending'){await client.query('ROLLBACK');return res.status(409).json({error:'تمت مراجعة هذا الطلب مسبقاً'});}
-  if(decision==='approve')await client.query("UPDATE users SET account_type='personal' WHERE id=$1 AND account_type='business'",[request.user_id]);
+  if(decision==='approve'){
+   const downgraded=await client.query("UPDATE users SET account_type='personal',is_business_account=FALSE,business_conversion_used=FALSE,business_subscription_expires_at=NULL WHERE id=$1 AND account_type='business' AND is_business_account=TRUE RETURNING id",[request.user_id]);
+   if(!downgraded.rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'الحساب لم يعد تجارياً مفعّلاً، تعذر تنفيذ التحويل.'});}
+  }
   const status=decision==='approve'?'approved':'rejected';
   await client.query("UPDATE aqari_account_downgrade_requests SET status=$1,admin_note=$2,reviewed_at=NOW() WHERE id=$3",[status,note,id]);
   await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,target_page) VALUES($1,$2,$3,'general','profile')",[request.phone,decision==='approve'?'تمت الموافقة على تحويل حسابك':'تم رفض طلب تحويل الحساب',decision==='approve'?'وافقت الإدارة على طلبك، وتم تحويل حسابك إلى شخصي.':('راجعت الإدارة طلب تحويل حسابك ولم تتم الموافقة عليه.'+(note?' السبب: '+note:''))]);
