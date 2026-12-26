@@ -1043,8 +1043,16 @@ app.post('/api/profile/account-type', requireSession, async (req, res) => {
 });
 
 app.get('/api/profile/account-downgrade-request',requireSession,async(req,res)=>{
- try{await accountDowngradeRequestsSchemaReady;const r=await pool.query("SELECT id,status,admin_note,created_at,reviewed_at FROM aqari_account_downgrade_requests WHERE phone=$1 ORDER BY created_at DESC LIMIT 1",[req.authPhone]);res.set('Cache-Control','no-store');res.json({success:true,request:r.rows[0]||null});}
- catch(error){console.error('Account Downgrade Status Error:',error.message);res.status(500).json({error:'تعذر تحميل حالة طلب التحويل'});}
+ try{
+  await accountDowngradeRequestsSchemaReady;
+  const [request,account]=await Promise.all([
+   pool.query("SELECT id,status,admin_note,created_at,reviewed_at FROM aqari_account_downgrade_requests WHERE phone=$1 ORDER BY created_at DESC LIMIT 1",[req.authPhone]),
+   pool.query("SELECT account_type,is_business_account,business_conversion_used,business_subscription_expires_at FROM users WHERE phone=$1",[req.authPhone])
+  ]);
+  const u=account.rows[0]||{};
+  res.set('Cache-Control','no-store');
+  res.json({success:true,request:request.rows[0]||null,account:{accountType:u.account_type||'personal',isBusinessAccount:u.is_business_account===true&&(!u.business_subscription_expires_at||new Date(u.business_subscription_expires_at).getTime()>Date.now()),businessConversionUsed:u.business_conversion_used===true,businessSubscriptionExpiresAt:u.business_subscription_expires_at||null}});
+ }catch(error){console.error('Account Downgrade Status Error:',error.message);res.status(500).json({error:'تعذر تحميل حالة طلب التحويل'});}
 });
 app.post('/api/profile/account-downgrade-request',requireSession,async(req,res)=>{
  let client;
@@ -3492,9 +3500,12 @@ async function requireReverseAccount(req,res,next){
   const r=await pool.query("SELECT account_type,governorate,is_business_account,business_subscription_expires_at FROM users WHERE phone=$1",[req.authPhone]);
   const u=r.rows[0];if(!u)return res.status(404).json({error:'الحساب غير موجود'});
   if(!u.governorate)return res.status(400).json({error:'اختر محافظتك من الملف الشخصي أولاً حتى تظهر لك الطلبات المناسبة'});
-  if(u.account_type==='business'&&!(u.is_business_account===true&&(!u.business_subscription_expires_at||new Date(u.business_subscription_expires_at).getTime()>Date.now())))
-   return res.status(403).json({success:false,code:'BUSINESS_ACTIVATION_REQUIRED',error:'هذه الميزة تتطلب تفعيل الحساب التجاري. أدخل كود التفعيل من قسم حسابي.'});
-  req.reverseAccountType=u.account_type==='business'?'business':'personal';
+  const activeBusiness=u.account_type==='business'&&u.is_business_account===true&&(!u.business_subscription_expires_at||new Date(u.business_subscription_expires_at).getTime()>Date.now());
+  if(u.account_type==='business'&&!activeBusiness)
+   return res.status(403).json({success:false,code:'BUSINESS_ACTIVATION_REQUIRED',error:'حسابك التجاري غير مفعّل حالياً. يلزم كود تفعيل صالح قبل استخدام صلاحيات المكاتب.'});
+  if(!['personal','business'].includes(u.account_type))
+   return res.status(403).json({success:false,code:'INVALID_ACCOUNT_TYPE',error:'نوع الحساب غير صالح. تواصل مع الدعم.'});
+  req.reverseAccountType=activeBusiness?'business':'personal';
   return next();
  }catch(error){console.error('Reverse account validation:',error.message);return res.status(500).json({error:'تعذر التحقق من الحساب حالياً'});}
 }
