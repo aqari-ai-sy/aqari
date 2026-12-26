@@ -1031,6 +1031,8 @@ app.post('/api/profile/account-type', requireSession, async (req, res) => {
     const current=await pool.query('SELECT account_type,is_business_account,business_conversion_used,business_subscription_expires_at FROM users WHERE phone=$1',[req.authPhone]);
     if(!current.rowCount)return res.status(404).json({error:'الحساب غير موجود'});
     const user=current.rows[0];
+    if(accountType==='personal'&&user.account_type==='business'&&user.is_business_account===true)
+      return res.status(409).json({success:false,code:'ADMIN_APPROVAL_REQUIRED',error:'يتطلب تحويل الحساب التجاري إلى شخصي موافقة الإدارة. أرسل طلب التحويل من صفحة الملف الشخصي.'});
     if(accountType==='business'&&user.account_type!=='business'&&!user.is_business_account)
       return res.status(409).json({success:false,code:'BUSINESS_ACTIVATION_REQUIRED',error:'هذا الحساب لم يسبق تفعيله تجارياً. أدخل كود التفعيل أولاً.'});
     const updated=await pool.query('UPDATE users SET account_type=$1 WHERE phone=$2 RETURNING account_type,is_business_account,business_conversion_used,business_subscription_expires_at',[accountType,req.authPhone]);
@@ -1050,7 +1052,7 @@ app.post('/api/profile/account-downgrade-request',requireSession,async(req,res)=
   const u=await client.query("SELECT id,name,phone,account_type,is_business_account,business_subscription_expires_at FROM users WHERE phone=$1 FOR UPDATE",[req.authPhone]);
   if(!u.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الحساب غير موجود'});}
   const user=u.rows[0];
-  if(user.account_type!=='business'||user.is_business_account!==true||(user.business_subscription_expires_at&&new Date(user.business_subscription_expires_at).getTime()<=Date.now())){await client.query('ROLLBACK');return res.status(409).json({error:'هذا الإجراء متاح للحساب التجاري المفعّل فقط.'});}
+  if(user.account_type!=='business'||user.is_business_account!==true){await client.query('ROLLBACK');return res.status(409).json({error:'هذا الإجراء متاح للحساب التجاري المفعّل فقط.'});}
   const pending=await client.query("SELECT id FROM aqari_account_downgrade_requests WHERE user_id=$1 AND status='pending'",[user.id]);
   if(pending.rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'لديك طلب تحويل قيد المراجعة بالفعل.'});}
   const inserted=await client.query("INSERT INTO aqari_account_downgrade_requests(user_id,phone,user_name) VALUES($1,$2,$3) RETURNING id,status,created_at",[user.id,user.phone,user.name||'']);
@@ -3142,7 +3144,7 @@ app.post('/api/admin/account-downgrade-requests/:id/review',requireAdmin,async(r
   const found=await client.query("SELECT r.*,u.account_type,u.is_business_account FROM aqari_account_downgrade_requests r JOIN users u ON u.id=r.user_id WHERE r.id=$1 FOR UPDATE OF r,u",[id]);
   if(!found.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الطلب غير موجود'});}
   const request=found.rows[0];if(request.status!=='pending'){await client.query('ROLLBACK');return res.status(409).json({error:'تمت مراجعة هذا الطلب مسبقاً'});}
-  if(decision==='approve')await client.query("UPDATE users SET account_type='personal',session_version=session_version+1 WHERE id=$1 AND account_type='business'",[request.user_id]);
+  if(decision==='approve')await client.query("UPDATE users SET account_type='personal' WHERE id=$1 AND account_type='business'",[request.user_id]);
   const status=decision==='approve'?'approved':'rejected';
   await client.query("UPDATE aqari_account_downgrade_requests SET status=$1,admin_note=$2,reviewed_at=NOW() WHERE id=$3",[status,note,id]);
   await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,target_page) VALUES($1,$2,$3,'general','profile')",[request.phone,decision==='approve'?'تمت الموافقة على تحويل حسابك':'تم رفض طلب تحويل الحساب',decision==='approve'?'وافقت الإدارة على طلبك، وتم تحويل حسابك إلى شخصي.':('راجعت الإدارة طلب تحويل حسابك ولم تتم الموافقة عليه.'+(note?' السبب: '+note:''))]);
