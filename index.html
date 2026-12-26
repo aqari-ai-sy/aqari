@@ -993,6 +993,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
     <select id="marketListingFilter" aria-label="نوع العرض"><option value="">بيع وإيجار</option><option value="بيع">للبيع</option><option value="إيجار">للإيجار</option></select>
     <button class="btn gold" type="button" id="marketSearchBtn">بحث</button>
    </div>
+   <div id="marketPersonalPublishNotice" hidden class="panel" style="margin:14px 0;border-color:#80643b66;color:#e8d3a8;line-height:1.9">تستطيع تصفح العقارات والتواصل مع المكاتب، أما إضافة العقارات ونشرها فمتاحة للحسابات التجارية المفعّلة فقط.</div>
    <details class="panel market-submit-panel" id="marketSubmitPanel">
     <summary class="market-submit-summary"><span aria-hidden="true">＋</span> إضافة عقار</summary>
     <p class="muted" style="line-height:1.9">إضافة العقارات متاحة للحسابات التجارية الموثّقة فقط. الإعلان يُرسل إلى الإدارة للمراجعة قبل ظهوره للزوار.</p>
@@ -1583,10 +1584,13 @@ function openMarketDetails(p){
  modal.hidden=false;modal.querySelector('.market-details-close').focus();
 }
 function renderMarketAccessGate(){
- const allowed=!!getCurrentUser()?.token;
+ const user=getCurrentUser(),allowed=!!user?.token,business=!!(user&&user.accountType==='business'&&user.isBusinessAccount===true);
  const gate=document.getElementById('marketLoginGate'),shell=document.getElementById('marketContentShell');
  if(gate)gate.hidden=allowed;
  if(shell)shell.hidden=!allowed;
+ const publishPanel=document.getElementById('marketSubmitPanel'),publishNotice=document.getElementById('marketPersonalPublishNotice');
+ if(publishPanel)publishPanel.hidden=!business;
+ if(publishNotice)publishNotice.hidden=!allowed||business;
  return allowed;
 }
 async function loadMarketProperties(){
@@ -1705,7 +1709,7 @@ if(marketForm){
   const note=document.getElementById('marketSubmitNotice');if(note)note.textContent='';
  },0));
 }
-if(marketForm)marketForm.addEventListener('submit',async e=>{e.preventDefault();if(!validateMarketForm())return;const note=document.getElementById('marketSubmitNotice'),btn=marketForm.querySelector('button[type=submit]');btn.disabled=true;note.textContent='جارٍ الحفظ...';try{const d=await apiOnce(marketEditingId?'/api/market/properties/'+marketEditingId:'/api/market/properties',{method:marketEditingId?'PUT':'POST',body:JSON.stringify(marketFormPayload())});note.textContent=d.message||'تم حفظ الإعلان.';resetMarketEditor();await loadMarketProperties();await loadMyMarketListings()}catch(err){note.textContent=err.message;if(/سجّل الدخول/.test(err.message)&&typeof openAuthModal==='function')openAuthModal()}finally{btn.disabled=false}});
+if(marketForm)marketForm.addEventListener('submit',async e=>{e.preventDefault();const current=getCurrentUser();if(!current?.token){openAuthModal('login');return;}if(current.accountType!=='business'||current.isBusinessAccount!==true){toast('نشر العقارات متاح للحسابات التجارية المفعّلة فقط.');return;}if(!validateMarketForm())return;const note=document.getElementById('marketSubmitNotice'),btn=marketForm.querySelector('button[type=submit]');btn.disabled=true;note.textContent='جارٍ الحفظ...';try{const d=await apiOnce(marketEditingId?'/api/market/properties/'+marketEditingId:'/api/market/properties',{method:marketEditingId?'PUT':'POST',body:JSON.stringify(marketFormPayload())});note.textContent=d.message||'تم حفظ الإعلان.';resetMarketEditor();await loadMarketProperties();await loadMyMarketListings()}catch(err){note.textContent=err.message;if(/سجّل الدخول/.test(err.message)&&typeof openAuthModal==='function')openAuthModal()}finally{btn.disabled=false}});
 function marketMyCard(p){const card=document.createElement('article');card.className='market-property-card';if(p.images?.[0]){const im=document.createElement('img');im.src=p.images[0];im.alt=p.title;card.append(im)}const body=document.createElement('div');body.className='market-property-body',title=document.createElement('h3');title.textContent=p.title;const st=document.createElement('div');st.className='market-property-meta';st.textContent=({pending:'بانتظار المراجعة',approved:'منشور',sold:'تم البيع',rented:'تم التأجير'})[p.status]||p.status;const actions=document.createElement('div');actions.style.cssText='display:flex;gap:7px;flex-wrap:wrap;margin-top:10px';const edit=document.createElement('button');edit.className='btn';edit.type='button';edit.textContent='تعديل';edit.onclick=()=>{marketEditingId=p.id;marketExistingImages=(p.images||[]).slice();const vals={mpTitle:p.title,mpType:p.property_type,mpListing:p.listing_type,mpGovernorate:p.governorate,mpCity:p.city,mpAddress:p.address,mpArea:p.area_m2,mpFloor:p.floor,mpRooms:p.details?.bedrooms_text,mpFinishing:p.finishing,mpDeedType:p.deed_type,mpPrice:p.price,mpCurrency:p.currency,mpPhone:normalizeMarketPhone(p.contact_phone),mpDescription:p.description};Object.entries(vals).forEach(([id,v])=>{const el=document.getElementById(id);if(el)el.value=v??''});renderMarketImagePreview();updateMarketFormFields();marketForm.querySelector('button[type=submit]').textContent='حفظ التعديلات';document.getElementById('marketSubmitPanel').open=true;document.getElementById('marketSubmitPanel').scrollIntoView({behavior:'smooth'})};const del=document.createElement('button');del.className='btn';del.type='button';del.textContent='حذف';del.onclick=async()=>{if(!confirm('حذف الإعلان نهائياً؟'))return;try{await apiOnce('/api/market/properties/'+p.id,{method:'DELETE'});await loadMyMarketListings();await loadMarketProperties()}catch(e){alert(e.message)}};actions.append(edit,del);if(['approved','sold','rented'].includes(p.status)){const mark=document.createElement('button');mark.className='btn gold';mark.type='button';mark.textContent=p.status==='approved'?(p.listing_type==='إيجار'?'تم التأجير':'تم البيع'):'إعادة النشر';mark.onclick=async()=>{try{await apiOnce('/api/market/properties/'+p.id+'/status',{method:'POST',body:JSON.stringify({status:p.status==='approved'?(p.listing_type==='إيجار'?'rented':'sold'):'approved'})});await loadMyMarketListings();await loadMarketProperties()}catch(e){alert(e.message)}};actions.append(mark)}body.append(title,st,actions);card.append(body);return card}
 async function loadMyMarketListings(){const panel=document.getElementById('marketMyListingsPanel'),host=document.getElementById('marketMyListingsList'),btn=document.getElementById('marketMyListingsBtn');if(!panel||!host)return;const u=getCurrentUser(),biz=!!(u&&u.token&&u.accountType==='business'&&u.isBusinessAccount);if(btn)btn.style.display=biz?'inline-flex':'none';if(!biz){panel.hidden=true;return}host.textContent='جارٍ تحميل منشوراتك...';try{const d=await apiOnce('/api/market/my-properties');host.replaceChildren();if(!d.properties?.length){host.textContent='ما عندك منشورات حالياً.';return}d.properties.forEach(p=>host.append(marketMyCard(p)))}catch(e){host.textContent=e.message}}
 document.getElementById('marketMyListingsBtn')?.addEventListener('click',async()=>{const p=document.getElementById('marketMyListingsPanel');p.hidden=!p.hidden;if(!p.hidden)await loadMyMarketListings()});document.getElementById('marketMyListingsRefresh')?.addEventListener('click',loadMyMarketListings);
@@ -1782,7 +1786,7 @@ function renderReverseAccessGate(){
  if(shell)shell.hidden=!allowed;
  return allowed;
 }
-function isReverseBusinessAccount(){const u=getCurrentUser()||{};return u.accountType==='business';}
+function isReverseBusinessAccount(){const u=getCurrentUser()||{};return u.accountType==='business'&&u.isBusinessAccount===true;}
 function configureReverseRole(){
  if(!renderReverseAccessGate())return;
  const business=isReverseBusinessAccount();
@@ -2380,9 +2384,16 @@ async function refreshAccountDowngradeRequestStatus(){
  try{
   const d=await apiOnce('/api/profile/account-downgrade-request');
   const r=d.request;
+  if(d.account&&['personal','business'].includes(d.account.accountType)){
+   const latest=getCurrentUser();
+   if(latest?.token){
+    const canonical={...latest,accountType:d.account.accountType,isBusinessAccount:d.account.isBusinessAccount===true,businessConversionUsed:d.account.businessConversionUsed===true,businessSubscriptionExpiresAt:d.account.businessSubscriptionExpiresAt||null};
+    if(JSON.stringify(canonical)!==JSON.stringify(latest))localStorage.setItem('aqari_user',JSON.stringify(canonical));
+   }
+  }
   if(r?.status==='pending'){status.textContent='لديك طلب تحويل إلى حساب شخصي قيد المراجعة. سيتم الرد خلال مدة أقصاها 48 ساعة.';button.disabled=true;button.textContent='طلبك قيد المراجعة';}
   else if(r?.status==='rejected'){status.textContent='تم رفض طلب التحويل السابق.'+(r.admin_note?' ملاحظة الإدارة: '+r.admin_note:'')+' يمكنك تقديم طلب جديد.';button.disabled=false;button.textContent='إعادة تقديم طلب التحويل';}
-  else if(r?.status==='approved'){const latest=getCurrentUser();if(latest?.accountType==='business'){localStorage.setItem('aqari_user',JSON.stringify({...latest,accountType:'personal'}));}status.textContent='تمت الموافقة على طلبك وتحويل حسابك إلى شخصي.';button.disabled=true;button.textContent='تمت الموافقة';document.querySelectorAll('[data-profile-account-type]').forEach(x=>x.classList.toggle('selected',x.dataset.profileAccountType==='personal'));const st=document.getElementById('businessAccountStatus');if(st)st.textContent='شخصي';}
+  else if(r?.status==='approved'){status.textContent='تمت الموافقة على طلب التحويل. حالة الحساب الحالية تُحدّد من بيانات الحساب المحفوظة على الخادم.';button.disabled=true;button.textContent='تمت الموافقة';}
   else{status.textContent='يمكنك طلب تحويل حسابك التجاري إلى شخصي. لن يتغير نوع الحساب إلا بعد موافقة الإدارة.';button.disabled=false;button.textContent='طلب تحويل الحساب إلى شخصي';}
  }catch(e){if(status)status.textContent=e.message||'تعذر تحميل حالة طلب التحويل';}
 }
@@ -2423,7 +2434,7 @@ function renderBusinessAccountPanel(){
   description.textContent=activated?'حسابك التجاري مفعّل. عند اختيار الحساب الشخصي سيظهر تأكيد مستقل قبل إرسال طلب التحويل إلى الإدارة.':'اخترت الحساب التجاري. أدخل كود التفعيل مرة واحدة لفتح الخصائص التجارية.';
   form.style.display=activated?'none':'block';
  }else{
-  description.textContent=activated?'أنت تستخدم الحساب الشخصي حالياً. تفعيلك التجاري السابق محفوظ؛ يمكنك العودة إلى التجاري في أي وقت دون كود جديد.':'حسابك شخصي. عند اختيار التجاري لأول مرة ستحتاج إلى كود تفعيل.';
+  description.textContent='حسابك شخصي. يمكنك تصفح السوق العقاري وإنشاء طلباتك ومتابعة عروضك فقط. للعودة إلى الحساب التجاري يلزم كود تفعيل جديد.';
   form.style.display='none';
  }
  if(notice&&!businessConversionPending)notice.textContent='';
