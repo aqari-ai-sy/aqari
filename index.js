@@ -3741,7 +3741,7 @@ app.post('/api/admin/notifications/web-push-subscription',requireAdmin,async(req
  const p256dh=String(subscription?.keys?.p256dh||'').trim();
  const auth=String(subscription?.keys?.auth||'').trim();
  if(!webPushConfigured)return res.status(503).json({error:'إشعارات المتصفح غير مفعّلة على الخادم حالياً'});
- if(!/^https:\\/\\//i.test(endpoint)||endpoint.length>4096||p256dh.length<20||auth.length<10)return res.status(400).json({error:'بيانات اشتراك إشعارات الإدارة غير صالحة'});
+ if(!/^https:\/\/\//i.test(endpoint)||endpoint.length>4096||p256dh.length<20||auth.length<10)return res.status(400).json({error:'بيانات اشتراك إشعارات الإدارة غير صالحة'});
  try{
   await pool.query(`INSERT INTO aqari_admin_web_push_subscriptions(endpoint,subscription,updated_at) VALUES($1,$2::jsonb,NOW()) ON CONFLICT(endpoint) DO UPDATE SET subscription=EXCLUDED.subscription,updated_at=NOW()`,[endpoint,JSON.stringify(subscription)]);
   res.json({success:true,registered:true});
