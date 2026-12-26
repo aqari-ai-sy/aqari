@@ -3457,7 +3457,7 @@ const accountDowngradeRequestsSchemaReady = (async () => {
     admin_note TEXT NOT NULL DEFAULT '',
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     reviewed_at TIMESTAMPTZ
-  `);
+  )`);
   await pool.query("CREATE INDEX IF NOT EXISTS aqari_account_downgrade_status_idx ON aqari_account_downgrade_requests(status,created_at DESC)");
   await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS aqari_account_downgrade_pending_user_idx ON aqari_account_downgrade_requests(user_id) WHERE status='pending'");
 })().catch(error => { console.error('Account downgrade schema initialization failed:', error.message); throw error; });
