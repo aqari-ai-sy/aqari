@@ -2434,12 +2434,12 @@ function setRegisterAccountType(type){
  const input=document.getElementById('regAccountType');if(input)input.value=type;
  document.querySelectorAll('[data-account-type]').forEach(button=>button.classList.toggle('selected',button.dataset.accountType===type));
 }
-async function changeAccountType(type){
+async async function changeAccountType(type){
  const user=getCurrentUser();if(!user?.token){openAuthModal();return}
  if(!['personal','business'].includes(type)||type===user.accountType)return;
  if(type==='personal'&&user.accountType==='business'){openAccountDowngradeConfirm();return;}
  const notice=document.getElementById('businessActivationNotice');
- if(type==='business'&&!user.isBusinessAccount){
+ if(type==='business'){
   businessConversionPending=true;
   if(notice)notice.textContent='أدخل كود التفعيل لإتمام التحويل إلى حساب تجاري.';
   renderBusinessAccountPanel();
@@ -2451,7 +2451,7 @@ async function changeAccountType(type){
   const d=await apiOnce('/api/profile/account-type',{method:'POST',body:JSON.stringify({accountType:type})});
   const updated={...user,accountType:d.accountType||type,isBusinessAccount:d.isBusinessAccount===true,businessConversionUsed:d.businessConversionUsed===true,businessSubscriptionExpiresAt:d.businessSubscriptionExpiresAt||null};
   localStorage.setItem('aqari_user',JSON.stringify(updated));businessConversionPending=false;renderBusinessAccountPanel();refreshProfileIdentity();
-  toast(type==='personal'?'تم تحويل الحساب إلى شخصي':'تمت العودة إلى الحساب التجاري دون الحاجة إلى كود جديد');
+  toast(type==='personal'?'تم تحويل الحساب إلى شخصي':'تم تحديث نوع الحساب');
  }catch(e){if(notice)notice.textContent=e.message||'تعذر تغيير نوع الحساب';}
 }
 function beginBusinessConversion(){const user=getCurrentUser();if(!user)return openAuthModal();if(user.businessConversionUsed){toast('استخدمت فرصة التحويل إلى حساب تجاري من قبل');return}businessConversionPending=true;const form=document.getElementById('businessActivationForm');if(form)form.style.display='block';const code=document.getElementById('businessActivationCode');if(code)code.focus();const n=document.getElementById('businessActivationNotice');if(n)n.textContent='أدخل كود التفعيل لإتمام التحويل. لن يتغير نوع حسابك قبل نجاح الكود.'}
