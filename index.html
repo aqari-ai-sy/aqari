@@ -2393,7 +2393,7 @@ function renderBusinessAccountPanel(){
  status.textContent=activated?(user.accountType==='business'?'تجاري مفعّل':'تفعيل تجاري محفوظ'):(user.accountType==='business'?'تجاري غير مفعّل':'شخصي');
  status.style.color=activated?'var(--green)':'var(--gold2)';
  if(user.accountType==='business'){
-  description.textContent=activated?'حسابك التجاري مفعّل. يمكنك العودة إلى الحساب الشخصي ثم الرجوع إلى التجاري لاحقاً دون إدخال الكود مجدداً.':'اخترت الحساب التجاري. أدخل كود التفعيل مرة واحدة لفتح الخصائص التجارية.';
+  description.textContent=activated?'حسابك التجاري مفعّل. للتحويل إلى حساب شخصي، أرسل طلباً للإدارة من هنا. سيبقى حسابك التجاري فعالاً حتى الموافقة على الطلب، وسيتم الرد خلال مدة أقصاها 48 ساعة.':'اخترت الحساب التجاري. أدخل كود التفعيل مرة واحدة لفتح الخصائص التجارية.';
   form.style.display=activated?'none':'block';
  }else{
   description.textContent=activated?'أنت تستخدم الحساب الشخصي حالياً. تفعيلك التجاري السابق محفوظ؛ يمكنك العودة إلى التجاري في أي وقت دون كود جديد.':'حسابك شخصي. عند اختيار التجاري لأول مرة ستحتاج إلى كود تفعيل.';
