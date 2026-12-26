@@ -3343,6 +3343,7 @@ const reverseRequestsSchemaReady = (async () => {
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
   await pool.query('CREATE INDEX IF NOT EXISTS aqari_web_push_owner_idx ON aqari_web_push_subscriptions(owner_phone)');
+  await pool.query(`CREATE TABLE IF NOT EXISTS aqari_admin_web_push_subscriptions (endpoint TEXT PRIMARY KEY, subscription JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
   await pool.query("ALTER TABLE user_notifications ADD COLUMN IF NOT EXISTS related_offer_id BIGINT");
   await pool.query("ALTER TABLE user_notifications ADD COLUMN IF NOT EXISTS target_page VARCHAR(40) NOT NULL DEFAULT ''");
   await pool.query("ALTER TABLE user_notifications ADD COLUMN IF NOT EXISTS push_sent_at TIMESTAMPTZ");
@@ -3729,6 +3730,31 @@ app.post('/api/admin/notifications/device-token',requireAdmin,async(req,res)=>{
  }catch(error){console.error('FCM Admin Token Registration Error:',error.message);res.status(500).json({error:'تعذر تسجيل جهاز الإدارة'});}
 });
 
+app.get('/api/admin/notifications/web-push-config',requireAdmin,async(_req,res)=>{
+ res.set('Cache-Control','no-store');
+ res.json({success:true,enabled:webPushConfigured,publicKey:webPushConfigured?String(process.env.WEB_PUSH_VAPID_PUBLIC_KEY||'').trim():''});
+});
+app.post('/api/admin/notifications/web-push-subscription',requireAdmin,async(req,res)=>{
+ await reverseRequestsSchemaReady;
+ const subscription=req.body?.subscription;
+ const endpoint=String(subscription?.endpoint||'').trim();
+ const p256dh=String(subscription?.keys?.p256dh||'').trim();
+ const auth=String(subscription?.keys?.auth||'').trim();
+ if(!webPushConfigured)return res.status(503).json({error:'إشعارات المتصفح غير مفعّلة على الخادم حالياً'});
+ if(!/^https:\\/\\//i.test(endpoint)||endpoint.length>4096||p256dh.length<20||auth.length<10)return res.status(400).json({error:'بيانات اشتراك إشعارات الإدارة غير صالحة'});
+ try{
+  await pool.query(`INSERT INTO aqari_admin_web_push_subscriptions(endpoint,subscription,updated_at) VALUES($1,$2::jsonb,NOW()) ON CONFLICT(endpoint) DO UPDATE SET subscription=EXCLUDED.subscription,updated_at=NOW()`,[endpoint,JSON.stringify(subscription)]);
+  res.json({success:true,registered:true});
+ }catch(error){console.error('Admin Web Push Subscription Save Error:',error.message);res.status(500).json({error:'تعذر حفظ اشتراك إشعارات الإدارة'});}
+});
+app.delete('/api/admin/notifications/web-push-subscription',requireAdmin,async(req,res)=>{
+ await reverseRequestsSchemaReady;
+ const endpoint=String(req.body?.endpoint||'').trim();
+ if(!endpoint)return res.status(400).json({error:'اشتراك المتصفح غير محدد'});
+ try{await pool.query('DELETE FROM aqari_admin_web_push_subscriptions WHERE endpoint=$1',[endpoint]);res.json({success:true,removed:true});}
+ catch(error){console.error('Admin Web Push Subscription Delete Error:',error.message);res.status(500).json({error:'تعذر إلغاء اشتراك إشعارات الإدارة'});}
+});
+
 app.post('/api/notifications/web-push-subscription',requireSession,async(req,res)=>{
  await reverseRequestsSchemaReady;
  const subscription=req.body?.subscription;
@@ -3857,6 +3883,19 @@ async function sendWebPushSubscriptions(ownerPhone, title, body, data) {
  }
 }
 
+async function sendAdminWebPushSubscriptions(title, body, data) {
+ if(!webPushConfigured)return;
+ const rows=await pool.query('SELECT endpoint,subscription FROM aqari_admin_web_push_subscriptions');
+ for(const row of rows.rows){
+  try{
+   await webpush.sendNotification(row.subscription,JSON.stringify({title:String(title||'عقاري AI').slice(0,160),body:String(body||'').slice(0,1800),data:{...(data||{}),url:(data&&data.url)||'https://aqari-ai-sy.github.io/aqari/_private/ops-room-7f2a9c.html'}}),{TTL:86400});
+  }catch(error){
+   if(error.statusCode===404||error.statusCode===410)await pool.query('DELETE FROM aqari_admin_web_push_subscriptions WHERE endpoint=$1',[row.endpoint]).catch(()=>{});
+   else {console.error('Admin Web Push Delivery Error:',error.statusCode||'',error.message);throw error;}
+  }
+ }
+}
+
 async function sendGuestWebPushSubscriptions(title, body, data) {
  if(!webPushConfigured)return;
  const rows=await pool.query('SELECT endpoint,subscription FROM aqari_guest_web_push_subscriptions');
@@ -3908,6 +3947,7 @@ async function flushPendingPushNotifications(){
      await sendFcmTokens(users.rows.map(x=>x.fcm_token),item.title,item.message,pushData);
      await sendFcmTokens(admins.rows.map(x=>x.fcm_token),'إشعار جديد في عقاري AI',item.title+': '+item.message,pushData);
     }
+    await sendAdminWebPushSubscriptions('إشعار جديد في عقاري AI',item.title+': '+item.message,{...pushData,url:'https://aqari-ai-sy.github.io/aqari/_private/ops-room-7f2a9c.html'});
     await sendWebPushSubscriptions(item.recipient_phone,item.title,item.message,pushData);
     await pool.query('UPDATE user_notifications SET push_sent_at=NOW() WHERE id=$1',[item.id]);
    }catch(error){console.error('FCM Delivery Error:',item.id,error.message);}
