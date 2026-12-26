@@ -1689,6 +1689,22 @@ app.post('/api/admin/exchange-rate-notifications/send-now',requireAdmin,async(_r
  catch(error){console.error('Exchange Notification Manual Send Error:',error.message);res.status(503).json({error:error.message||'تعذر إرسال تحديث سعر الصرف'});}
 });
 
+app.get('/api/admin/contact-leads',requireAdmin,async(req,res)=>{
+ try{
+  await contactLeadsSchemaReady;
+  const source=String(req.query.source||'').trim();
+  if(source&&!['market','reverse_request'].includes(source))return res.status(400).json({error:'مصدر السجل غير صالح'});
+  const values=[];let where='';
+  if(source){values.push(source);where='WHERE l.source=$1';}
+  const [rows,counts]=await Promise.all([
+   pool.query(`SELECT l.id,l.source,l.market_property_id,l.reverse_request_id,l.reverse_offer_id,l.customer_phone,l.customer_name,l.office_phone,l.office_name,l.contact_method,l.subject,l.created_at
+    FROM aqari_contact_leads l ${where} ORDER BY l.created_at DESC LIMIT 500`,values),
+   pool.query(`SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE source='market')::int AS market,COUNT(*) FILTER(WHERE source='reverse_request')::int AS reverse_request FROM aqari_contact_leads`)
+  ]);
+  res.set('Cache-Control','no-store');res.json({success:true,leads:rows.rows,counts:counts.rows[0]});
+ }catch(error){console.error('Admin Contact Leads Error:',error.message);res.status(500).json({error:'تعذر تحميل سجل العملاء المحتملين'});}
+});
+
 app.get('/api/admin/notifications', requireAdmin, async (_req,res)=>{
  await reverseRequestsSchemaReady;
  try{
@@ -2514,14 +2530,22 @@ app.post('/api/market/properties/:id/view', async (req,res) => {
   try { await pool.query("UPDATE market_properties SET views_count=views_count+1 WHERE id=$1 AND status='approved'",[id]); res.json({success:true}); }
   catch(error){res.status(500).json({error:'تعذر تسجيل المشاهدة'});}
 });
-app.post('/api/market/properties/:id/contact', async (req,res) => {
-  const id=Number(req.params.id);
-  if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'معرّف العقار غير صالح'});
+app.post('/api/market/properties/:id/contact', optionalSession, async (req,res) => {
+  const id=Number(req.params.id),method=String(req.body?.method||'call');
+  if(!Number.isSafeInteger(id)||id<1||!['call','whatsapp'].includes(method))return res.status(400).json({error:'بيانات التواصل غير صالحة'});
   try {
-    const result=await pool.query("UPDATE market_properties SET contact_count=contact_count+1 WHERE id=$1 AND status='approved' RETURNING contact_phone,whatsapp",[id]);
+    await contactLeadsSchemaReady;
+    const result=await pool.query("UPDATE market_properties SET contact_count=contact_count+1 WHERE id=$1 AND status='approved' RETURNING id,title,owner_phone,contact_name,contact_phone,whatsapp",[id]);
     if(!result.rowCount)return res.status(404).json({error:'العقار غير متاح'});
-    res.json({success:true,phone:result.rows[0].contact_phone,whatsapp:result.rows[0].whatsapp||result.rows[0].contact_phone});
-  } catch(error){res.status(500).json({error:'تعذر تسجيل التواصل'});}
+    const p=result.rows[0],customer=req.authPhone?await pool.query('SELECT name,phone FROM users WHERE phone=$1',[req.authPhone]):{rows:[]};
+    const office=p.owner_phone?await pool.query('SELECT name,phone FROM users WHERE phone=$1',[p.owner_phone]):{rows:[]};
+    const customerRow=customer.rows[0]||{},officeRow=office.rows[0]||{};
+    await pool.query(`INSERT INTO aqari_contact_leads(source,market_property_id,customer_phone,customer_name,office_phone,office_name,contact_method,subject,visitor_id)
+      VALUES('market',$1,$2,$3,$4,$5,$6,$7,$8)`,
+      [id,customerRow.phone||null,customerRow.name||null,p.owner_phone||null,officeRow.name||p.contact_name||'مكتب غير محدد',method,p.title||'عقار السوق',String(req.headers['x-aqari-device-id']||'').slice(0,128)||null]);
+    sendAdminWebPushSubscriptions('عميل محتمل جديد','ضغط زبون على زر '+(method==='call'?'الاتصال':'الواتساب')+' في السوق العقاري: '+(p.title||'عقار'),{url:'https://aqari-ai-sy.github.io/aqari/_private/ops-room-7f2a9c.html'}).catch(e=>console.error('Contact Lead Admin Push Error:',e.message));
+    res.json({success:true,phone:p.contact_phone,whatsapp:p.whatsapp||p.contact_phone});
+  } catch(error){console.error('Market Contact Lead Error:',error.message);res.status(500).json({error:'تعذر تسجيل التواصل'});}
 });
 
 app.post('/api/complaints', async (req,res) => {
@@ -3352,6 +3376,29 @@ const reverseRequestsSchemaReady = (async () => {
 
 })().catch(error => { console.error('Reverse requests schema initialization failed:', error.message); throw error; });
 
+const contactLeadsSchemaReady = (async () => {
+  await marketSchemaReady;
+  await reverseRequestsSchemaReady;
+  await pool.query(`CREATE TABLE IF NOT EXISTS aqari_contact_leads (
+    id BIGSERIAL PRIMARY KEY,
+    source VARCHAR(24) NOT NULL CHECK (source IN ('market','reverse_request')),
+    market_property_id BIGINT,
+    reverse_request_id BIGINT,
+    reverse_offer_id BIGINT,
+    customer_phone TEXT,
+    customer_name VARCHAR(120),
+    office_phone TEXT,
+    office_name VARCHAR(160) NOT NULL DEFAULT '',
+    contact_method VARCHAR(16) NOT NULL CHECK (contact_method IN ('call','whatsapp')),
+    subject TEXT NOT NULL DEFAULT '',
+    visitor_id VARCHAR(128),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`);
+  await pool.query('CREATE INDEX IF NOT EXISTS aqari_contact_leads_created_idx ON aqari_contact_leads(created_at DESC)');
+  await pool.query('CREATE INDEX IF NOT EXISTS aqari_contact_leads_source_idx ON aqari_contact_leads(source,created_at DESC)');
+})().catch(error => { console.error('Contact leads schema initialization failed:', error.message); throw error; });
+
+
 async function requireReverseAccount(req,res,next){
  try{
   const r=await pool.query("SELECT account_type,governorate,is_business_account,business_subscription_expires_at FROM users WHERE phone=$1",[req.authPhone]);
@@ -3456,7 +3503,7 @@ app.delete('/api/reverse-requests/:id',requireSession,requireReverseAccount,requ
 app.get('/api/reverse-requests/mine',requireSession,requireReverseAccount,requireReverseAccountType('personal'),async(req,res)=>{
  await reverseRequestsSchemaReady;
  try{
-  const r=await pool.query(`SELECT q.*,COALESCE((SELECT json_agg(json_build_object('id',o.id,'office_name',u.name,'price',o.price,'currency',o.currency,'description',o.description,'status',o.status,'created_at',o.created_at) ORDER BY o.created_at DESC) FROM reverse_property_offers o JOIN users u ON u.phone=o.office_phone WHERE o.request_id=q.id AND o.admin_suspended=FALSE AND o.status<>'not_selected'),'[]'::json) AS offers
+  const r=await pool.query(`SELECT q.*,COALESCE((SELECT json_agg(json_build_object('id',o.id,'office_name',u.name,'office_phone',u.phone,'price',o.price,'currency',o.currency,'description',o.description,'status',o.status,'created_at',o.created_at) ORDER BY o.created_at DESC) FROM reverse_property_offers o JOIN users u ON u.phone=o.office_phone WHERE o.request_id=q.id AND o.admin_suspended=FALSE AND o.status<>'not_selected'),'[]'::json) AS offers
    FROM reverse_property_requests q WHERE q.buyer_phone=$1 AND q.admin_suspended=FALSE ORDER BY q.created_at DESC LIMIT 100`,[req.authPhone]);
   res.set('Cache-Control','no-store');res.json({success:true,requests:r.rows});
  }catch(error){console.error('Reverse My Requests Error:',error.message);res.status(500).json({error:'تعذر تحميل طلباتك'});}
@@ -3547,6 +3594,27 @@ app.post('/api/reverse-requests/:id/offers',requireSession,requireReverseAccount
   }
   res.status(201).json({success:true,offer:r.rows[0],message:'تم إرسال عرضك بنجاح.'});
  }catch(error){if(error.code==='23505')return res.status(409).json({error:'سبق أن قدمت عرضاً على هذا الطلب'});console.error('Reverse Offer Create Error:',error.message);res.status(500).json({error:'تعذر إرسال العرض حالياً'});}
+});
+
+app.post('/api/reverse-requests/:requestId/contact/:offerId',requireSession,requireReverseAccount,requireReverseAccountType('personal'),async(req,res)=>{
+ await contactLeadsSchemaReady;
+ const requestId=Number(req.params.requestId),offerId=Number(req.params.offerId),method=String(req.body?.method||'call');
+ if(!Number.isSafeInteger(requestId)||!Number.isSafeInteger(offerId)||requestId<1||offerId<1||!['call','whatsapp'].includes(method))return res.status(400).json({error:'بيانات التواصل غير صالحة'});
+ try{
+  const r=await pool.query(`SELECT q.id AS request_id,q.buyer_phone,o.id AS offer_id,o.office_phone,u.name AS office_name
+   FROM reverse_property_requests q JOIN reverse_property_offers o ON o.request_id=q.id
+   JOIN users u ON u.phone=o.office_phone
+   WHERE q.id=$1 AND o.id=$2 AND q.buyer_phone=$3 AND q.status='accepted'
+    AND q.accepted_offer_id=o.id AND o.status='accepted' AND q.admin_suspended=FALSE AND o.admin_suspended=FALSE`,
+   [requestId,offerId,req.authPhone]);
+  if(!r.rowCount)return res.status(404).json({error:'العرض المقبول غير متاح للتواصل'});
+  const customer=await pool.query('SELECT name,phone FROM users WHERE phone=$1',[req.authPhone]),c=customer.rows[0]||{},o=r.rows[0];
+  await pool.query(`INSERT INTO aqari_contact_leads(source,reverse_request_id,reverse_offer_id,customer_phone,customer_name,office_phone,office_name,contact_method,subject)
+   VALUES('reverse_request',$1,$2,$3,$4,$5,$6,$7,$8)`,
+   [requestId,offerId,c.phone||null,c.name||null,o.office_phone,o.office_name,method,'طلب عقاري #'+requestId]);
+  sendAdminWebPushSubscriptions('عميل محتمل جديد','ضغط زبون على زر '+(method==='call'?'الاتصال':'الواتساب')+' مع مكتب في قسم اطلب',{url:'https://aqari-ai-sy.github.io/aqari/_private/ops-room-7f2a9c.html'}).catch(e=>console.error('Contact Lead Admin Push Error:',e.message));
+  res.json({success:true,office_phone:o.office_phone,office_name:o.office_name});
+ }catch(error){console.error('Reverse Contact Lead Error:',error.message);res.status(500).json({error:'تعذر تسجيل التواصل مع المكتب'});}
 });
 
 app.post('/api/reverse-requests/:requestId/reject/:offerId',requireSession,requireReverseAccount,requireReverseAccountType('personal'),async(req,res)=>{
