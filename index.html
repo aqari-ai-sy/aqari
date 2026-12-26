@@ -2406,7 +2406,11 @@ async function refreshAccountDowngradeRequestStatus(){
   }
   if(r?.status==='pending'){status.textContent='لديك طلب تحويل إلى حساب شخصي قيد المراجعة. سيتم الرد خلال مدة أقصاها 48 ساعة.';button.disabled=true;button.textContent='طلبك قيد المراجعة';}
   else if(r?.status==='rejected'){status.textContent='تم رفض طلب التحويل السابق.'+(r.admin_note?' ملاحظة الإدارة: '+r.admin_note:'')+' يمكنك تقديم طلب جديد.';button.disabled=false;button.textContent='إعادة تقديم طلب التحويل';}
-  else if(r?.status==='approved'){status.textContent='تمت الموافقة على طلب التحويل. حالة الحساب الحالية تُحدّد من بيانات الحساب المحفوظة على الخادم.';button.disabled=true;button.textContent='تمت الموافقة';}
+  else if(r?.status==='approved'){
+   const current=getCurrentUser(),activeBusiness=current?.accountType==='business'&&current?.isBusinessAccount===true;
+   if(activeBusiness){status.textContent='تم تفعيل حسابك التجاري مجدداً. يمكنك تقديم طلب تحويل جديد عند الحاجة.';button.disabled=false;button.textContent='طلب تحويل الحساب إلى شخصي';}
+   else{status.textContent='تمت الموافقة على طلب التحويل. حالة الحساب الحالية تُحدّد من بيانات الحساب المحفوظة على الخادم.';button.disabled=true;button.textContent='تمت الموافقة';}
+  }
   else{status.textContent='يمكنك طلب تحويل حسابك التجاري إلى شخصي. لن يتغير نوع الحساب إلا بعد موافقة الإدارة.';button.disabled=false;button.textContent='طلب تحويل الحساب إلى شخصي';}
  }catch(e){if(status)status.textContent=e.message||'تعذر تحميل حالة طلب التحويل';}
 }
