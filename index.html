@@ -2371,7 +2371,7 @@ renderDevicePerformanceSettings();
 let businessConversionPending=false;
 let businessActivationReason='طلب تفعيل الحساب التجاري';
 function businessSupportMessage(user){return 'مرحباً فريق دعم عقاري AI،\n\nأرغب بالحصول على كود تفعيل الحساب التجاري.\n\nاسم الحساب: '+(user?.name||'غير محدد')+'\nرقم الهاتف: '+(user?.phone||'غير محدد')+'\nالطلب: تفعيل الحساب التجاري لاستخدام '+businessActivationReason+'\n\nيرجى تزويدي بكود التفعيل. شكراً لكم.'}
-async async function refreshAccountDowngradeRequestStatus(){
+async function refreshAccountDowngradeRequestStatus(){
  const box=document.getElementById('accountDowngradeRequestBox'),status=document.getElementById('accountDowngradeRequestStatus'),button=document.getElementById('requestAccountDowngradeBtn'),user=getCurrentUser();
  if(!box||!user?.token||user.accountType!=='business'||!user.isBusinessAccount){if(box)box.style.display='none';return}
  box.style.display='block';if(status)status.textContent='جاري التحقق من طلبات التحويل...';
@@ -2431,7 +2431,7 @@ function setRegisterAccountType(type){
  const input=document.getElementById('regAccountType');if(input)input.value=type;
  document.querySelectorAll('[data-account-type]').forEach(button=>button.classList.toggle('selected',button.dataset.accountType===type));
 }
-async async function changeAccountType(type){
+async function changeAccountType(type){
  const user=getCurrentUser();if(!user?.token){openAuthModal();return}
  if(!['personal','business'].includes(type)||type===user.accountType)return;
  if(type==='personal'&&user.accountType==='business'){openAccountDowngradeConfirm();return;}
