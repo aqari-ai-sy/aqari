@@ -1332,7 +1332,9 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
     <div style="font-size:28px;color:#e0b866;margin-bottom:10px">⚠</div>
     <h3 id="accountDowngradeConfirmTitle" style="color:#f1d49a;margin:0 0 12px">تأكيد طلب التحويل إلى حساب شخصي</h3>
     <p style="color:#e7e0d3;line-height:1.9;margin:0 0 12px">أنت على وشك إرسال طلب لتحويل حسابك التجاري إلى حساب شخصي.</p>
-    <p style="color:#e0b866;line-height:1.9;margin:0 0 18px">تنبيه: لن يتغير نوع حسابك الآن. سيبقى حسابك التجاري فعالاً إلى أن تراجع الإدارة الطلب وتوافق عليه. سيتم الرد خلال مدة أقصاها 48 ساعة.</p>
+    <p style="color:#e0b866;line-height:1.9;margin:0 0 14px">تنبيه: لن يتغير نوع حسابك الآن. سيبقى حسابك التجاري فعالاً إلى أن تراجع الإدارة الطلب وتوافق عليه. سيتم الرد خلال مدة أقصاها 48 ساعة.</p>
+    <label for="accountDowngradeReason" style="display:block;color:#f1d49a;margin:0 0 7px">سبب طلب التحويل <span style="color:#aaa;font-weight:400">(اختياري)</span></label>
+    <textarea id="accountDowngradeReason" maxlength="1000" rows="4" placeholder="اكتب سبب رغبتك بالتحويل إلى حساب شخصي..." style="width:100%;box-sizing:border-box;resize:vertical;background:#0e0d0b;color:#f5eee1;border:1px solid #8c713f;border-radius:12px;padding:12px;margin:0 0 16px;font:inherit;line-height:1.7" dir="auto"></textarea>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
      <button id="confirmAccountDowngradeBtn" class="btn gold" type="button" onclick="confirmAccountDowngradeRequest()" style="flex:1">تأكيد وإرسال الطلب</button>
      <button class="btn" type="button" onclick="closeAccountDowngradeConfirm()" style="flex:1">إلغاء</button>
@@ -2400,7 +2402,8 @@ async function submitAccountDowngradeRequest(){
  if(!getCurrentUser()?.token){openAuthModal();return}
  if(button)button.disabled=true;
  try{
-  const d=await apiOnce('/api/profile/account-downgrade-request',{method:'POST',body:JSON.stringify({})});
+  const reason=String(document.getElementById('accountDowngradeReason')?.value||'').trim().slice(0,1000);
+  const d=await apiOnce('/api/profile/account-downgrade-request',{method:'POST',body:JSON.stringify({reason})});
   if(status)status.textContent=d.message||'طلبك قيد المراجعة، وسيتم الرد خلال مدة أقصاها 48 ساعة.';
   if(button){button.textContent='طلبك قيد المراجعة';button.disabled=true;}
   toast('تم إرسال طلب التحويل إلى الإدارة');
