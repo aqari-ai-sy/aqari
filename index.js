@@ -1056,9 +1056,9 @@ app.post('/api/profile/account-downgrade-request',requireSession,async(req,res)=
   const pending=await client.query("SELECT id FROM aqari_account_downgrade_requests WHERE user_id=$1 AND status='pending'",[user.id]);
   if(pending.rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'لديك طلب تحويل قيد المراجعة بالفعل.'});}
   const inserted=await client.query("INSERT INTO aqari_account_downgrade_requests(user_id,phone,user_name) VALUES($1,$2,$3) RETURNING id,status,created_at",[user.id,user.phone,user.name||'']);
-  await client.query('COMMIT');
   const message='تم استلام طلب تحويل حسابك من تجاري إلى شخصي. طلبك قيد المراجعة، وسيتم الرد خلال مدة أقصاها 48 ساعة.';
-  await pool.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,target_page) VALUES($1,$2,$3,'general','profile')",[user.phone,'طلب تحويل الحساب قيد المراجعة',message]);
+  await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,target_page) VALUES($1,$2,$3,'general','profile')",[user.phone,'طلب تحويل الحساب قيد المراجعة',message]);
+  await client.query('COMMIT');
   res.status(201).json({success:true,request:inserted.rows[0],message});
  }catch(error){if(client)await client.query('ROLLBACK').catch(()=>{});console.error('Account Downgrade Request Error:',error.message);res.status(500).json({error:'تعذر إرسال طلب التحويل حالياً'});}
  finally{client?.release();}
