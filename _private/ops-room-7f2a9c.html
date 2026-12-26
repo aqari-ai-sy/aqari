@@ -1018,7 +1018,7 @@ const notificationLabels={general:'الإشعارات العامة',reverse_offe
 let notificationSettings={};
 let adminNotificationHistory=[];
 let adminEventNotifications=[];
-const adminEventTargetTabs={complaints:'tabComplaints',accountDowngradeRequests:'tabAccountDowngradeRequests',market:'tabMarket',reverseRequests:'tabReverseRequests',contactLeads:'tabContactLeads'};
+const adminEventTargetTabs={users:'tabUsers',complaints:'tabComplaints',accountDowngradeRequests:'tabAccountDowngradeRequests',market:'tabMarket',reverseRequests:'tabReverseRequests',contactLeads:'tabContactLeads'};
 async function loadAdminEventNotifications(){
  const host=$('adminEventNotificationsList');if(!host)return;
  try{
