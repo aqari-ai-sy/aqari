@@ -2367,7 +2367,7 @@ async function refreshAccountDowngradeRequestStatus(){
   const r=d.request;
   if(r?.status==='pending'){status.textContent='لديك طلب تحويل إلى حساب شخصي قيد المراجعة. سيتم الرد خلال مدة أقصاها 48 ساعة.';button.disabled=true;button.textContent='طلبك قيد المراجعة';}
   else if(r?.status==='rejected'){status.textContent='تم رفض طلب التحويل السابق.'+(r.admin_note?' ملاحظة الإدارة: '+r.admin_note:'')+' يمكنك تقديم طلب جديد.';button.disabled=false;button.textContent='إعادة تقديم طلب التحويل';}
-  else if(r?.status==='approved'){status.textContent='تمت الموافقة على طلبك. سجّل الخروج ثم ادخل مجدداً لتحديث نوع الحساب.';button.disabled=true;button.textContent='تمت الموافقة';}
+  else if(r?.status==='approved'){const latest=getCurrentUser();if(latest?.accountType==='business'){localStorage.setItem('aqari_user',JSON.stringify({...latest,accountType:'personal'}));}status.textContent='تمت الموافقة على طلبك وتحويل حسابك إلى شخصي.';button.disabled=true;button.textContent='تمت الموافقة';document.querySelectorAll('[data-profile-account-type]').forEach(x=>x.classList.toggle('selected',x.dataset.profileAccountType==='personal'));const st=document.getElementById('businessAccountStatus');if(st)st.textContent='شخصي';}
   else{status.textContent='يمكنك طلب تحويل حسابك التجاري إلى شخصي. لن يتغير نوع الحساب إلا بعد موافقة الإدارة.';button.disabled=false;button.textContent='طلب تحويل الحساب إلى شخصي';}
  }catch(e){if(status)status.textContent=e.message||'تعذر تحميل حالة طلب التحويل';}
 }
