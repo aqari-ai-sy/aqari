@@ -306,6 +306,11 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
 <div id="complaintsSection" class="hidden"><div class="panel"><div class="top"><div><h2>الشكاوى والمقترحات</h2><p class="muted">رسائل الزوار مع حالة المعالجة والرد الإداري.</p></div><button class="secondary" id="refreshComplaintsBtn">تحديث</button></div><div id="complaintsNotice" class="notice"></div><div id="complaintsList" class="muted">جاري تحميل الرسائل...</div></div></div>
 <div id="statsSection" class="hidden"><div class="panel"><div class="top"><div><h2>الإحصائيات العامة</h2><p class="muted">أرقام فعلية من قاعدة البيانات. الزيارات تُسجّل من الواجهة بعد نشر التحديث.</p></div><button class="secondary" id="refreshStatsBtn">تحديث</button></div><div id="statsGrid" class="module-grid"></div></div></div>
 <div id="notificationsSection" class="hidden">
+ <div class="panel">
+  <div class="top"><div><h2 style="margin:0">الوارد إلى الإدارة <span id="adminEventUnreadBadge" class="status off">0 غير مقروء</span></h2><p class="muted">كل الشكاوى والمقترحات والطلبات والأحداث التي تحتاج متابعة الإدارة.</p></div><div class="actions"><button class="secondary" id="markAllAdminEventsReadBtn" type="button">تحديد الكل كمقروء</button><button class="secondary" id="refreshAdminEventsBtn" type="button">تحديث الوارد</button></div></div>
+  <div id="adminEventNotificationsList" class="muted" style="margin-top:12px">جاري تحميل الوارد الإداري...</div>
+ </div>
+
  <div class="panel"><div class="top"><div><h2 style="margin:0">إشعارات لوحة الإدارة</h2><p class="muted">فعّل إشعارات المتصفح ليصلك تنبيه عند ورود إشعار جديد للإدارة، حتى عندما تكون صفحة الإدارة في الخلفية.</p><div id="adminPushStatus" class="muted" style="margin-top:8px">لم يتم تفعيل إشعارات هذا المتصفح بعد.</div></div><button class="primary" id="enableAdminPushBtn" type="button">تفعيل إشعارات الإدارة</button></div></div>
 
  <div class="panel"><div class="top"><div><h2 style="margin:0">تنبيهات رفض الذكاء الاصطناعي لإعلانات السوق</h2><p class="muted">تظهر هنا الإعلانات التي رفضها الفحص الذكي. التنبيه للمراجعة فقط ولا يعني اعتماد قرار الرفض إدارياً.</p></div><button class="secondary" id="refreshAiRejectionsBtn">تحديث التنبيهات</button></div><div id="aiRejectionNotifications" class="muted" style="margin-top:12px">جاري تحميل التنبيهات...</div></div>
@@ -356,7 +361,7 @@ async function call(path,options={}){const headers={'Content-Type':'application/
 function showLogin(){$('loginBox').classList.remove('hidden');$('adminBox').classList.add('hidden')}
 function showAdmin(){$('loginBox').classList.add('hidden');$('adminBox').classList.remove('hidden');switchTab('ads');refreshAdminBell();refreshDuplicateAlert()}
 const adminSections=['ads','offices','banner','popups','referrals','users','duplicateAccounts','notifications','contactLeads','exchangeRateNotifications','businessAccounts','accountDowngradeRequests','market','reverseRequests','extras','ai','features','claddingPrices','complaints','stats','maintenance','audit','releases'];
-function closeSidebar(){document.body.classList.remove('sidebar-open');$('sidebarToggle')?.setAttribute('aria-expanded','false')}function switchTab(which){adminSections.forEach(name=>{const section=$(name+'Section'),tab=$('tab'+name[0].toUpperCase()+name.slice(1));if(section)section.classList.toggle('hidden',name!==which);if(tab)tab.classList.toggle('active',name===which)});closeSidebar();if(which==='ads')loadAds();if(which==='offices')loadOffices();if(which==='banner')loadBanner();if(which==='popups')loadPopups();if(which==='referrals')loadReferrals();if(which==='users')loadUsers();if(which==='duplicateAccounts')loadDuplicateAccounts();if(which==='notifications')loadAdminNotifications();if(which==='contactLeads')loadContactLeads();if(which==='exchangeRateNotifications')loadExchangeRateNotificationSettings();if(which==='businessAccounts'){loadBusinessCodes();loadBusinessAccounts();}if(which==='accountDowngradeRequests')loadAccountDowngradeRequests();if(which==='market')loadMarket();if(which==='reverseRequests')loadAdminReverseRequests();if(which==='extras')loadExtras();if(which==='ai')loadAiActivity();if(which==='features')loadFeatures();if(which==='claddingPrices')loadCladdingPrices();if(which==='complaints')loadComplaints();if(which==='stats')loadStats();if(which==='maintenance')loadMaintenance();if(which==='audit')loadAudit();if(which==='releases')loadReleases()}
+function closeSidebar(){document.body.classList.remove('sidebar-open');$('sidebarToggle')?.setAttribute('aria-expanded','false')}function switchTab(which){adminSections.forEach(name=>{const section=$(name+'Section'),tab=$('tab'+name[0].toUpperCase()+name.slice(1));if(section)section.classList.toggle('hidden',name!==which);if(tab)tab.classList.toggle('active',name===which)});closeSidebar();if(which==='ads')loadAds();if(which==='offices')loadOffices();if(which==='banner')loadBanner();if(which==='popups')loadPopups();if(which==='referrals')loadReferrals();if(which==='users')loadUsers();if(which==='duplicateAccounts')loadDuplicateAccounts();if(which==='notifications'){loadAdminNotifications();loadAdminEventNotifications();}if(which==='contactLeads')loadContactLeads();if(which==='exchangeRateNotifications')loadExchangeRateNotificationSettings();if(which==='businessAccounts'){loadBusinessCodes();loadBusinessAccounts();}if(which==='accountDowngradeRequests')loadAccountDowngradeRequests();if(which==='market')loadMarket();if(which==='reverseRequests')loadAdminReverseRequests();if(which==='extras')loadExtras();if(which==='ai')loadAiActivity();if(which==='features')loadFeatures();if(which==='claddingPrices')loadCladdingPrices();if(which==='complaints')loadComplaints();if(which==='stats')loadStats();if(which==='maintenance')loadMaintenance();if(which==='audit')loadAudit();if(which==='releases')loadReleases()}
 adminSections.forEach(name=>{const tab=$('tab'+name[0].toUpperCase()+name.slice(1));if(tab)tab.onclick=()=>switchTab(name)});$('sidebarToggle').onclick=()=>{const open=!document.body.classList.contains('sidebar-open');document.body.classList.toggle('sidebar-open',open);$('sidebarToggle').setAttribute('aria-expanded',String(open))};$('sidebarBackdrop').onclick=closeSidebar;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSidebar()});
 $('loginBtn').onclick=async()=>{const b=$('loginBtn');b.disabled=true;try{const d=await call('/api/admin/login',{method:'POST',body:JSON.stringify({username:$('username').value,password:$('password').value})});adminToken=d.token;sessionStorage.setItem('aqari_admin_token',adminToken);$('password').value='';showAdmin()}catch(e){notice('loginNotice',e.message,true)}finally{b.disabled=false}};
 $('logoutBtn').onclick=()=>{adminToken='';sessionStorage.removeItem('aqari_admin_token');showLogin()};
@@ -1012,6 +1017,34 @@ const notificationTargetLabels={home:'الرئيسية',chat:'المستشار �
 const notificationLabels={general:'الإشعارات العامة',reverse_offer_received:'وصول عرض جديد للمشتري',reverse_offer_accepted:'قبول عرض المكتب',reverse_offer_rejected:'رفض عرض المكتب',reverse_request_new:'طلب جديد ضمن محافظة المكتب',reverse_request_updated:'تعديل طلب عقاري',reverse_request_deleted:'حذف طلب عقاري',reverse_request_admin_closed:'إغلاق طلب من الإدارة',reverse_offer_admin_rejected:'رفض عرض من الإدارة',admin_broadcast:'السماح بإرسال إشعار جديد من الإدارة',ad_approved:'قبول الإعلان',ad_rejected:'رفض الإعلان',app_update:'تحديثات التطبيق'};
 let notificationSettings={};
 let adminNotificationHistory=[];
+let adminEventNotifications=[];
+const adminEventTargetTabs={complaints:'tabComplaints',accountDowngradeRequests:'tabAccountDowngradeRequests',market:'tabMarket',reverseRequests:'tabReverseRequests',contactLeads:'tabContactLeads'};
+async function loadAdminEventNotifications(){
+ const host=$('adminEventNotificationsList');if(!host)return;
+ try{
+  const d=await call('/api/admin/event-notifications');adminEventNotifications=d.notifications||[];
+  const unread=Number(d.counts?.unread||0),badge=$('adminEventUnreadBadge'),tab=$('tabNotifications');
+  if(badge){badge.textContent=unread+' غير مقروء';badge.className='status'+(unread?' off':'');}
+  if(tab)tab.textContent=unread?'إشعارات الإدارة ('+unread+')':'إشعارات الإدارة';
+  host.replaceChildren();
+  if(!adminEventNotifications.length){host.textContent='لا توجد تنبيهات واردة إلى الإدارة حتى الآن.';return;}
+  adminEventNotifications.forEach(n=>{
+   const card=el('article','item'),top=el('div','itemtop'),copy=el('div');
+   copy.append(el('h3','',n.title||'تنبيه إداري'),el('div','meta',(n.event_type||'حدث')+' · '+new Date(n.created_at).toLocaleString('ar')+' · '+(n.read_at?'مقروء':'غير مقروء')));
+   top.append(copy,el('span','status'+(n.read_at?'':' off'),n.read_at?'مقروء':'جديد'));
+   card.append(top,el('p','',n.message||''));
+   const actions=el('div','actions');
+   const open=adminButton('فتح القسم المرتبط','primary',async()=>{
+    try{if(!n.read_at)await call('/api/admin/event-notifications/'+n.id+'/read',{method:'POST'});const tabId=adminEventTargetTabs[n.target_page];if(tabId&&$(tabId))$(tabId).click();else $('tabNotifications')?.click();await loadAdminEventNotifications();}
+    catch(e){alert(e.message)}
+   });
+   if(!n.read_at)actions.append(adminButton('تحديد كمقروء','secondary',async()=>{try{await call('/api/admin/event-notifications/'+n.id+'/read',{method:'POST'});await loadAdminEventNotifications()}catch(e){alert(e.message)}}));
+   actions.append(open);card.append(actions);host.append(card);
+  });
+ }catch(e){host.textContent=e.message}
+}
+$('refreshAdminEventsBtn')?.addEventListener('click',loadAdminEventNotifications);
+$('markAllAdminEventsReadBtn')?.addEventListener('click',async()=>{try{await call('/api/admin/event-notifications/read-all',{method:'POST'});await loadAdminEventNotifications()}catch(e){alert(e.message)}});
 function renderAdminNotificationHistory(){
  const historyHost=$('notificationHistory'),countsHost=$('notificationReadCounts');
  const readCount=adminNotificationHistory.filter(n=>!!n.read_at).length,unreadCount=adminNotificationHistory.length-readCount;
@@ -1061,7 +1094,7 @@ async function loadAdminNotifications(){
  }catch(e){settingsHost.textContent=e.message;historyHost.textContent=e.message;if(aiHost)aiHost.textContent=e.message;notice('notificationsNotice',e.message,true)}
 }
 $('refreshAiRejectionsBtn').onclick=loadAdminNotifications;
-setInterval(()=>{if(!$('notificationsSection')?.classList.contains('hidden'))loadAdminNotifications()},15000);
+setInterval(()=>{if(!$('notificationsSection')?.classList.contains('hidden')){loadAdminNotifications();loadAdminEventNotifications()}},15000);
 $('notificationAudience').addEventListener('change',()=> $('notificationPhoneWrap').classList.toggle('hidden',$('notificationAudience').value!=='specific'));
 $('saveNotificationSettingsBtn').onclick=async()=>{
  const btn=$('saveNotificationSettingsBtn');btn.disabled=true;
