@@ -1039,6 +1039,29 @@ app.post('/api/profile/account-type', requireSession, async (req, res) => {
   }catch(error){console.error('Account Type Update Error:',error.message);res.status(500).json({error:'تعذر تغيير نوع الحساب حالياً'});}
 });
 
+app.get('/api/profile/account-downgrade-request',requireSession,async(req,res)=>{
+ try{await accountDowngradeRequestsSchemaReady;const r=await pool.query("SELECT id,status,admin_note,created_at,reviewed_at FROM aqari_account_downgrade_requests WHERE phone=$1 ORDER BY created_at DESC LIMIT 1",[req.authPhone]);res.set('Cache-Control','no-store');res.json({success:true,request:r.rows[0]||null});}
+ catch(error){console.error('Account Downgrade Status Error:',error.message);res.status(500).json({error:'تعذر تحميل حالة طلب التحويل'});}
+});
+app.post('/api/profile/account-downgrade-request',requireSession,async(req,res)=>{
+ let client;
+ try{
+  await accountDowngradeRequestsSchemaReady;client=await pool.connect();await client.query('BEGIN');
+  const u=await client.query("SELECT id,name,phone,account_type,is_business_account,business_subscription_expires_at FROM users WHERE phone=$1 FOR UPDATE",[req.authPhone]);
+  if(!u.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الحساب غير موجود'});}
+  const user=u.rows[0];
+  if(user.account_type!=='business'||user.is_business_account!==true||(user.business_subscription_expires_at&&new Date(user.business_subscription_expires_at).getTime()<=Date.now())){await client.query('ROLLBACK');return res.status(409).json({error:'هذا الإجراء متاح للحساب التجاري المفعّل فقط.'});}
+  const pending=await client.query("SELECT id FROM aqari_account_downgrade_requests WHERE user_id=$1 AND status='pending'",[user.id]);
+  if(pending.rowCount){await client.query('ROLLBACK');return res.status(409).json({error:'لديك طلب تحويل قيد المراجعة بالفعل.'});}
+  const inserted=await client.query("INSERT INTO aqari_account_downgrade_requests(user_id,phone,user_name) VALUES($1,$2,$3) RETURNING id,status,created_at",[user.id,user.phone,user.name||'']);
+  await client.query('COMMIT');
+  const message='تم استلام طلب تحويل حسابك من تجاري إلى شخصي. طلبك قيد المراجعة، وسيتم الرد خلال مدة أقصاها 48 ساعة.';
+  await pool.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,target_page) VALUES($1,$2,$3,'general','profile')",[user.phone,'طلب تحويل الحساب قيد المراجعة',message]);
+  res.status(201).json({success:true,request:inserted.rows[0],message});
+ }catch(error){if(client)await client.query('ROLLBACK').catch(()=>{});console.error('Account Downgrade Request Error:',error.message);res.status(500).json({error:'تعذر إرسال طلب التحويل حالياً'});}
+ finally{client?.release();}
+});
+
 app.post('/api/profile/delete', requireSession, async (req, res) => {
   const password=String(req.body?.password||'');
   const confirmOne=req.body?.confirmOne===true;
@@ -3106,6 +3129,28 @@ app.get('/api/releases', async (_req,res) => {
 
 
 
+app.get('/api/admin/account-downgrade-requests',requireAdmin,async(_req,res)=>{
+ try{await accountDowngradeRequestsSchemaReady;const r=await pool.query("SELECT id,user_id,phone,user_name,status,admin_note,created_at,reviewed_at FROM aqari_account_downgrade_requests ORDER BY CASE WHEN status='pending' THEN 0 ELSE 1 END,created_at DESC LIMIT 500");res.set('Cache-Control','no-store');res.json({success:true,requests:r.rows});}
+ catch(error){console.error('Admin Account Downgrade Requests Error:',error.message);res.status(500).json({error:'تعذر تحميل طلبات تحويل الحسابات'});}
+});
+app.post('/api/admin/account-downgrade-requests/:id/review',requireAdmin,async(req,res)=>{
+ const id=Number(req.params.id),decision=String(req.body?.decision||''),note=String(req.body?.note||'').trim().slice(0,500);
+ if(!Number.isSafeInteger(id)||id<1||!['approve','reject'].includes(decision))return res.status(400).json({error:'بيانات المراجعة غير صحيحة'});
+ let client;
+ try{
+  await accountDowngradeRequestsSchemaReady;client=await pool.connect();await client.query('BEGIN');
+  const found=await client.query("SELECT r.*,u.account_type,u.is_business_account FROM aqari_account_downgrade_requests r JOIN users u ON u.id=r.user_id WHERE r.id=$1 FOR UPDATE OF r,u",[id]);
+  if(!found.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الطلب غير موجود'});}
+  const request=found.rows[0];if(request.status!=='pending'){await client.query('ROLLBACK');return res.status(409).json({error:'تمت مراجعة هذا الطلب مسبقاً'});}
+  if(decision==='approve')await client.query("UPDATE users SET account_type='personal',session_version=session_version+1 WHERE id=$1 AND account_type='business'",[request.user_id]);
+  const status=decision==='approve'?'approved':'rejected';
+  await client.query("UPDATE aqari_account_downgrade_requests SET status=$1,admin_note=$2,reviewed_at=NOW() WHERE id=$3",[status,note,id]);
+  await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,target_page) VALUES($1,$2,$3,'general','profile')",[request.phone,decision==='approve'?'تمت الموافقة على تحويل حسابك':'تم رفض طلب تحويل الحساب',decision==='approve'?'وافقت الإدارة على طلبك، وتم تحويل حسابك إلى شخصي.':('راجعت الإدارة طلب تحويل حسابك ولم تتم الموافقة عليه.'+(note?' السبب: '+note:''))]);
+  await client.query('COMMIT');res.json({success:true,status,message:decision==='approve'?'تمت الموافقة وتحويل الحساب إلى شخصي.':'تم رفض الطلب وإشعار المستخدم.'});
+ }catch(error){if(client)await client.query('ROLLBACK').catch(()=>{});console.error('Admin Account Downgrade Review Error:',error.message);res.status(500).json({error:'تعذرت مراجعة الطلب حالياً'});}
+ finally{client?.release();}
+});
+
 app.get('/api/admin/business-accounts',requireAdmin,async(_req,res)=>{
   try{
     await accountSuspensionSchemaReady;
@@ -3398,6 +3443,22 @@ const contactLeadsSchemaReady = (async () => {
   await pool.query('CREATE INDEX IF NOT EXISTS aqari_contact_leads_source_idx ON aqari_contact_leads(source,created_at DESC)');
 })().catch(error => { console.error('Contact leads schema initialization failed:', error.message); throw error; });
 
+
+const accountDowngradeRequestsSchemaReady = (async () => {
+  await reverseRequestsSchemaReady;
+  await pool.query(`CREATE TABLE IF NOT EXISTS aqari_account_downgrade_requests (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    phone TEXT NOT NULL,
+    user_name VARCHAR(160) NOT NULL DEFAULT '',
+    status VARCHAR(16) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+    admin_note TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    reviewed_at TIMESTAMPTZ
+  `);
+  await pool.query("CREATE INDEX IF NOT EXISTS aqari_account_downgrade_status_idx ON aqari_account_downgrade_requests(status,created_at DESC)");
+  await pool.query("CREATE UNIQUE INDEX IF NOT EXISTS aqari_account_downgrade_pending_user_idx ON aqari_account_downgrade_requests(user_id) WHERE status='pending'");
+})().catch(error => { console.error('Account downgrade schema initialization failed:', error.message); throw error; });
 
 async function requireReverseAccount(req,res,next){
  try{
