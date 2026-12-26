@@ -1055,7 +1055,17 @@ async function loadContactLeads(){
    const customer=el('p','', 'الزبون: '+(lead.customer_name||'زائر غير مسجل')+' · '+(lead.customer_phone||'لم يُسجّل رقم حساب'));
    const office=el('p','', 'المكتب: '+(lead.office_name||'غير محدد')+' · '+(lead.office_phone||'لا يوجد رقم محفوظ'));
    const ref=el('p','muted',lead.market_property_id?'رقم العقار: '+lead.market_property_id:lead.reverse_request_id?'رقم الطلب: '+lead.reverse_request_id+' · رقم العرض: '+(lead.reverse_offer_id||'—'):'');
-   card.append(top,customer,office,ref);host.append(card);
+   const contactActions=el('div','actions');
+   const makeCallButton=(label,phone,style)=>{
+    const button=adminButton(label,style,()=>{
+     const normalized=String(phone||'').replace(/[^\\d+]/g,'').replace(/(?!^)\\+/g,'');
+     if(normalized)window.location.href='tel:'+normalized;
+    });
+    if(!String(phone||'').trim()){button.disabled=true;button.title='رقم الهاتف غير متوفر';}
+    return button;
+   };
+   contactActions.append(makeCallButton('اتصال بالمكتب',lead.office_phone,'primary'),makeCallButton('اتصال بالزبون',lead.customer_phone,'secondary'));
+   card.append(top,customer,office,ref,contactActions);host.append(card);
   });
  }catch(e){host.textContent=e.message;notice('contactLeadsNotice',e.message,true)}
 }
