@@ -1060,6 +1060,7 @@ app.post('/api/profile/account-downgrade-request',requireSession,async(req,res)=
   const message='تم استلام طلب تحويل حسابك من تجاري إلى شخصي. طلبك قيد المراجعة، وسيتم الرد خلال مدة أقصاها 48 ساعة.';
   await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,target_page) VALUES($1,$2,$3,'general','profile')",[user.phone,'طلب تحويل الحساب قيد المراجعة',message]);
   await client.query('COMMIT');
+  await recordAdminEventNotification({eventType:'account_downgrade',title:'طلب تحويل حساب إلى شخصي',message:'المستخدم: '+(user.name||'دون اسم')+' · الهاتف: '+user.phone+(reason?' · السبب: '+reason:''),targetPage:'accountDowngradeRequests',entityId:inserted.rows[0].id});
   res.status(201).json({success:true,request:inserted.rows[0],message});
  }catch(error){if(client)await client.query('ROLLBACK').catch(()=>{});console.error('Account Downgrade Request Error:',error.message);res.status(500).json({error:'تعذر إرسال طلب التحويل حالياً'});}
  finally{client?.release();}
@@ -1729,6 +1730,20 @@ app.get('/api/admin/contact-leads',requireAdmin,async(req,res)=>{
   ]);
   res.set('Cache-Control','no-store');res.json({success:true,leads:rows.rows,counts:counts.rows[0]});
  }catch(error){console.error('Admin Contact Leads Error:',error.message);res.status(500).json({error:'تعذر تحميل سجل العملاء المحتملين'});}
+});
+
+app.get('/api/admin/event-notifications',requireAdmin,async(_req,res)=>{
+ try{await ensureAdminEventNotificationsSchema();const r=await pool.query("SELECT id,event_type,title,message,target_page,entity_id,created_at,read_at FROM aqari_admin_event_notifications ORDER BY created_at DESC LIMIT 300");const c=await pool.query("SELECT COUNT(*) FILTER(WHERE read_at IS NULL)::int AS unread,COUNT(*)::int AS total FROM aqari_admin_event_notifications");res.set('Cache-Control','no-store');res.json({success:true,notifications:r.rows,counts:c.rows[0]});}
+ catch(error){console.error('Admin Event Notifications Load Error:',error.message);res.status(500).json({error:'تعذر تحميل تنبيهات الإدارة'});}
+});
+app.post('/api/admin/event-notifications/:id/read',requireAdmin,async(req,res)=>{
+ const id=Number(req.params.id);if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'رقم الإشعار غير صالح'});
+ try{await ensureAdminEventNotificationsSchema();await pool.query('UPDATE aqari_admin_event_notifications SET read_at=COALESCE(read_at,NOW()) WHERE id=$1',[id]);res.json({success:true});}
+ catch(error){console.error('Admin Event Notification Read Error:',error.message);res.status(500).json({error:'تعذر تحديث حالة الإشعار'});}
+});
+app.post('/api/admin/event-notifications/read-all',requireAdmin,async(_req,res)=>{
+ try{await ensureAdminEventNotificationsSchema();await pool.query('UPDATE aqari_admin_event_notifications SET read_at=NOW() WHERE read_at IS NULL');res.json({success:true});}
+ catch(error){console.error('Admin Event Notifications Read All Error:',error.message);res.status(500).json({error:'تعذر تحديث الإشعارات'});}
 });
 
 app.get('/api/admin/notifications', requireAdmin, async (_req,res)=>{
@@ -2504,6 +2519,7 @@ app.post('/api/market/properties', requireSession, requireBusinessAccount, async
       'INSERT INTO market_properties(title,property_type,listing_type,governorate,city,address,area_m2,bedrooms,bathrooms,floor,finishing,deed_type,details,price,currency,description,contact_name,contact_phone,whatsapp,images,status,rejection_reason,published_at,owner_phone) VALUES($1::varchar,$2::varchar,$3::varchar,$4::varchar,$5::varchar,$6::text,$7::numeric,$8::int,$9::int,$10::varchar,$11::varchar,$12::varchar,$13::jsonb,$14::numeric,$15::varchar,$16::text,$17::varchar,$18::varchar,$19::varchar,$20::jsonb,$21::varchar,$22::text,CASE WHEN $21::varchar=\'approved\' THEN now() ELSE NULL END,$23::text) RETURNING id,status,created_at',
       [clean.title,clean.property_type,clean.listing_type,clean.governorate,clean.city,clean.address,clean.area_m2,clean.bedrooms,clean.bathrooms,clean.floor,clean.finishing,clean.deed_type,JSON.stringify(clean.details),clean.price,clean.currency,clean.description,clean.contact_name||req.authPhone,clean.contact_phone,clean.whatsapp,JSON.stringify(clean.images),status,moderation.rejected?moderation.reason:null,req.authPhone]
     );
+    await recordAdminEventNotification({eventType:'market_listing',title:status==='pending'?'إعلان عقاري جديد بانتظار المراجعة':'إعلان عقاري جديد',message:'العنوان: '+clean.title+' · الحالة: '+(status==='pending'?'بانتظار المراجعة':status==='approved'?'منشور':'مرفوض آلياً'),targetPage:'market',entityId:result.rows[0].id});
     try { await recordAdminAiActivity({...clean,id:result.rows[0].id,owner_phone:req.authPhone},moderation.approved?'approved':moderation.rejected?'rejected':'review',moderation.reason); }
     catch(logError) { console.error('[Market Moderation] Admin AI activity log failed:',logError.message); }
     if(moderation.rejected) {
@@ -2569,6 +2585,7 @@ app.post('/api/market/properties/:id/contact', requireSession, async (req,res) =
     await pool.query(`INSERT INTO aqari_contact_leads(source,market_property_id,customer_phone,customer_name,office_phone,office_name,contact_method,subject,visitor_id)
       VALUES('market',$1,$2,$3,$4,$5,$6,$7,$8)`,
       [id,customerRow.phone||null,customerRow.name||null,p.owner_phone||null,officeRow.name||p.contact_name||'مكتب غير محدد',method,p.title||'عقار السوق',String(req.headers['x-aqari-device-id']||'').slice(0,128)||null]);
+    await recordAdminEventNotification({eventType:'contact_lead',title:'عميل محتمل جديد من السوق العقاري',message:'ضغط زبون على '+(method==='call'?'الاتصال':'الواتساب')+' · العقار: '+(p.title||'عقار')+' · الزبون: '+(customerRow.name||customerRow.phone||'زائر')+' · المكتب: '+(officeRow.name||p.contact_name||'غير محدد'),targetPage:'contactLeads',entityId:id});
     sendAdminWebPushSubscriptions('عميل محتمل جديد','ضغط زبون على زر '+(method==='call'?'الاتصال':'الواتساب')+' في السوق العقاري: '+(p.title||'عقار'),{url:'https://aqari-ai-sy.github.io/aqari/_private/ops-room-7f2a9c.html'}).catch(e=>console.error('Contact Lead Admin Push Error:',e.message));
     res.json({success:true,phone:p.contact_phone,whatsapp:p.whatsapp||p.contact_phone});
   } catch(error){console.error('Market Contact Lead Error:',error.message);res.status(500).json({error:'تعذر تسجيل التواصل'});}
@@ -2585,6 +2602,7 @@ app.post('/api/complaints', async (req,res) => {
   if(!allowedByRateLimit('complaint:'+requestIp(req),5,60*60*1000))return res.status(429).json({error:'وصلت إلى الحد المؤقت لإرسال الرسائل. حاول لاحقاً.'});
   try {
     const result=await pool.query('INSERT INTO site_complaints(name,phone,email,category,subject,message,attachment_data_url) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id,created_at',[name,phone,email,category,subject,message,attachment||null]);
+    await recordAdminEventNotification({eventType:'complaint',title:category==='شكوى'?'شكوى جديدة':'رسالة جديدة: '+category,message:'من: '+(name||'دون اسم')+' · الهاتف: '+(phone||'غير متوفر')+' · العنوان: '+subject,targetPage:'complaints',entityId:result.rows[0].id});
     res.status(201).json({success:true,complaint:result.rows[0],message:'تم استلام رسالتك بنجاح. شكراً لتواصلك مع عقاري AI.'});
   } catch(error){console.error('Complaint Submit Error:',error.message);res.status(500).json({error:'تعذر إرسال الرسالة حالياً'});}
 });
@@ -3507,6 +3525,7 @@ app.post('/api/reverse-requests',requireSession,requireReverseAccount,requireRev
   const r=await pool.query(`INSERT INTO reverse_property_requests (buyer_phone,request_kind,property_type,governorate,city,area_name,area_m2,rooms_count,rooms_text,address,floor,finishing,deed_type,has_nassiya,has_utilities,advance_max,specifications,budget_min,budget_max,currency,details)
    VALUES($1,$2,$3,$4,$5,$6,$7,NULL,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17,$18,$19,$20) RETURNING id,status,created_at`,
    [req.authPhone,kind,type,governorate,city,address,area,roomsText,address,floor,finishing,deedType,hasNassiya,hasUtilities,advance,JSON.stringify(spec),budgetMin,budget,currency,details]);
+  await recordAdminEventNotification({eventType:'reverse_request',title:'طلب عقاري جديد في قسم اطلب',message:'طلب '+kind+' · '+type+' · محافظة '+governorate+' · مقدم الطلب: '+req.authPhone,targetPage:'reverseRequests',entityId:r.rows[0].id});
   const oppositeRole=req.reverseAccountType==='business'?'personal':'business';
   try{   await pool.query(`INSERT INTO user_notifications(recipient_phone,title,message,notification_type,related_id,target_page) SELECT phone,'طلب عقاري جديد في محافظتك',$2,'reverse_request_new',$3,'reverseRequests' FROM users WHERE account_type=$1 AND governorate=$4 AND phone<>$5 AND ($1<>'business' OR (is_business_account=TRUE AND (business_subscription_expires_at IS NULL OR business_subscription_expires_at>NOW())))`,
     [oppositeRole,'يوجد طلب '+kind+' جديد على '+type+' في محافظة '+governorate+'. افتح قسم طلبات المنافسة والعروض للاطلاع عليه.',r.rows[0].id,governorate,req.authPhone]);
@@ -3677,6 +3696,7 @@ app.post('/api/reverse-requests/:requestId/contact/:offerId',requireSession,requ
   await pool.query(`INSERT INTO aqari_contact_leads(source,reverse_request_id,reverse_offer_id,customer_phone,customer_name,office_phone,office_name,contact_method,subject)
    VALUES('reverse_request',$1,$2,$3,$4,$5,$6,$7,$8)`,
    [requestId,offerId,c.phone||null,c.name||null,o.office_phone,o.office_name,method,'طلب عقاري #'+requestId]);
+  await recordAdminEventNotification({eventType:'contact_lead',title:'عميل محتمل جديد من قسم اطلب',message:'ضغط الزبون على '+(method==='call'?'الاتصال':'الواتساب')+' · الطلب رقم: '+requestId+' · المكتب: '+(o.office_name||'غير محدد')+' · الزبون: '+(c.name||c.phone||'مستخدم'),targetPage:'contactLeads',entityId:requestId+':'+offerId});
   sendAdminWebPushSubscriptions('عميل محتمل جديد','ضغط زبون على زر '+(method==='call'?'الاتصال':'الواتساب')+' مع مكتب في قسم اطلب',{url:'https://aqari-ai-sy.github.io/aqari/_private/ops-room-7f2a9c.html'}).catch(e=>console.error('Contact Lead Admin Push Error:',e.message));
   res.json({success:true,office_phone:o.office_phone,office_name:o.office_name});
  }catch(error){console.error('Reverse Contact Lead Error:',error.message);res.status(500).json({error:'تعذر تسجيل التواصل مع المكتب'});}
@@ -4014,6 +4034,27 @@ async function sendWebPushSubscriptions(ownerPhone, title, body, data) {
    }
   }
  }
+}
+
+let adminEventNotificationsSchemaReady;
+async function ensureAdminEventNotificationsSchema(){
+ if(!adminEventNotificationsSchemaReady)adminEventNotificationsSchemaReady=(async()=>{
+  await pool.query(`CREATE TABLE IF NOT EXISTS aqari_admin_event_notifications(
+   id BIGSERIAL PRIMARY KEY,event_type VARCHAR(60) NOT NULL,title VARCHAR(180) NOT NULL,message TEXT NOT NULL,
+   target_page VARCHAR(80) NOT NULL DEFAULT 'home',entity_id TEXT,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),read_at TIMESTAMPTZ
+  )`);
+  await pool.query("CREATE INDEX IF NOT EXISTS aqari_admin_event_notifications_unread_idx ON aqari_admin_event_notifications(read_at,created_at DESC)");
+ })().catch(error=>{adminEventNotificationsSchemaReady=null;throw error});
+ return adminEventNotificationsSchemaReady;
+}
+async function recordAdminEventNotification({eventType='general',title='تنبيه إداري جديد',message='',targetPage='home',entityId=null}={}){
+ try{
+  await ensureAdminEventNotificationsSchema();
+  const r=await pool.query("INSERT INTO aqari_admin_event_notifications(event_type,title,message,target_page,entity_id) VALUES($1,$2,$3,$4,$5) RETURNING id",
+   [String(eventType).slice(0,60),String(title).slice(0,180),String(message).slice(0,3000),String(targetPage||'home').slice(0,80),entityId==null?null:String(entityId).slice(0,120)]);
+  sendAdminWebPushSubscriptions(title,message,{url:'https://aqari-ai-sy.github.io/aqari/_private/ops-room-7f2a9c.html',adminEventId:r.rows[0].id}).catch(error=>console.error('Admin Event Push Error:',error.message));
+  return r.rows[0];
+ }catch(error){console.error('Admin Event Notification Error:',error.message);return null;}
 }
 
 async function sendAdminWebPushSubscriptions(title, body, data) {
