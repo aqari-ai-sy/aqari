@@ -2587,7 +2587,6 @@ app.post('/api/market/properties/:id/contact', requireSession, async (req,res) =
       VALUES('market',$1,$2,$3,$4,$5,$6,$7,$8)`,
       [id,customerRow.phone||null,customerRow.name||null,p.owner_phone||null,officeRow.name||p.contact_name||'مكتب غير محدد',method,p.title||'عقار السوق',String(req.headers['x-aqari-device-id']||'').slice(0,128)||null]);
     await recordAdminEventNotification({eventType:'contact_lead',title:'عميل محتمل جديد من السوق العقاري',message:'ضغط زبون على '+(method==='call'?'الاتصال':'الواتساب')+' · العقار: '+(p.title||'عقار')+' · الزبون: '+(customerRow.name||customerRow.phone||'زائر')+' · المكتب: '+(officeRow.name||p.contact_name||'غير محدد'),targetPage:'contactLeads',entityId:id});
-    sendAdminWebPushSubscriptions('عميل محتمل جديد','ضغط زبون على زر '+(method==='call'?'الاتصال':'الواتساب')+' في السوق العقاري: '+(p.title||'عقار'),{url:'https://aqari-ai-sy.github.io/aqari/_private/ops-room-7f2a9c.html'}).catch(e=>console.error('Contact Lead Admin Push Error:',e.message));
     res.json({success:true,phone:p.contact_phone,whatsapp:p.whatsapp||p.contact_phone});
   } catch(error){console.error('Market Contact Lead Error:',error.message);res.status(500).json({error:'تعذر تسجيل التواصل'});}
 });
@@ -3700,7 +3699,6 @@ app.post('/api/reverse-requests/:requestId/contact/:offerId',requireSession,requ
    VALUES('reverse_request',$1,$2,$3,$4,$5,$6,$7,$8)`,
    [requestId,offerId,c.phone||null,c.name||null,o.office_phone,o.office_name,method,'طلب عقاري #'+requestId]);
   await recordAdminEventNotification({eventType:'contact_lead',title:'عميل محتمل جديد من قسم اطلب',message:'ضغط الزبون على '+(method==='call'?'الاتصال':'الواتساب')+' · الطلب رقم: '+requestId+' · المكتب: '+(o.office_name||'غير محدد')+' · الزبون: '+(c.name||c.phone||'مستخدم'),targetPage:'contactLeads',entityId:requestId+':'+offerId});
-  sendAdminWebPushSubscriptions('عميل محتمل جديد','ضغط زبون على زر '+(method==='call'?'الاتصال':'الواتساب')+' مع مكتب في قسم اطلب',{url:'https://aqari-ai-sy.github.io/aqari/_private/ops-room-7f2a9c.html'}).catch(e=>console.error('Contact Lead Admin Push Error:',e.message));
   res.json({success:true,office_phone:o.office_phone,office_name:o.office_name});
  }catch(error){console.error('Reverse Contact Lead Error:',error.message);res.status(500).json({error:'تعذر تسجيل التواصل مع المكتب'});}
 });
