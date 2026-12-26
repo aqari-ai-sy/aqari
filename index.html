@@ -2434,7 +2434,7 @@ function setRegisterAccountType(type){
  const input=document.getElementById('regAccountType');if(input)input.value=type;
  document.querySelectorAll('[data-account-type]').forEach(button=>button.classList.toggle('selected',button.dataset.accountType===type));
 }
-async async function changeAccountType(type){
+async function changeAccountType(type){
  const user=getCurrentUser();if(!user?.token){openAuthModal();return}
  if(!['personal','business'].includes(type)||type===user.accountType)return;
  if(type==='personal'&&user.accountType==='business'){openAccountDowngradeConfirm();return;}
