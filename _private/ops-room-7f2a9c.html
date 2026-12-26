@@ -65,7 +65,7 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
 <section id="adminBox" class="hidden">
 <button class="secondary sidebar-toggle" id="sidebarToggle" type="button" aria-label="فتح القائمة الجانبية" aria-expanded="false" aria-controls="adminSidebar"><span aria-hidden="true">☰</span></button><div class="panel top"><div><h2 style="margin:0">مركز إدارة عقاري AI</h2><div class="muted">إدارة الإعلانات ودليل المكاتب من مكان واحد.</div></div><div class="actions" style="margin:0"><button class="secondary" id="adminBellBtn" type="button" aria-label="إشعارات الإدارة">🔔 <span id="adminBellCount" class="status off">0</span></button><button class="secondary" id="logoutBtn">تسجيل الخروج</button></div></div><div class="admin-layout"><aside class="admin-sidebar" id="adminSidebar"><div class="admin-sidebar-title">أقسام الإدارة</div><nav class="tabs" aria-label="أقسام لوحة الإدارة">
 <button class="tab active" id="tabAds">إعلانات الصفحة الرئيسية</button><button class="tab" id="tabOffices">دليل المكاتب العقارية</button><button class="tab" id="tabBanner">الشريط المتحرك</button><button class="tab" id="tabPopups">النوافذ المنبثقة</button><button class="tab" id="tabReferrals">الإحالات والانتشار</button>
-<button class="tab" id="tabUsers">المستخدمون والحسابات</button><button class="tab" id="tabDuplicateAccounts">الحسابات المكررة</button><button class="tab" id="tabNotifications">مركز الإشعارات</button><button class="tab" id="tabContactLeads">سجل العملاء المحتملين</button><button class="tab" id="tabExchangeRateNotifications" style="display:block!important;visibility:visible!important;opacity:1!important">إشعارات سعر الصرف</button><button class="tab" id="tabBusinessAccounts">الحسابات التجارية</button><button class="tab" id="tabMarket">إعلانات السوق</button><button class="tab" id="tabReverseRequests">طلبات المنافسة والعروض</button><button type="button" class="tab" id="tabExtras">الإضافات</button><button class="tab" id="tabAi">سجل الذكاء الاصطناعي</button><button class="tab" id="tabFeatures">التحكم بالخدمات</button><button class="tab" id="tabCladdingPrices">التحكم بأسعار الإكساء</button><button class="tab" id="tabComplaints">الشكاوى والمقترحات</button><button class="tab" id="tabStats">الإحصائيات العامة</button><button class="tab" id="tabMaintenance">وضع الصيانة</button><button class="tab" id="tabAudit">سجل العمليات</button><button class="tab" id="tabReleases">تحديثات التطبيق</button>
+<button class="tab" id="tabUsers">المستخدمون والحسابات</button><button class="tab" id="tabDuplicateAccounts">الحسابات المكررة</button><button class="tab" id="tabNotifications">مركز الإشعارات</button><button class="tab" id="tabContactLeads">سجل العملاء المحتملين</button><button class="tab" id="tabExchangeRateNotifications" style="display:block!important;visibility:visible!important;opacity:1!important">إشعارات سعر الصرف</button><button class="tab" id="tabBusinessAccounts">الحسابات التجارية</button><button class="tab" id="tabAccountDowngradeRequests">طلبات تحويل الحسابات</button><button class="tab" id="tabMarket">إعلانات السوق</button><button class="tab" id="tabReverseRequests">طلبات المنافسة والعروض</button><button type="button" class="tab" id="tabExtras">الإضافات</button><button class="tab" id="tabAi">سجل الذكاء الاصطناعي</button><button class="tab" id="tabFeatures">التحكم بالخدمات</button><button class="tab" id="tabCladdingPrices">التحكم بأسعار الإكساء</button><button class="tab" id="tabComplaints">الشكاوى والمقترحات</button><button class="tab" id="tabStats">الإحصائيات العامة</button><button class="tab" id="tabMaintenance">وضع الصيانة</button><button class="tab" id="tabAudit">سجل العمليات</button><button class="tab" id="tabReleases">تحديثات التطبيق</button>
 </nav></aside><button class="sidebar-backdrop" id="sidebarBackdrop" type="button" aria-label="إغلاق القائمة"></button><div class="admin-content">
 <div id="adsSection">
 <div class="panel">
@@ -185,6 +185,13 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
   <div id="businessCodesList" class="muted">جاري تحميل الأكواد...</div>
  </div>
  <div class="panel"><div class="top"><h2 style="margin:0">الحسابات التجارية المفعّلة</h2><span class="muted">حالة الاشتراك ومدة صلاحيته والتحكم بالحساب</span></div><div id="businessAccountsNotice" class="notice"></div><div id="businessAccountsList" class="muted" style="margin-top:12px">جاري تحميل الحسابات...</div></div>
+</div>
+<div id="accountDowngradeRequestsSection" class="hidden">
+ <div class="panel">
+  <div class="top"><div><h2>طلبات تحويل الحسابات إلى شخصية</h2><p class="muted">طلبات الحسابات التجارية التي تنتظر موافقة الإدارة. يجب مراجعة كل طلب خلال مدة أقصاها 48 ساعة.</p></div><button class="secondary" id="refreshAccountDowngradeRequestsBtn">تحديث الطلبات</button></div>
+  <div id="accountDowngradeRequestsNotice" class="notice"></div>
+  <div id="accountDowngradeRequestsList" class="muted" style="margin-top:12px">جاري تحميل الطلبات...</div>
+ </div>
 </div>
 <div id="marketSection" class="hidden">
  <div class="panel"><div class="top"><div><h2 style="margin:0">إدارة إعلانات السوق العقاري</h2><p class="muted">ثلاثة أقسام مستقلة حسب نتيجة الفحص والحالة الحالية لكل إعلان.</p></div><button class="secondary" id="refreshMarketBtn">تحديث الأقسام</button></div></div>
@@ -348,8 +355,8 @@ function notice(id,msg,error=false){const n=$(id);n.textContent=msg;n.className=
 async function call(path,options={}){const headers={'Content-Type':'application/json',...(options.headers||{})};if(adminToken)headers.Authorization='Bearer '+adminToken;const method=String(options.method||'GET').toUpperCase();const retryable=method==='GET'||(method==='POST'&&path==='/api/admin/features');const maxAttempts=retryable?5:1;let lastError;for(let attempt=0;attempt<maxAttempts;attempt++){try{const r=await fetch(API+path,{...options,headers,cache:'no-store'});const d=await r.json().catch(()=>({error:'استجابة غير مفهومة'}));if(!r.ok){if(r.status===401){adminToken='';sessionStorage.removeItem('aqari_admin_token');showLogin()}throw new Error(d.error||'حدث خطأ')}return d}catch(e){lastError=e;const networkFailure=e instanceof TypeError||e.name==='AbortError';if(!networkFailure||attempt===maxAttempts-1)break;await new Promise(resolve=>setTimeout(resolve,[1800,5000,10000,15000][attempt]||15000));}}throw lastError||new Error('تعذر الاتصال بالخادم')}
 function showLogin(){$('loginBox').classList.remove('hidden');$('adminBox').classList.add('hidden')}
 function showAdmin(){$('loginBox').classList.add('hidden');$('adminBox').classList.remove('hidden');switchTab('ads');refreshAdminBell();refreshDuplicateAlert()}
-const adminSections=['ads','offices','banner','popups','referrals','users','duplicateAccounts','notifications','contactLeads','exchangeRateNotifications','businessAccounts','market','reverseRequests','extras','ai','features','claddingPrices','complaints','stats','maintenance','audit','releases'];
-function closeSidebar(){document.body.classList.remove('sidebar-open');$('sidebarToggle')?.setAttribute('aria-expanded','false')}function switchTab(which){adminSections.forEach(name=>{const section=$(name+'Section'),tab=$('tab'+name[0].toUpperCase()+name.slice(1));if(section)section.classList.toggle('hidden',name!==which);if(tab)tab.classList.toggle('active',name===which)});closeSidebar();if(which==='ads')loadAds();if(which==='offices')loadOffices();if(which==='banner')loadBanner();if(which==='popups')loadPopups();if(which==='referrals')loadReferrals();if(which==='users')loadUsers();if(which==='duplicateAccounts')loadDuplicateAccounts();if(which==='notifications')loadAdminNotifications();if(which==='contactLeads')loadContactLeads();if(which==='exchangeRateNotifications')loadExchangeRateNotificationSettings();if(which==='businessAccounts'){loadBusinessCodes();loadBusinessAccounts();}if(which==='market')loadMarket();if(which==='reverseRequests')loadAdminReverseRequests();if(which==='extras')loadExtras();if(which==='ai')loadAiActivity();if(which==='features')loadFeatures();if(which==='claddingPrices')loadCladdingPrices();if(which==='complaints')loadComplaints();if(which==='stats')loadStats();if(which==='maintenance')loadMaintenance();if(which==='audit')loadAudit();if(which==='releases')loadReleases()}
+const adminSections=['ads','offices','banner','popups','referrals','users','duplicateAccounts','notifications','contactLeads','exchangeRateNotifications','businessAccounts','accountDowngradeRequests','market','reverseRequests','extras','ai','features','claddingPrices','complaints','stats','maintenance','audit','releases'];
+function closeSidebar(){document.body.classList.remove('sidebar-open');$('sidebarToggle')?.setAttribute('aria-expanded','false')}function switchTab(which){adminSections.forEach(name=>{const section=$(name+'Section'),tab=$('tab'+name[0].toUpperCase()+name.slice(1));if(section)section.classList.toggle('hidden',name!==which);if(tab)tab.classList.toggle('active',name===which)});closeSidebar();if(which==='ads')loadAds();if(which==='offices')loadOffices();if(which==='banner')loadBanner();if(which==='popups')loadPopups();if(which==='referrals')loadReferrals();if(which==='users')loadUsers();if(which==='duplicateAccounts')loadDuplicateAccounts();if(which==='notifications')loadAdminNotifications();if(which==='contactLeads')loadContactLeads();if(which==='exchangeRateNotifications')loadExchangeRateNotificationSettings();if(which==='businessAccounts'){loadBusinessCodes();loadBusinessAccounts();}if(which==='accountDowngradeRequests')loadAccountDowngradeRequests();if(which==='market')loadMarket();if(which==='reverseRequests')loadAdminReverseRequests();if(which==='extras')loadExtras();if(which==='ai')loadAiActivity();if(which==='features')loadFeatures();if(which==='claddingPrices')loadCladdingPrices();if(which==='complaints')loadComplaints();if(which==='stats')loadStats();if(which==='maintenance')loadMaintenance();if(which==='audit')loadAudit();if(which==='releases')loadReleases()}
 adminSections.forEach(name=>{const tab=$('tab'+name[0].toUpperCase()+name.slice(1));if(tab)tab.onclick=()=>switchTab(name)});$('sidebarToggle').onclick=()=>{const open=!document.body.classList.contains('sidebar-open');document.body.classList.toggle('sidebar-open',open);$('sidebarToggle').setAttribute('aria-expanded',String(open))};$('sidebarBackdrop').onclick=closeSidebar;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSidebar()});
 $('loginBtn').onclick=async()=>{const b=$('loginBtn');b.disabled=true;try{const d=await call('/api/admin/login',{method:'POST',body:JSON.stringify({username:$('username').value,password:$('password').value})});adminToken=d.token;sessionStorage.setItem('aqari_admin_token',adminToken);$('password').value='';showAdmin()}catch(e){notice('loginNotice',e.message,true)}finally{b.disabled=false}};
 $('logoutBtn').onclick=()=>{adminToken='';sessionStorage.removeItem('aqari_admin_token');showLogin()};
@@ -505,6 +512,35 @@ async function loadBusinessAccounts(){
  }catch(e){host.textContent=e.message}
 }
 $('refreshBusinessAccountsBtn').onclick=()=>{loadBusinessCodes();loadBusinessAccounts()};
+
+async function loadAccountDowngradeRequests(){
+ const host=$('accountDowngradeRequestsList');if(!host)return;host.textContent='جاري تحميل طلبات التحويل...';
+ try{
+  const d=await call('/api/admin/account-downgrade-requests');host.replaceChildren();
+  const requests=d.requests||[];
+  if(!requests.length){host.textContent='لا توجد طلبات تحويل حالياً.';return}
+  requests.forEach(r=>{
+   const statusLabel=r.status==='pending'?'قيد المراجعة':r.status==='approved'?'تمت الموافقة':'مرفوض';
+   const created=new Date(r.created_at).toLocaleString('ar');
+   const meta='رقم الهاتف: '+r.phone+' · تاريخ الطلب: '+created+' · الحالة: '+statusLabel+(r.admin_note?' · ملاحظة: '+r.admin_note:'');
+   const actions=[];
+   if(r.status==='pending'){
+    actions.push(adminButton('موافقة وتحويل لشخصي','primary',async()=>{
+     if(!confirm('تأكيد الموافقة على تحويل هذا الحساب إلى شخصي؟'))return;
+     const note=prompt('ملاحظة للمستخدم (اختياري):')||'';
+     try{await call('/api/admin/account-downgrade-requests/'+r.id+'/review',{method:'POST',body:JSON.stringify({decision:'approve',note})});notice('accountDowngradeRequestsNotice','تمت الموافقة وإشعار المستخدم.');await loadAccountDowngradeRequests()}catch(e){notice('accountDowngradeRequestsNotice',e.message,true)}
+    }));
+    actions.push(adminButton('رفض الطلب','danger',async()=>{
+     const note=prompt('سبب الرفض (سيظهر للمستخدم):');if(note===null)return;
+     if(!confirm('تأكيد رفض طلب التحويل؟'))return;
+     try{await call('/api/admin/account-downgrade-requests/'+r.id+'/review',{method:'POST',body:JSON.stringify({decision:'reject',note})});notice('accountDowngradeRequestsNotice','تم رفض الطلب وإشعار المستخدم.');await loadAccountDowngradeRequests()}catch(e){notice('accountDowngradeRequestsNotice',e.message,true)}
+    }));
+   }
+   adminCard(host,(r.user_name||'مستخدم')+' · طلب رقم '+r.id,meta,actions);
+  });
+ }catch(e){host.textContent=e.message}
+}
+$('refreshAccountDowngradeRequestsBtn').onclick=loadAccountDowngradeRequests;
 
 let duplicateAlertCount=-1;
 async function refreshDuplicateAlert(){
