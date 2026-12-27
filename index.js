@@ -4145,7 +4145,6 @@ async function flushPendingPushNotifications(){
   for(const item of pending.rows){
    try{
     const users=await pool.query('SELECT fcm_token FROM aqari_device_tokens WHERE owner_phone=$1',[item.recipient_phone]);
-    const admins=await pool.query('SELECT fcm_token FROM aqari_admin_device_tokens');
     const pushData={
      notification_id:item.id,
      type:item.notification_type,
@@ -4156,9 +4155,7 @@ async function flushPendingPushNotifications(){
     };
     if(firebaseMessaging){
      await sendFcmTokens(users.rows.map(x=>x.fcm_token),item.title,item.message,pushData);
-     await sendFcmTokens(admins.rows.map(x=>x.fcm_token),'إشعار جديد في عقاري AI',item.title+': '+item.message,pushData);
     }
-    await sendAdminWebPushSubscriptions('إشعار جديد في عقاري AI',item.title+': '+item.message,{...pushData,url:'https://aqari-ai-sy.github.io/aqari/_private/ops-room-7f2a9c.html'});
     await sendWebPushSubscriptions(item.recipient_phone,item.title,item.message,pushData);
     await pool.query('UPDATE user_notifications SET push_sent_at=NOW() WHERE id=$1',[item.id]);
    }catch(error){console.error('FCM Delivery Error:',item.id,error.message);}
