@@ -2973,6 +2973,22 @@ async function readSupportChatMedia(res,id,role,phone){
 function supportCallPublic(row,includeOffer=false,iceAfter=0){
  return {id:Number(row.id),thread_id:Number(row.thread_id),status:row.status,created_at:row.created_at,updated_at:row.updated_at,...(includeOffer?{offer_sdp:row.offer_sdp,user_ice:(row.user_ice||[]).slice(iceAfter)}:{answer_sdp:row.answer_sdp,admin_ice:(row.admin_ice||[]).slice(iceAfter)})};
 }
+function supportCallIceServers(){
+ const servers=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}];
+ const urls=String(process.env.TURN_URLS||'').split(',').map(x=>x.trim()).filter(Boolean);
+ const shared=String(process.env.TURN_SHARED_SECRET||'');
+ if(urls.length&&shared){
+  const expiry=Math.floor(Date.now()/1000)+3600,username=expiry+':aqari-support';
+  const credential=crypto.createHmac('sha1',shared).update(username).digest('base64');
+  servers.push({urls,username,credential});
+ }else if(urls.length&&process.env.TURN_USERNAME&&process.env.TURN_CREDENTIAL){
+  servers.push({urls,username:process.env.TURN_USERNAME,credential:process.env.TURN_CREDENTIAL});
+ }
+ return servers;
+}
+
+app.get('/api/support-chat/ice-config',requireSession,async(_req,res)=>{res.set('Cache-Control','private, no-store').json({success:true,iceServers:supportCallIceServers(),turnEnabled:supportCallIceServers().length>1});});
+app.get('/api/admin/support-calls/ice-config',requireAdmin,async(_req,res)=>{res.set('Cache-Control','private, no-store').json({success:true,iceServers:supportCallIceServers(),turnEnabled:supportCallIceServers().length>1});});
 
 app.get('/api/support-chat/threads',requireSession,async(req,res)=>{try{await supportChatSchemaReady;await pool.query('SELECT public.archive_expired_aqari_support_chats()');const r=await pool.query(`SELECT t.id,t.subject,t.status,t.user_unread,t.admin_unread,t.last_sender_role,t.created_at,t.updated_at,(SELECT m.message FROM aqari_support_chat_messages m WHERE m.thread_id=t.id ORDER BY m.created_at DESC,m.id DESC LIMIT 1) AS last_message FROM aqari_support_chat_threads t WHERE t.user_phone=$1 ORDER BY t.updated_at DESC LIMIT 100`,[req.authPhone]);res.set('Cache-Control','no-store');res.json({success:true,threads:r.rows});}catch(error){console.error('Support chat list:',error.message);res.status(500).json({error:'تعذر تحميل محادثات الدعم'});}});
 app.post('/api/support-chat/threads',requireSession,async(req,res)=>{const subject=String(req.body?.subject||'').trim().slice(0,180),message=String(req.body?.message||'').trim().slice(0,5000),mediaPayload=req.body?.media||null;if(!subject||(!message&&!mediaPayload))return res.status(400).json({error:'اكتب رسالتك أو أرفق صورة أو تسجيلاً صوتياً.'});if(!allowedByRateLimit('support-chat:'+req.authPhone,12,600000))return res.status(429).json({error:'أرسلت محادثات كثيرة خلال وقت قصير. حاول لاحقاً.'});const client=await pool.connect();try{await supportChatSchemaReady;await client.query('BEGIN');const u=await client.query('SELECT name FROM users WHERE phone=$1',[req.authPhone]);const t=await client.query("INSERT INTO aqari_support_chat_threads(user_phone,user_name,subject) VALUES($1,$2,$3) RETURNING id,subject,status,created_at,updated_at",[req.authPhone,u.rows[0]?.name||'',subject]);if(message)await client.query("INSERT INTO aqari_support_chat_messages(thread_id,sender_role,sender_phone,message) VALUES($1,'user',$2,$3)",[t.rows[0].id,req.authPhone,message]);if(mediaPayload)await insertSupportChatMedia(client,t.rows[0].id,'user',req.authPhone,mediaPayload);await client.query("UPDATE aqari_support_chat_threads SET updated_at=NOW(),admin_unread=TRUE,last_sender_role='user' WHERE id=$1",[t.rows[0].id]);await client.query('COMMIT');await recordAdminEventNotification({eventType:'support_chat',title:'محادثة دعم جديدة',message:'من: '+(u.rows[0]?.name||'مستخدم')+' · '+req.authPhone+' · '+subject,targetPage:'supportChat',entityId:t.rows[0].id});res.status(201).json({success:true,thread:t.rows[0],message:'تم إرسال رسالتك إلى الإدارة.'});}catch(error){await client.query('ROLLBACK').catch(()=>{});console.error('Support chat create:',error.message);res.status(error.status||500).json({error:error.status?error.message:'تعذر بدء محادثة الدعم'});}finally{client.release();}});
