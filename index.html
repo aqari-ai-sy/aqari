@@ -1131,8 +1131,16 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
       <textarea id="supportChatReply" rows="1" maxlength="5000" placeholder="اكتب رسالتك..." aria-label="رسالتك إلى فريق الإدارة"></textarea>
       <button class="btn gold" id="supportChatSendBtn" type="button" aria-label="إرسال الرسالة">إرسال <span>➤</span></button>
      </div>
+     <div id="supportChatAttachmentPreview"></div>
      <audio id="supportChatRemoteAudio" autoplay playsinline hidden></audio>
      <div id="supportChatCallStatus" class="support-chat-call-status" hidden></div>
+     <div id="supportAudioCallModal" class="support-audio-call-modal" hidden>
+      <section class="support-audio-call-card" role="dialog" aria-modal="true" aria-labelledby="supportAudioCallTitle">
+       <div class="support-audio-call-icon">☎</div><h3 id="supportAudioCallTitle">مكالمة الدعم الصوتية</h3>
+       <p id="supportAudioCallModalStatus">جارٍ الاتصال بالإدارة...</p>
+       <div class="support-audio-call-actions"><button id="supportAudioMuteBtn" type="button">كتم الصوت</button><button id="supportAudioEndBtn" type="button" class="danger">إنهاء المكالمة</button></div>
+      </section>
+     </div>
      <div id="supportChatNotice" class="support-chat-window-notice" role="status" aria-live="polite"></div>
     </div>
    </section>
@@ -1850,6 +1858,26 @@ async function supportChatFilePayload(file,type){
  const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]||'');reader.onerror=()=>reject(new Error('تعذرت قراءة الملف.'));reader.readAsDataURL(file);});
  return {type,mime_type:file.type,file_name:file.name|| (type==='image'?'image':'voice'),data_base64:data};
 }
+let supportChatPendingImage=null,supportChatPendingAudio=null,supportChatPreviewUrl=null,supportChatRecordingCancelled=false;
+function clearSupportChatAttachmentPreview(){
+ const host=document.getElementById('supportChatAttachmentPreview');if(host)host.replaceChildren();
+ if(supportChatPreviewUrl){URL.revokeObjectURL(supportChatPreviewUrl);supportChatPreviewUrl=null;}
+ supportChatPendingImage=null;supportChatPendingAudio=null;
+}
+function showSupportChatAttachmentPreview(file,type){
+ clearSupportChatAttachmentPreview();
+ const host=document.getElementById('supportChatAttachmentPreview');if(!host)return;
+ supportChatPreviewUrl=URL.createObjectURL(file);
+ if(type==='image')supportChatPendingImage=file;else supportChatPendingAudio=file;
+ const card=document.createElement('div');card.className='support-attachment-preview-card';
+ if(type==='image'){const img=document.createElement('img');img.src=supportChatPreviewUrl;img.alt='معاينة الصورة قبل الإرسال';card.append(img);}
+ else{const audio=document.createElement('audio');audio.controls=true;audio.src=supportChatPreviewUrl;card.append(audio);}
+ const actions=document.createElement('div');actions.className='support-attachment-preview-actions';
+ const send=document.createElement('button');send.type='button';send.className='btn gold';send.textContent='إرسال المرفق';
+ send.addEventListener('click',async()=>{send.disabled=true;await sendSupportChatMediaFile(file,type);send.disabled=false;});
+ const cancel=document.createElement('button');cancel.type='button';cancel.className='btn secondary';cancel.textContent='إلغاء';cancel.addEventListener('click',clearSupportChatAttachmentPreview);
+ actions.append(send,cancel);card.append(actions);host.append(card);
+}
 async function sendSupportChatMediaFile(file,type){
  const notice=document.getElementById('supportChatNotice');if(!getCurrentUser()?.token){notice.textContent='سجّل الدخول أولاً لإرسال المرفقات.';return;}
  try{
@@ -1858,7 +1886,7 @@ async function sendSupportChatMediaFile(file,type){
   if(!activeSupportChatId||supportChatCurrentStatus==='closed'){
    const d=await apiOnce('/api/support-chat/threads',{method:'POST',body:JSON.stringify({subject:'محادثة الدعم',media})});activeSupportChatId=Number(d.thread.id);supportChatCurrentStatus='open';
   }else await apiOnce('/api/support-chat/threads/'+activeSupportChatId+'/media',{method:'POST',body:JSON.stringify({media})});
-  notice.textContent='تم إرسال المرفق.';await refreshSupportChatConversation();
+  notice.textContent='تم إرسال المرفق.';clearSupportChatAttachmentPreview();await refreshSupportChatConversation();
  }catch(e){notice.textContent=e.message||'تعذر إرسال المرفق.';}
 }
 async function loadSupportChatMedia(m,item){
@@ -1871,28 +1899,45 @@ async function loadSupportChatMedia(m,item){
 }
 const supportChatImageInput=document.getElementById('supportChatImageInput');
 document.getElementById('supportChatImageBtn')?.addEventListener('click',()=>supportChatImageInput?.click());
-supportChatImageInput?.addEventListener('change',async()=>{const file=supportChatImageInput.files?.[0];if(file)await sendSupportChatMediaFile(file,'image');supportChatImageInput.value='';});
+supportChatImageInput?.addEventListener('change',()=>{const file=supportChatImageInput.files?.[0];if(file)showSupportChatAttachmentPreview(file,'image');supportChatImageInput.value='';});
 let supportChatRecorder=null,supportChatRecordStream=null,supportChatRecordChunks=[],supportChatRecordingTimer=null;
-document.getElementById('supportChatRecordBtn')?.addEventListener('click',async()=>{
- const btn=document.getElementById('supportChatRecordBtn'),notice=document.getElementById('supportChatNotice');
- if(supportChatRecorder?.state==='recording'){supportChatRecorder.stop();btn.textContent='🎙';btn.classList.remove('recording');return;}
+const supportChatRecordBtn=document.getElementById('supportChatRecordBtn');
+function cancelSupportChatRecording(){
+ supportChatRecordingCancelled=true;
+ if(supportChatRecordingTimer)clearTimeout(supportChatRecordingTimer);supportChatRecordingTimer=null;
+ if(supportChatRecorder?.state==='recording')supportChatRecorder.stop();
+ else{supportChatRecordStream?.getTracks().forEach(t=>t.stop());supportChatRecordStream=null;}
+ const cancel=document.getElementById('supportChatRecordingCancelBtn');cancel?.remove();
+ if(supportChatRecordBtn){supportChatRecordBtn.textContent='🎙';supportChatRecordBtn.classList.remove('recording');}
+}
+supportChatRecordBtn?.addEventListener('click',async()=>{
+ const btn=supportChatRecordBtn,notice=document.getElementById('supportChatNotice');
+ if(supportChatRecorder?.state==='recording'){supportChatRecorder.stop();btn.textContent='🎙';btn.classList.remove('recording');document.getElementById('supportChatRecordingCancelBtn')?.remove();return;}
  try{
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('تسجيل الصوت غير مدعوم في هذا المتصفح.');
-  supportChatRecordStream=await navigator.mediaDevices.getUserMedia({audio:true});
+  supportChatRecordStream=await navigator.mediaDevices.getUserMedia({audio:true});supportChatRecordingCancelled=false;
   const mime=['audio/webm;codecs=opus','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t))||'';
   supportChatRecorder=new MediaRecorder(supportChatRecordStream,mime?{mimeType:mime}:undefined);supportChatRecordChunks=[];
   supportChatRecorder.ondataavailable=e=>{if(e.data?.size)supportChatRecordChunks.push(e.data);};
-  supportChatRecorder.onstop=async()=>{if(supportChatRecordingTimer)clearTimeout(supportChatRecordingTimer);supportChatRecordingTimer=null;btn.textContent='🎙';btn.classList.remove('recording');const blob=new Blob(supportChatRecordChunks,{type:supportChatRecorder.mimeType||'audio/webm'});supportChatRecordStream?.getTracks().forEach(t=>t.stop());supportChatRecordStream=null;if(blob.size)await sendSupportChatMediaFile(new File([blob],'voice-note.'+(blob.type.includes('ogg')?'ogg':'webm'),{type:blob.type}),'audio');};
-  supportChatRecorder.start();btn.textContent='■ إيقاف';btn.classList.add('recording');notice.textContent='جارٍ التسجيل... الحد الأقصى دقيقة واحدة.';supportChatRecordingTimer=setTimeout(()=>{if(supportChatRecorder?.state==='recording')supportChatRecorder.stop();},60000);
- }catch(e){notice.textContent=e.message||'تعذر بدء التسجيل.';supportChatRecordStream?.getTracks().forEach(t=>t.stop());}
+  supportChatRecorder.onstop=()=>{if(supportChatRecordingTimer)clearTimeout(supportChatRecordingTimer);supportChatRecordingTimer=null;btn.textContent='🎙';btn.classList.remove('recording');document.getElementById('supportChatRecordingCancelBtn')?.remove();const blob=new Blob(supportChatRecordChunks,{type:supportChatRecorder.mimeType||'audio/webm'});supportChatRecordStream?.getTracks().forEach(t=>t.stop());supportChatRecordStream=null;if(blob.size&&!supportChatRecordingCancelled){const file=new File([blob],'voice-note.'+(blob.type.includes('ogg')?'ogg':'webm'),{type:blob.type});showSupportChatAttachmentPreview(file,'audio');notice.textContent='استمع إلى التسجيل قبل إرساله أو ألغِه.';}supportChatRecordingCancelled=false;};
+  supportChatRecorder.start();btn.textContent='■ إنهاء التسجيل';btn.classList.add('recording');notice.textContent='جارٍ التسجيل... الحد الأقصى دقيقة واحدة.';
+  let cancel=document.getElementById('supportChatRecordingCancelBtn');if(!cancel){cancel=document.createElement('button');cancel.id='supportChatRecordingCancelBtn';cancel.type='button';cancel.className='btn secondary';cancel.textContent='إلغاء التسجيل';btn.insertAdjacentElement('afterend',cancel);cancel.addEventListener('click',cancelSupportChatRecording);}
+  supportChatRecordingTimer=setTimeout(()=>{if(supportChatRecorder?.state==='recording')supportChatRecorder.stop();},60000);
+ }catch(e){notice.textContent=e.message||'تعذر بدء التسجيل.';supportChatRecordStream?.getTracks().forEach(t=>t.stop());supportChatRecordStream=null;}
 });
-let supportAudioCallId=null,supportAudioPeer=null,supportAudioStream=null,supportAudioPoll=null,supportAudioRemoteIceIndex=0,supportAudioPendingIce=[];
-function setSupportAudioCallStatus(message,show=true){const el=document.getElementById('supportChatCallStatus');if(el){el.textContent=message;el.hidden=!show;}}
+let supportAudioCallId=null,supportAudioPeer=null,supportAudioStream=null,supportAudioPoll=null,supportAudioRemoteIceIndex=0,supportAudioPendingIce=[],supportAudioMuted=false;
+function setSupportAudioCallStatus(message,show=true){const el=document.getElementById('supportChatCallStatus'),modal=document.getElementById('supportAudioCallModalStatus');if(el){el.textContent=message;el.hidden=!show;}if(modal)modal.textContent=message;}
+function toggleSupportAudioMute(){
+ if(!supportAudioStream)return;supportAudioMuted=!supportAudioMuted;
+ supportAudioStream.getAudioTracks().forEach(track=>track.enabled=!supportAudioMuted);
+ const button=document.getElementById('supportAudioMuteBtn');if(button)button.textContent=supportAudioMuted?'إلغاء كتم الصوت':'كتم الصوت';
+}
 async function startSupportAudioCall(){
  const btn=document.getElementById('supportChatCallBtn'),notice=document.getElementById('supportChatNotice');
  if(!getCurrentUser()?.token){notice.textContent='سجّل الدخول أولاً لإجراء مكالمة صوتية.';return;}
  if(supportAudioCallId)return;
  try{
+  document.getElementById('supportAudioCallModal').hidden=false;supportAudioMuted=false;document.getElementById('supportAudioMuteBtn').textContent='كتم الصوت';
   btn.disabled=true;setSupportAudioCallStatus('جارٍ طلب إذن الميكروفون...',true);
   supportAudioStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});
   if(!activeSupportChatId||supportChatCurrentStatus==='closed'){const d=await api('/api/support-chat/threads',{method:'POST',body:JSON.stringify({subject:'محادثة الدعم',message:'طلب مكالمة صوتية من المستخدم.'})});activeSupportChatId=Number(d.thread.id);supportChatCurrentStatus='open';}
@@ -1904,7 +1949,7 @@ async function startSupportAudioCall(){
   supportAudioPeer.onicecandidate=e=>{if(e.candidate){const candidate=e.candidate.toJSON();if(supportAudioCallId)apiOnce('/api/support-chat/calls/'+supportAudioCallId+'/ice',{method:'POST',body:JSON.stringify({candidate})}).catch(()=>{});else supportAudioPendingIce.push(candidate);}};
   const offer=await supportAudioPeer.createOffer();await supportAudioPeer.setLocalDescription(offer);
   const d=await apiOnce('/api/support-chat/threads/'+activeSupportChatId+'/calls',{method:'POST',body:JSON.stringify({offer_sdp:JSON.stringify(supportAudioPeer.localDescription)})});
-  supportAudioCallId=Number(d.call.id);btn.textContent='إنهاء المكالمة';supportAudioPendingIce.splice(0).forEach(candidate=>apiOnce('/api/support-chat/calls/'+supportAudioCallId+'/ice',{method:'POST',body:JSON.stringify({candidate})}).catch(()=>{}));
+  supportAudioCallId=Number(d.call.id);btn.textContent='المكالمة جارية';supportAudioPendingIce.splice(0).forEach(candidate=>apiOnce('/api/support-chat/calls/'+supportAudioCallId+'/ice',{method:'POST',body:JSON.stringify({candidate})}).catch(()=>{}));
   supportAudioRemoteIceIndex=0;setSupportAudioCallStatus('جارٍ الاتصال بالإدارة... اترك الصفحة مفتوحة.',true);
   supportAudioPoll=setInterval(pollSupportAudioCall,1100);
  }catch(e){notice.textContent=e.message||'تعذر بدء المكالمة.';await endSupportAudioCall(false);}
@@ -1914,7 +1959,7 @@ async function pollSupportAudioCall(){
  if(!supportAudioCallId)return;
  try{
   const d=await api('/api/support-chat/calls/'+supportAudioCallId+'?admin_ice_after='+supportAudioRemoteIceIndex),call=d.call;
-  if(call.status==='accepted'&&call.answer_sdp&&supportAudioPeer.signalingState!=='stable'){await supportAudioPeer.setRemoteDescription(new RTCSessionDescription(JSON.parse(call.answer_sdp)));const btn=document.getElementById('supportChatCallBtn');if(btn)btn.textContent='إنهاء المكالمة';setSupportAudioCallStatus('المكالمة متصلة. يمكنك التحدث الآن.',true);}
+  if(call.status==='accepted'&&call.answer_sdp&&supportAudioPeer.signalingState!=='stable'){await supportAudioPeer.setRemoteDescription(new RTCSessionDescription(JSON.parse(call.answer_sdp)));setSupportAudioCallStatus('المكالمة متصلة. يمكنك التحدث الآن.',true);}
   for(const candidate of call.admin_ice||[]){await supportAudioPeer.addIceCandidate(new RTCIceCandidate(candidate));supportAudioRemoteIceIndex++;}
   if(call.status==='rejected'||call.status==='missed'||call.status==='cancelled'||call.status==='ended'){setSupportAudioCallStatus(call.status==='rejected'?'رفضت الإدارة المكالمة.':call.status==='missed'?'لم يتم الرد على المكالمة.':'انتهت المكالمة.',true);await endSupportAudioCall(false);}
  }catch(e){if(e.message?.includes('المكالمة غير موجودة'))await endSupportAudioCall(false);}
@@ -1924,10 +1969,14 @@ async function endSupportAudioCall(notify=true){
  if(notify&&supportAudioCallId)apiOnce('/api/support-chat/calls/'+supportAudioCallId+'/end',{method:'POST',body:'{}'}).catch(()=>{});
  supportAudioPeer?.close();supportAudioPeer=null;supportAudioStream?.getTracks().forEach(t=>t.stop());supportAudioStream=null;
  const audio=document.getElementById('supportChatRemoteAudio');if(audio)audio.srcObject=null;
- supportAudioCallId=null;supportAudioPendingIce=[];supportAudioRemoteIceIndex=0;
+ supportAudioCallId=null;supportAudioPendingIce=[];supportAudioRemoteIceIndex=0;supportAudioMuted=false;
+ const modal=document.getElementById('supportAudioCallModal');if(modal)modal.hidden=true;
+ const mute=document.getElementById('supportAudioMuteBtn');if(mute)mute.textContent='كتم الصوت';
  const btn=document.getElementById('supportChatCallBtn');if(btn){btn.disabled=false;btn.textContent='☎ اتصال صوتي';}
 }
-document.getElementById('supportChatCallBtn')?.addEventListener('click',()=>{if(supportAudioCallId)endSupportAudioCall(true);else startSupportAudioCall();});
+document.getElementById('supportChatCallBtn')?.addEventListener('click',startSupportAudioCall);
+document.getElementById('supportAudioEndBtn')?.addEventListener('click',()=>endSupportAudioCall(true));
+document.getElementById('supportAudioMuteBtn')?.addEventListener('click',toggleSupportAudioMute);
 document.getElementById('supportChatSendBtn')?.addEventListener('click',sendSupportChatMessage);
 document.getElementById('supportChatReply')?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendSupportChatMessage();}});
 
@@ -2356,7 +2405,16 @@ async function loadAgencies(force=false){
 function filterAgencies(){const q=(document.getElementById('agencySearch')?.value||'').trim().toLocaleLowerCase('ar');const cards=[...document.querySelectorAll('#agencyList .agency-card')];let shown=0;cards.forEach(card=>{const match=(card.dataset.search||'').includes(q);card.style.display=match?'':'none';if(match)shown++});const count=document.getElementById('agencyCount');if(count&&document.getElementById('agencyList')?.dataset.loaded==='1')count.textContent=q?shown+' نتيجة':cards.length+' مكتب';let empty=document.getElementById('agencyNoResults');if(!shown&&cards.length){if(!empty){empty=document.createElement('div');empty.id='agencyNoResults';empty.className='agency-state';empty.textContent='ما لقينا مكاتب مطابقة لبحثك. جرّب اسم أو منطقة مختلفة.';document.getElementById('agencyList').append(empty)}empty.style.display='flex'}else if(empty)empty.style.display='none'}
 function updateCard(){let pairs=[['cTitle','pTitle'],['cArea','pArea'],['cPrice','pPrice'],['cDesc','pDesc']];pairs.forEach(([a,b])=>document.getElementById(b).textContent=document.getElementById(a).value);document.getElementById('pSize').textContent=(document.getElementById('cSize').value||'—')+' م²';document.getElementById('pRooms').textContent=(document.getElementById('cRooms').value||'—')+' غرف';document.getElementById('pPhone').textContent='للتواصل: '+(document.getElementById('cPhone').value||'—')}
 function previewUpload(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{let p=document.getElementById('cardPhoto');p.style.backgroundImage=`url(${r.result})`;p.style.backgroundSize='cover';p.textContent=''};r.readAsDataURL(f)}
-function printCard(){let content=document.getElementById('cardPreview').outerHTML,w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة للطباعة');return}w.document.write('<html lang="ar" dir="rtl"><meta charset="utf-8"><title>بطاقة العقار</title><body style="font-family:Tahoma;background:#fff;padding:25px">'+content+'</body></html>');w.document.close();w.print()}
+function printCard(){let content=document.getElementById('cardPreview').outerHTML,w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة للطباعة');return}w.document.write('<html lang="ar" dir="rtl"><meta charset="utf-8"><title>بطاقة العقار</title><body style="font-family:Tahoma;background:#fff;padding:25px">'+content+'<style id="aqari-support-chat-controls-v2">
+.support-audio-call-modal[hidden]{display:none!important}.support-audio-call-modal{position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;padding:16px;background:#030405d9;backdrop-filter:blur(7px)}
+.support-audio-call-card{width:min(420px,100%);padding:28px 22px;border:1px solid #98743d;border-radius:22px;background:linear-gradient(155deg,#1b1d1e,#0b0d0f);color:#f4eee2;text-align:center;box-shadow:0 24px 80px #000b}
+.support-audio-call-icon{width:66px;height:66px;margin:0 auto 14px;display:grid;place-items:center;border:1px solid #b99150;border-radius:50%;background:#b9915018;color:#f0d49b;font-size:28px}
+.support-audio-call-card h3{margin:0;color:#f0d49b}.support-audio-call-card p{margin:12px 0 22px;color:#d4c9b6;line-height:1.8}
+.support-audio-call-actions,.support-attachment-preview-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.support-audio-call-actions button{min-height:44px;padding:0 18px;border:1px solid #94723f;border-radius:12px;background:#292115;color:#f2d8a4;font-weight:700}.support-audio-call-actions .danger{background:#5b2424;border-color:#a34e4e;color:#ffe0e0}
+#supportChatAttachmentPreview:empty{display:none}#supportChatAttachmentPreview{padding:9px 12px;background:#151719;border-top:1px solid #393126}
+.support-attachment-preview-card{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.support-attachment-preview-card img{width:auto;max-width:min(180px,42vw);max-height:130px;object-fit:contain;border:1px solid #80643b;border-radius:10px}.support-attachment-preview-card audio{width:min(320px,100%)}.support-attachment-preview-actions{margin-inline-start:auto}
+#supportChatRecordingCancelBtn{min-height:38px;white-space:nowrap}
+</style></body></html>');w.document.close();w.print()}
 async function downloadCardImage(){const photo=document.getElementById('cardPhoto'),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),W=1200,H=1500,P=76;canvas.width=W;canvas.height=H;const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#20201d');bg.addColorStop(.48,'#111315');bg.addColorStop(1,'#080a0c');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);ctx.strokeStyle='#a98246';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(24,24,W-48,H-48,34);ctx.stroke();const match=photo.style.backgroundImage.match(/url\(["']?(.*?)["']?\)/);if(match&&match[1]){try{const im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=match[1]});const scale=Math.max(W/im.width,610/im.height),sw=W/scale,sh=610/scale;ctx.save();ctx.beginPath();ctx.roundRect(42,42,W-84,610,26);ctx.clip();ctx.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,42,42,W-84,610);const shade=ctx.createLinearGradient(0,320,0,652);shade.addColorStop(0,'#0000');shade.addColorStop(1,'#050608e8');ctx.fillStyle=shade;ctx.fillRect(42,42,W-84,610);ctx.restore()}catch(e){}}ctx.direction='rtl';ctx.textAlign='right';const get=id=>document.getElementById(id)?.textContent?.trim()||'—';ctx.fillStyle='#f0d49b';ctx.font='bold 26px Tahoma';ctx.fillText('عقاري AI  ·  مجموعة العقارات الراقية',W-P,710);ctx.fillStyle='#f4e8d0';ctx.font='bold 56px Tahoma';ctx.fillText(get('pTitle').slice(0,28),W-P,805);ctx.fillStyle='#b8ad9a';ctx.font='30px Tahoma';ctx.fillText(get('pArea'),W-P,865);ctx.fillStyle='#2b2114';ctx.beginPath();ctx.roundRect(P,910,W-2*P,108,18);ctx.fill();ctx.strokeStyle='#987342';ctx.stroke();ctx.fillStyle='#f0d49b';ctx.font='bold 49px Tahoma';ctx.fillText(get('pPrice'),W-P-28,978);[get('pSize'),get('pRooms')].forEach((s,i)=>{const x=W-P-i*350;ctx.fillStyle='#171a1c';ctx.beginPath();ctx.roundRect(x-310,1042,310,82,16);ctx.fill();ctx.strokeStyle='#59472b';ctx.stroke();ctx.fillStyle='#e6d8bf';ctx.font='bold 27px Tahoma';ctx.fillText(s,x-22,1093)});ctx.fillStyle='#d1c6b4';ctx.font='26px Tahoma';let y=1205,line='';for(const word of get('pDesc').split(/\s+/)){const t=line?line+' '+word:word;if(ctx.measureText(t).width>W-2*P){ctx.fillText(line,W-P,y);line=word;y+=42;if(y>1340)break}else line=t}if(line&&y<1340)ctx.fillText(line,W-P,y);ctx.strokeStyle='#70562f';ctx.beginPath();ctx.moveTo(P,1380);ctx.lineTo(W-P,1380);ctx.stroke();ctx.fillStyle='#f0d49b';ctx.font='bold 25px Tahoma';ctx.fillText(get('pPhone'),W-P,1430);const link=document.createElement('a');link.download='aqari-luxury-property-card.png';link.href=canvas.toDataURL('image/png');link.click();toast('تم حفظ البطاقة الفاخرة كصورة PNG')}
 function compare(){const ap=Number(document.getElementById('aPrice').value),aa=Number(document.getElementById('aArea').value),bp=Number(document.getElementById('bPrice').value),ba=Number(document.getElementById('bArea').value);if(ap<=0||aa<=0||bp<=0||ba<=0){toast('أدخل السعر والمساحة بشكل صحيح');return}const x=ap/aa,y=bp/ba,best=x<y?(document.getElementById('aName').value||'الخيار الأول'):(document.getElementById('bName').value||'الخيار الثاني');const r=document.getElementById('compareResult');r.style.display='block';r.textContent=(document.getElementById('aName').value||'الخيار الأول')+': '+Math.round(x).toLocaleString('en-US')+' $ / م² — '+(document.getElementById('bName').value||'الخيار الثاني')+': '+Math.round(y).toLocaleString('en-US')+' $ / م² — الأقل قيمة لكل متر: '+best+'. لا تعتمد على السعر وحده؛ قارن الموقع والحالة القانونية وجودة البناء أيضاً.'}
 function calculate(){let a=+document.getElementById('calcArea').value,r=+document.getElementById('calcRate').value,e=+document.getElementById('calcExtra').value;if(a<=0||r<0||e<0){toast('تأكد من صحة الأرقام');return}let base=a*r,total=base*(1+e/100),el=document.getElementById('calcResult');el.style.display='block';el.innerHTML=`التكلفة الأساسية: <b>$${Math.round(base).toLocaleString('en-US')}</b><br>الاحتياط (${e}%): <b>$${Math.round(total-base).toLocaleString('en-US')}</b><br>الإجمالي التقديري: <b>$${Math.round(total).toLocaleString('en-US')}</b>`}
