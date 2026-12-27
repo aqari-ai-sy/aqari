@@ -1894,9 +1894,11 @@ async function startSupportAudioCall(){
   btn.disabled=true;setSupportAudioCallStatus('جارٍ طلب إذن الميكروفون...',true);
   supportAudioStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});
   if(!activeSupportChatId||supportChatCurrentStatus==='closed'){const d=await api('/api/support-chat/threads',{method:'POST',body:JSON.stringify({subject:'محادثة الدعم',message:'طلب مكالمة صوتية من المستخدم.'})});activeSupportChatId=Number(d.thread.id);supportChatCurrentStatus='open';}
-  supportAudioPeer=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
+  const iceConfig=await api('/api/support-chat/ice-config');
+  supportAudioPeer=new RTCPeerConnection({iceServers:iceConfig.iceServers,iceCandidatePoolSize:10,bundlePolicy:'max-bundle',rtcpMuxPolicy:'require'});
   supportAudioStream.getTracks().forEach(track=>supportAudioPeer.addTrack(track,supportAudioStream));
-  supportAudioPeer.ontrack=e=>{const audio=document.getElementById('supportChatRemoteAudio');audio.srcObject=e.streams[0];audio.play().catch(()=>{});};
+  supportAudioPeer.ontrack=e=>{const audio=document.getElementById('supportChatRemoteAudio');audio.srcObject=e.streams[0];audio.play().catch(()=>setSupportAudioCallStatus('اضغط على تشغيل الصوت للسماح بسماع الإدارة.',true));};
+  supportAudioPeer.onconnectionstatechange=()=>{const state=supportAudioPeer?.connectionState;if(state==='connected')setSupportAudioCallStatus('المكالمة متصلة بجودة صوت محسّنة.',true);else if(state==='disconnected')setSupportAudioCallStatus('الاتصال ضعيف مؤقتاً؛ جارٍ استعادة الصوت...',true);else if(state==='failed')setSupportAudioCallStatus('تعذر إنشاء اتصال صوتي. تحقق من الشبكة وحاول مجدداً.',true);};
   supportAudioPeer.onicecandidate=e=>{if(e.candidate){const candidate=e.candidate.toJSON();if(supportAudioCallId)apiOnce('/api/support-chat/calls/'+supportAudioCallId+'/ice',{method:'POST',body:JSON.stringify({candidate})}).catch(()=>{});else supportAudioPendingIce.push(candidate);}};
   const offer=await supportAudioPeer.createOffer();await supportAudioPeer.setLocalDescription(offer);
   const d=await apiOnce('/api/support-chat/threads/'+activeSupportChatId+'/calls',{method:'POST',body:JSON.stringify({offer_sdp:JSON.stringify(supportAudioPeer.localDescription)})});
