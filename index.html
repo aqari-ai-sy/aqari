@@ -305,7 +305,7 @@
 .support-chat-window-notice{min-height:0;padding:0 14px;background:#171a1c;color:#e8c987;font-size:11px}.support-chat-window-notice:not(:empty){padding:8px 14px}
 .support-chat-call{margin-right:auto;min-height:36px;padding:0 12px;border:1px solid #98743d;border-radius:11px;background:#241d12;color:#f0d49b;font:600 11px Tahoma,Arial,sans-serif;cursor:pointer;white-space:nowrap}
 .support-chat-call:disabled,.support-chat-media-btn:disabled{opacity:.45;cursor:not-allowed}
-.support-chat-media-btn{width:42px;height:42px;flex:0 0 42px;border:1px solid #66502e;border-radius:12px;background:#211b12;color:#f0d49b;font-size:19px;cursor:pointer}
+.support-chat-media-btn{width:42px;height:42px;flex:0 0 42px;border:1px solid #66502e;border-radius:12px;background:#211b12;color:#f0d49b;font-size:19px;cursor:pointer}.support-chat-media-btn.recording{background:#6b211c;border-color:#d16b58;color:#fff}
 .support-chat-media-preview{display:block;max-width:min(100%,360px);max-height:280px;margin-top:7px;border-radius:12px;border:1px solid #65502f;object-fit:contain;background:#090b0c}
 .support-message audio{display:block;width:min(280px,70vw);max-width:100%;margin-top:7px}
 .support-chat-call-status{padding:10px 14px;background:#292116;color:#f1d39a;text-align:center;font-size:12px}
@@ -1870,7 +1870,7 @@ async function loadSupportChatMedia(m,item){
 const supportChatImageInput=document.getElementById('supportChatImageInput');
 document.getElementById('supportChatImageBtn')?.addEventListener('click',()=>supportChatImageInput?.click());
 supportChatImageInput?.addEventListener('change',async()=>{const file=supportChatImageInput.files?.[0];if(file)await sendSupportChatMediaFile(file,'image');supportChatImageInput.value='';});
-let supportChatRecorder=null,supportChatRecordStream=null,supportChatRecordChunks=[];
+let supportChatRecorder=null,supportChatRecordStream=null,supportChatRecordChunks=[],supportChatRecordingTimer=null;
 document.getElementById('supportChatRecordBtn')?.addEventListener('click',async()=>{
  const btn=document.getElementById('supportChatRecordBtn'),notice=document.getElementById('supportChatNotice');
  if(supportChatRecorder?.state==='recording'){supportChatRecorder.stop();btn.textContent='🎙';btn.classList.remove('recording');return;}
@@ -1880,8 +1880,8 @@ document.getElementById('supportChatRecordBtn')?.addEventListener('click',async(
   const mime=['audio/webm;codecs=opus','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t))||'';
   supportChatRecorder=new MediaRecorder(supportChatRecordStream,mime?{mimeType:mime}:undefined);supportChatRecordChunks=[];
   supportChatRecorder.ondataavailable=e=>{if(e.data?.size)supportChatRecordChunks.push(e.data);};
-  supportChatRecorder.onstop=async()=>{const blob=new Blob(supportChatRecordChunks,{type:supportChatRecorder.mimeType||'audio/webm'});supportChatRecordStream?.getTracks().forEach(t=>t.stop());supportChatRecordStream=null;if(blob.size)await sendSupportChatMediaFile(new File([blob],'voice-note.'+(blob.type.includes('ogg')?'ogg':'webm'),{type:blob.type}),'audio');};
-  supportChatRecorder.start();btn.textContent='■ إيقاف';btn.classList.add('recording');notice.textContent='جارٍ التسجيل... اضغط إيقاف عند الانتهاء.';
+  supportChatRecorder.onstop=async()=>{if(supportChatRecordingTimer)clearTimeout(supportChatRecordingTimer);supportChatRecordingTimer=null;btn.textContent='🎙';btn.classList.remove('recording');const blob=new Blob(supportChatRecordChunks,{type:supportChatRecorder.mimeType||'audio/webm'});supportChatRecordStream?.getTracks().forEach(t=>t.stop());supportChatRecordStream=null;if(blob.size)await sendSupportChatMediaFile(new File([blob],'voice-note.'+(blob.type.includes('ogg')?'ogg':'webm'),{type:blob.type}),'audio');};
+  supportChatRecorder.start();btn.textContent='■ إيقاف';btn.classList.add('recording');notice.textContent='جارٍ التسجيل... الحد الأقصى دقيقة واحدة.';supportChatRecordingTimer=setTimeout(()=>{if(supportChatRecorder?.state==='recording')supportChatRecorder.stop();},60000);
  }catch(e){notice.textContent=e.message||'تعذر بدء التسجيل.';supportChatRecordStream?.getTracks().forEach(t=>t.stop());}
 });
 let supportAudioCallId=null,supportAudioPeer=null,supportAudioStream=null,supportAudioPoll=null,supportAudioRemoteIceIndex=0,supportAudioPendingIce=[];
