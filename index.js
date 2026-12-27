@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require('path');
 const http = require('http');
 const { registerLiveVoice } = require('./voice-live');
 const cors = require('cors');
@@ -1682,6 +1683,13 @@ app.use('/api/admin', (req, res, next) => {
     ).catch(error => console.error('Admin Audit Write Error:', error.message));
   });
   next();
+});
+
+app.get('/aqari-web-push-sw.js', (_req, res) => {
+  res.set('Content-Type', 'application/javascript; charset=utf-8');
+  res.set('Service-Worker-Allowed', '/');
+  res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.sendFile(path.join(__dirname, 'aqari-web-push-sw.js'));
 });
 
 app.get('/ops-room-7f2a9c', (_req, res) => {
@@ -4081,7 +4089,7 @@ async function recordAdminEventNotification({eventType='general',title='تنبي
   await ensureAdminEventNotificationsSchema();
   const r=await pool.query("INSERT INTO aqari_admin_event_notifications(event_type,title,message,target_page,entity_id) VALUES($1,$2,$3,$4,$5) RETURNING id",
    [String(eventType).slice(0,60),String(title).slice(0,180),String(message).slice(0,3000),String(targetPage||'home').slice(0,80),entityId==null?null:String(entityId).slice(0,120)]);
-  sendAdminWebPushSubscriptions(title,message,{url:'https://aqari-ai-sy.github.io/aqari/_private/ops-room-7f2a9c.html',adminEventId:r.rows[0].id}).catch(error=>console.error('Admin Event Push Error:',error.message));
+  sendAdminWebPushSubscriptions(title,message,{url:'https://aqari-backend-b6sk.onrender.com/ops-room-7f2a9c?aqari_admin_event_id='+encodeURIComponent(r.rows[0].id),adminEventId:r.rows[0].id}).catch(error=>console.error('Admin Event Push Error:',error.message));
   return r.rows[0];
  }catch(error){console.error('Admin Event Notification Error:',error.message);return null;}
 }
