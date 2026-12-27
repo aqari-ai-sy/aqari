@@ -1210,7 +1210,7 @@ async function sendAdminSupportChatMedia(file,type){
 }
 $('supportChatAdminImageBtn')?.addEventListener('click',()=>$('supportChatAdminImageInput')?.click());
 $('supportChatAdminImageInput')?.addEventListener('change',async()=>{const file=$('supportChatAdminImageInput').files?.[0];if(file)await sendAdminSupportChatMedia(file,'image');$('supportChatAdminImageInput').value='';});
-let adminSupportRecorder=null,adminSupportRecordStream=null,adminSupportRecordChunks=[];
+let adminSupportRecorder=null,adminSupportRecordStream=null,adminSupportRecordChunks=[],adminSupportRecordingTimer=null;
 $('supportChatAdminRecordBtn')?.addEventListener('click',async()=>{
  const btn=$('supportChatAdminRecordBtn'),note=$('supportChatAdminNotice');
  if(adminSupportRecorder?.state==='recording'){adminSupportRecorder.stop();btn.textContent='🎙';return;}
@@ -1220,8 +1220,8 @@ $('supportChatAdminRecordBtn')?.addEventListener('click',async()=>{
   const mime=['audio/webm;codecs=opus','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t))||'';
   adminSupportRecorder=new MediaRecorder(adminSupportRecordStream,mime?{mimeType:mime}:undefined);adminSupportRecordChunks=[];
   adminSupportRecorder.ondataavailable=e=>{if(e.data?.size)adminSupportRecordChunks.push(e.data);};
-  adminSupportRecorder.onstop=async()=>{const blob=new Blob(adminSupportRecordChunks,{type:adminSupportRecorder.mimeType||'audio/webm'});adminSupportRecordStream?.getTracks().forEach(t=>t.stop());adminSupportRecordStream=null;if(blob.size)await sendAdminSupportChatMedia(new File([blob],'voice-note.'+(blob.type.includes('ogg')?'ogg':'webm'),{type:blob.type}),'audio');};
-  adminSupportRecorder.start();btn.textContent='■ إيقاف';note.textContent='جارٍ التسجيل... اضغط إيقاف عند الانتهاء.';
+  adminSupportRecorder.onstop=async()=>{if(adminSupportRecordingTimer)clearTimeout(adminSupportRecordingTimer);adminSupportRecordingTimer=null;btn.textContent='🎙';const blob=new Blob(adminSupportRecordChunks,{type:adminSupportRecorder.mimeType||'audio/webm'});adminSupportRecordStream?.getTracks().forEach(t=>t.stop());adminSupportRecordStream=null;if(blob.size)await sendAdminSupportChatMedia(new File([blob],'voice-note.'+(blob.type.includes('ogg')?'ogg':'webm'),{type:blob.type}),'audio');};
+  adminSupportRecorder.start();btn.textContent='■ إيقاف';note.textContent='جارٍ التسجيل... الحد الأقصى دقيقة واحدة.';adminSupportRecordingTimer=setTimeout(()=>{if(adminSupportRecorder?.state==='recording')adminSupportRecorder.stop();},60000);
  }catch(e){note.textContent=e.message||'تعذر بدء التسجيل.';adminSupportRecordStream?.getTracks().forEach(t=>t.stop());}
 });
 let incomingSupportCallId=null,adminSupportCallPeer=null,adminSupportCallStream=null,adminSupportCallPoll=null,adminSupportRemoteIceIndex=0,adminSupportPendingIce=[];
