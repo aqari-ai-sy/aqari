@@ -1082,7 +1082,7 @@ app.get('/api/profile/account-downgrade-request',requireSession,async(req,res)=>
  try{
   await accountDowngradeRequestsSchemaReady;
   const [request,account]=await Promise.all([
-   pool.query("SELECT id,status,admin_note,created_at,reviewed_at FROM aqari_account_downgrade_requests WHERE phone=$1 ORDER BY created_at DESC LIMIT 1",[req.authPhone]),
+   pool.query("SELECT r.id,r.status,r.admin_note,r.created_at,r.reviewed_at FROM aqari_account_downgrade_requests r JOIN users u ON u.id=r.user_id WHERE u.phone=$1 ORDER BY r.created_at DESC LIMIT 1",[req.authPhone]),
    pool.query("SELECT account_type,is_business_account,business_conversion_used,business_subscription_expires_at FROM users WHERE phone=$1",[req.authPhone])
   ]);
   const u=account.rows[0]||{};
