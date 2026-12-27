@@ -303,6 +303,16 @@
 .support-chat-window-composer textarea{flex:1;min-width:0;min-height:44px;max-height:130px;resize:vertical;background:#0b0e10;border:1px solid #3b4145;border-radius:14px;padding:12px 14px;color:var(--text);outline:none;font:inherit}
 .support-chat-window-composer textarea:focus{border-color:#b18a4b;box-shadow:0 0 0 2px #b18a4b22}.support-chat-window-composer .btn{min-height:44px;white-space:nowrap}.support-chat-window-composer .btn span{margin-right:5px}
 .support-chat-window-notice{min-height:0;padding:0 14px;background:#171a1c;color:#e8c987;font-size:11px}.support-chat-window-notice:not(:empty){padding:8px 14px}
+.support-chat-call{margin-right:auto;min-height:36px;padding:0 12px;border:1px solid #98743d;border-radius:11px;background:#241d12;color:#f0d49b;font:600 11px Tahoma,Arial,sans-serif;cursor:pointer;white-space:nowrap}
+.support-chat-call:disabled,.support-chat-media-btn:disabled{opacity:.45;cursor:not-allowed}
+.support-chat-media-btn{width:42px;height:42px;flex:0 0 42px;border:1px solid #66502e;border-radius:12px;background:#211b12;color:#f0d49b;font-size:19px;cursor:pointer}
+.support-chat-media-preview{display:block;max-width:min(100%,360px);max-height:280px;margin-top:7px;border-radius:12px;border:1px solid #65502f;object-fit:contain;background:#090b0c}
+.support-message audio{display:block;width:min(280px,70vw);max-width:100%;margin-top:7px}
+.support-chat-call-status{padding:10px 14px;background:#292116;color:#f1d39a;text-align:center;font-size:12px}
+.support-chat-call-status[hidden]{display:none!important}
+.support-message-media-label{font-size:11px;color:#d9c59f}
+@media(max-width:700px){.support-chat-call{padding:0 8px;font-size:10px}.support-chat-media-btn{width:38px;height:40px;flex-basis:38px}.support-chat-window-composer textarea{padding:10px;font-size:12px}}
+
 @media(max-width:700px){.support-chat-window{width:100%;height:calc(100dvh - 150px);min-height:420px;margin:0 auto 12px;border-radius:14px}.support-chat-window-head{padding:12px}.support-chat-window-messages{padding:14px}.support-message{max-width:90%}.support-chat-window-composer{padding:9px;gap:7px}.support-chat-window-composer .btn{padding-inline:12px}}
 </style>
 <style>.agency-hero{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:flex-end;min-height:205px;margin:18px 0 22px;padding:28px;border:1px solid #80643b;border-radius:24px;background:radial-gradient(ellipse at 16% 18%,#72542b55,transparent 40%),linear-gradient(120deg,#17191b,#0d0f11 55%,#302314);box-shadow:inset 0 1px #f4dfb744,0 18px 48px #0007}.agency-hero:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,transparent 20%,#0c0e10d9 78%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='620' height='220'%3E%3Cg fill='%23d7ad62' fill-opacity='.17'%3E%3Cpath d='M20 220V112h22V78h20v34h22v108zm80 0V65h24V28h20v37h25v155zm82 0V104h28V58h24v46h24v116zm92 0V48h30V10h22v38h30v172zm95 0V96h25V55h22v41h25v124z'/%3E%3C/g%3E%3C/svg%3E") bottom left/60% auto no-repeat}.agency-hero-copy{max-width:620px}.agency-hero-kicker{color:#d7ad62;font-size:10px;letter-spacing:2.5px;margin-bottom:12px}.agency-hero h2{font-family:Georgia,Tahoma,serif;font-size:clamp(24px,3vw,36px);font-weight:500;line-height:1.45;color:#f4e7cc;margin:0 0 8px}.agency-hero p{color:#b9ad99;font-size:12px;line-height:1.9;margin:0}.agency-search-wrap{border-color:#51432d;background:linear-gradient(145deg,#191b1d,#101214);border-radius:15px}.agency-count{color:#d7bd8d}.agency-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}.agency-card{position:relative;gap:18px;padding:20px;background:radial-gradient(ellipse at 100% 0%,#70552b1c,transparent 46%),linear-gradient(145deg,#1b1d1f,#101214 72%);border:1px solid #80643b88;border-radius:21px;box-shadow:0 12px 32px #0005,inset 0 1px #f3d69b16;transition:transform .25s,border-color .25s,box-shadow .25s}.agency-card:hover{border-color:#c49a56;transform:translateY(-4px);box-shadow:0 20px 42px #0008}.agency-card-top{align-items:center;gap:15px}.agency-logo{width:68px;height:68px;flex-basis:68px;border-radius:19px;background:linear-gradient(145deg,#47371f,#191714);border:1px solid #b58b4d88;color:#f0d49b;font-size:29px;box-shadow:0 8px 22px #0007}.agency-info h4{font-family:Georgia,Tahoma,serif;font-size:17px;color:#f4e8d0}.agency-region{color:#d9b979;font-size:11px}.agency-description{font-size:11px;line-height:1.95;color:#a9a49b}.agency-verified{color:#c8e2cf;background:#7db99112;border-color:#7db99144;padding:5px 10px}.agency-card-footer{padding-top:15px;border-color:#ffffff16}.agency-actions .btn{border-radius:11px;border-color:#75603d;background:#181a1c;color:#e7d3ad}.agency-actions .btn.gold{background:linear-gradient(135deg,#f0d49b,#b98743);color:#1a150d;border:0}#card .panel:first-of-type{background:linear-gradient(145deg,#1b1d1f,#101214);border-color:#51432d;box-shadow:0 15px 36px #0005}#cardPreview{border:1px solid #987342!important;border-radius:25px!important;overflow:hidden;background:linear-gradient(160deg,#17191b,#0b0c0e 65%)!important;box-shadow:0 22px 60px #0009}#cardPhoto{height:310px!important;position:relative;display:flex!important;align-items:flex-end!important;justify-content:space-between!important;padding:22px!important;background-image:linear-gradient(180deg,transparent 38%,#07090de8 100%),linear-gradient(135deg,#55452e,#151719);background-size:cover!important;background-position:center!important;color:#f0d49b}#cardPhoto:after{content:"عقاري AI  ·  مجموعة العقارات الراقية";font-size:10px;letter-spacing:1.8px;color:#f4dfb8;position:absolute;bottom:18px;right:22px}#cardPreview>div:last-child{padding:26px!important;background:radial-gradient(ellipse at 0 0,#9b74301c,transparent 55%)}#cardPreview .eyebrow{font-size:10px;letter-spacing:2px;color:#d7ad62;margin:0 0 12px}#cardPreview h3{font-family:Georgia,Tahoma,serif;font-size:27px!important;line-height:1.45;color:#f7edda}#cardPreview .muted{color:#aaa394;font-size:12px}#cardPreview .price{display:inline-flex;min-height:54px;margin:20px 0 16px;padding:10px 18px;border:1px solid #a98246;border-radius:14px;background:linear-gradient(115deg,#3c2e1a,#1a1712);color:#f0d49b;font-size:25px}#cardPreview .meta{display:flex;gap:10px;margin:0 0 18px}#cardPreview .meta span{padding:10px 14px;border:1px solid #51432d;border-radius:12px;background:#ffffff06;color:#e7d9bf;font-size:11px}#cardPreview #pDesc{padding:16px 0;border-top:1px solid #ffffff17;color:#c6beb0!important;font-size:12px;line-height:2}#cardPreview #pPhone{padding-top:16px!important;border-top:1px solid #b48a4c55!important;color:#f0d49b!important}#card .panel[style*="max-width:620px"]{max-width:760px!important;background:transparent;border:0;padding:0}@media(max-width:850px){.agency-list{grid-template-columns:1fr}.agency-hero{min-height:175px;padding:22px}#cardPhoto{height:240px!important}}</style>
@@ -1108,14 +1118,20 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
   <header class="support-chat-window-head">
    <div class="support-chat-brand-avatar">✦</div>
    <div class="support-chat-brand-copy"><strong>فريق إدارة عقاري AI</strong><span><i></i> الدعم والمساعدة</span></div>
+   <button class="support-chat-call" id="supportChatCallBtn" type="button" aria-label="اتصال صوتي بالإدارة">☎ اتصال صوتي</button>
    <button class="support-chat-refresh" type="button" onclick="loadSupportChatThreads()" aria-label="تحديث المحادثة" title="تحديث">↻</button>
   </header>
   <div id="supportChatLoginHint" class="support-chat-login-hint" hidden>سجّل الدخول إلى حسابك حتى تتمكن من مراسلة فريق الإدارة ومتابعة الردود.</div>
   <div id="supportChatMessages" class="support-chat-window-messages" aria-live="polite"><div class="support-chat-welcome">أهلاً بك في عقاري AI. اكتب رسالتك وسيقوم فريق الإدارة بالرد عليك هنا.</div></div>
   <div class="support-chat-window-composer">
+   <input id="supportChatImageInput" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+   <button class="support-chat-media-btn" id="supportChatImageBtn" type="button" aria-label="إرفاق صورة" title="إرفاق صورة">▧</button>
+   <button class="support-chat-media-btn" id="supportChatRecordBtn" type="button" aria-label="تسجيل صوتي" title="تسجيل صوتي">🎙</button>
    <textarea id="supportChatReply" rows="1" maxlength="5000" placeholder="اكتب رسالتك..." aria-label="رسالتك إلى فريق الإدارة"></textarea>
    <button class="btn gold" id="supportChatSendBtn" type="button" aria-label="إرسال الرسالة">إرسال <span>➤</span></button>
   </div>
+  <audio id="supportChatRemoteAudio" autoplay playsinline hidden></audio>
+  <div id="supportChatCallStatus" class="support-chat-call-status" hidden></div>
   <div id="supportChatNotice" class="support-chat-window-notice" role="status" aria-live="polite"></div>
  </div>
 </section>
@@ -1805,13 +1821,14 @@ async function refreshSupportChatConversation(){
   const d=await api('/api/support-chat/threads/'+activeSupportChatId+'/messages');supportChatCurrentStatus=d.thread.status;
   host.replaceChildren();
   if(!(d.messages||[]).length){const welcome=document.createElement('div');welcome.className='support-chat-welcome';welcome.textContent='أهلاً بك. اكتب رسالتك وسيقوم فريق الإدارة بالرد عليك هنا.';host.append(welcome);}
-  (d.messages||[]).forEach(m=>{const item=document.createElement('article');item.className='support-message '+(m.sender_role==='admin'?'from-team':'from-user');const who=document.createElement('strong');who.className='support-message-who';who.textContent=m.sender_role==='admin'?'فريق إدارة عقاري AI':'أنت';const body=document.createElement('p');body.className='support-message-body';body.textContent=m.message;const time=document.createElement('small');time.className='support-message-time';time.textContent=new Date(m.created_at).toLocaleString('ar-SY',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});item.append(who,body,time);host.append(item)});
+  (d.messages||[]).forEach(m=>{const item=document.createElement('article');item.className='support-message '+(m.sender_role==='admin'?'from-team':'from-user');const who=document.createElement('strong');who.className='support-message-who';who.textContent=m.sender_role==='admin'?'فريق إدارة عقاري AI':'أنت';const body=document.createElement('p');body.className='support-message-body';body.textContent=m.message_type==='image'?'صورة مرفقة':m.message_type==='audio'?'تسجيل صوتي':m.message;const time=document.createElement('small');time.className='support-message-time';time.textContent=new Date(m.created_at).toLocaleString('ar-SY',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});item.append(who,body,time);host.append(item);if(m.media_id)loadSupportChatMedia(m,item).catch(()=>{});});
   if(d.thread.status==='closed'){const closed=document.createElement('div');closed.className='support-chat-welcome';closed.textContent='تم إغلاق المحادثة السابقة. أرسل رسالة جديدة لبدء محادثة جديدة مع الإدارة.';host.append(closed);}
   host.scrollTop=host.scrollHeight;
   if(input)input.placeholder=d.thread.status==='closed'?'اكتب رسالة لبدء محادثة جديدة...':'اكتب رسالتك...';
   if(input)input.disabled=false;if(send)send.disabled=false;
  }catch(e){const notice=document.getElementById('supportChatNotice');if(notice)notice.textContent=e.message||'تعذر تحديث المحادثة';}
 }
+
 async function sendSupportChatMessage(){
  const input=document.getElementById('supportChatReply'),btn=document.getElementById('supportChatSendBtn'),notice=document.getElementById('supportChatNotice'),message=input?.value.trim();
  if(!message)return;
@@ -1821,15 +1838,95 @@ async function sendSupportChatMessage(){
   if(!activeSupportChatId||supportChatCurrentStatus==='closed'){
    const d=await api('/api/support-chat/threads',{method:'POST',body:JSON.stringify({subject:'محادثة الدعم',message})});
    activeSupportChatId=Number(d.thread.id);supportChatCurrentStatus='open';
-  }else{
-   await api('/api/support-chat/threads/'+activeSupportChatId+'/messages',{method:'POST',body:JSON.stringify({message})});
-  }
+  }else await api('/api/support-chat/threads/'+activeSupportChatId+'/messages',{method:'POST',body:JSON.stringify({message})});
   input.value='';if(notice)notice.textContent='';await refreshSupportChatConversation();
  }catch(e){if(notice)notice.textContent=e.message||'تعذر إرسال الرسالة';}
  finally{if(input)input.disabled=false;if(btn)btn.disabled=false;input?.focus();}
 }
+async function supportChatFilePayload(file,type){
+ if(!file||file.size>5*1024*1024)throw new Error('الحد الأقصى لحجم الملف 5 ميغابايت.');
+ const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]||'');reader.onerror=()=>reject(new Error('تعذرت قراءة الملف.'));reader.readAsDataURL(file);});
+ return {type,mime_type:file.type,file_name:file.name|| (type==='image'?'image':'voice'),data_base64:data};
+}
+async function sendSupportChatMediaFile(file,type){
+ const notice=document.getElementById('supportChatNotice');if(!getCurrentUser()?.token){notice.textContent='سجّل الدخول أولاً لإرسال المرفقات.';return;}
+ try{
+  notice.textContent='جارٍ إرسال '+(type==='image'?'الصورة':'التسجيل الصوتي')+'...';
+  const media=await supportChatFilePayload(file,type);
+  if(!activeSupportChatId||supportChatCurrentStatus==='closed'){
+   const d=await api('/api/support-chat/threads',{method:'POST',body:JSON.stringify({subject:'محادثة الدعم',media})});activeSupportChatId=Number(d.thread.id);supportChatCurrentStatus='open';
+  }else await api('/api/support-chat/threads/'+activeSupportChatId+'/media',{method:'POST',body:JSON.stringify({media})});
+  notice.textContent='تم إرسال المرفق.';await refreshSupportChatConversation();
+ }catch(e){notice.textContent=e.message||'تعذر إرسال المرفق.';}
+}
+async function loadSupportChatMedia(m,item){
+ const user=getCurrentUser();if(!user?.token||!m.media_id)return;
+ const response=await fetch(BACKEND_URL+'/api/support-chat/media/'+m.media_id,{headers:{Authorization:'Bearer '+user.token},cache:'no-store'});
+ if(!response.ok)throw new Error('تعذر تحميل المرفق');
+ const blob=await response.blob(),url=URL.createObjectURL(blob);
+ if(m.message_type==='image'){const img=document.createElement('img');img.className='support-chat-media-preview';img.alt='صورة مرفقة';img.src=url;item.append(img);}
+ else{const audio=document.createElement('audio');audio.controls=true;audio.preload='metadata';audio.src=url;item.append(audio);}
+}
+const supportChatImageInput=document.getElementById('supportChatImageInput');
+document.getElementById('supportChatImageBtn')?.addEventListener('click',()=>supportChatImageInput?.click());
+supportChatImageInput?.addEventListener('change',async()=>{const file=supportChatImageInput.files?.[0];if(file)await sendSupportChatMediaFile(file,'image');supportChatImageInput.value='';});
+let supportChatRecorder=null,supportChatRecordStream=null,supportChatRecordChunks=[];
+document.getElementById('supportChatRecordBtn')?.addEventListener('click',async()=>{
+ const btn=document.getElementById('supportChatRecordBtn'),notice=document.getElementById('supportChatNotice');
+ if(supportChatRecorder?.state==='recording'){supportChatRecorder.stop();btn.textContent='🎙';btn.classList.remove('recording');return;}
+ try{
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('تسجيل الصوت غير مدعوم في هذا المتصفح.');
+  supportChatRecordStream=await navigator.mediaDevices.getUserMedia({audio:true});
+  const mime=['audio/webm;codecs=opus','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+  supportChatRecorder=new MediaRecorder(supportChatRecordStream,mime?{mimeType:mime}:undefined);supportChatRecordChunks=[];
+  supportChatRecorder.ondataavailable=e=>{if(e.data?.size)supportChatRecordChunks.push(e.data);};
+  supportChatRecorder.onstop=async()=>{const blob=new Blob(supportChatRecordChunks,{type:supportChatRecorder.mimeType||'audio/webm'});supportChatRecordStream?.getTracks().forEach(t=>t.stop());supportChatRecordStream=null;if(blob.size)await sendSupportChatMediaFile(new File([blob],'voice-note.'+(blob.type.includes('ogg')?'ogg':'webm'),{type:blob.type}),'audio');};
+  supportChatRecorder.start();btn.textContent='■ إيقاف';btn.classList.add('recording');notice.textContent='جارٍ التسجيل... اضغط إيقاف عند الانتهاء.';
+ }catch(e){notice.textContent=e.message||'تعذر بدء التسجيل.';supportChatRecordStream?.getTracks().forEach(t=>t.stop());}
+});
+let supportAudioCallId=null,supportAudioPeer=null,supportAudioStream=null,supportAudioPoll=null,supportAudioRemoteIceIndex=0,supportAudioPendingIce=[];
+function setSupportAudioCallStatus(message,show=true){const el=document.getElementById('supportChatCallStatus');if(el){el.textContent=message;el.hidden=!show;}}
+async function startSupportAudioCall(){
+ const btn=document.getElementById('supportChatCallBtn'),notice=document.getElementById('supportChatNotice');
+ if(!getCurrentUser()?.token){notice.textContent='سجّل الدخول أولاً لإجراء مكالمة صوتية.';return;}
+ if(supportAudioCallId)return;
+ try{
+  btn.disabled=true;setSupportAudioCallStatus('جارٍ طلب إذن الميكروفون...',true);
+  supportAudioStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});
+  if(!activeSupportChatId||supportChatCurrentStatus==='closed'){const d=await api('/api/support-chat/threads',{method:'POST',body:JSON.stringify({subject:'محادثة الدعم',message:'طلب مكالمة صوتية من المستخدم.'})});activeSupportChatId=Number(d.thread.id);supportChatCurrentStatus='open';}
+  supportAudioPeer=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
+  supportAudioStream.getTracks().forEach(track=>supportAudioPeer.addTrack(track,supportAudioStream));
+  supportAudioPeer.ontrack=e=>{const audio=document.getElementById('supportChatRemoteAudio');audio.srcObject=e.streams[0];audio.play().catch(()=>{});};
+  supportAudioPeer.onicecandidate=e=>{if(e.candidate){const candidate=e.candidate.toJSON();if(supportAudioCallId)api('/api/support-chat/calls/'+supportAudioCallId+'/ice',{method:'POST',body:JSON.stringify({candidate})}).catch(()=>{});else supportAudioPendingIce.push(candidate);}};
+  const offer=await supportAudioPeer.createOffer();await supportAudioPeer.setLocalDescription(offer);
+  const d=await api('/api/support-chat/threads/'+activeSupportChatId+'/calls',{method:'POST',body:JSON.stringify({offer_sdp:JSON.stringify(supportAudioPeer.localDescription)})});
+  supportAudioCallId=Number(d.call.id);supportAudioPendingIce.splice(0).forEach(candidate=>api('/api/support-chat/calls/'+supportAudioCallId+'/ice',{method:'POST',body:JSON.stringify({candidate})}).catch(()=>{}));
+  supportAudioRemoteIceIndex=0;setSupportAudioCallStatus('جارٍ الاتصال بالإدارة... اترك الصفحة مفتوحة.',true);
+  supportAudioPoll=setInterval(pollSupportAudioCall,1100);
+ }catch(e){notice.textContent=e.message||'تعذر بدء المكالمة.';await endSupportAudioCall(false);}
+ finally{if(btn)btn.disabled=false;}
+}
+async function pollSupportAudioCall(){
+ if(!supportAudioCallId)return;
+ try{
+  const d=await api('/api/support-chat/calls/'+supportAudioCallId+'?admin_ice_after='+supportAudioRemoteIceIndex),call=d.call;
+  for(const candidate of call.admin_ice||[]){await supportAudioPeer.addIceCandidate(new RTCIceCandidate(candidate));supportAudioRemoteIceIndex++;}
+  if(call.status==='accepted'&&call.answer_sdp&&supportAudioPeer.signalingState!=='stable'){await supportAudioPeer.setRemoteDescription(new RTCSessionDescription(JSON.parse(call.answer_sdp)));setSupportAudioCallStatus('المكالمة متصلة. يمكنك التحدث الآن.',true);}
+  else if(call.status==='rejected'||call.status==='missed'||call.status==='cancelled'||call.status==='ended'){setSupportAudioCallStatus(call.status==='rejected'?'رفضت الإدارة المكالمة.':call.status==='missed'?'لم يتم الرد على المكالمة.':'انتهت المكالمة.',true);await endSupportAudioCall(false);}
+ }catch(e){if(e.message?.includes('المكالمة غير موجودة'))await endSupportAudioCall(false);}
+}
+async function endSupportAudioCall(notify=true){
+ if(supportAudioPoll)clearInterval(supportAudioPoll);supportAudioPoll=null;
+ if(notify&&supportAudioCallId)api('/api/support-chat/calls/'+supportAudioCallId+'/end',{method:'POST',body:'{}'}).catch(()=>{});
+ supportAudioPeer?.close();supportAudioPeer=null;supportAudioStream?.getTracks().forEach(t=>t.stop());supportAudioStream=null;
+ const audio=document.getElementById('supportChatRemoteAudio');if(audio)audio.srcObject=null;
+ supportAudioCallId=null;supportAudioPendingIce=[];supportAudioRemoteIceIndex=0;
+ const btn=document.getElementById('supportChatCallBtn');if(btn)btn.disabled=false;
+}
+document.getElementById('supportChatCallBtn')?.addEventListener('click',()=>{if(supportAudioCallId)endSupportAudioCall(true);else startSupportAudioCall();});
 document.getElementById('supportChatSendBtn')?.addEventListener('click',sendSupportChatMessage);
 document.getElementById('supportChatReply')?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendSupportChatMessage();}});
+
 function getVisitorId(){
  let id=localStorage.getItem('aqari_visit_id');
  if(!id){id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID().replace(/-/g,''):('aq'+Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem('aqari_visit_id',id)}
