@@ -59,13 +59,6 @@ function accountSuspensionPayload(account) {
     suspension:{duration,reason,until:until?until.toISOString():null,permanent:!until,name:account.name||'',phone:account.phone||'',accountId:account.id??''},
     supportUrl:'https://wa.me/963950509594' };
 }
-const supportChatSchemaReady = pool.query(`
- CREATE TABLE IF NOT EXISTS aqari_support_chat_threads (id BIGSERIAL PRIMARY KEY,user_phone TEXT NOT NULL,user_name TEXT NOT NULL DEFAULT '',subject VARCHAR(180) NOT NULL,status VARCHAR(20) NOT NULL DEFAULT 'open' CHECK(status IN ('open','closed')),admin_unread BOOLEAN NOT NULL DEFAULT TRUE,user_unread BOOLEAN NOT NULL DEFAULT FALSE,last_sender_role VARCHAR(16) NOT NULL DEFAULT 'user' CHECK(last_sender_role IN ('user','admin')),created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
- CREATE INDEX IF NOT EXISTS aqari_support_chat_threads_user_idx ON aqari_support_chat_threads(user_phone,updated_at DESC);
- CREATE TABLE IF NOT EXISTS aqari_support_chat_messages (id BIGSERIAL PRIMARY KEY,thread_id BIGINT NOT NULL REFERENCES aqari_support_chat_threads(id) ON DELETE CASCADE,sender_role VARCHAR(16) NOT NULL CHECK(sender_role IN ('user','admin')),sender_phone TEXT,message TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
- CREATE INDEX IF NOT EXISTS aqari_support_chat_messages_thread_idx ON aqari_support_chat_messages(thread_id,created_at,id);
-`).then(()=>console.log('Support chat schema ready')).catch(error=>{console.error('Support chat schema init failed:',error.message);throw error;});
-
 async function requireSession(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
@@ -306,6 +299,13 @@ const pool = new Pool({
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000,
 });
+
+const supportChatSchemaReady = pool.query(`
+ CREATE TABLE IF NOT EXISTS aqari_support_chat_threads (id BIGSERIAL PRIMARY KEY,user_phone TEXT NOT NULL,user_name TEXT NOT NULL DEFAULT '',subject VARCHAR(180) NOT NULL,status VARCHAR(20) NOT NULL DEFAULT 'open' CHECK(status IN ('open','closed')),admin_unread BOOLEAN NOT NULL DEFAULT TRUE,user_unread BOOLEAN NOT NULL DEFAULT FALSE,last_sender_role VARCHAR(16) NOT NULL DEFAULT 'user' CHECK(last_sender_role IN ('user','admin')),created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+ CREATE INDEX IF NOT EXISTS aqari_support_chat_threads_user_idx ON aqari_support_chat_threads(user_phone,updated_at DESC);
+ CREATE TABLE IF NOT EXISTS aqari_support_chat_messages (id BIGSERIAL PRIMARY KEY,thread_id BIGINT NOT NULL REFERENCES aqari_support_chat_threads(id) ON DELETE CASCADE,sender_role VARCHAR(16) NOT NULL CHECK(sender_role IN ('user','admin')),sender_phone TEXT,message TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+ CREATE INDEX IF NOT EXISTS aqari_support_chat_messages_thread_idx ON aqari_support_chat_messages(thread_id,created_at,id);
+`).then(()=>console.log('Support chat schema ready')).catch(error=>{console.error('Support chat schema init failed:',error.message);throw error;});
 
 let firebaseMessaging = null;
 try {
