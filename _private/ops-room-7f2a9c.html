@@ -322,7 +322,7 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
   <div id="claddingPricesNotice" class="notice"></div><div id="claddingPricesUpdated" class="muted" style="margin-top:8px"></div>
  </div>
 </div>
-<div id="supportChatSection" class="hidden"><div class="panel admin-support-panel"><div class="admin-support-heading"><div><span class="admin-support-kicker">AQARI AI · CUSTOMER CARE</span><h2>محادثات الدعم المباشر</h2><p class="muted">صندوق وارد موحّد للرسائل والرد على المستخدمين مباشرة.</p></div><div class="actions"><select id="supportChatStatusFilter"><option value="all">كل المحادثات</option><option value="open">مفتوحة</option><option value="closed">مغلقة</option></select><button class="secondary" id="refreshSupportChatsBtn">↻ تحديث</button></div></div><section class="admin-support-inbox admin-support-inbox-full"><div class="admin-support-inbox-title"><strong>كل المحادثات</strong><span id="supportChatAdminUnreadCount">جاري التحديث...</span></div><div id="supportChatAdminList" class="admin-support-list admin-support-list-full muted">جاري تحميل المحادثات...</div></section><div id="supportChatAdminModal" class="admin-support-modal" hidden><section class="admin-support-modal-card" role="dialog" aria-modal="true" aria-labelledby="supportChatAdminModalHeading"><header class="admin-support-chat-head"><div class="admin-support-avatar">✦</div><div class="admin-support-chat-copy"><strong id="supportChatAdminModalHeading">محادثة دعم العملاء</strong><span id="supportChatAdminTitle">تحميل بيانات المحادثة...</span></div><div class="admin-support-chat-actions"><button class="secondary" id="closeSupportChatAdminThreadBtn">إغلاق المحادثة</button><button class="secondary" id="reopenSupportChatAdminThreadBtn">إعادة فتح</button><button class="secondary" id="dismissSupportChatAdminModalBtn" type="button">✕ إغلاق البطاقة</button></div></header><div id="supportChatAdminMessages" class="admin-support-messages"><div class="muted">جاري تحميل الرسائل...</div></div><div class="admin-support-composer"><textarea id="supportChatAdminReply" rows="1" maxlength="5000" placeholder="اكتب ردك للمستخدم..."></textarea><button class="primary" id="sendSupportChatAdminReplyBtn">إرسال الرد ➤</button></div><div id="supportChatAdminNotice" class="notice"></div></section></div></div></div>
+<div id="supportChatSection" class="hidden"><div class="panel admin-support-panel"><div class="admin-support-heading"><div><span class="admin-support-kicker">AQARI AI · CUSTOMER CARE</span><h2>محادثات الدعم المباشر</h2><p class="muted">صندوق وارد موحّد للرسائل والرد على المستخدمين مباشرة.</p></div><div class="actions"><button class="primary" id="supportChatCurrentTabBtn" type="button">المحادثات الحالية</button><button class="secondary" id="supportChatArchiveTabBtn" type="button">المحادثات القديمة</button><select id="supportChatStatusFilter"><option value="all">كل المحادثات</option><option value="open">مفتوحة</option><option value="closed">مغلقة</option></select><button class="secondary" id="refreshSupportChatsBtn">↻ تحديث</button></div></div><div id="supportChatCurrentPanel"><section class="admin-support-inbox admin-support-inbox-full"><div class="admin-support-inbox-title"><strong>المحادثات الحالية</strong><span id="supportChatAdminUnreadCount">جاري تحميل المحادثات...</span></div><div id="supportChatAdminList" class="admin-support-list admin-support-list-full muted">جاري تحميل المحادثات...</div></section></div><section id="supportChatArchivePanel" class="admin-support-inbox admin-support-inbox-full" hidden><div class="admin-support-inbox-title"><strong>المحادثات القديمة المؤرشفة</strong><button class="secondary" id="refreshSupportChatArchivesBtn" type="button">↻ تحديث الأرشيف</button></div><p class="muted">تُحفظ هنا المحادثات بعد مرور 48 ساعة على آخر رسالة، وتُحذف من مساحة المستخدم.</p><div id="supportChatArchiveList" class="admin-support-list admin-support-list-full muted">جاري تحميل الأرشيف...</div></section><div id="supportChatAdminModal" class="admin-support-modal" hidden><section class="admin-support-modal-card" role="dialog" aria-modal="true" aria-labelledby="supportChatAdminModalHeading"><header class="admin-support-chat-head"><div class="admin-support-avatar">✦</div><div class="admin-support-chat-copy"><strong id="supportChatAdminModalHeading">محادثة دعم العملاء</strong><span id="supportChatAdminTitle">تحميل بيانات المحادثة...</span></div><div class="admin-support-chat-actions"><button class="secondary" id="closeSupportChatAdminThreadBtn">إغلاق المحادثة</button><button class="secondary" id="reopenSupportChatAdminThreadBtn">إعادة فتح</button><button class="secondary" id="dismissSupportChatAdminModalBtn" type="button">✕ إغلاق البطاقة</button></div></header><div id="supportChatAdminMessages" class="admin-support-messages"><div class="muted">جاري تحميل الرسائل...</div></div><div class="admin-support-composer"><textarea id="supportChatAdminReply" rows="1" maxlength="5000" placeholder="اكتب ردك للمستخدم..."></textarea><button class="primary" id="sendSupportChatAdminReplyBtn">إرسال الرد ➤</button></div><div id="supportChatAdminNotice" class="notice"></div></section></div><div id="supportChatArchiveModal" class="admin-support-modal" hidden><section class="admin-support-modal-card" role="dialog" aria-modal="true" aria-labelledby="supportChatArchiveModalHeading"><header class="admin-support-chat-head"><div class="admin-support-avatar">✦</div><div class="admin-support-chat-copy"><strong id="supportChatArchiveModalHeading">محادثة قديمة</strong><span id="supportChatArchiveModalMeta">تحميل بيانات الأرشيف...</span></div><div class="admin-support-chat-actions"><button class="secondary" id="dismissSupportChatArchiveModalBtn" type="button">✕ إغلاق البطاقة</button></div></header><div id="supportChatArchiveMessages" class="admin-support-messages"><div class="muted">جاري تحميل الرسائل...</div></div></section></div></div></div>
 <div id="complaintsSection" class="hidden"><div class="panel"><div class="top"><div><h2>الشكاوى والمقترحات</h2><p class="muted">رسائل الزوار مع حالة المعالجة والرد الإداري.</p></div><button class="secondary" id="refreshComplaintsBtn">تحديث</button></div><div id="complaintsNotice" class="notice"></div><div id="complaintsList" class="muted">جاري تحميل الرسائل...</div></div></div>
 <div id="statsSection" class="hidden"><div class="panel"><div class="top"><div><h2>الإحصائيات العامة</h2><p class="muted">أرقام فعلية من قاعدة البيانات. الزيارات تُسجّل من الواجهة بعد نشر التحديث.</p></div><button class="secondary" id="refreshStatsBtn">تحديث</button></div><div id="statsGrid" class="module-grid"></div></div></div>
 <div id="notificationsSection" class="hidden">
@@ -1164,6 +1164,7 @@ $('contactLeadsSource')?.addEventListener('change',loadContactLeads);
 
 
 let activeAdminSupportChatId=null,adminSupportChatStatus='open',adminSupportMessagesSnapshot='';
+let activeSupportChatView='current';
 function renderAdminSupportMessages(messages,keepPosition=false){
  const host=$('supportChatAdminMessages');if(!host)return;
  const wasNearBottom=host.scrollHeight-host.scrollTop-host.clientHeight<90;
@@ -1240,13 +1241,69 @@ async function sendAdminSupportChatReply(status=null){
 }
 $('refreshSupportChatsBtn')?.addEventListener('click',async()=>{await loadSupportChats();if(activeAdminSupportChatId)try{await refreshAdminSupportConversation(true)}catch(e){notice('supportChatAdminNotice',e.message,true)}});
 $('supportChatStatusFilter')?.addEventListener('change',loadSupportChats);
+
+function setSupportChatView(view){
+ activeSupportChatView=view;
+ $('supportChatCurrentPanel').hidden=view!=='current';
+ $('supportChatArchivePanel').hidden=view!=='archive';
+ $('supportChatStatusFilter').hidden=view!=='current';
+ $('refreshSupportChatsBtn').hidden=view!=='current';
+ $('supportChatCurrentTabBtn').className=view==='current'?'primary':'secondary';
+ $('supportChatArchiveTabBtn').className=view==='archive'?'primary':'secondary';
+ if(view==='archive')loadSupportChatArchives();else loadSupportChats();
+}
+function formatSupportChatDate(value){return value?new Date(value).toLocaleString('ar-SY',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';}
+async function loadSupportChatArchives(){
+ const host=$('supportChatArchiveList');if(!host)return;
+ host.textContent='جاري تحميل المحادثات القديمة...';
+ try{
+  const d=await call('/api/admin/support-chat-archives');host.replaceChildren();
+  if(!d.archives?.length){host.textContent='لا توجد محادثات مؤرشفة حتى الآن.';return;}
+  d.archives.forEach(a=>{
+   const card=el('article','admin-support-thread');
+   const top=el('div','itemtop'),copy=el('div');
+   copy.append(el('h3','',(a.subject||'محادثة دعم')+' · #'+a.original_thread_id),
+    el('div','meta',(a.user_name||'مستخدم')+' · '+a.user_phone+' · آخر رسالة: '+formatSupportChatDate(a.last_message_at)));
+   top.append(copy,el('span','status','مؤرشفة'));
+   card.append(top,el('p','admin-support-preview',a.last_message||'لا توجد معاينة للرسالة.'),el('small','muted',Number(a.message_count||0).toLocaleString('ar')+' رسالة · أرشفت: '+formatSupportChatDate(a.archived_at)));
+   card.setAttribute('role','button');card.setAttribute('tabindex','0');
+   card.addEventListener('click',()=>openAdminSupportArchive(a.id));
+   card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openAdminSupportArchive(a.id);}});
+   host.append(card);
+  });
+ }catch(e){host.textContent=e.message||'تعذر تحميل أرشيف المحادثات.';}
+}
+async function openAdminSupportArchive(id){
+ const modal=$('supportChatArchiveModal');modal.hidden=false;document.body.style.overflow='hidden';
+ $('supportChatArchiveMessages').replaceChildren(el('div','muted','جاري تحميل المحادثة المؤرشفة...'));
+ try{
+  const d=await call('/api/admin/support-chat-archives/'+id),a=d.archive;
+  $('supportChatArchiveModalHeading').textContent=a.subject||'محادثة قديمة';
+  $('supportChatArchiveModalMeta').textContent='#'+a.original_thread_id+' · '+(a.user_name||'مستخدم')+' · '+a.user_phone+' · آخر رسالة: '+formatSupportChatDate(a.last_message_at)+' · الأرشفة: '+formatSupportChatDate(a.archived_at);
+  const host=$('supportChatArchiveMessages');host.replaceChildren();
+  (a.messages||[]).forEach(m=>{
+   const item=el('article','admin-support-message '+(m.sender_role==='admin'?'from-admin':'from-customer'));
+   item.append(el('strong','admin-support-message-who',m.sender_role==='admin'?'إدارة عقاري AI':'المستخدم'),
+    el('p','admin-support-message-body',m.message),
+    el('small','admin-support-message-time',formatSupportChatDate(m.created_at)));
+   host.append(item);
+  });
+  if(!(a.messages||[]).length)host.textContent='لا توجد رسائل محفوظة في هذه المحادثة.';
+ }catch(e){$('supportChatArchiveModalMeta').textContent=e.message||'تعذر تحميل المحادثة المؤرشفة.';}
+}
+$('supportChatCurrentTabBtn')?.addEventListener('click',()=>setSupportChatView('current'));
+$('supportChatArchiveTabBtn')?.addEventListener('click',()=>setSupportChatView('archive'));
+$('refreshSupportChatArchivesBtn')?.addEventListener('click',loadSupportChatArchives);
+$('dismissSupportChatArchiveModalBtn')?.addEventListener('click',()=>{ $('supportChatArchiveModal').hidden=true;document.body.style.overflow='';});
+$('supportChatArchiveModal')?.addEventListener('click',e=>{if(e.target===$('supportChatArchiveModal')){$('supportChatArchiveModal').hidden=true;document.body.style.overflow='';}});
+
 $('sendSupportChatAdminReplyBtn')?.addEventListener('click',()=>sendAdminSupportChatReply());
 $('supportChatAdminReply')?.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendAdminSupportChatReply();}});
 $('closeSupportChatAdminThreadBtn')?.addEventListener('click',()=>sendAdminSupportChatReply('closed'));
 $('reopenSupportChatAdminThreadBtn')?.addEventListener('click',()=>sendAdminSupportChatReply('open'));
 $('dismissSupportChatAdminModalBtn')?.addEventListener('click',closeAdminSupportChatModal);
 $('supportChatAdminModal')?.addEventListener('click',e=>{if(e.target===$('supportChatAdminModal'))closeAdminSupportChatModal();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('supportChatAdminModal')&&!$('supportChatAdminModal').hidden)closeAdminSupportChatModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('supportChatAdminModal')&&!$('supportChatAdminModal').hidden)closeAdminSupportChatModal();if(e.key==='Escape'&&$('supportChatArchiveModal')&&!$('supportChatArchiveModal').hidden){$('supportChatArchiveModal').hidden=true;document.body.style.overflow='';}});
 
 async function loadComplaints(){const host=$('complaintsList');host.textContent='جاري تحميل الرسائل...';try{const d=await call('/api/admin/complaints');host.replaceChildren();if(!d.complaints.length){host.textContent='لا توجد شكاوى أو مقترحات حتى الآن.';return}d.complaints.forEach(c=>{const card=el('article','item'),top=el('div','itemtop'),copy=el('div');copy.append(el('h3','',c.subject+' · #'+c.id),el('div','meta',(c.name||'دون اسم')+' · '+(c.phone||c.email||'دون وسيلة تواصل')+' · '+c.category+' · '+new Date(c.created_at).toLocaleString('ar')),el('p','',c.message));top.append(copy);card.append(top);if(c.attachment_data_url){const shot=document.createElement('a');shot.href=c.attachment_data_url;shot.target='_blank';shot.rel='noopener';shot.textContent='فتح لقطة الشاشة المرفقة';shot.style.cssText='display:inline-block;margin:8px 0;color:var(--gold)';card.append(shot);const image=document.createElement('img');image.src=c.attachment_data_url;image.alt='لقطة الشاشة المرفقة بالشكوى';image.loading='lazy';image.style.cssText='display:block;max-width:min(100%,520px);max-height:320px;object-fit:contain;border:1px solid var(--line);border-radius:12px;margin:8px 0';card.append(image)}const thread=el('div','complaint-thread');(c.messages||[]).forEach(m=>{const item=el('div','complaint-message '+(m.sender_role==='admin'?'from-admin':'from-user'));item.append(el('b','',m.sender_role==='admin'?'رد الإدارة':'رسالة صاحب الشكوى'),el('p','',m.message),el('small','muted',new Date(m.created_at).toLocaleString('ar')));thread.append(item)});if((c.messages||[]).length)card.append(thread);const status=document.createElement('select');[['new','جديدة'],['in_progress','قيد المعالجة'],['resolved','تمت المعالجة'],['closed','مغلقة']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;status.append(o)});status.value=c.status;const reply=document.createElement('textarea');reply.placeholder='اكتب ردك الذي سيصل لصاحب الشكوى بإشعار';reply.style.marginTop='10px';const save=adminButton('إرسال الرد وحفظ الحالة','primary',async()=>{if(!reply.value.trim()){alert('اكتب الرد أولاً لإرساله إلى صاحب الشكوى.');return}save.disabled=true;try{await call('/api/admin/complaints/'+c.id,{method:'POST',body:JSON.stringify({status:status.value,admin_reply:reply.value})});notice('complaintsNotice','تم إرسال الرد وحفظ الحالة، وسيصل إشعار لصاحب الشكوى.');await loadComplaints()}catch(e){alert(e.message)}finally{save.disabled=false}});const statusSave=adminButton('حفظ الحالة فقط','secondary',async()=>{try{await call('/api/admin/complaints/'+c.id,{method:'POST',body:JSON.stringify({status:status.value})});notice('complaintsNotice','تم تحديث حالة الشكوى.');await loadComplaints()}catch(e){alert(e.message)}});card.append(status,reply,el('small','muted','الرد سيظهر لصاحب الشكوى داخل حسابه، ويمكنه متابعة المحادثة.'),save,statusSave);host.append(card)})}catch(e){host.textContent=e.message}}
 $('refreshComplaintsBtn').onclick=loadComplaints;
