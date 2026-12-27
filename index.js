@@ -2948,7 +2948,7 @@ app.post('/api/my/complaints/:id/messages',requireSession,async(req,res)=>{
 
 
 function parseSupportChatMedia(payload){
- const type=String(payload?.type||''),mime=String(payload?.mime_type||'').toLowerCase(),raw=String(payload?.data_base64||'').replace(/^data:[^;]+;base64,/,'').replace(/\s/g,'');
+ const type=String(payload?.type||''),mime=String(payload?.mime_type||'').toLowerCase().split(';')[0].trim(),raw=String(payload?.data_base64||'').replace(/^data:[^;]+;base64,/,'').replace(/\s/g,'');
  const allowed=type==='image'?['image/jpeg','image/png','image/webp']:type==='audio'?['audio/webm','audio/ogg','audio/mp4','audio/mpeg','audio/wav','audio/x-wav']:[];
  if(!allowed.includes(mime)||!raw||!/^[A-Za-z0-9+/]*={0,2}$/.test(raw))throw Object.assign(new Error('نوع الملف غير مدعوم.'),{status:400});
  const content=Buffer.from(raw,'base64');
@@ -2998,7 +2998,7 @@ app.get('/api/support-chat/calls/:id',requireSession,async(req,res)=>{
  try{await supportChatSchemaReady;await pool.query("UPDATE aqari_support_chat_calls SET status='missed',ended_at=NOW(),updated_at=NOW() WHERE id=$1 AND user_phone=$2 AND status='ringing' AND created_at<NOW()-INTERVAL '45 seconds'",[id,req.authPhone]);const r=await pool.query('SELECT * FROM aqari_support_chat_calls WHERE id=$1 AND user_phone=$2',[id,req.authPhone]);if(!r.rowCount)return res.status(404).json({error:'المكالمة غير موجودة.'});res.set('Cache-Control','no-store');res.json({success:true,call:supportCallPublic(r.rows[0],false,after)});}catch(e){res.status(500).json({error:'تعذر تحديث حالة المكالمة.'});}
 });
 app.post('/api/support-chat/calls/:id/ice',requireSession,async(req,res)=>{
- const id=Number(req.params.id),candidate=req.body?.candidate;if(!Number.isSafeInteger(id)||id<1||!candidate||typeof candidate!=='object')return res.status(400).json({error:'مرشح الاتصال غير صالح.'});
+ const id=Number(req.params.id),candidate=req.body?.candidate;if(!Number.isSafeInteger(id)||id<1||!candidate||typeof candidate!=='object'||JSON.stringify(candidate).length>4096)return res.status(400).json({error:'مرشح الاتصال غير صالح.'});
  try{const r=await pool.query("UPDATE aqari_support_chat_calls SET user_ice=user_ice||jsonb_build_array($1::jsonb),updated_at=NOW() WHERE id=$2 AND user_phone=$3 AND status IN ('ringing','accepted') AND jsonb_array_length(user_ice)<128 RETURNING id",[JSON.stringify(candidate),id,req.authPhone]);if(!r.rowCount)return res.status(409).json({error:'المكالمة لم تعد نشطة أو وصلت حد الاتصال.'});res.json({success:true});}catch(e){res.status(500).json({error:'تعذر إرسال بيانات الاتصال.'});}
 });
 app.post('/api/support-chat/calls/:id/end',requireSession,async(req,res)=>{
@@ -3023,7 +3023,7 @@ app.post('/api/admin/support-calls/:id/reject',requireAdmin,async(req,res)=>{
  try{const r=await pool.query("UPDATE aqari_support_chat_calls SET status='rejected',ended_at=NOW(),updated_at=NOW() WHERE id=$1 AND status='ringing' RETURNING id",[id]);res.json({success:true,rejected:!!r.rowCount});}catch(e){res.status(500).json({error:'تعذر رفض المكالمة.'});}
 });
 app.post('/api/admin/support-calls/:id/ice',requireAdmin,async(req,res)=>{
- const id=Number(req.params.id),candidate=req.body?.candidate;if(!Number.isSafeInteger(id)||id<1||!candidate||typeof candidate!=='object')return res.status(400).json({error:'مرشح الاتصال غير صالح.'});
+ const id=Number(req.params.id),candidate=req.body?.candidate;if(!Number.isSafeInteger(id)||id<1||!candidate||typeof candidate!=='object'||JSON.stringify(candidate).length>4096)return res.status(400).json({error:'مرشح الاتصال غير صالح.'});
  try{const r=await pool.query("UPDATE aqari_support_chat_calls SET admin_ice=admin_ice||jsonb_build_array($1::jsonb),updated_at=NOW() WHERE id=$2 AND status='accepted' AND jsonb_array_length(admin_ice)<128 RETURNING id",[JSON.stringify(candidate),id]);if(!r.rowCount)return res.status(409).json({error:'المكالمة لم تعد نشطة أو وصلت حد الاتصال.'});res.json({success:true});}catch(e){res.status(500).json({error:'تعذر إرسال بيانات الاتصال.'});}
 });
 app.post('/api/admin/support-calls/:id/end',requireAdmin,async(req,res)=>{
