@@ -1224,11 +1224,14 @@ $('supportChatAdminRecordBtn')?.addEventListener('click',async()=>{
   adminSupportRecorder.start();btn.textContent='■ إيقاف';note.textContent='جارٍ التسجيل... الحد الأقصى دقيقة واحدة.';adminSupportRecordingTimer=setTimeout(()=>{if(adminSupportRecorder?.state==='recording')adminSupportRecorder.stop();},60000);
  }catch(e){note.textContent=e.message||'تعذر بدء التسجيل.';adminSupportRecordStream?.getTracks().forEach(t=>t.stop());}
 });
-let incomingSupportCallId=null,adminSupportCallPeer=null,adminSupportCallStream=null,adminSupportCallPoll=null,adminSupportRemoteIceIndex=0,adminSupportPendingIce=[];
+let incomingSupportCallId=null,adminSupportCallPeer=null,adminSupportCallStream=null,adminSupportCallPoll=null,adminSupportRemoteIceIndex=0,adminSupportPendingIce=[],adminSupportIncomingPollBusy=false,adminSupportRingTimer=null,adminSupportAudioContext=null;
+function stopAdminSupportRingtone(){if(adminSupportRingTimer)clearInterval(adminSupportRingTimer);adminSupportRingTimer=null;if(adminSupportAudioContext){adminSupportAudioContext.close().catch(()=>{});adminSupportAudioContext=null;}}
+function startAdminSupportRingtone(){stopAdminSupportRingtone();try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;adminSupportAudioContext=new Ctx();const ctx=adminSupportAudioContext;const ring=()=>{if(!adminSupportAudioContext||ctx.state==='closed')return;[0,0.32].forEach((offset)=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.value=880;gain.gain.setValueAtTime(0.0001,ctx.currentTime+offset);gain.gain.exponentialRampToValueAtTime(0.16,ctx.currentTime+offset+0.025);gain.gain.setValueAtTime(0.16,ctx.currentTime+offset+0.19);gain.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+offset+0.24);osc.connect(gain);gain.connect(ctx.destination);osc.start(ctx.currentTime+offset);osc.stop(ctx.currentTime+offset+0.25);});};ctx.resume().then(ring).catch(()=>{});adminSupportRingTimer=setInterval(ring,1800);}catch(e){}}
 async function pollIncomingSupportCalls(){
- if(!adminToken||incomingSupportCallId)return;
- try{const d=await call('/api/admin/support-calls/incoming');if(d.calls?.length){const x=d.calls[0];incomingSupportCallId=Number(x.id);$('supportIncomingCallTitle').textContent='مكالمة صوتية واردة';$('supportIncomingCallMeta').textContent=(x.user_name||'مستخدم')+' · '+x.user_phone+' · '+(x.subject||'محادثة الدعم');$('supportIncomingCallStatus').textContent='المستخدم يتصل بك الآن...';$('supportIncomingCallModal').hidden=false;document.body.style.overflow='hidden';$('acceptSupportIncomingCallBtn').hidden=false;$('rejectSupportIncomingCallBtn').hidden=false;$('endSupportActiveCallBtn').hidden=true;}}
- catch(e){}
+ if(!adminToken||incomingSupportCallId||adminSupportIncomingPollBusy)return;
+ adminSupportIncomingPollBusy=true;
+ try{const d=await call('/api/admin/support-calls/incoming');if(d.calls?.length){const x=d.calls[0];incomingSupportCallId=Number(x.id);$('supportIncomingCallTitle').textContent='مكالمة صوتية واردة';$('supportIncomingCallMeta').textContent=(x.user_name||'مستخدم')+' · '+x.user_phone+' · '+(x.subject||'محادثة الدعم');$('supportIncomingCallStatus').textContent='المستخدم يتصل بك الآن...';$('supportIncomingCallModal').hidden=false;document.body.style.overflow='hidden';$('acceptSupportIncomingCallBtn').hidden=false;$('rejectSupportIncomingCallBtn').hidden=false;$('endSupportActiveCallBtn').hidden=true;startAdminSupportRingtone();}}
+ catch(e){}finally{adminSupportIncomingPollBusy=false;}
 }
 async function acceptIncomingSupportCall(){
  if(!incomingSupportCallId)return;
@@ -1237,9 +1240,12 @@ async function acceptIncomingSupportCall(){
   $('acceptSupportIncomingCallBtn').disabled=true;$('supportIncomingCallStatus').textContent='جارٍ الاتصال...';
   const d=await call('/api/admin/support-calls/'+id),offer=JSON.parse(d.call.offer_sdp);
   adminSupportCallStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true},video:false});
-  adminSupportCallPeer=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
+  stopAdminSupportRingtone();
+  const iceConfig=await call('/api/admin/support-calls/ice-config');
+  adminSupportCallPeer=new RTCPeerConnection({iceServers:iceConfig.iceServers,iceCandidatePoolSize:10,bundlePolicy:'max-bundle',rtcpMuxPolicy:'require'});
   adminSupportCallStream.getTracks().forEach(track=>adminSupportCallPeer.addTrack(track,adminSupportCallStream));
-  adminSupportCallPeer.ontrack=e=>{const audio=$('supportAdminRemoteAudio');audio.srcObject=e.streams[0];audio.play().catch(()=>{});};
+  adminSupportCallPeer.ontrack=e=>{const audio=$('supportAdminRemoteAudio');audio.srcObject=e.streams[0];audio.play().catch(()=>{$('supportIncomingCallStatus').textContent='اضغط على تشغيل الصوت للسماح بسماع المستخدم.';});};
+  adminSupportCallPeer.onconnectionstatechange=()=>{const state=adminSupportCallPeer?.connectionState;if(state==='connected')$('supportIncomingCallStatus').textContent='المكالمة متصلة بجودة صوت محسّنة.';else if(state==='disconnected')$('supportIncomingCallStatus').textContent='الاتصال ضعيف مؤقتاً؛ جارٍ استعادة الصوت...';else if(state==='failed')$('supportIncomingCallStatus').textContent='فشل الاتصال بالشبكة. أنهِ المكالمة وحاول مجدداً.';};
   adminSupportCallPeer.onicecandidate=e=>{if(e.candidate){const candidate=e.candidate.toJSON();if(incomingSupportCallId)call('/api/admin/support-calls/'+incomingSupportCallId+'/ice',{method:'POST',body:JSON.stringify({candidate})}).catch(()=>adminSupportPendingIce.push(candidate));}};
   await adminSupportCallPeer.setRemoteDescription(new RTCSessionDescription(offer));
   for(const candidate of d.call.user_ice||[])await adminSupportCallPeer.addIceCandidate(new RTCIceCandidate(candidate));
@@ -1264,6 +1270,7 @@ async function rejectIncomingSupportCall(){
  await endAdminSupportCall(false);
 }
 async function endAdminSupportCall(notify=true){
+ stopAdminSupportRingtone();
  const id=incomingSupportCallId;if(adminSupportCallPoll)clearInterval(adminSupportCallPoll);adminSupportCallPoll=null;
  if(notify&&id)call('/api/admin/support-calls/'+id+'/end',{method:'POST',body:'{}'}).catch(()=>{});
  adminSupportCallPeer?.close();adminSupportCallPeer=null;adminSupportCallStream?.getTracks().forEach(t=>t.stop());adminSupportCallStream=null;
@@ -1275,7 +1282,7 @@ async function endAdminSupportCall(notify=true){
 $('acceptSupportIncomingCallBtn')?.addEventListener('click',acceptIncomingSupportCall);
 $('rejectSupportIncomingCallBtn')?.addEventListener('click',rejectIncomingSupportCall);
 $('endSupportActiveCallBtn')?.addEventListener('click',()=>endAdminSupportCall(true));
-setInterval(pollIncomingSupportCalls,2200);
+setInterval(pollIncomingSupportCalls,900);
 
 async function refreshAdminSupportConversation(keepPosition=true){
  const id=activeAdminSupportChatId;if(!id)return;
