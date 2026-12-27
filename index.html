@@ -100,6 +100,23 @@
 
 
 
+/* Contact methods chooser */
+.contact-options-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:1050px;margin:24px auto 30px}
+.contact-option-card{min-width:0;min-height:190px;display:flex;align-items:flex-start;gap:15px;padding:22px;text-align:right;text-decoration:none;color:var(--text);background:linear-gradient(145deg,#1c1e20,#111315);border:1px solid #403a2d;border-radius:20px;box-shadow:0 12px 30px #0003;cursor:pointer;font:inherit;transition:transform .2s,border-color .2s,box-shadow .2s}
+.contact-option-card:hover{transform:translateY(-4px);border-color:#bd9656;box-shadow:0 16px 36px #0005,0 0 0 3px #d7ad6210}
+.contact-option-icon{width:54px;height:54px;flex:0 0 54px;display:grid;place-items:center;border:1px solid #98743d66;border-radius:17px;background:linear-gradient(145deg,#3a2c19,#211a11);color:#f0d49b}
+.contact-option-icon svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.contact-option-whatsapp .contact-option-icon{background:linear-gradient(145deg,#174c35,#10291f);border-color:#32875d;color:#8de0ad}
+.contact-option-email .contact-option-icon{background:linear-gradient(145deg,#33304b,#1b1b2c);border-color:#625b91;color:#c8c4ff}
+.contact-option-copy{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:10px}
+.contact-option-copy strong{font-size:16px;color:#f4dfb5}
+.contact-option-copy small{font-size:11px;line-height:1.9;color:var(--muted)}
+.contact-option-copy b{margin-top:auto;padding-top:12px;color:var(--gold2);font-size:11px}
+.contact-option-copy b span{font-size:17px;margin-right:5px}
+.contact-chat-back{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;padding:10px 14px;border:1px solid #6c5635;border-radius:12px;background:#211b12;color:#f0d49b;font:600 12px Tahoma,Arial,sans-serif;cursor:pointer}
+#contactSupportChatSection[hidden]{display:none!important}
+@media(max-width:760px){.contact-options-grid{grid-template-columns:1fr;gap:12px;margin:18px auto 24px}.contact-option-card{min-height:120px;padding:17px;border-radius:17px}.contact-option-icon{width:49px;height:49px;flex-basis:49px}.contact-option-copy{gap:7px}.contact-option-copy b{padding-top:5px}}
+
 /* Support contact cards and a clearer agency directory */
 .support-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;max-width:850px}
 .support-card{display:flex;align-items:flex-start;gap:16px;padding:22px;background:linear-gradient(145deg,#1b1e20,#131518);border:1px solid #34383b;border-radius:18px;min-width:0}
@@ -1123,8 +1140,23 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
   </section>
   <section class="page" id="contract"><div class="eyebrow">LEGAL DOCUMENT DRAFT</div><h1 class="page-title">منشئ مسودات العقود</h1><p class="sub">أنشئ مسودة استرشادية وفق البيانات التي تدخلها. لا تُعدّ بديلاً عن مراجعة محامٍ سوري مختص.</p><div class="panel" style="max-width:800px"><div class="form-grid"><div class="field"><label>نوع المسودة</label><select id="contractType"><option>عقد إيجار عقار</option><option>عقد بيع عقار</option><option>اتفاق وعد بالبيع</option><option>عقد استثمار عقاري</option><option>اتفاق تسوية عقارية</option></select></div><div class="field"><label>المدينة / المنطقة (اختياري)</label><input id="contractRegion" placeholder="مثلاً: دمشق - المزة"></div><div class="field" style="grid-column:1/-1"><label>التفاصيل والشروط المتفق عليها <span class="muted">(اختياري)</span></label><textarea id="contractDetails" placeholder="يمكنك تركها فارغة؛ سننشئ مسودة أولية تتضمن خانات فارغة لتعبئتها لاحقاً…" style="min-height:120px"></textarea><div class="muted" style="margin-top:6px">مو ضروري تكتب أي تفاصيل حتى تبدأ.</div></div></div><button class="btn gold" id="contractBtn" style="margin-top:14px" onclick="generateContract()">إنشاء مسودة العقد</button><div class="result" id="contractResult" style="white-space:pre-wrap"></div><button class="btn" id="copyContract" style="display:none;margin-top:10px" onclick="copyContractText()">نسخ المسودة</button><button class="btn gold" id="downloadContractPdf" style="display:none;margin:10px 0 0 8px" onclick="downloadContractPdf()">تحميل PDF</button></div></section>
   <section class="page" id="myads"><div class="eyebrow">YOUR LISTING</div><h1 class="page-title">إعلاناتكم</h1><p class="sub">اكتب تفاصيل إعلانك، سواء كان عن عقار أو مطعم أو متجر أو أي خدمة أو منتج.</p><div class="panel" style="max-width:760px"><div class="field"><label for="myAdDetails">تفاصيل الإعلان</label><textarea id="myAdDetails" placeholder="اكتب تفاصيل إعلانك كاملة هنا…" style="min-height:170px"></textarea></div><a class="btn gold" id="myAdWhatsAppBtn" href="https://wa.me/963950509594" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none;margin-top:16px" onclick="return sendMyPropertyAd(event)">إرسال الإعلان عبر واتساب</a></div></section>
-  <section class="page" id="contact"><div class="eyebrow">AQARI AI · SUPPORT</div><h1 class="page-title">تواصل معنا</h1><p class="sub">راسل فريق الإدارة مباشرة، وأرسل الصور والتسجيلات الصوتية أو ابدأ مكالمة صوتية.</p>
-   <section class="homepage-support-chat-section" id="contactSupportChatSection" aria-label="المحادثة المباشرة مع الإدارة">
+  <section class="page" id="contact"><div class="eyebrow">AQARI AI · SUPPORT</div><h1 class="page-title">تواصل معنا</h1><p class="sub">اختر الطريقة الأنسب للتواصل مع فريق عقاري AI، وسنكون سعداء بمساعدتك.</p>
+   <div class="contact-options-grid" id="contactOptionsGrid">
+    <a class="contact-option-card contact-option-whatsapp" href="https://wa.me/963950509594" target="_blank" rel="noopener noreferrer">
+     <span class="contact-option-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20l1.2-4.7A8.5 8.5 0 1 1 20.5 11.5Z"/><path d="M8.5 8.2c.3-.6.6-.6 1-.6h.4c.2 0 .4.1.5.4l.8 1.8c.1.3.1.5-.1.7l-.6.7c-.2.2-.2.4 0 .7.6 1 1.4 1.8 2.4 2.3.3.2.5.2.7-.1l.8-.9c.2-.2.4-.3.7-.2l1.7.8c.3.1.4.3.4.5 0 .3-.2 1.2-.8 1.7-.5.5-1.3.7-2 .5-1-.2-2.3-.8-3.8-2.1-1.2-1.1-2-2.5-2.3-3.4-.3-.8 0-1.7.3-2.3Z"/></svg></span>
+     <span class="contact-option-copy"><strong>واتساب الدعم</strong><small>تواصل معنا مباشرة عبر واتساب على رقم الدعم الرسمي.</small><b>ابدأ المحادثة <span>←</span></b></span>
+    </a>
+    <a class="contact-option-card contact-option-email" href="mailto:aqariaisy@gmail.com">
+     <span class="contact-option-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span>
+     <span class="contact-option-copy"><strong>البريد الإلكتروني</strong><small>أرسل استفسارك أو مقترحك إلى البريد الرسمي لعقاري AI.</small><b>إرسال بريد إلكتروني <span>←</span></b></span>
+    </a>
+    <button class="contact-option-card contact-option-live" id="openContactLiveChatBtn" type="button" onclick="openContactLiveChat()">
+     <span class="contact-option-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-4-.9L3 20l1-4.5a8.5 8.5 0 1 1 17-4Z"/><path d="M8 11h8M8 14.5h5"/></svg></span>
+     <span class="contact-option-copy"><strong>محادثة فورية</strong><small>افتح بطاقة محادثة مباشرة مع فريق الإدارة داخل التطبيق.</small><b>ابدأ المحادثة الآن <span>←</span></b></span>
+    </button>
+   </div>
+   <section class="homepage-support-chat-section" id="contactSupportChatSection" aria-label="المحادثة المباشرة مع الإدارة" hidden>
+    <button class="contact-chat-back" type="button" onclick="closeContactLiveChat()">← العودة إلى خيارات التواصل</button>
     <div class="support-chat-window" id="supportChatPanel">
      <header class="support-chat-window-head">
       <div class="support-chat-brand-avatar">✦</div>
@@ -1983,6 +2015,19 @@ async function endSupportAudioCall(notify=true){
  const modal=document.getElementById('supportAudioCallModal');if(modal)modal.hidden=true;
  const mute=document.getElementById('supportAudioMuteBtn');if(mute)mute.textContent='كتم الصوت';
  const btn=document.getElementById('supportChatCallBtn');if(btn){btn.disabled=false;btn.textContent='☎ اتصال صوتي';}
+}
+function openContactLiveChat(){
+ const options=document.getElementById('contactOptionsGrid');
+ const chat=document.getElementById('contactSupportChatSection');
+ if(options)options.hidden=true;
+ if(chat){chat.hidden=false;chat.scrollIntoView({behavior:'smooth',block:'start'});}
+ if(typeof loadSupportChatThreads==='function')loadSupportChatThreads();
+}
+function closeContactLiveChat(){
+ const options=document.getElementById('contactOptionsGrid');
+ const chat=document.getElementById('contactSupportChatSection');
+ if(chat)chat.hidden=true;
+ if(options){options.hidden=false;options.scrollIntoView({behavior:'smooth',block:'start'});}
 }
 document.getElementById('supportChatCallBtn')?.addEventListener('click',startSupportAudioCall);
 document.getElementById('supportAudioEndBtn')?.addEventListener('click',()=>endSupportAudioCall(true));
