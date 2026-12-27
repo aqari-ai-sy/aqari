@@ -1044,7 +1044,7 @@ async function loadAdminEventNotifications(){
    card.append(top,el('p','',n.message||''));
    const actions=el('div','actions');
    const open=adminButton('فتح القسم المرتبط','primary',async()=>{
-    try{if(!n.read_at)await call('/api/admin/event-notifications/'+n.id+'/read',{method:'POST'});closeAdminBell();const tabId=adminEventTargetTabs[n.target_page];if(tabId&&$(tabId))$(tabId).click();await loadAdminEventNotifications();}
+    try{if(!n.read_at)await call('/api/admin/event-notifications/'+n.id+'/read',{method:'POST'});closeAdminBell();const tabId=adminEventTargetTabs[n.target_page];if(tabId&&$(tabId))$(tabId).click();else openAdminBell();await loadAdminEventNotifications();}
     catch(e){alert(e.message)}
    });
    if(!n.read_at)actions.append(adminButton('تحديد كمقروء','secondary',async()=>{try{await call('/api/admin/event-notifications/'+n.id+'/read',{method:'POST'});await loadAdminEventNotifications()}catch(e){alert(e.message)}}));
