@@ -1095,7 +1095,7 @@ async function loadAdminNotifications(){
  }catch(e){settingsHost.textContent=e.message;historyHost.textContent=e.message;if(aiHost)aiHost.textContent=e.message;notice('notificationsNotice',e.message,true)}
 }
 $('refreshAiRejectionsBtn').onclick=loadAdminNotifications;
-setInterval(()=>{if(!$('notificationsSection')?.classList.contains('hidden')){loadAdminNotifications();loadAdminEventNotifications()}},15000);
+setInterval(()=>{if(!$('notificationsSection')?.classList.contains('hidden')){loadAdminNotifications();loadAdminEventNotifications()}if(!$('supportChatSection')?.classList.contains('hidden'))loadSupportChats()},10000);
 $('notificationAudience').addEventListener('change',()=> $('notificationPhoneWrap').classList.toggle('hidden',$('notificationAudience').value!=='specific'));
 $('saveNotificationSettingsBtn').onclick=async()=>{
  const btn=$('saveNotificationSettingsBtn');btn.disabled=true;
