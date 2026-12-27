@@ -1900,7 +1900,7 @@ async function startSupportAudioCall(){
   supportAudioPeer.onicecandidate=e=>{if(e.candidate){const candidate=e.candidate.toJSON();if(supportAudioCallId)api('/api/support-chat/calls/'+supportAudioCallId+'/ice',{method:'POST',body:JSON.stringify({candidate})}).catch(()=>{});else supportAudioPendingIce.push(candidate);}};
   const offer=await supportAudioPeer.createOffer();await supportAudioPeer.setLocalDescription(offer);
   const d=await api('/api/support-chat/threads/'+activeSupportChatId+'/calls',{method:'POST',body:JSON.stringify({offer_sdp:JSON.stringify(supportAudioPeer.localDescription)})});
-  supportAudioCallId=Number(d.call.id);supportAudioPendingIce.splice(0).forEach(candidate=>api('/api/support-chat/calls/'+supportAudioCallId+'/ice',{method:'POST',body:JSON.stringify({candidate})}).catch(()=>{}));
+  supportAudioCallId=Number(d.call.id);btn.textContent='إنهاء المكالمة';supportAudioPendingIce.splice(0).forEach(candidate=>api('/api/support-chat/calls/'+supportAudioCallId+'/ice',{method:'POST',body:JSON.stringify({candidate})}).catch(()=>{}));
   supportAudioRemoteIceIndex=0;setSupportAudioCallStatus('جارٍ الاتصال بالإدارة... اترك الصفحة مفتوحة.',true);
   supportAudioPoll=setInterval(pollSupportAudioCall,1100);
  }catch(e){notice.textContent=e.message||'تعذر بدء المكالمة.';await endSupportAudioCall(false);}
@@ -1910,8 +1910,8 @@ async function pollSupportAudioCall(){
  if(!supportAudioCallId)return;
  try{
   const d=await api('/api/support-chat/calls/'+supportAudioCallId+'?admin_ice_after='+supportAudioRemoteIceIndex),call=d.call;
+  if(call.status==='accepted'&&call.answer_sdp&&supportAudioPeer.signalingState!=='stable'){await supportAudioPeer.setRemoteDescription(new RTCSessionDescription(JSON.parse(call.answer_sdp)));const btn=document.getElementById('supportChatCallBtn');if(btn)btn.textContent='إنهاء المكالمة';setSupportAudioCallStatus('المكالمة متصلة. يمكنك التحدث الآن.',true);}
   for(const candidate of call.admin_ice||[]){await supportAudioPeer.addIceCandidate(new RTCIceCandidate(candidate));supportAudioRemoteIceIndex++;}
-  if(call.status==='accepted'&&call.answer_sdp&&supportAudioPeer.signalingState!=='stable'){await supportAudioPeer.setRemoteDescription(new RTCSessionDescription(JSON.parse(call.answer_sdp)));setSupportAudioCallStatus('المكالمة متصلة. يمكنك التحدث الآن.',true);}
   else if(call.status==='rejected'||call.status==='missed'||call.status==='cancelled'||call.status==='ended'){setSupportAudioCallStatus(call.status==='rejected'?'رفضت الإدارة المكالمة.':call.status==='missed'?'لم يتم الرد على المكالمة.':'انتهت المكالمة.',true);await endSupportAudioCall(false);}
  }catch(e){if(e.message?.includes('المكالمة غير موجودة'))await endSupportAudioCall(false);}
 }
@@ -1921,7 +1921,7 @@ async function endSupportAudioCall(notify=true){
  supportAudioPeer?.close();supportAudioPeer=null;supportAudioStream?.getTracks().forEach(t=>t.stop());supportAudioStream=null;
  const audio=document.getElementById('supportChatRemoteAudio');if(audio)audio.srcObject=null;
  supportAudioCallId=null;supportAudioPendingIce=[];supportAudioRemoteIceIndex=0;
- const btn=document.getElementById('supportChatCallBtn');if(btn)btn.disabled=false;
+ const btn=document.getElementById('supportChatCallBtn');if(btn){btn.disabled=false;btn.textContent='☎ اتصال صوتي';}
 }
 document.getElementById('supportChatCallBtn')?.addEventListener('click',()=>{if(supportAudioCallId)endSupportAudioCall(true);else startSupportAudioCall();});
 document.getElementById('supportChatSendBtn')?.addEventListener('click',sendSupportChatMessage);
