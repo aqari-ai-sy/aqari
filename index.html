@@ -1766,7 +1766,7 @@ async function loadMyComplaints(){
  }catch(e){host.textContent=e.message||'تعذر تحميل شكاواك حالياً';}
 }
 
-let activeSupportChatId=null;
+let activeSupportChatId=null,supportChatPoll=null;
 async function loadSupportChatThreads(){
  const user=getCurrentUser(),hint=document.getElementById('supportChatLoginHint'),start=document.getElementById('supportChatStart'),host=document.getElementById('supportChatThreads');if(!host)return;
  if(!user?.token){if(hint)hint.hidden=false;if(start)start.hidden=true;host.textContent='';return;}
@@ -2060,7 +2060,7 @@ async function markReverseNotificationRead(id){
  catch(error){toast(error.message||'تعذر تحديث الإشعار');}
 }
 
-function go(id){if(id!=='home'&&!history.state?.aqariPageBackGuard){history.pushState({aqariPageBackGuard:true},'',location.href)}if(id==='reverseRequests')renderReverseAccessGate();applySiteFeatureState(id);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));if(id==='home'&&typeof window.showHomepageWelcome==='function')window.showHomepageWelcome();document.querySelectorAll('.nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.getElementById('crumb').textContent='عقاري AI / '+(titles[id]||id);document.getElementById('sidebar').classList.remove('open');document.body.classList.remove('sidebar-open');window.scrollTo(0,0);trackAqariVisit(id);if(id==='exchange')fetchLiraScopeRate();if(id==='agencies')loadAgencies();if(id==='reverseRequests')showReversePanel('default');if(id==='notifications')loadUserNotifications();if(id==='complaints')loadMyComplaints();if(id==='contact')loadSupportChatThreads();if(id==='publish'&&renderMarketAccessGate()){loadMarketProperties();loadMyMarketListings();}if(id==='referral')loadReferralInfo();if(typeof maybeShowSitePopup==='function')maybeShowSitePopup(id)}
+function go(id){if(id!=='home'&&!history.state?.aqariPageBackGuard){history.pushState({aqariPageBackGuard:true},'',location.href)}if(id==='reverseRequests')renderReverseAccessGate();applySiteFeatureState(id);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));if(id==='home'&&typeof window.showHomepageWelcome==='function')window.showHomepageWelcome();document.querySelectorAll('.nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.getElementById('crumb').textContent='عقاري AI / '+(titles[id]||id);document.getElementById('sidebar').classList.remove('open');document.body.classList.remove('sidebar-open');window.scrollTo(0,0);trackAqariVisit(id);if(id==='exchange')fetchLiraScopeRate();if(id==='agencies')loadAgencies();if(id==='reverseRequests')showReversePanel('default');if(id==='notifications')loadUserNotifications();if(id==='complaints')loadMyComplaints();if(id==='contact'){loadSupportChatThreads();if(supportChatPoll)clearInterval(supportChatPoll);supportChatPoll=setInterval(()=>{if(document.getElementById('contact')?.classList.contains('active')){loadSupportChatThreads();if(activeSupportChatId)refreshSupportChatConversation()}},8000)}else if(supportChatPoll){clearInterval(supportChatPoll);supportChatPoll=null;}if(id==='publish'&&renderMarketAccessGate()){loadMarketProperties();loadMyMarketListings();}if(id==='referral')loadReferralInfo();if(typeof maybeShowSitePopup==='function')maybeShowSitePopup(id)}
 
 window.addEventListener('popstate',()=>{const activePage=document.querySelector('.page.active');if(activePage&&activePage.id!=='home')go('home')});
 
