@@ -1458,21 +1458,21 @@ $('saveMaintenanceBtn').onclick=async()=>{try{const d=await call('/api/admin/mai
 let auditSelectedUsername='';
 function auditValueLabel(key){const labels={name:'الاسم',display_name:'الاسم الظاهر',title:'العنوان',version:'الإصدار',status:'الحالة',is_active:'حالة الحساب',enabled:'التفعيل',published:'النشر',price:'السعر',currency:'العملة',permissions:'الصلاحيات',reason:'السبب',description:'الوصف',type:'النوع',category:'التصنيف',id:'المعرّف',user_id:'معرّف المستخدم',property_id:'معرّف العقار',ad_id:'معرّف الإعلان',action:'الإجراء',amount:'المدة',unit:'وحدة المدة',expires_at:'تاريخ الانتهاء',is_suspended:'حالة التعليق'};return labels[key]||key}
 function auditOperationDescription(x){
- const route=String(x.route||'').replace(/^\\/api\\/admin\\/api\\/admin/,'/api/admin/');
+ const route=String(x.route||'').replace('/api/admin/api/admin','/api/admin').split('?')[0];
  const d=x.details&&typeof x.details==='object'?x.details:{};
- const userStatus=route.match(/\\/users\\/(\\d+)\\/status/);
- if(userStatus){
-  const id=userStatus[1],action=String(d.action||'');
-  if(action==='unblock')return 'فكّ تعليق/حظر حساب المستخدم رقم '+id وإعادة إتاحة دخوله.';
-  if(action==='ban')return 'حظر المستخدم رقم '+id بشكل دائم'+(d.reason?'؛ السبب: '+d.reason:'')+'.';
-  if(action==='suspend')return 'تعليق حساب المستخدم رقم '+id لمدة '+(d.amount||'')+' '+(({days:'يوم',hours:'ساعة',weeks:'أسبوع'})[d.unit]||d.unit||'')+(d.reason?'؛ السبب: '+d.reason:'')+'.';
+ const userParts=route.split('/'),statusIndex=userParts.indexOf('status');
+ if(statusIndex>0&&userParts[statusIndex-2]==='users'){
+  const id=userParts[statusIndex-1],action=String(d.action||'');
+  if(action==='unblock')return 'فكّ تعليق/حظر حساب المستخدم رقم '+id+' وإعادة إتاحة دخوله.';
+  if(action==='ban')return 'حظر المستخدم رقم '+id+' بشكل دائم'+(d.reason?'؛ السبب: '+d.reason:'')+'.';
+  if(action==='suspend')return 'تعليق حساب المستخدم رقم '+id+' لمدة '+(d.amount||'')+' '+(({days:'يوم',hours:'ساعة',weeks:'أسبوع'})[d.unit]||d.unit||'')+(d.reason?'؛ السبب: '+d.reason:'')+'.';
  }
  const method=String(x.method||'').toUpperCase();
  const verb=method==='DELETE'?'حذف':method==='POST'?'تنفيذ/إضافة':method==='PUT'||method==='PATCH'?'تعديل':'تنفيذ';
- const path=route.replace(/^\\/api\\/admin\\//,'').split('?')[0];
- const idMatch=path.match(/\\/(\\d+)(?:\\/|$)/);
- const section=(x.section_key||'الإدارة');
- return verb+' في قسم '+section+(idMatch?' للعنصر رقم '+idMatch[1]:'')+'.';
+ const parts=route.replace('/api/admin/','').split('/').filter(Boolean),id=parts.find(v=>/^\\d+$/.test(v));
+ const names={users:'المستخدمين والحسابات',ads:'الإعلانات',agencies:'دليل المكاتب',market:'السوق العقاري',notifications:'الإشعارات',banner:'الشريط المتحرك',popups:'النوافذ المنبثقة',employees:'إدارة الموظفين',releases:'تحديثات التطبيق',complaints:'الشكاوى والمقترحات',features:'التحكم بالخدمات', 'exchange-rate-notifications':'إشعارات سعر الصرف'};
+ const section=names[parts[0]]||'الإدارة';
+ return verb+' في قسم '+section+(id?' للعنصر رقم '+id:'')+'.';
 }
 async function loadAudit(){
  const host=$('auditList'),back=$('auditBackBtn');host.textContent='جاري تحميل السجل...';back.style.display=auditSelectedUsername?'inline-flex':'none';
