@@ -99,8 +99,15 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
       if(beds!==null&&(!Number.isInteger(beds)||beds<0||beds>50))return res.status(400).json({success:false,error:'عدد الغرف غير صالح.'});
       if(baths!==null&&(!Number.isInteger(baths)||baths<0||baths>30))return res.status(400).json({success:false,error:'عدد الحمامات غير صالح.'});
       const images=Array.isArray(b.imageUrls)?b.imageUrls.slice(0,6):[];
-      if(images.some(u=>{try{return new URL(String(u)).protocol!=='https:';}catch{return true;}}))
-        return res.status(400).json({success:false,error:'روابط الصور يجب أن تكون آمنة وتبدأ بـ HTTPS.'});
+      let totalImageBytes=0;
+      const invalidImage=images.some(item=>{
+        const value=String(item||'');
+        const data=value.match(/^data:image\\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i);
+        if(data){const bytes=Buffer.from(data[1],'base64');totalImageBytes+=bytes.length;return !bytes.length||bytes.length>1500000;}
+        try{return new URL(value).protocol!=='https:';}catch{return true;}
+      });
+      if(invalidImage||totalImageBytes>8*1024*1024)
+        return res.status(400).json({success:false,error:'الصور غير صالحة. استخدم صور JPEG أو PNG أو WEBP أو روابط HTTPS، وبحد أقصى 8 ميغابايت إجمالاً.'});
       const office=await officeFor(req.authPhone);
       if(!office)return res.status(403).json({success:false,code:'BUSINESS_ACTIVATION_REQUIRED',error:'الخدمة متاحة للمكاتب ذات الحساب التجاري المفعّل فقط.'});
       const r=await pool.query(`
