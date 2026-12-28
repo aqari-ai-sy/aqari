@@ -1514,7 +1514,32 @@ $('copyEmployeePasswordBtn')?.addEventListener('click',e=>copyEmployeeValue(empl
 $('copyEmployeeLinkBtn')?.addEventListener('click',e=>copyEmployeeValue(employeeCredentialValues.link,e.currentTarget));
 $('saveEmployeeBtn')?.addEventListener('click',async()=>{const id=$('employeeEditId').value,username=$('employeeUsername').value.trim(),password=$('employeePassword').value,permissions=collectEmployeePermissions(),display_name=$('employeeDisplayName').value.trim();const button=$('saveEmployeeBtn');button.disabled=true;try{const body={username,display_name,permissions};if(password)body.password=password;if(!id)body.password=password;const d=await call(id?'/api/admin/employees/'+id:'/api/admin/employees',{method:id?'PUT':'POST',body:JSON.stringify(body)});if(!id){resetEmployeeForm();showEmployeeCredentials(username,password);notice('employeesNotice',d.message||'تم إنشاء الحساب. انسخ بيانات الدخول واحتفظ بها.')}else{notice('employeesNotice',d.message||'تم حفظ تعديلات الموظف.');resetEmployeeForm()}loadEmployees()}catch(e){notice('employeesNotice',e.message,true)}finally{button.disabled=false}});
 renderEmployeePermissionGrid();
-document.addEventListener('click',event=>{if(!currentAdmin?.isEmployee)return;const button=event.target.closest('button');if(!button)return;const section=adminSections.find(n=>$(n+'Section')?.contains(button));if(!section)return;const label=(button.textContent||'').trim();let action='action';if(/حذف|إزالة|مسح/.test(label))action='delete';else if(/رفض/.test(label))action='reject';else if(/اعتماد|موافقة|نشر|استعادة/.test(label))action='approve';else if(/إضافة|إنشاء|جديد/.test(label))action='add';else if(/حفظ|تعديل|تحديث الإعدادات/.test(label))action='edit';else if(/تحديث|تحميل|عرض|فتح|استعادة القائمة/.test(label))action='view';const allowed=canEmployee(section,action)||(action==='edit'&&/حفظ/.test(label)&&canEmployee(section,'add'));if(!allowed){event.preventDefault();event.stopImmediatePropagation();alert('ليست لديك صلاحية لتنفيذ هذه العملية.')}},true);
+document.addEventListener('click',event=>{if(!currentAdmin?.isEmployee)return;const button=event.target.closest('button');if(!button)return;const section=adminSections.find(n=>$(n+'Section')?.contains(button));if(!section)return;const label=(button.textContent||'').trim();let action='action';if(/حذف|إزالة|مسح/.test(label))action='delete';else if(/رفض/.test(label))action='reject';else if(/اعتماد|موافقة|نشر|استعادة/.test(label))action='approve';else if(/إضافة|إنشاء|جديد/.test(label))action='add';else if(/حفظ|تعديل|تحديث الإعدادات/.test(label))action='edit';else if(/تحديث|تحميل|عرض|فتح|استعادة القائمة/.test(label))action='view';const allowed=canEmployee(section,'view');if(!allowed){event.preventDefault();event.stopImmediatePropagation();alert('هذا القسم غير متاح لحسابك.')}},true);
+
+
+// مزامنة لوحة الإدارة بين المالك والموظفين: الصلاحيات تُحدّث من الخادم والبيانات تُعاد قراءتها دورياً.
+let adminSyncBusy=false;
+async function syncAdminWorkspace(){
+ if(!adminToken||document.hidden||adminSyncBusy)return;
+ adminSyncBusy=true;
+ try{
+  const d=await call('/api/admin/me');
+  const previous=JSON.stringify(currentAdmin?.permissions||{});
+  currentAdmin=d.admin||currentAdmin;
+  if(JSON.stringify(currentAdmin?.permissions||{})!==previous)applyAdminAccess();
+  const active=adminSections.find(name=>$(name+'Section')&&!$(name+'Section').classList.contains('hidden'));
+  const focused=document.activeElement;
+  const editing=focused&&(['INPUT','TEXTAREA','SELECT'].includes(focused.tagName))&&!focused.readOnly&&!focused.disabled;
+  const modalOpen=Array.from(document.querySelectorAll('[role="dialog"],.modal')).some(node=>!node.hidden&&!node.classList.contains('hidden'));
+  if(active&&!editing&&!modalOpen){
+   const refreshers={ads:loadAds,offices:loadOffices,banner:loadBanner,popups:loadPopups,referrals:loadReferrals,supportChat:loadSupportChats,users:loadUsers,duplicateAccounts:loadDuplicateAccounts,notifications:()=>{loadAdminNotifications();loadAdminEventNotifications()},contactLeads:loadContactLeads,exchangeRateNotifications:loadExchangeRateNotificationSettings,businessAccounts:()=>{loadBusinessCodes();loadBusinessAccounts()},accountDowngradeRequests:loadAccountDowngradeRequests,market:loadMarket,reverseRequests:loadAdminReverseRequests,extras:loadExtras,ai:loadAiActivity,features:loadFeatures,claddingPrices:loadCladdingPrices,complaints:loadComplaints,stats:loadStats,maintenance:loadMaintenance,audit:loadAudit,releases:loadReleases,employees:loadEmployees};
+   if(refreshers[active]&&(!currentAdmin?.isEmployee||canEmployee(active)))await refreshers[active]();
+  }
+ }catch(e){/* الشبكة المؤقتة لا تُخرج المستخدم من الجلسة */}
+ finally{adminSyncBusy=false}
+}
+setInterval(syncAdminWorkspace,20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncAdminWorkspace()});
 
 if(adminToken){call('/api/admin/me').then(d=>{currentAdmin=d.admin;showAdmin()}).catch(()=>{adminToken='';currentAdmin=null;sessionStorage.removeItem('aqari_admin_token');showLogin()})}else showLogin();
 </script></body></html>
