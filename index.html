@@ -848,6 +848,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
 @media(max-width:370px){.topbar .topbar-brand{font-size:13px;letter-spacing:1.4px}.top-actions{gap:3px}}
 </style>
 
+<link rel="stylesheet" href="./co-broking.css?v=1">
 </head>
 <body>
 <div id="snow-container" aria-hidden="true"></div>
@@ -862,6 +863,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
   <button data-page="chat"><span class="ico">✧</span>المساعد الذكي</button>
     <button data-page="agencies"><span class="ico">▦</span>دليل المكاتب</button>
   <button data-page="reverseRequests"><span class="ico">🤝</span>اطلب… وخليهم يتنافسوا</button>
+  <button data-page="coBroking"><span class="ico">⇄</span>شبكة التحالفات العقارية</button>
   <button data-page="notifications"><span class="ico">🔔</span>الإشعارات <span id="siteNotificationBadge" class="status off" style="display:none;margin-right:auto">0</span></button>
   <button data-page="publish"><span class="ico">⌂</span>السوق العقاري</button>
   <button class="nav-group-toggle" type="button" id="toolsNavToggle" aria-expanded="false" aria-controls="toolsNavGroup"><span class="nav-group-title">كل الأدوات</span><span class="nav-group-chevron" aria-hidden="true">⌄</span></button>
@@ -1504,6 +1506,78 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
     <p id="appReleaseNotes" style="color:#c5c0b6;font-size:12px;line-height:1.9;white-space:pre-wrap;margin:12px auto 0;max-width:520px"></p>
    </div>
   </section>
+
+  <section class="page" id="coBroking">
+   <div class="cb-hero">
+    <div class="cb-kicker">AQARI AI · PRIVATE CO-BROKING NETWORK</div>
+    <h1>شبكة التحالفات العقارية</h1>
+    <p>شبكة مهنية مغلقة للمكاتب العقارية السورية لتبادل فرص البيع والإيجار وطلب التعاون، مع إخفاء بيانات التواصل حتى قبول الشراكة وتأكيد اتفاق العمولة من الطرفين.</p>
+    <div class="cb-private-note"><span>🔒</span> لا نعرض رقم مالك العقار أو موقعه الدقيق. التواصل الذي يظهر بعد التأكيد هو رقم المكتب المتعاون فقط.</div>
+   </div>
+   <div id="cbLoginGate" class="cb-gate" hidden>
+    <h2>الدخول إلى شبكة المكاتب</h2>
+    <p>الشبكة متاحة للمكاتب التي سجلت الدخول بحساب تجاري مفعّل.</p>
+    <button class="cb-btn primary" type="button" onclick="openAuthModal('login')">تسجيل الدخول</button>
+   </div>
+   <div id="cbBusinessGate" class="cb-gate" hidden>
+    <h2>تفعيل الحساب التجاري مطلوب</h2>
+    <p>هذه الشبكة مخصصة للمكاتب العقارية ذات الحساب التجاري المفعّل.</p>
+    <button class="cb-btn primary" type="button" onclick="go('profile')">الانتقال إلى الملف الشخصي</button>
+   </div>
+   <div id="cbApp" hidden>
+    <div class="cb-tabs" role="tablist" aria-label="أقسام شبكة التحالفات">
+     <button class="active" type="button" data-cb-tab="network" onclick="cbSwitchTab('network')">استكشاف العقارات</button>
+     <button type="button" data-cb-tab="mine" onclick="cbSwitchTab('mine')">عقارات مكتبي</button>
+     <button type="button" data-cb-tab="requests" onclick="cbSwitchTab('requests')">طلبات الشراكة</button>
+     <button type="button" data-cb-tab="add" onclick="cbSwitchTab('add')">إدراج عقار</button>
+    </div>
+    <div id="cbNotice" class="cb-muted" role="status" aria-live="polite" style="margin:0 0 12px"></div>
+    <div data-cb-view="network">
+     <div class="cb-panel" style="margin-bottom:16px">
+      <h3>البحث في الشبكة المغلقة</h3>
+      <div class="cb-filters">
+       <div class="cb-field"><label for="cbFilterGovernorate">المحافظة</label><input id="cbFilterGovernorate" placeholder="مثلاً: حماة"></div>
+       <div class="cb-field"><label for="cbFilterCity">المدينة</label><input id="cbFilterCity" placeholder="المدينة"></div>
+       <div class="cb-field"><label for="cbFilterType">نوع العقار</label><select id="cbFilterType"><option value="">كل الأنواع</option><option>شقة سكنية</option><option>منزل</option><option>أرض</option><option>محل تجاري</option><option>مكتب</option><option>مستودع</option><option>فيلا</option><option>أخرى</option></select></div>
+       <div class="cb-field"><label for="cbFilterDeal">نوع العملية</label><select id="cbFilterDeal"><option value="">بيع وإيجار</option><option value="sale">بيع</option><option value="rent">إيجار</option></select></div>
+      </div>
+      <div class="cb-form-actions"><button class="cb-btn primary" type="button" onclick="cbApplyFilters()">بحث</button><button class="cb-btn subtle" type="button" onclick="cbRefresh()">تحديث</button></div>
+     </div>
+     <div id="cbNetworkList"></div>
+    </div>
+    <div data-cb-view="mine" hidden>
+     <div class="cb-panel" style="margin-bottom:16px"><h3>العقارات المدرجة من مكتبي</h3><p class="cb-muted">يمكنك إيقاف ظهور العقار مؤقتاً أو إغلاقه عند انتهاء الفرصة.</p><button class="cb-btn subtle" type="button" onclick="cbRefresh()">تحديث القائمة</button></div>
+     <div id="cbMineList"></div>
+    </div>
+    <div data-cb-view="requests" hidden>
+     <div class="cb-panel" style="margin-bottom:16px"><h3>إدارة طلبات الشراكة</h3><p class="cb-muted">يظهر رقم المكتب المقابل بعد موافقة صاحب العقار وتأكيد الطرف الآخر لاتفاق العمولة.</p><button class="cb-btn subtle" type="button" onclick="cbRefresh()">تحديث الطلبات</button></div>
+     <div id="cbRequestsList"></div>
+    </div>
+    <div data-cb-view="add" hidden>
+     <form class="cb-panel" id="cbPropertyForm">
+      <h3>إدراج عقار في شبكة التحالفات</h3>
+      <p class="cb-muted">أدخل المنطقة التقريبية والمواصفات العامة فقط. لا تكتب اسم المالك أو رقم هاتفه أو عنوانه الدقيق.</p>
+      <div class="cb-form-grid">
+       <div class="cb-field"><label for="cbTitle">عنوان مختصر للعقار *</label><input id="cbTitle" maxlength="180" required placeholder="مثلاً: شقة سكنية بإطلالة مفتوحة"></div>
+       <div class="cb-field"><label for="cbOfficeName">اسم المكتب الظاهر *</label><input id="cbOfficeName" maxlength="140" required placeholder="اسم المكتب العقاري"></div>
+       <div class="cb-field"><label for="cbPropertyType">نوع العقار *</label><select id="cbPropertyType" required><option value="">اختر النوع</option><option>شقة سكنية</option><option>منزل</option><option>أرض</option><option>محل تجاري</option><option>مكتب</option><option>مستودع</option><option>فيلا</option><option>أخرى</option></select></div>
+       <div class="cb-field"><label for="cbDealType">نوع العملية *</label><select id="cbDealType" required><option value="sale">بيع</option><option value="rent">إيجار</option></select></div>
+       <div class="cb-field"><label for="cbGovernorate">المحافظة *</label><input id="cbGovernorate" required maxlength="80" placeholder="المحافظة"></div>
+       <div class="cb-field"><label for="cbCity">المدينة *</label><input id="cbCity" required maxlength="100" placeholder="المدينة"></div>
+       <div class="cb-field"><label for="cbArea">المنطقة التقريبية *</label><input id="cbArea" required maxlength="120" placeholder="الحي أو المنطقة فقط"></div>
+       <div class="cb-field"><label for="cbAreaM2">المساحة بالمتر *</label><input id="cbAreaM2" type="number" min="1" step="0.01" required></div>
+       <div class="cb-field"><label for="cbBedrooms">عدد الغرف</label><input id="cbBedrooms" type="number" min="0" max="50"></div>
+       <div class="cb-field"><label for="cbBathrooms">عدد الحمامات</label><input id="cbBathrooms" type="number" min="0" max="30"></div>
+       <div class="cb-field"><label for="cbPrice">السعر (اختياري)</label><input id="cbPrice" type="number" min="0" step="0.01"></div>
+       <div class="cb-field"><label for="cbCurrency">العملة عند إدخال السعر</label><select id="cbCurrency"><option value="">اختر العملة</option><option value="SYP_NEW">ليرة سورية جديدة</option><option value="SYP_OLD">ليرة سورية قديمة</option></select></div>
+       <div class="cb-field"><label for="cbCommission">العمولة المتفق عليها إجمالاً % (اختياري)</label><input id="cbCommission" type="number" min="0" max="100" step="0.01" placeholder="تُناقش لاحقاً"></div>
+       <div class="cb-field" style="grid-column:1/-1"><label for="cbDetails">المواصفات والتفاصيل العامة</label><textarea id="cbDetails" maxlength="1800" placeholder="المواصفات، الإكساء، الطابق، الخدمات... دون معلومات تكشف هوية المالك أو الموقع الدقيق"></textarea></div>
+      </div>
+      <div class="cb-form-actions"><button class="cb-btn primary" id="cbCreateButton" type="submit">إدراج العقار</button><button class="cb-btn subtle" type="reset">مسح الحقول</button></div>
+     </form>
+    </div>
+   </div>
+  </section>
  </div>
  <footer class="site-credit">صُمّم وطُوّر بواسطة <strong>شركة شام العقارية</strong> — سوريا، حماة</footer>
 </main>
@@ -1609,7 +1683,7 @@ async function loadLatestAppRelease(){
   notesNode.textContent=release.notes||release.title||'';
  }catch(error){console.info('لا يوجد إصدار APK أحدث منشور؛ سيبقى رابط النسخة الحالية متاحاً.',error.message)}
 }
-const titles={notifications:'مركز الإشعارات',privacy:'سياسة الخصوصية',terms:'سياسة الاستخدام',referral:'شارك واربح',home:'الرئيسية / لوحة التحكم',chat:'المساعد الذكي',agencies:'دليل المكاتب العقارية',reverseRequests:'اطلب… وخليهم يتنافسوا',publish:'السوق العقاري',legaltools:'الأدوات العقارية القانونية',tools:'مركز الأدوات',card:'بطاقة العقار',compare:'مقارنة العقارات',calculator:'حاسبة التكاليف',cladding:'حاسبة الإكساء',shares:'حاسبة الأسهم',checklist:'قائمة الفحص',adgen:'كاتب الإعلانات',whatsappOffers:'منسّق عروض الواتساب',exchange:'سعر الصرف',profile:'تفضيلات العرض',contract:'مسودات العقود',myads:'إعلاناتكم',contact:'تواصل معنا',appdownload:'تحميل التطبيق عقاري AI'};
+const titles={coBroking:'شبكة التحالفات العقارية',notifications:'مركز الإشعارات',privacy:'سياسة الخصوصية',terms:'سياسة الاستخدام',referral:'شارك واربح',home:'الرئيسية / لوحة التحكم',chat:'المساعد الذكي',agencies:'دليل المكاتب العقارية',reverseRequests:'اطلب… وخليهم يتنافسوا',publish:'السوق العقاري',legaltools:'الأدوات العقارية القانونية',tools:'مركز الأدوات',card:'بطاقة العقار',compare:'مقارنة العقارات',calculator:'حاسبة التكاليف',cladding:'حاسبة الإكساء',shares:'حاسبة الأسهم',checklist:'قائمة الفحص',adgen:'كاتب الإعلانات',whatsappOffers:'منسّق عروض الواتساب',exchange:'سعر الصرف',profile:'تفضيلات العرض',contract:'مسودات العقود',myads:'إعلاناتكم',contact:'تواصل معنا',appdownload:'تحميل التطبيق عقاري AI'};
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const api=async(path,options={})=>{
  const user=(()=>{try{return JSON.parse(localStorage.getItem('aqari_user')||'null')}catch{return null}})();
@@ -2311,7 +2385,7 @@ async function markReverseNotificationRead(id){
  catch(error){toast(error.message||'تعذر تحديث الإشعار');}
 }
 
-function go(id){if(id!=='home'&&!history.state?.aqariPageBackGuard){history.pushState({aqariPageBackGuard:true},'',location.href)}if(id==='reverseRequests')renderReverseAccessGate();applySiteFeatureState(id);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));if(id==='home'&&typeof window.showHomepageWelcome==='function')window.showHomepageWelcome();document.querySelectorAll('.nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.getElementById('crumb').textContent='عقاري AI / '+(titles[id]||id);document.getElementById('sidebar').classList.remove('open');document.body.classList.remove('sidebar-open');window.scrollTo(0,0);trackAqariVisit(id);if(id==='exchange')fetchLiraScopeRate();if(id==='agencies')loadAgencies();if(id==='reverseRequests')showReversePanel('default');if(id==='notifications')loadUserNotifications();if(id==='complaints')loadMyComplaints();if(id==='contact'){loadSupportChatThreads();if(supportChatPoll)clearInterval(supportChatPoll);supportChatPoll=setInterval(()=>{if(document.getElementById('contact')?.classList.contains('active'))loadSupportChatThreads()},8000)}else if(supportChatPoll){clearInterval(supportChatPoll);supportChatPoll=null;}if(id==='publish'&&renderMarketAccessGate()){loadMarketProperties();loadMyMarketListings();}if(id==='referral')loadReferralInfo();if(typeof maybeShowSitePopup==='function')maybeShowSitePopup(id)}
+function go(id){if(id!=='home'&&!history.state?.aqariPageBackGuard){history.pushState({aqariPageBackGuard:true},'',location.href)}if(id==='reverseRequests')renderReverseAccessGate();applySiteFeatureState(id);document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));if(id==='home'&&typeof window.showHomepageWelcome==='function')window.showHomepageWelcome();document.querySelectorAll('.nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===id));document.getElementById('crumb').textContent='عقاري AI / '+(titles[id]||id);document.getElementById('sidebar').classList.remove('open');document.body.classList.remove('sidebar-open');window.scrollTo(0,0);trackAqariVisit(id);if(id==='exchange')fetchLiraScopeRate();if(id==='agencies')loadAgencies();if(id==='reverseRequests')showReversePanel('default');if(id==='coBroking'&&typeof window.loadCoBroking==='function')window.loadCoBroking();if(id==='notifications')loadUserNotifications();if(id==='complaints')loadMyComplaints();if(id==='contact'){loadSupportChatThreads();if(supportChatPoll)clearInterval(supportChatPoll);supportChatPoll=setInterval(()=>{if(document.getElementById('contact')?.classList.contains('active'))loadSupportChatThreads()},8000)}else if(supportChatPoll){clearInterval(supportChatPoll);supportChatPoll=null;}if(id==='publish'&&renderMarketAccessGate()){loadMarketProperties();loadMyMarketListings();}if(id==='referral')loadReferralInfo();if(typeof maybeShowSitePopup==='function')maybeShowSitePopup(id)}
 
 window.addEventListener('popstate',()=>{const activePage=document.querySelector('.page.active');if(activePage&&activePage.id!=='home')go('home')});
 
@@ -2460,7 +2534,8 @@ async function loadAgencies(force=false){
 function filterAgencies(){const q=(document.getElementById('agencySearch')?.value||'').trim().toLocaleLowerCase('ar');const cards=[...document.querySelectorAll('#agencyList .agency-card')];let shown=0;cards.forEach(card=>{const match=(card.dataset.search||'').includes(q);card.style.display=match?'':'none';if(match)shown++});const count=document.getElementById('agencyCount');if(count&&document.getElementById('agencyList')?.dataset.loaded==='1')count.textContent=q?shown+' نتيجة':cards.length+' مكتب';let empty=document.getElementById('agencyNoResults');if(!shown&&cards.length){if(!empty){empty=document.createElement('div');empty.id='agencyNoResults';empty.className='agency-state';empty.textContent='ما لقينا مكاتب مطابقة لبحثك. جرّب اسم أو منطقة مختلفة.';document.getElementById('agencyList').append(empty)}empty.style.display='flex'}else if(empty)empty.style.display='none'}
 function updateCard(){let pairs=[['cTitle','pTitle'],['cArea','pArea'],['cPrice','pPrice'],['cDesc','pDesc']];pairs.forEach(([a,b])=>document.getElementById(b).textContent=document.getElementById(a).value);document.getElementById('pSize').textContent=(document.getElementById('cSize').value||'—')+' م²';document.getElementById('pRooms').textContent=(document.getElementById('cRooms').value||'—')+' غرف';document.getElementById('pPhone').textContent='للتواصل: '+(document.getElementById('cPhone').value||'—')}
 function previewUpload(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{let p=document.getElementById('cardPhoto');p.style.backgroundImage=`url(${r.result})`;p.style.backgroundSize='cover';p.textContent=''};r.readAsDataURL(f)}
-function printCard(){let content=document.getElementById('cardPreview').outerHTML,w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة للطباعة');return}w.document.write('<html lang="ar" dir="rtl"><meta charset="utf-8"><title>بطاقة العقار</title><body style="font-family:Tahoma;background:#fff;padding:25px">'+content+'</body></html>');w.document.close();w.print()}
+function printCard(){let content=document.getElementById('cardPreview').outerHTML,w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة للطباعة');return}w.document.write('<html lang="ar" dir="rtl"><meta charset="utf-8"><title>بطاقة العقار</title><body style="font-family:Tahoma;background:#fff;padding:25px">'+content+'<script src="./co-broking.js?v=1"></script>
+</body></html>');w.document.close();w.print()}
 async function downloadCardImage(){const photo=document.getElementById('cardPhoto'),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),W=1200,H=1500,P=76;canvas.width=W;canvas.height=H;const bg=ctx.createLinearGradient(0,0,W,H);bg.addColorStop(0,'#20201d');bg.addColorStop(.48,'#111315');bg.addColorStop(1,'#080a0c');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);ctx.strokeStyle='#a98246';ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(24,24,W-48,H-48,34);ctx.stroke();const match=photo.style.backgroundImage.match(/url\(["']?(.*?)["']?\)/);if(match&&match[1]){try{const im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=match[1]});const scale=Math.max(W/im.width,610/im.height),sw=W/scale,sh=610/scale;ctx.save();ctx.beginPath();ctx.roundRect(42,42,W-84,610,26);ctx.clip();ctx.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,42,42,W-84,610);const shade=ctx.createLinearGradient(0,320,0,652);shade.addColorStop(0,'#0000');shade.addColorStop(1,'#050608e8');ctx.fillStyle=shade;ctx.fillRect(42,42,W-84,610);ctx.restore()}catch(e){}}ctx.direction='rtl';ctx.textAlign='right';const get=id=>document.getElementById(id)?.textContent?.trim()||'—';ctx.fillStyle='#f0d49b';ctx.font='bold 26px Tahoma';ctx.fillText('عقاري AI  ·  مجموعة العقارات الراقية',W-P,710);ctx.fillStyle='#f4e8d0';ctx.font='bold 56px Tahoma';ctx.fillText(get('pTitle').slice(0,28),W-P,805);ctx.fillStyle='#b8ad9a';ctx.font='30px Tahoma';ctx.fillText(get('pArea'),W-P,865);ctx.fillStyle='#2b2114';ctx.beginPath();ctx.roundRect(P,910,W-2*P,108,18);ctx.fill();ctx.strokeStyle='#987342';ctx.stroke();ctx.fillStyle='#f0d49b';ctx.font='bold 49px Tahoma';ctx.fillText(get('pPrice'),W-P-28,978);[get('pSize'),get('pRooms')].forEach((s,i)=>{const x=W-P-i*350;ctx.fillStyle='#171a1c';ctx.beginPath();ctx.roundRect(x-310,1042,310,82,16);ctx.fill();ctx.strokeStyle='#59472b';ctx.stroke();ctx.fillStyle='#e6d8bf';ctx.font='bold 27px Tahoma';ctx.fillText(s,x-22,1093)});ctx.fillStyle='#d1c6b4';ctx.font='26px Tahoma';let y=1205,line='';for(const word of get('pDesc').split(/\s+/)){const t=line?line+' '+word:word;if(ctx.measureText(t).width>W-2*P){ctx.fillText(line,W-P,y);line=word;y+=42;if(y>1340)break}else line=t}if(line&&y<1340)ctx.fillText(line,W-P,y);ctx.strokeStyle='#70562f';ctx.beginPath();ctx.moveTo(P,1380);ctx.lineTo(W-P,1380);ctx.stroke();ctx.fillStyle='#f0d49b';ctx.font='bold 25px Tahoma';ctx.fillText(get('pPhone'),W-P,1430);const link=document.createElement('a');link.download='aqari-luxury-property-card.png';link.href=canvas.toDataURL('image/png');link.click();toast('تم حفظ البطاقة الفاخرة كصورة PNG')}
 function compare(){const ap=Number(document.getElementById('aPrice').value),aa=Number(document.getElementById('aArea').value),bp=Number(document.getElementById('bPrice').value),ba=Number(document.getElementById('bArea').value);if(ap<=0||aa<=0||bp<=0||ba<=0){toast('أدخل السعر والمساحة بشكل صحيح');return}const x=ap/aa,y=bp/ba,best=x<y?(document.getElementById('aName').value||'الخيار الأول'):(document.getElementById('bName').value||'الخيار الثاني');const r=document.getElementById('compareResult');r.style.display='block';r.textContent=(document.getElementById('aName').value||'الخيار الأول')+': '+Math.round(x).toLocaleString('en-US')+' $ / م² — '+(document.getElementById('bName').value||'الخيار الثاني')+': '+Math.round(y).toLocaleString('en-US')+' $ / م² — الأقل قيمة لكل متر: '+best+'. لا تعتمد على السعر وحده؛ قارن الموقع والحالة القانونية وجودة البناء أيضاً.'}
 function calculate(){let a=+document.getElementById('calcArea').value,r=+document.getElementById('calcRate').value,e=+document.getElementById('calcExtra').value;if(a<=0||r<0||e<0){toast('تأكد من صحة الأرقام');return}let base=a*r,total=base*(1+e/100),el=document.getElementById('calcResult');el.style.display='block';el.innerHTML=`التكلفة الأساسية: <b>$${Math.round(base).toLocaleString('en-US')}</b><br>الاحتياط (${e}%): <b>$${Math.round(total-base).toLocaleString('en-US')}</b><br>الإجمالي التقديري: <b>$${Math.round(total).toLocaleString('en-US')}</b>`}
