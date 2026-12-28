@@ -91,23 +91,23 @@ async function cbApplyFilters(){
 }
 async function cbSendRequest(id){
  const box=$('cbmsg-'+id);const message=box?box.value:'';
- try{const d=await api('/api/co-broking/properties/'+id+'/requests',{method:'POST',body:JSON.stringify({message})});notice(d.message||'تم إرسال الطلب.');await cbRefresh();}
+ try{const d=await apiOnce('/api/co-broking/properties/'+id+'/requests',{method:'POST',body:JSON.stringify({message})});notice(d.message||'تم إرسال الطلب.');await cbRefresh();}
  catch(e){notice(e.message||'تعذر إرسال طلب الشراكة.');}
 }
 async function cbChangeStatus(id,status){
- try{await api('/api/co-broking/properties/'+id+'/status',{method:'PATCH',body:JSON.stringify({status})});notice('تم تحديث حالة العقار.');await cbRefresh();}
+ try{await apiOnce('/api/co-broking/properties/'+id+'/status',{method:'PATCH',body:JSON.stringify({status})});notice('تم تحديث حالة العقار.');await cbRefresh();}
  catch(e){notice(e.message||'تعذر تحديث حالة العقار.');await cbRefresh();}
 }
 async function cbDecision(id,decision){
  try{
   const share=$('cbshare-'+id);
   const body={decision};if(decision==='accept')body.requesterSharePercent=Number(share?.value??50);
-  const d=await api('/api/co-broking/requests/'+id+'/decision',{method:'POST',body:JSON.stringify(body)});
+  const d=await apiOnce('/api/co-broking/requests/'+id+'/decision',{method:'POST',body:JSON.stringify(body)});
   notice(d.message||'تم تحديث الطلب.');await cbRefresh();
  }catch(e){notice(e.message||'تعذر تنفيذ القرار.');}
 }
 async function cbConfirm(id){
- try{const d=await api('/api/co-broking/requests/'+id+'/confirm',{method:'POST',body:JSON.stringify({})});notice(d.message||'تم تأكيد الاتفاق.');await cbRefresh();}
+ try{const d=await apiOnce('/api/co-broking/requests/'+id+'/confirm',{method:'POST',body:JSON.stringify({})});notice(d.message||'تم تأكيد الاتفاق.');await cbRefresh();}
  catch(e){notice(e.message||'تعذر تأكيد الاتفاق.');}
 }
 async function cbCreateProperty(event){
@@ -122,7 +122,7 @@ async function cbCreateProperty(event){
  };
  const btn=$('cbCreateButton');if(btn)btn.disabled=true;
  try{
-  const d=await api('/api/co-broking/properties',{method:'POST',body:JSON.stringify(body)});
+  const d=await apiOnce('/api/co-broking/properties',{method:'POST',body:JSON.stringify(body)});
   notice(d.message||'تم إدراج العقار.');$('cbPropertyForm')?.reset();cbSwitchTab('mine');await cbRefresh();
  }catch(e){notice(e.message||'تعذر إدراج العقار.');}
  finally{if(btn)btn.disabled=false;}
