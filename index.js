@@ -1729,26 +1729,40 @@ async function ensureAdminAuditSchema() {
 }
 function auditSafeDetails(body) {
  if(!body||typeof body!=='object'||Array.isArray(body))return {};
- const blocked=/pass(word)?|token|secret|authorization|cookie|phone|mobile|email|address|content|message|sdp|ice|subscription|private|api.?key|otp|code/i,out={};
- for(const [key,raw] of Object.entries(body).slice(0,24)){if(blocked.test(key)||raw==null)continue;if(typeof raw==='string')out[key]=raw.slice(0,180);else if(typeof raw==='number'||typeof raw==='boolean')out[key]=raw;else if(Array.isArray(raw))out[key]='[قائمة: '+raw.length+' عناصر]';else if(typeof raw==='object')out[key]='[بيانات مركبة]';}
+ const blocked=/(^|_)(password|pass|token|secret|authorization|cookie|sdp|ice|private_key|api_key|otp)(_|$)/i,out={};
+ const clean=(value,depth=0)=>{
+  if(value==null)return value;
+  if(typeof value==='string')return value.slice(0,5000);
+  if(typeof value==='number'||typeof value==='boolean')return value;
+  if(depth>=2)return '[بيانات متداخلة]';
+  if(Array.isArray(value))return value.slice(0,20).map(v=>clean(v,depth+1));
+  if(typeof value==='object'){const obj={};for(const [k,v] of Object.entries(value).slice(0,30)){if(blocked.test(k))continue;obj[k]=clean(v,depth+1);}return obj;}
+  return String(value).slice(0,500);
+ };
+ for(const [key,value] of Object.entries(body).slice(0,40)){if(blocked.test(key)||value==null)continue;out[key]=clean(value);}
  return out;
 }
 app.use('/api/admin',(req,res,next)=>{
  if(req.path==='/login'||req.path==='/me'||req.path==='/audit'||req.path==='/audit/accounts'||!req.headers.authorization)return next();
  res.on('finish',async()=>{
   if(res.statusCode>=400||!['POST','PUT','PATCH','DELETE'].includes(String(req.method).toUpperCase()))return;
-  try{await ensureAdminAuditSchema();const actor=req.adminUser||{},username=actor.username||ADMIN_USERNAME||'site-admin',role=actor.role==='employee'?'employee':'owner',displayName=actor.displayName||(role==='owner'?'مالك المنصة':username),section=resolveAdminSection(req.path)||(req.path.startsWith('/employees')?'employees':'general'),operation=resolveAdminOperation(req),details=auditSafeDetails(req.body);
-   const targetUserMatch=String(req.path||'').match(/^\\/users\\/(\\d+)\\/(?:status|business)$/)||String(req.path||'').match(/^\\/business-accounts\\/(\\d+)\\/control$/);
-   if(targetUserMatch){const target=await pool.query('SELECT id,name,phone,is_business_account FROM users WHERE id=$1',[Number(targetUserMatch[1])]);if(target.rowCount)details.target_user={id:target.rows[0].id,name:target.rows[0].name||'غير مسجل',phone:target.rows[0].phone||'غير مسجل',account_type:target.rows[0].is_business_account?'تجاري':'شخصي'};}
-   const supportReplyMatch=String(req.path||'').match(/^\\/support-chats\\/(\\d+)\\/reply$/);
-   if(supportReplyMatch){details.reply_text=String(req.body?.message||'').trim().slice(0,5000);details.reply_thread_id=Number(supportReplyMatch[1]);const thread=await pool.query('SELECT t.id,t.user_phone,u.id AS user_id,u.name FROM aqari_support_chat_threads t LEFT JOIN users u ON u.phone=t.user_phone WHERE t.id=$1',[Number(supportReplyMatch[1])]);if(thread.rowCount)details.target_user={id:thread.rows[0].user_id||null,name:thread.rows[0].name||'غير مسجل',phone:thread.rows[0].user_phone||'غير مسجل'};}
-   const complaintMatch=String(req.path||'').match(/^\\/complaints\\/(\\d+)$/);
-   if(complaintMatch){if(Object.prototype.hasOwnProperty.call(req.body||{},'admin_reply'))details.reply_text=String(req.body.admin_reply||'').trim().slice(0,5000);const c=await pool.query(\"SELECT c.id,c.phone,u.id AS user_id,u.name,u.phone AS user_phone FROM site_complaints c LEFT JOIN LATERAL (SELECT id,name,phone FROM users WHERE RIGHT(REGEXP_REPLACE(COALESCE(phone,''),'[^0-9]','','g'),9)=RIGHT(REGEXP_REPLACE(COALESCE(c.phone,''),'[^0-9]','','g'),9) ORDER BY id DESC LIMIT 1) u ON TRUE WHERE c.id=$1\",[Number(complaintMatch[1])]);if(c.rowCount)details.target_user={id:c.rows[0].user_id||null,name:c.rows[0].name||'غير مسجل',phone:c.rows[0].user_phone||c.rows[0].phone||'غير مسجل'};}
-   await pool.query('INSERT INTO admin_audit_logs(action,method,route,status_code,ip_address,admin_username,actor_role,admin_employee_id,admin_display_name,section_key,operation_key,details) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb)',[req.method+' '+req.path,req.method,'/api/admin'+req.path,res.statusCode,requestIp(req),username,role,actor.id||null,displayName,section,operation,JSON.stringify(details)]);
+  try{
+   await ensureAdminAuditSchema();
+   const actor=req.adminUser||{},username=actor.username||ADMIN_USERNAME||'site-admin',role=actor.role==='employee'?'employee':'owner',displayName=actor.displayName||(role==='owner'?'مالك المنصة':username),section=resolveAdminSection(req.path)||(req.path.startsWith('/employees')?'employees':'general'),operation=resolveAdminOperation(req),details={...auditSafeDetails(req.body),...(req.auditDetails||{})};
+   const path=String(req.path||'');
+   const userMatch=path.match(/^\\/(?:users|business-accounts)\\/(\\d+)(?:\\/(?:status|business|control))?$/);
+   if(userMatch){const target=await pool.query('SELECT id,name,phone,is_business_account FROM users WHERE id=$1',[Number(userMatch[1])]);if(target.rowCount)details.target_user={id:target.rows[0].id,name:target.rows[0].name||'غير مسجل',phone:target.rows[0].phone||'غير مسجل',account_type:target.rows[0].is_business_account?'تجاري':'شخصي'};}
+   const supportMatch=path.match(/^\\/support-chats\\/(\\d+)\\/reply$/);
+   if(supportMatch){details.reply_text=String(req.body?.message||'').trim().slice(0,5000);details.reply_thread_id=Number(supportMatch[1]);const t=await pool.query('SELECT t.id,t.user_phone,u.id AS user_id,u.name FROM aqari_support_chat_threads t LEFT JOIN users u ON u.phone=t.user_phone WHERE t.id=$1',[Number(supportMatch[1])]);if(t.rowCount)details.target_user={id:t.rows[0].user_id||null,name:t.rows[0].name||'غير مسجل',phone:t.rows[0].user_phone||'غير مسجل'};}
+   const complaintMatch=path.match(/^\\/complaints\\/(\\d+)$/);
+   if(complaintMatch){if(Object.prototype.hasOwnProperty.call(req.body||{},'admin_reply'))details.reply_text=String(req.body.admin_reply||'').trim().slice(0,5000);const c=await pool.query("SELECT c.id,c.phone,u.id AS user_id,u.name,u.phone AS user_phone FROM site_complaints c LEFT JOIN LATERAL (SELECT id,name,phone FROM users WHERE RIGHT(REGEXP_REPLACE(COALESCE(phone,''),'[^0-9]','','g'),9)=RIGHT(REGEXP_REPLACE(COALESCE(c.phone,''),'[^0-9]','','g'),9) ORDER BY id DESC LIMIT 1) u ON TRUE WHERE c.id=$1",[Number(complaintMatch[1])]);if(c.rowCount)details.target_user={id:c.rows[0].user_id||null,name:c.rows[0].name||'غير مسجل',phone:c.rows[0].user_phone||c.rows[0].phone||'غير مسجل'};}
+   if(path==='/business-codes'&&req.method==='POST'&&!details.generated_code){const c=await pool.query('SELECT id,code,duration_days,max_uses,used_count,active,expires_at FROM business_activation_codes ORDER BY id DESC LIMIT 1');if(c.rowCount)details.generated_code=c.rows[0];}
+   const routeLabel=path.replace(/^\\//,'').split('/').filter(Boolean).join('/');
+   details.audit_summary=details.audit_summary||({ 'business-codes':'إدارة أكواد تفعيل الحسابات التجارية','business-accounts':'إدارة الحسابات التجارية','users':'إدارة المستخدمين','support-chats':'محادثات الدعم','complaints':'الشكاوى والمقترحات','notifications':'الإشعارات','ads':'الإعلانات','agencies':'المكاتب العقارية','market':'السوق العقاري','releases':'إصدارات التطبيق','employees':'حسابات الموظفين' }[routeLabel.split('/')[0]]||'تنفيذ عملية إدارية')+' · '+req.method+' · '+routeLabel;
+   await pool.query('INSERT INTO admin_audit_logs(action,method,route,status_code,ip_address,admin_username,actor_role,admin_employee_id,admin_display_name,section_key,operation_key,details) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb)',[req.method+' '+path,req.method,'/api/admin'+path,res.statusCode,requestIp(req),username,role,actor.id||null,displayName,section,operation,JSON.stringify(details)]);
   }catch(error){console.error('Admin Audit Write Error:',error.message);}
  });next();
 });
-
 app.get('/aqari-web-push-sw.js', (_req, res) => {
   res.set('Content-Type', 'application/javascript; charset=utf-8');
   res.set('Service-Worker-Allowed', '/');
@@ -3445,6 +3459,7 @@ app.post('/api/admin/business-codes',requireAdmin,async(req,res)=>{
   const code='AQARI-'+crypto.randomBytes(5).toString('hex').toUpperCase();
   try{
     const r=await pool.query("INSERT INTO business_activation_codes(code,duration_days,max_uses,expires_at) VALUES($1,$2,$3,NOW()+($4::int*INTERVAL '1 day')) RETURNING id,code,duration_days,max_uses,used_count,active,expires_at,created_at",[code,duration,maxUses,validity]);
+    req.auditDetails={generated_code:r.rows[0],audit_summary:'إنشاء كود تفعيل تجاري '+r.rows[0].code+' لمدة '+duration+' يوم، صالح '+validity+' يوم، وعدد استخدامات '+maxUses};
     res.status(201).json({success:true,code:r.rows[0]});
   }catch(error){console.error('Business Code Create Error:',error.message);if(error.code==='23505')return res.status(409).json({error:'حدث تطابق نادر للكود، أعد المحاولة لتوليد كود آخر'});res.status(500).json({error:'تعذر إنشاء كود التفعيل'});}
 });
