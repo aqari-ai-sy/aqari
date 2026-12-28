@@ -3177,6 +3177,18 @@ app.post('/api/admin/ai-controls',requireAdmin,async(req,res)=>{
   res.json({success:true,controls:value,message:'تم حفظ صلاحيات مهام الذكاء الاصطناعي'});
  }catch(error){console.error('Admin AI Controls Error:',error.message);res.status(500).json({error:'تعذر حفظ صلاحيات الذكاء الاصطناعي'});}
 });
+app.post('/api/admin/audit/event',requireAdmin,async(req,res)=>{
+ try{
+  await ensureAdminAuditSchema();
+  const actor=req.adminUser||{};
+  const section=String(req.body?.section||'general').slice(0,80);
+  const eventType=String(req.body?.event_type||'activity').slice(0,80);
+  const label=String(req.body?.label||'نشاط داخل لوحة الإدارة').slice(0,240);
+  const details=auditSafeDetails(req.body?.details||{});
+  await pool.query('INSERT INTO admin_audit_logs(action,method,route,status_code,ip_address,admin_username,actor_role,admin_employee_id,admin_display_name,section_key,operation_key,details) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb)',[label,'EVENT','/admin-ui/'+section,200,requestIp(req),actor.username||ADMIN_USERNAME||'site-admin',actor.role==='employee'?'employee':'owner',actor.id||null,actor.displayName||(actor.role==='employee'?actor.username:'مالك لوحة الإدارة'),section,eventType,JSON.stringify({event_type:eventType,label,...details})]);
+  res.json({success:true});
+ }catch(error){console.error('Admin Audit Event Error:',error.message);res.status(500).json({error:'تعذر تسجيل النشاط'});}
+});
 app.get('/api/admin/audit/accounts',requireAdmin,requireOwnerAdmin,async(_req,res)=>{
  try{await ensureAdminAuditSchema();const r=await pool.query("SELECT admin_username,MAX(admin_display_name) AS display_name,MAX(actor_role) AS actor_role,COUNT(*)::int AS operation_count,MAX(created_at) AS last_activity FROM admin_audit_logs GROUP BY admin_username ORDER BY last_activity DESC");res.set('Cache-Control','no-store');res.json({success:true,accounts:r.rows});}
  catch(error){console.error('Admin Audit Accounts Error:',error.message);res.status(500).json({error:'تعذر تحميل حسابات سجل العمليات'});}
