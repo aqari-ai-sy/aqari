@@ -15,7 +15,7 @@ const notice=(message)=>{const e=$('cbNotice');if(e)e.textContent=message||'';};
 async function cbLoad(){
  const user=currentUser();
  if(!user||!user.token){show('cbLoginGate',true);show('cbApp',false);return;}
- show('cbLoginGate',false);show('cbApp',true);notice('جارٍ تحميل بيانات الشبكة...');
+ show('cbLoginGate',false);show('cbBusinessGate',false);show('cbApp',true);notice('جارٍ تحميل بيانات الشبكة...');
  try{
   const [network,mine,requests]=await Promise.all([
    api('/api/co-broking/properties'),api('/api/co-broking/mine'),api('/api/co-broking/requests')
@@ -25,7 +25,7 @@ async function cbLoad(){
  }catch(error){
   notice(error.message||'تعذر تحميل الشبكة.');
   if(error.code==='BUSINESS_ACTIVATION_REQUIRED'){
-   const gate=$('cbBusinessGate');if(gate){gate.hidden=false;gate.textContent=error.message;}
+   show('cbApp',false);const gate=$('cbBusinessGate');if(gate){gate.hidden=false;gate.textContent=error.message;}
   }
  }
 }
