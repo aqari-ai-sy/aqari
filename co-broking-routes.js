@@ -35,6 +35,7 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
     await pool.query(\`CREATE INDEX IF NOT EXISTS aqari_cobroking_requests_owner_idx ON aqari_cobroking_requests (status, created_at DESC)\`);
     await pool.query(\`CREATE INDEX IF NOT EXISTS aqari_cobroking_requests_requester_idx ON aqari_cobroking_requests (requester_phone, created_at DESC)\`);
   })();
+  schemaReady.catch(error => console.error('[Co-Broking] Schema initialization failed:', error.message));
 
   const clean = (v,max) => String(v == null ? '' : v).trim().slice(0,max);
   const idOf = v => { const n=Number(v); return Number.isSafeInteger(n)&&n>0?n:null; };
@@ -151,8 +152,8 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
     try {
       await schemaReady;
       const r=await pool.query(\`
-        SELECT q.id,q.property_id,q.requester_phone,q.message,q.status,q.owner_share_percent,q.requester_share_percent,
-          q.owner_confirmed_at,q.requester_confirmed_at,q.created_at,p.title AS property_title,p.owner_phone,
+        SELECT q.id,q.property_id,q.message,q.status,q.owner_share_percent,q.requester_share_percent,
+          q.owner_confirmed_at,q.requester_confirmed_at,q.created_at,p.title AS property_title,
           p.office_name AS owner_office,p.governorate,p.city,p.area,requester.name AS requester_office_name,
           CASE WHEN q.owner_confirmed_at IS NOT NULL AND q.requester_confirmed_at IS NOT NULL
             THEN CASE WHEN p.owner_phone=$1 THEN q.requester_phone ELSE p.owner_phone END ELSE NULL END AS revealed_office_phone,
