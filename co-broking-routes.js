@@ -34,6 +34,7 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
     await pool.query(`CREATE INDEX IF NOT EXISTS aqari_cobroking_properties_owner_idx ON aqari_cobroking_properties (owner_phone, created_at DESC)`);
     await pool.query(`CREATE INDEX IF NOT EXISTS aqari_cobroking_requests_owner_idx ON aqari_cobroking_requests (status, created_at DESC)`);
     await pool.query(`CREATE INDEX IF NOT EXISTS aqari_cobroking_requests_requester_idx ON aqari_cobroking_requests (requester_phone, created_at DESC)`);
+    await pool.query('SELECT 1 FROM user_notifications LIMIT 0');
   })();
   schemaReady.catch(error => console.error('[Co-Broking] Schema initialization failed:', error.message));
 
@@ -140,6 +141,7 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
       if(exists.rowCount){await client.query('ROLLBACK');return res.status(409).json({success:false,error:'سبق أن أرسلت طلباً لهذا العقار.'});}
       const ins=await client.query("INSERT INTO aqari_cobroking_requests(property_id,requester_phone,message) VALUES($1,$2,$3) RETURNING id,status,created_at",[propertyId,req.authPhone,message]);
       await client.query('COMMIT');
+      await pool.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,target_page) VALUES($1,$2,$3,'co_broking_request','coBroking')",[p.rows[0].owner_phone,'طلب شراكة عقارية جديد','وصلك طلب شراكة جديد على أحد العقارات المدرجة في شبكة التحالفات.']).catch(e=>console.error('[Co-Broking] Request notification failed:',e.message));
       res.status(201).json({success:true,request:ins.rows[0],message:'تم إرسال طلب الشراكة إلى المكتب صاحب العقار.'});
     } catch(e) {
       if(client)await client.query('ROLLBACK').catch(()=>{});
@@ -185,6 +187,8 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
           WHERE q.id=$1 AND q.property_id=p.id AND p.owner_phone=$2 AND q.status='pending'
           RETURNING q.id,q.status`,[id,req.authPhone]);
       if(!r.rowCount)return res.status(404).json({success:false,error:'الطلب غير موجود أو تمت معالجته مسبقاً.'});
+      const recipient=await pool.query('SELECT requester_phone FROM aqari_cobroking_requests WHERE id=$1',[id]);
+      if(recipient.rowCount)await pool.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,target_page) VALUES($1,$2,$3,'co_broking_decision','coBroking')",[recipient.rows[0].requester_phone,decision==='accept'?'تم قبول طلب الشراكة':'تم رفض طلب الشراكة',decision==='accept'?'وافق المكتب صاحب العقار على الشراكة وحدد تقسيم العمولة. راجع الطلب لتأكيد الاتفاق.':'قام المكتب صاحب العقار برفض طلب الشراكة.']).catch(e=>console.error('[Co-Broking] Decision notification failed:',e.message));
       res.json({success:true,request:r.rows[0],message:decision==='accept'?'وافقت على الشراكة وأكدت حصة العمولة. بانتظار تأكيد المكتب الآخر.':'تم رفض طلب الشراكة.'});
     } catch(e){return fail(res,e,'decide request');}
   });
@@ -201,6 +205,8 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
         RETURNING q.id,q.status,q.owner_share_percent,q.requester_share_percent,q.owner_confirmed_at,q.requester_confirmed_at`,
         [id,req.authPhone]);
       if(!r.rowCount)return res.status(409).json({success:false,error:'لا يمكن تأكيد الاتفاق حالياً. تأكد أن المكتب صاحب العقار وافق أولاً.'});
+      const owner=await pool.query('SELECT p.owner_phone FROM aqari_cobroking_requests q JOIN aqari_cobroking_properties p ON p.id=q.property_id WHERE q.id=$1',[id]);
+      if(owner.rowCount)await pool.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,target_page) VALUES($1,$2,$3,'co_broking_confirmed','coBroking')",[owner.rows[0].owner_phone,'تم تأكيد اتفاق الشراكة','أكد المكتب المتعاون تقسيم العمولة. أصبحت بيانات المكتبين متاحة داخل طلب الشراكة.']).catch(e=>console.error('[Co-Broking] Confirmation notification failed:',e.message));
       res.json({success:true,request:r.rows[0],agreementConfirmed:true,message:'تم تأكيد اتفاق العمولة من الطرفين. أصبحت بيانات المكتب المقابل متاحة.'});
     } catch(e){return fail(res,e,'confirm agreement');}
   });
