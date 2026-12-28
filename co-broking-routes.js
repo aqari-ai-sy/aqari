@@ -102,7 +102,7 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
       let totalImageBytes=0;
       const invalidImage=images.some(item=>{
         const value=String(item||'');
-        const data=value.match(/^data:image\\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i);
+        const data=value.match(/^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i);
         if(data){const bytes=Buffer.from(data[1],'base64');totalImageBytes+=bytes.length;return !bytes.length||bytes.length>1500000;}
         try{return new URL(value).protocol!=='https:';}catch{return true;}
       });
