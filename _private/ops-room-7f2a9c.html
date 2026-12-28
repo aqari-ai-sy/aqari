@@ -1456,7 +1456,24 @@ async function loadMaintenance(){try{const d=await call('/api/admin/maintenance'
 $('refreshMaintenanceBtn').onclick=loadMaintenance;
 $('saveMaintenanceBtn').onclick=async()=>{try{const d=await call('/api/admin/maintenance',{method:'POST',body:JSON.stringify({enabled:$('maintenanceEnabled').checked,message:$('maintenanceMessage').value})});notice('maintenanceNotice',d.maintenance.enabled?'تم تفعيل وضع الصيانة.':'تم إيقاف وضع الصيانة.')}catch(e){notice('maintenanceNotice',e.message,true)}};
 let auditSelectedUsername='';
-function auditValueLabel(key){const labels={name:'الاسم',display_name:'الاسم الظاهر',title:'العنوان',version:'الإصدار',status:'الحالة',is_active:'حالة الحساب',enabled:'التفعيل',published:'النشر',price:'السعر',currency:'العملة',permissions:'الصلاحيات',reason:'السبب',description:'الوصف',type:'النوع',category:'التصنيف',id:'المعرّف',user_id:'معرّف المستخدم',property_id:'معرّف العقار',ad_id:'معرّف الإعلان'};return labels[key]||key}
+function auditValueLabel(key){const labels={name:'الاسم',display_name:'الاسم الظاهر',title:'العنوان',version:'الإصدار',status:'الحالة',is_active:'حالة الحساب',enabled:'التفعيل',published:'النشر',price:'السعر',currency:'العملة',permissions:'الصلاحيات',reason:'السبب',description:'الوصف',type:'النوع',category:'التصنيف',id:'المعرّف',user_id:'معرّف المستخدم',property_id:'معرّف العقار',ad_id:'معرّف الإعلان',action:'الإجراء',amount:'المدة',unit:'وحدة المدة',expires_at:'تاريخ الانتهاء',is_suspended:'حالة التعليق'};return labels[key]||key}
+function auditOperationDescription(x){
+ const route=String(x.route||'').replace(/^\\/api\\/admin\\/api\\/admin/,'/api/admin/');
+ const d=x.details&&typeof x.details==='object'?x.details:{};
+ const userStatus=route.match(/\\/users\\/(\\d+)\\/status/);
+ if(userStatus){
+  const id=userStatus[1],action=String(d.action||'');
+  if(action==='unblock')return 'فكّ تعليق/حظر حساب المستخدم رقم '+id وإعادة إتاحة دخوله.';
+  if(action==='ban')return 'حظر المستخدم رقم '+id بشكل دائم'+(d.reason?'؛ السبب: '+d.reason:'')+'.';
+  if(action==='suspend')return 'تعليق حساب المستخدم رقم '+id لمدة '+(d.amount||'')+' '+(({days:'يوم',hours:'ساعة',weeks:'أسبوع'})[d.unit]||d.unit||'')+(d.reason?'؛ السبب: '+d.reason:'')+'.';
+ }
+ const method=String(x.method||'').toUpperCase();
+ const verb=method==='DELETE'?'حذف':method==='POST'?'تنفيذ/إضافة':method==='PUT'||method==='PATCH'?'تعديل':'تنفيذ';
+ const path=route.replace(/^\\/api\\/admin\\//,'').split('?')[0];
+ const idMatch=path.match(/\\/(\\d+)(?:\\/|$)/);
+ const section=(x.section_key||'الإدارة');
+ return verb+' في قسم '+section+(idMatch?' للعنصر رقم '+idMatch[1]:'')+'.';
+}
 async function loadAudit(){
  const host=$('auditList'),back=$('auditBackBtn');host.textContent='جاري تحميل السجل...';back.style.display=auditSelectedUsername?'inline-flex':'none';
  try{
@@ -1466,7 +1483,7 @@ async function loadAudit(){
   const d=await call('/api/admin/audit?username='+encodeURIComponent(auditSelectedUsername));host.replaceChildren();const heading=document.createElement('h3');heading.textContent='سجل الحساب: '+auditSelectedUsername;host.append(heading);if(!d.logs?.length){host.append(el('p','muted','لا توجد عمليات مسجلة لهذا الحساب.'));return}
   const sectionNames={ads:'إعلانات الصفحة الرئيسية',offices:'دليل المكاتب',banner:'الشريط المتحرك',popups:'النوافذ المنبثقة',referrals:'الإحالات',supportChat:'محادثات الدعم',users:'المستخدمون والحسابات',duplicateAccounts:'الحسابات المكررة',notifications:'الإشعارات',contactLeads:'العملاء المحتملون',exchangeRateNotifications:'إشعارات سعر الصرف',businessAccounts:'الحسابات التجارية',accountDowngradeRequests:'طلبات تحويل الحسابات',market:'السوق العقاري',reverseRequests:'طلبات المنافسة والعروض',extras:'الإضافات',ai:'الذكاء الاصطناعي',features:'التحكم بالخدمات',claddingPrices:'أسعار الإكساء',complaints:'الشكاوى والمقترحات',stats:'الإحصائيات',maintenance:'الصيانة',audit:'سجل العمليات',releases:'تحديثات التطبيق',employees:'إدارة الموظفين',general:'عام'};
   const operationNames={add:'إضافة',edit:'تعديل',delete:'حذف',approve:'موافقة',reject:'رفض',action:'إجراء'};
-  d.logs.forEach(x=>{const card=document.createElement('article');card.className='item';const title=document.createElement('h3');title.textContent=(operationNames[x.operation_key]||'عملية')+' · '+(sectionNames[x.section_key]||x.section_key||'الإدارة');const meta=document.createElement('div');meta.className='meta';meta.textContent=new Date(x.created_at).toLocaleString('ar')+' · '+x.method+' · HTTP '+x.status_code;card.append(title,meta);const route=document.createElement('div');route.className='muted';route.style.cssText='font-size:12px;direction:ltr;text-align:left;overflow-wrap:anywhere;margin-top:6px';route.textContent=x.route||'';card.append(route);const details=x.details&&typeof x.details==='object'?Object.entries(x.details):[];if(details.length){const list=document.createElement('div');list.className='meta';list.style.marginTop='8px';list.textContent=details.map(([k,v])=>auditValueLabel(k)+': '+(typeof v==='object'?JSON.stringify(v):String(v))).join(' · ');card.append(list)}host.append(card)});
+  d.logs.forEach(x=>{const card=document.createElement('article');card.className='item';const title=document.createElement('h3');title.textContent=(operationNames[x.operation_key]||'عملية')+' · '+(sectionNames[x.section_key]||x.section_key||'الإدارة');const summary=document.createElement('p');summary.className='meta';summary.style.cssText='font-size:13px;line-height:1.9;color:#ead3a6;margin:8px 0';summary.textContent=auditOperationDescription(x);card.append(title,summary);const meta=document.createElement('div');meta.className='meta';meta.textContent=new Date(x.created_at).toLocaleString('ar')+' · '+x.method+' · '+(x.status_code===200||x.status_code===201?'نجحت العملية':'HTTP '+x.status_code);card.append(meta);const details=x.details&&typeof x.details==='object'?Object.entries(x.details):[];if(details.length){const list=document.createElement('div');list.className='meta';list.style.marginTop='8px';list.textContent=details.map(([k,v])=>auditValueLabel(k)+': '+(typeof v==='object'?JSON.stringify(v):String(v))).join(' · ');card.append(list)}host.append(card)});
  }catch(e){host.textContent=e.message}
 }
 $('auditBackBtn').onclick=()=>{auditSelectedUsername='';loadAudit()};
