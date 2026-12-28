@@ -65,7 +65,7 @@ function renderRequests(){
   const other= incoming?(r.requester_office_name||'مكتب متعاون'):(r.owner_office||'المكتب صاحب العقار');
   let action='';
   if(incoming&&r.status==='pending'){
-   action='<div class="cb-request-actions"><label class="cb-muted">حصة المكتب المتعاون من العمولة</label><select id="cbshare-'+Number(r.id)+'"><option value="50">50%</option><option value="40">40%</option><option value="45">45%</option><option value="60">60%</option><option value="70">70%</option><option value="30">30%</option></select><button class="cb-btn primary" onclick="cbDecision('+Number(r.id)+',\\'accept\\')">قبول وتأكيد النسبة</button><button class="cb-btn danger" onclick="cbDecision('+Number(r.id)+',\\'reject\\')">رفض</button></div>';
+   action='<div class="cb-request-actions"><label class="cb-muted">حصة المكتب المتعاون من العمولة</label><select id="cbshare-'+Number(r.id)+'"><option value="50">50%</option><option value="40">40%</option><option value="45">45%</option><option value="60">60%</option><option value="70">70%</option><option value="30">30%</option></select><button class="cb-btn primary" onclick="cbDecision('+Number(r.id)+',\'accept\')">قبول وتأكيد النسبة</button><button class="cb-btn danger" onclick="cbDecision('+Number(r.id)+',\'reject\')">رفض</button></div>';
   }else if(!incoming&&r.status==='accepted'&&!r.agreement_confirmed){
    action='<div class="cb-request-actions"><button class="cb-btn primary" onclick="cbConfirm('+Number(r.id)+')">تأكيد اتفاق العمولة</button></div>';
   }else if(r.agreement_confirmed){
