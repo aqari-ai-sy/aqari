@@ -130,7 +130,7 @@ async function cbCreateProperty(event){
  event.preventDefault();
  const val=id=>$(id)?.value?.trim()||'';
  const body={
-  title:val('cbTitle'),officeName:val('cbOfficeName'),propertyType:val('cbPropertyType'),dealType:val('cbDealType'),
+  title:val('cbTitle'),propertyType:val('cbPropertyType'),dealType:val('cbDealType'),
   governorate:val('cbGovernorate'),city:val('cbCity'),area:val('cbArea'),areaM2:val('cbAreaM2'),
   bedrooms:val('cbBedrooms')||null,bathrooms:val('cbBathrooms')||null,
   priceAmount:val('cbPrice')||null,currency:val('cbCurrency')||null,
