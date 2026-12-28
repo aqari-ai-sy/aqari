@@ -1460,12 +1460,14 @@ function auditValueLabel(key){const labels={name:'الاسم',display_name:'ال
 function auditOperationDescription(x){
  const route=String(x.route||'').replace('/api/admin/api/admin','/api/admin').split('?')[0];
  const d=x.details&&typeof x.details==='object'?x.details:{};
+ const target=d.target_user&&typeof d.target_user==='object'?d.target_user:null;
+ const targetText=target?'المستخدم المستهدف: '+(target.name||'غير مسجل')+' · رقم الحساب: '+(target.id??'—')+' · الجوال: '+(target.phone||'غير مسجل')+'。 ':'';
  const userParts=route.split('/'),statusIndex=userParts.indexOf('status');
  if(statusIndex>0&&userParts[statusIndex-2]==='users'){
   const id=userParts[statusIndex-1],action=String(d.action||'');
-  if(action==='unblock')return 'فكّ تعليق/حظر حساب المستخدم رقم '+id+' وإعادة إتاحة دخوله.';
-  if(action==='ban')return 'حظر المستخدم رقم '+id+' بشكل دائم'+(d.reason?'؛ السبب: '+d.reason:'')+'.';
-  if(action==='suspend')return 'تعليق حساب المستخدم رقم '+id+' لمدة '+(d.amount||'')+' '+(({days:'يوم',hours:'ساعة',weeks:'أسبوع'})[d.unit]||d.unit||'')+(d.reason?'؛ السبب: '+d.reason:'')+'.';
+  if(action==='unblock')return targetText+'تم فكّ التعليق/الحظر وإعادة إتاحة دخول الحساب.';
+  if(action==='ban')return targetText+'تم حظر الحساب بشكل دائم'+(d.reason?'؛ السبب: '+d.reason:'')+'.';
+  if(action==='suspend')return targetText+'تم تعليق الحساب لمدة '+(d.amount||'')+' '+(({days:'يوم',hours:'ساعة',weeks:'أسبوع'})[d.unit]||d.unit||'')+(d.reason?'؛ السبب: '+d.reason:'')+'.';
  }
  const method=String(x.method||'').toUpperCase();
  const verb=method==='DELETE'?'حذف':method==='POST'?'تنفيذ/إضافة':method==='PUT'||method==='PATCH'?'تعديل':'تنفيذ';
