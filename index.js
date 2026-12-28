@@ -1744,11 +1744,16 @@ function auditSafeDetails(body) {
 }
 app.use('/api/admin',(req,res,next)=>{
  if(req.path==='/login'||req.path==='/me'||req.path==='/audit'||req.path==='/audit/accounts'||!req.headers.authorization)return next();
+ let auditResponse=null;
+ const originalJson=res.json.bind(res);
+ res.json=(payload)=>{try{auditResponse=auditSafeDetails(payload);}catch{}return originalJson(payload);};
  res.on('finish',async()=>{
-  if(res.statusCode>=400||!['POST','PUT','PATCH','DELETE'].includes(String(req.method).toUpperCase()))return;
+  if(!['POST','PUT','PATCH','DELETE'].includes(String(req.method).toUpperCase()))return;
   try{
    await ensureAdminAuditSchema();
-   const actor=req.adminUser||{},username=actor.username||ADMIN_USERNAME||'site-admin',role=actor.role==='employee'?'employee':'owner',displayName=actor.displayName||(role==='owner'?'مالك المنصة':username),section=req.auditSection||resolveAdminSection(req.path)||(req.path.startsWith('/employees')?'employees':'general'),operation=req.auditOperation||resolveAdminOperation(req),details={...auditSafeDetails(req.body),...(req.auditDetails||{})};
+   const actor=req.adminUser||{},username=actor.username||ADMIN_USERNAME||'site-admin',role=actor.role==='employee'?'employee':'owner',displayName=actor.displayName||(role==='owner'?'مالك المنصة':username),section=req.auditSection||resolveAdminSection(req.path)||(req.path.startsWith('/employees')?'employees':'general'),operation=req.auditOperation||resolveAdminOperation(req),details={request_data:auditSafeDetails(req.body),...(req.auditDetails||{})};
+   if(auditResponse!==null)details.response_data=auditResponse;
+   details.outcome=res.statusCode>=400?'فشلت العملية':'نجحت العملية';
    const path=String(req.path||'');
    const userMatch=path.match(/^\/(?:users|business-accounts)\/(\d+)(?:\/(?:status|business|control))?$/);
    if(userMatch){const target=await pool.query('SELECT id,name,phone,is_business_account FROM users WHERE id=$1',[Number(userMatch[1])]);if(target.rowCount)details.target_user={id:target.rows[0].id,name:target.rows[0].name||'غير مسجل',phone:target.rows[0].phone||'غير مسجل',account_type:target.rows[0].is_business_account?'تجاري':'شخصي'};}
@@ -1758,7 +1763,9 @@ app.use('/api/admin',(req,res,next)=>{
    if(complaintMatch){if(Object.prototype.hasOwnProperty.call(req.body||{},'admin_reply'))details.reply_text=String(req.body.admin_reply||'').trim().slice(0,5000);const c=await pool.query("SELECT c.id,c.phone,u.id AS user_id,u.name,u.phone AS user_phone FROM site_complaints c LEFT JOIN LATERAL (SELECT id,name,phone FROM users WHERE RIGHT(REGEXP_REPLACE(COALESCE(phone,''),'[^0-9]','','g'),9)=RIGHT(REGEXP_REPLACE(COALESCE(c.phone,''),'[^0-9]','','g'),9) ORDER BY id DESC LIMIT 1) u ON TRUE WHERE c.id=$1",[Number(complaintMatch[1])]);if(c.rowCount)details.target_user={id:c.rows[0].user_id||null,name:c.rows[0].name||'غير مسجل',phone:c.rows[0].user_phone||c.rows[0].phone||'غير مسجل'};}
    if(path==='/business-codes'&&req.method==='POST'&&!details.generated_code){const c=await pool.query('SELECT id,code,duration_days,max_uses,used_count,active,expires_at FROM business_activation_codes ORDER BY id DESC LIMIT 1');if(c.rowCount)details.generated_code=c.rows[0];}
    const routeLabel=path.replace(/^\//,'').split('/').filter(Boolean).join('/');
-   details.audit_summary=details.audit_summary||({ 'business-codes':'إدارة أكواد تفعيل الحسابات التجارية','business-accounts':'إدارة الحسابات التجارية','users':'إدارة المستخدمين','support-chats':'محادثات الدعم','complaints':'الشكاوى والمقترحات','notifications':'الإشعارات','ads':'الإعلانات','agencies':'المكاتب العقارية','market':'السوق العقاري','releases':'إصدارات التطبيق','employees':'حسابات الموظفين' }[routeLabel.split('/')[0]]||'تنفيذ عملية إدارية')+' · '+req.method+' · '+routeLabel;
+   details.audit_summary=details.audit_summary||({ 'business-codes':'أكواد تفعيل الحسابات التجارية','business-accounts':'الحسابات التجارية','users':'المستخدمون والحسابات','support-chats':'محادثات الدعم','support-calls':'مكالمات الدعم','complaints':'الشكاوى والمقترحات','notifications':'الإشعارات','ads':'الإعلانات','agencies':'المكاتب العقارية','market':'السوق العقاري','releases':'إصدارات التطبيق','employees':'حسابات الموظفين','banner':'الشريط المتحرك','popups':'النوافذ المنبثقة','cladding-prices':'أسعار الإكساء','features':'التحكم بالخدمات','maintenance':'الصيانة','ai-controls':'إعدادات الذكاء الاصطناعي','reverse-requests':'طلبات المنافسة','account-downgrade-requests':'طلبات تغيير نوع الحساب','duplicate-accounts':'الحسابات المكررة','exchange-rate-notifications':'إشعارات سعر الصرف','event-notifications':'إشعارات الأحداث','referrals':'الإحالات' }[routeLabel.split('/')[0]]||'عملية إدارية')+' · '+req.method+' · '+routeLabel;
+   details.audit_route=routeLabel;
+   details.http_status=res.statusCode;
    await pool.query('INSERT INTO admin_audit_logs(action,method,route,status_code,ip_address,admin_username,actor_role,admin_employee_id,admin_display_name,section_key,operation_key,details) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb)',[req.method+' '+path,req.method,'/api/admin'+path,res.statusCode,requestIp(req),username,role,actor.id||null,displayName,section,operation,JSON.stringify(details)]);
   }catch(error){console.error('Admin Audit Write Error:',error.message);}
  });next();
