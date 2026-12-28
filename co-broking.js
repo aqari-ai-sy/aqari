@@ -8,6 +8,7 @@ const money=(amount,currency)=>{
  return Number(amount).toLocaleString('ar-SY')+' '+unit;
 };
 let currentTab='network';
+let cbPreviewUrls=[];
 let cached={properties:[],mine:[],requests:[]};
 const currentUser=()=>{try{return JSON.parse(localStorage.getItem('aqari_user')||'null')}catch{return null}};
 const show=(id,on)=>{const e=$(id);if(e)e.hidden=!on;};
@@ -40,7 +41,7 @@ async function loadRequestsOnly(){
  catch(e){notice(e.message||'تعذر تحميل الطلبات.');}
 }
 function propertyCard(p,mine){
- const image=Array.isArray(p.image_urls)?p.image_urls.find(u=>/^https:\/\//i.test(String(u))):'';
+ const image=Array.isArray(p.image_urls)?p.image_urls.find(u=>/^(?:https:\/\/|data:image\/(?:jpeg|png|webp);base64,)/i.test(String(u))):'';
  const deal=p.deal_type==='rent'?'إيجار':'بيع';
  const status=p.status==='paused'?'متوقف مؤقتاً':p.status==='closed'?'مغلق':'نشط';
  const imageHtml=image?'<img src="'+esc(image)+'" alt="صورة العقار" loading="lazy" style="width:100%;height:155px;object-fit:cover;display:block">':'<div style="height:105px;display:grid;place-items:center;background:linear-gradient(135deg,#282216,#171a1b);color:#d7ad62;font-size:34px">⌂</div>';
@@ -110,6 +111,21 @@ async function cbConfirm(id){
  try{const d=await apiOnce('/api/co-broking/requests/'+id+'/confirm',{method:'POST',body:JSON.stringify({})});notice(d.message||'تم تأكيد الاتفاق.');await cbRefresh();}
  catch(e){notice(e.message||'تعذر تأكيد الاتفاق.');}
 }
+async function cbCompressImage(file){
+ if(!/^image\/(?:jpeg|png|webp)$/i.test(file.type))throw new Error('اختر صور JPEG أو PNG أو WEBP فقط.');
+ if(file.size>15*1024*1024)throw new Error('حجم الصورة الواحدة كبير جداً.');
+ const url=URL.createObjectURL(file);
+ try{
+  const img=await new Promise((resolve,reject)=>{const el=new Image();el.onload=()=>resolve(el);el.onerror=()=>reject(new Error('تعذر قراءة إحدى الصور.'));el.src=url;});
+  const scale=Math.min(1,1600/img.width,1200/img.height);
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('تعذر تجهيز الصور على هذا الجهاز.');
+  ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  const data=canvas.toDataURL('image/jpeg',0.76);
+  if(data.length>2100000)throw new Error('إحدى الصور أكبر من الحد المسموح بعد الضغط.');
+  return data;
+ }finally{URL.revokeObjectURL(url);}
+}
 async function cbCreateProperty(event){
  event.preventDefault();
  const val=id=>$(id)?.value?.trim()||'';
@@ -118,12 +134,17 @@ async function cbCreateProperty(event){
   governorate:val('cbGovernorate'),city:val('cbCity'),area:val('cbArea'),areaM2:val('cbAreaM2'),
   bedrooms:val('cbBedrooms')||null,bathrooms:val('cbBathrooms')||null,
   priceAmount:val('cbPrice')||null,currency:val('cbCurrency')||null,
-  commissionPercent:val('cbCommission')||null,details:val('cbDetails'),imageUrls:val('cbImageUrls').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).slice(0,6)
+  commissionPercent:val('cbCommission')||null,details:val('cbDetails'),imageUrls:[]
  };
+ const externalImages=val('cbImageUrls').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ const files=Array.from($('cbImageFiles')?.files||[]).slice(0,6);
+ if(externalImages.length+files.length>6){notice('الحد الأقصى 6 صور للعقار.');return;}
+ try{body.imageUrls=[...externalImages,...await Promise.all(files.map(cbCompressImage))];}
+ catch(imageError){notice(imageError.message||'تعذر تجهيز الصور.');return;}
  const btn=$('cbCreateButton');if(btn)btn.disabled=true;
  try{
   const d=await apiOnce('/api/co-broking/properties',{method:'POST',body:JSON.stringify(body)});
-  notice(d.message||'تم إدراج العقار.');$('cbPropertyForm')?.reset();cbSwitchTab('mine');await cbRefresh();
+  notice(d.message||'تم إدراج العقار.');$('cbPropertyForm')?.reset();cbClearImagePreview();cbSwitchTab('mine');await cbRefresh();
  }catch(e){notice(e.message||'تعذر إدراج العقار.');}
  finally{if(btn)btn.disabled=false;}
 }
@@ -136,7 +157,10 @@ window.cbDecision=cbDecision;
 window.cbConfirm=cbConfirm;
 window.cbCreateProperty=cbCreateProperty;
 window.loadCoBroking=cbLoad;
+function cbClearImagePreview(){cbPreviewUrls.forEach(URL.revokeObjectURL);cbPreviewUrls=[];const root=$('cbImagePreview');if(root)root.innerHTML='';}
 document.addEventListener('DOMContentLoaded',()=>{
  const form=$('cbPropertyForm');if(form)form.addEventListener('submit',cbCreateProperty);
+ const input=$('cbImageFiles'),preview=$('cbImagePreview');
+ if(input&&preview)input.addEventListener('change',()=>{cbClearImagePreview();Array.from(input.files||[]).slice(0,6).forEach(file=>{const url=URL.createObjectURL(file);cbPreviewUrls.push(url);const img=document.createElement('img');img.src=url;img.alt=file.name;img.loading='lazy';preview.append(img);});});
 });
 })();
