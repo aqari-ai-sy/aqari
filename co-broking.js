@@ -117,12 +117,12 @@ async function cbCompressImage(file){
  const url=URL.createObjectURL(file);
  try{
   const img=await new Promise((resolve,reject)=>{const el=new Image();el.onload=()=>resolve(el);el.onerror=()=>reject(new Error('تعذر قراءة إحدى الصور.'));el.src=url;});
-  const scale=Math.min(1,1600/img.width,1200/img.height);
+  const scale=Math.min(1,900/img.width,700/img.height);
   const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
   const ctx=canvas.getContext('2d');if(!ctx)throw new Error('تعذر تجهيز الصور على هذا الجهاز.');
   ctx.drawImage(img,0,0,canvas.width,canvas.height);
-  const data=canvas.toDataURL('image/jpeg',0.76);
-  if(data.length>2100000)throw new Error('إحدى الصور أكبر من الحد المسموح بعد الضغط.');
+  const data=canvas.toDataURL('image/jpeg',0.68);
+  if(data.length>360000)throw new Error('إحدى الصور أكبر من الحد المسموح بعد الضغط.');
   return data;
  }finally{URL.revokeObjectURL(url);}
 }
