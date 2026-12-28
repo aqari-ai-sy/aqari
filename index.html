@@ -1512,7 +1512,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
     <div class="cb-kicker">AQARI AI · PRIVATE CO-BROKING NETWORK</div>
     <h1>شبكة التحالفات العقارية</h1>
     <p>شبكة مهنية مغلقة للمكاتب العقارية السورية لتبادل فرص البيع والإيجار وطلب التعاون، مع إخفاء بيانات التواصل حتى قبول الشراكة وتأكيد اتفاق العمولة من الطرفين.</p>
-    <div class="cb-private-note"><span>🔒</span> لا نعرض رقم مالك العقار أو موقعه الدقيق. التواصل الذي يظهر بعد التأكيد هو رقم المكتب المتعاون فقط.</div>
+    <div class="cb-private-note"><span>🔒</span> لا نعرض رقم مالك العقار أو موقعه الدقيق. التواصل بعد التأكيد هو رقم المكتب المقابل فقط. الحد اليومي: 3 طلبات شراكة لكل مكتب.</div>
    </div>
    <div id="cbLoginGate" class="cb-gate" hidden>
     <h2>الدخول إلى شبكة المكاتب</h2>
@@ -1571,6 +1571,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
        <div class="cb-field"><label for="cbPrice">السعر (اختياري)</label><input id="cbPrice" type="number" min="0" step="0.01"></div>
        <div class="cb-field"><label for="cbCurrency">العملة عند إدخال السعر</label><select id="cbCurrency"><option value="">اختر العملة</option><option value="SYP_NEW">ليرة سورية جديدة</option><option value="SYP_OLD">ليرة سورية قديمة</option></select></div>
        <div class="cb-field"><label for="cbCommission">العمولة المتفق عليها إجمالاً % (اختياري)</label><input id="cbCommission" type="number" min="0" max="100" step="0.01" placeholder="تُناقش لاحقاً"></div>
+       <div class="cb-field" style="grid-column:1/-1"><label for="cbImageFiles">رفع صور العقار (اختياري، حتى 6 صور)</label><input id="cbImageFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple><div id="cbImagePreview" class="cb-image-preview"></div></div>
        <div class="cb-field" style="grid-column:1/-1"><label for="cbImageUrls">روابط صور العقار العامة (اختياري، رابط HTTPS بكل سطر — حتى 6 صور)</label><textarea id="cbImageUrls" maxlength="3000" placeholder="https://example.com/property-photo.jpg"></textarea></div>
        <div class="cb-field" style="grid-column:1/-1"><label for="cbDetails">المواصفات والتفاصيل العامة</label><textarea id="cbDetails" maxlength="1800" placeholder="المواصفات، الإكساء، الطابق، الخدمات... دون معلومات تكشف هوية المالك أو الموقع الدقيق"></textarea></div>
       </div>
@@ -3746,5 +3747,5 @@ body:has(#chat.active) .content{max-width:none;width:100%;padding:22px 24px 12px
 #supportChatAttachmentPreview:empty{display:none}#supportChatAttachmentPreview{padding:9px 12px;background:#151719;border-top:1px solid #393126}
 .support-attachment-preview-card{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.support-attachment-preview-card img{width:auto;max-width:min(180px,42vw);max-height:130px;object-fit:contain;border:1px solid #80643b;border-radius:10px}.support-attachment-preview-card audio{width:min(320px,100%)}.support-attachment-preview-actions{margin-inline-start:auto}
 #supportChatRecordingCancelBtn{min-height:38px;white-space:nowrap}
-</style><script src="./co-broking.js?v=3"></script>
+</style><script src="./co-broking.js?v=4"></script>
 </body></html>
