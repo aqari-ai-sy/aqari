@@ -122,7 +122,7 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
     } catch(e){return fail(res,e,'create property');}
   });
 
-  app.patch('/api/co-broking/properties/:id/status',...guard,async(req,res)=>{
+  app.put('/api/co-broking/properties/:id/status',...guard,async(req,res)=>{
     const id=idOf(req.params.id),status=clean(req.body?.status,12);
     if(!id||!['active','paused','closed'].includes(status))return res.status(400).json({success:false,error:'البيانات غير صالحة.'});
     try {
