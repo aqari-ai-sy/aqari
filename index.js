@@ -1738,6 +1738,8 @@ app.use('/api/admin',(req,res,next)=>{
  res.on('finish',async()=>{
   if(res.statusCode>=400||!['POST','PUT','PATCH','DELETE'].includes(String(req.method).toUpperCase()))return;
   try{await ensureAdminAuditSchema();const actor=req.adminUser||{},username=actor.username||ADMIN_USERNAME||'site-admin',role=actor.role==='employee'?'employee':'owner',displayName=actor.displayName||(role==='owner'?'مالك المنصة':username),section=resolveAdminSection(req.path)||(req.path.startsWith('/employees')?'employees':'general'),operation=resolveAdminOperation(req),details=auditSafeDetails(req.body);
+   const targetUserMatch=String(req.path||'').match(/^\\/users\\/(\\d+)\\/status$/);
+   if(targetUserMatch){const target=await pool.query('SELECT id,name,phone FROM users WHERE id=$1',[Number(targetUserMatch[1])]);if(target.rowCount)details.target_user={id:target.rows[0].id,name:target.rows[0].name||'غير مسجل',phone:target.rows[0].phone||'غير مسجل'};}
    await pool.query('INSERT INTO admin_audit_logs(action,method,route,status_code,ip_address,admin_username,actor_role,admin_employee_id,admin_display_name,section_key,operation_key,details) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb)',[req.method+' '+req.path,req.method,'/api/admin'+req.path,res.statusCode,requestIp(req),username,role,actor.id||null,displayName,section,operation,JSON.stringify(details)]);
   }catch(error){console.error('Admin Audit Write Error:',error.message);}
  });next();
