@@ -1,6 +1,7 @@
 'use strict';
-function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAccount }) {
+function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAccount, reverseRequestsSchemaReady }) {
   const schemaReady = (async () => {
+    if (reverseRequestsSchemaReady) await reverseRequestsSchemaReady;
     await pool.query(`
       CREATE TABLE IF NOT EXISTS aqari_cobroking_properties (
         id BIGSERIAL PRIMARY KEY, owner_phone TEXT NOT NULL, office_name VARCHAR(140) NOT NULL,
