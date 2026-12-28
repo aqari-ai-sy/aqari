@@ -61,7 +61,7 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
       const limit=Math.min(50,Math.max(1,Number(req.query.limit)||30));
       const r=await pool.query(`
         SELECT p.id,p.office_name,p.title,p.property_type,p.deal_type,p.governorate,p.city,p.area,p.area_m2,
-          p.bedrooms,p.bathrooms,p.price_amount,p.currency,p.commission_percent,p.details,p.image_urls,p.created_at
+          p.bedrooms,p.bathrooms,p.price_amount,p.currency,p.commission_percent,p.details,CASE WHEN jsonb_array_length(p.image_urls)>0 THEN jsonb_build_array(p.image_urls->0) ELSE '[]'::jsonb END AS image_urls,p.created_at
         FROM aqari_cobroking_properties p
         WHERE p.status='active' AND p.owner_phone<>$1 AND ($2='' OR p.governorate=$2)
           AND ($3='' OR p.city ILIKE '%'||$3||'%') AND ($4='' OR p.property_type=$4)
@@ -76,7 +76,7 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
       await schemaReady;
       const r=await pool.query(`
         SELECT p.id,p.office_name,p.title,p.property_type,p.deal_type,p.governorate,p.city,p.area,p.area_m2,
-          p.bedrooms,p.bathrooms,p.price_amount,p.currency,p.commission_percent,p.details,p.image_urls,p.status,p.created_at,
+          p.bedrooms,p.bathrooms,p.price_amount,p.currency,p.commission_percent,p.details,CASE WHEN jsonb_array_length(p.image_urls)>0 THEN jsonb_build_array(p.image_urls->0) ELSE '[]'::jsonb END AS image_urls,p.status,p.created_at,
           (SELECT COUNT(*) FROM aqari_cobroking_requests q WHERE q.property_id=p.id AND q.status='pending')::int AS pending_requests
         FROM aqari_cobroking_properties p WHERE p.owner_phone=$1 ORDER BY p.created_at DESC`,[req.authPhone]);
       res.json({success:true,properties:r.rows});
@@ -104,10 +104,10 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
       const invalidImage=images.some(item=>{
         const value=String(item||'');
         const data=value.match(/^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i);
-        if(data){const bytes=Buffer.from(data[1],'base64');totalImageBytes+=bytes.length;return !bytes.length||bytes.length>1500000;}
+        if(data){const bytes=Buffer.from(data[1],'base64');totalImageBytes+=bytes.length;return !bytes.length||bytes.length>250000;}
         try{return new URL(value).protocol!=='https:';}catch{return true;}
       });
-      if(invalidImage||totalImageBytes>8*1024*1024)
+      if(invalidImage||totalImageBytes>1500000)
         return res.status(400).json({success:false,error:'الصور غير صالحة. استخدم صور JPEG أو PNG أو WEBP أو روابط HTTPS، وبحد أقصى 8 ميغابايت إجمالاً.'});
       const office=await officeFor(req.authPhone);
       if(!office)return res.status(403).json({success:false,code:'BUSINESS_ACTIVATION_REQUIRED',error:'الخدمة متاحة للمكاتب ذات الحساب التجاري المفعّل فقط.'});
