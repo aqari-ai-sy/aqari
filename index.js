@@ -1674,40 +1674,50 @@ function verifyAdminPassword(password) {
     return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
   } catch { return false; }
 }
-function issueAdminToken() {
-  const payload = Buffer.from(JSON.stringify({ role: 'site-admin', exp: Date.now() + 8 * 60 * 60 * 1000 })).toString('base64url');
+function issueAdminToken(extra = {}) {
+  const payload = Buffer.from(JSON.stringify({ role: 'site-admin', exp: Date.now() + 8 * 60 * 60 * 1000, ...extra })).toString('base64url');
   const signature = crypto.createHmac('sha256', ADMIN_SESSION_SECRET).update(payload).digest('base64url');
   return payload + '.' + signature;
 }
-function requireAdmin(req, res, next) {
-  if (!ADMIN_SESSION_SECRET || !ADMIN_USERNAME || !ADMIN_PASSWORD_HASH) {
-    return res.status(503).json({ error: 'إعدادات لوحة الإدارة غير مكتملة' });
-  }
+function readAdminToken(req) {
   const token = (req.headers.authorization || '').replace(/^Bearer /, '');
   const [payload, signature, extra] = token.split('.');
-  if (!payload || !signature || extra) return res.status(401).json({ error: 'سجّل الدخول إلى لوحة الإدارة' });
+  if (!payload || !signature || extra) return null;
   const expected = crypto.createHmac('sha256', ADMIN_SESSION_SECRET).update(payload).digest();
-  let supplied;
-  try { supplied = Buffer.from(signature, 'base64url'); } catch { return res.status(401).json({ error: 'جلسة غير صالحة' }); }
-  if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) {
-    return res.status(401).json({ error: 'جلسة غير صالحة' });
-  }
-  try {
-    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    if (data.role !== 'site-admin' || !data.exp || data.exp < Date.now()) {
-      return res.status(401).json({ error: 'انتهت الجلسة، سجّل الدخول مجدداً' });
-    }
-    next();
-  } catch { return res.status(401).json({ error: 'جلسة غير صالحة' }); }
+  let supplied; try { supplied = Buffer.from(signature, 'base64url'); } catch { return null; }
+  if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) return null;
+  try { const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')); return data.exp && data.exp >= Date.now() ? data : null; } catch { return null; }
 }
-
+let adminEmployeesSchemaReady;
+async function ensureAdminEmployeesSchema() {
+  if (!adminEmployeesSchemaReady) adminEmployeesSchemaReady = pool.query(`CREATE TABLE IF NOT EXISTS aqari_admin_employees (id BIGSERIAL PRIMARY KEY, username VARCHAR(40) NOT NULL UNIQUE, display_name VARCHAR(100) NOT NULL DEFAULT '', password_hash TEXT NOT NULL, permissions JSONB NOT NULL DEFAULT '{}'::jsonb, is_active BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`).then(()=>pool.query('CREATE INDEX IF NOT EXISTS aqari_admin_employees_active_idx ON aqari_admin_employees(is_active,username)')).catch(e=>{adminEmployeesSchemaReady=null;throw e;});
+  return adminEmployeesSchemaReady;
+}
+function hashEmployeePassword(password) { const salt=crypto.randomBytes(16); const hash=crypto.scryptSync(String(password),salt,64,{N:16384,r:8,p:1,maxmem:64*1024*1024}); return 'scrypt$16384$8$1$'+salt.toString('hex')+'$'+hash.toString('hex'); }
+function verifyEmployeePassword(password, encoded) { try { const [scheme,n,r,p,saltHex,hashHex]=String(encoded||'').split('$'); if(scheme!=='scrypt'||!saltHex||!hashHex)return false; const expected=Buffer.from(hashHex,'hex'); const actual=crypto.scryptSync(String(password||''),Buffer.from(saltHex,'hex'),expected.length,{N:Number(n),r:Number(r),p:Number(p),maxmem:64*1024*1024}); return expected.length===actual.length&&crypto.timingSafeEqual(expected,actual); } catch { return false; } }
+const ADMIN_PERMISSION_SECTIONS=['ads','offices','banner','popups','referrals','supportChat','users','duplicateAccounts','notifications','contactLeads','exchangeRateNotifications','businessAccounts','accountDowngradeRequests','market','reverseRequests','extras','ai','features','claddingPrices','complaints','stats','maintenance','audit','releases'];
+const ADMIN_PERMISSION_ACTIONS=['view','add','edit','delete','approve','reject','action'];
+function cleanEmployeePermissions(raw) { const out={}; for(const section of ADMIN_PERMISSION_SECTIONS){const src=raw&&raw[section];const p={};for(const action of ADMIN_PERMISSION_ACTIONS)p[action]=!!(src&&src[action]===true);if(Object.values(p).some(Boolean))out[section]=p;}return out; }
+function resolveAdminSection(p) {
+ const rules=[[/^\\/ads(\\/|$)/,'ads'],[/^\\/agencies(\\/|$)/,'offices'],[/^\\/banner(\\/|$)/,'banner'],[/^\\/popups(\\/|$)/,'popups'],[/^\\/referrals(\\/|$)/,'referrals'],[/^\\/(support-chats|support-chat-archives|support-calls)(\\/|$)/,'supportChat'],[/^\\/users(\\/|$)/,'users'],[/^\\/duplicate-accounts(\\/|$)/,'duplicateAccounts'],[/^\\/(notifications|event-notifications)(\\/|$)/,'notifications'],[/^\\/contact-leads(\\/|$)/,'contactLeads'],[/^\\/exchange-rate-notifications(\\/|$)/,'exchangeRateNotifications'],[/^\\/(business-accounts|business-codes)(\\/|$)/,'businessAccounts'],[/^\\/account-downgrade-requests(\\/|$)/,'accountDowngradeRequests'],[/^\\/market(\\/|$)/,'market'],[/^\\/reverse-requests(\\/|$)/,'reverseRequests'],[/^\\/(app-effects|music-upload)(\\/|$)/,'extras'],[/^\\/ai-(activity|controls)(\\/|$)/,'ai'],[/^\\/features(\\/|$)/,'features'],[/^\\/cladding-prices(\\/|$)/,'claddingPrices'],[/^\\/complaints(\\/|$)/,'complaints'],[/^\\/stats(\\/|$)/,'stats'],[/^\\/maintenance(\\/|$)/,'maintenance'],[/^\\/audit(\\/|$)/,'audit'],[/^\\/releases(\\/|$)/,'releases']];
+ for(const [re,section] of rules)if(re.test(p))return section;return null;
+}
+function resolveAdminOperation(req) { const m=String(req.method||'GET').toUpperCase(),p=String(req.path||''); if(m==='GET'||m==='HEAD')return 'view';if(m==='DELETE')return 'delete';if(m==='PUT'||m==='PATCH')return 'edit';if(m==='POST'){if(/\\/(approve|publish|restore)(\\/|$)/i.test(p))return 'approve';if(/\\/reject(\\/|$)/i.test(p))return 'reject';if(/\\/(send|send-now|read|read-all|close|reply|warning-template|ice-config|logo|incoming|web-push-subscription)(\\/|$)/i.test(p))return 'action';if(/\\/(settings|controls)(\\/|$)/i.test(p))return 'edit';return /\\/\\d+(\\/|$)/.test(p)?'edit':'add';}return 'action'; }
+async function requireAdmin(req,res,next) {
+ if(!ADMIN_SESSION_SECRET||!ADMIN_USERNAME||!ADMIN_PASSWORD_HASH)return res.status(503).json({error:'إعدادات لوحة الإدارة غير مكتملة'});
+ const data=readAdminToken(req);if(!data)return res.status(401).json({error:'جلسة غير صالحة أو منتهية، سجّل الدخول مجدداً'});
+ if(data.role==='site-admin'){req.adminUser={role:'owner',username:ADMIN_USERNAME,permissions:null};return next();}
+ if(data.role!=='site-employee'||!data.employeeId)return res.status(401).json({error:'جلسة غير صالحة'});
+ try{await ensureAdminEmployeesSchema();const q=await pool.query('SELECT id,username,display_name,permissions,is_active FROM aqari_admin_employees WHERE id=$1',[Number(data.employeeId)]);const e=q.rows[0];if(!e||!e.is_active)return res.status(401).json({error:'تم إيقاف حساب الموظف. راجع المسؤول.'});const section=resolveAdminSection(req.path),op=resolveAdminOperation(req),allowed=e.permissions&&e.permissions[section];if(!section||!allowed||allowed.view!==true||(op!=='view'&&allowed[op]!==true))return res.status(403).json({error:'ليس لديك صلاحية لتنفيذ هذه العملية.'});req.adminUser={role:'employee',id:e.id,username:e.username,displayName:e.display_name,permissions:e.permissions};next();}catch(error){console.error('Admin Employee Authorization Error:',error.message);return res.status(500).json({error:'تعذر التحقق من صلاحيات الموظف.'});}
+}
+function requireOwnerAdmin(req,res,next){if(req.adminUser?.role!=='owner')return res.status(403).json({error:'هذه العملية متاحة لمالك لوحة الإدارة فقط.'});next();}
 app.use('/api/admin', (req, res, next) => {
   if (req.path === '/login' || !req.headers.authorization) return next();
   res.on('finish', () => {
     if (res.statusCode >= 400) return;
     pool.query(
       'INSERT INTO admin_audit_logs(action,method,route,status_code,ip_address,admin_username) VALUES($1,$2,$3,$4,$5,$6)',
-      [req.method + ' ' + req.path, req.method, '/api/admin' + req.path, res.statusCode, requestIp(req), ADMIN_USERNAME || 'site-admin']
+      [req.method + ' ' + req.path, req.method, '/api/admin' + req.path, res.statusCode, requestIp(req), req.adminUser?.username || ADMIN_USERNAME || 'site-admin']
     ).catch(error => console.error('Admin Audit Write Error:', error.message));
   });
   next();
