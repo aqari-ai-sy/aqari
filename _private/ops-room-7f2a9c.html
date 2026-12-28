@@ -1460,6 +1460,7 @@ function auditValueLabel(key){const labels={name:'الاسم',display_name:'ال
 function auditOperationDescription(x){
  const route=String(x.route||'').replace('/api/admin/api/admin','/api/admin').split('?')[0];
  const d=x.details&&typeof x.details==='object'?x.details:{};
+ if(d.audit_summary)return String(d.audit_summary)+(d.generated_code?' · الكود: '+(d.generated_code.code||'')+' · مدة الاشتراك: '+(d.generated_code.duration_days||'')+' يوم · الصلاحية: '+(d.generated_code.expires_at?new Date(d.generated_code.expires_at).toLocaleString('ar'):'')+' · الاستخدامات: '+(d.generated_code.max_uses||''):'');
  const target=d.target_user&&typeof d.target_user==='object'?d.target_user:null;
  const targetText=target?'المستخدم المستهدف: '+(target.name||'غير مسجل')+' · رقم الحساب: '+(target.id??'—')+' · الجوال: '+(target.phone||'غير مسجل')+'。 ':'';
  const userParts=route.split('/'),statusIndex=userParts.indexOf('status');
