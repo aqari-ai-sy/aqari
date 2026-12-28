@@ -1716,16 +1716,30 @@ async function requireAdmin(req,res,next) {
  try{await ensureAdminEmployeesSchema();const q=await pool.query('SELECT id,username,display_name,permissions,is_active FROM aqari_admin_employees WHERE id=$1',[Number(data.employeeId)]);const e=q.rows[0];if(!e||!e.is_active)return res.status(401).json({error:'تم إيقاف حساب الموظف. راجع المسؤول.'});if(req.path==='/me'){req.adminUser={role:'employee',id:e.id,username:e.username,displayName:e.display_name,permissions:e.permissions};return next();}const section=resolveAdminSection(req.path),op=resolveAdminOperation(req),allowed=e.permissions&&e.permissions[section];if(!section||!allowed||allowed.view!==true||(op!=='view'&&allowed[op]!==true))return res.status(403).json({error:'ليس لديك صلاحية لتنفيذ هذه العملية.'});req.adminUser={role:'employee',id:e.id,username:e.username,displayName:e.display_name,permissions:e.permissions};next();}catch(error){console.error('Admin Employee Authorization Error:',error.message);return res.status(500).json({error:'تعذر التحقق من صلاحيات الموظف.'});}
 }
 function requireOwnerAdmin(req,res,next){if(req.adminUser?.role!=='owner')return res.status(403).json({error:'هذه العملية متاحة لمالك لوحة الإدارة فقط.'});next();}
-app.use('/api/admin', (req, res, next) => {
-  if (req.path === '/login' || !req.headers.authorization) return next();
-  res.on('finish', () => {
-    if (res.statusCode >= 400) return;
-    pool.query(
-      'INSERT INTO admin_audit_logs(action,method,route,status_code,ip_address,admin_username) VALUES($1,$2,$3,$4,$5,$6)',
-      [req.method + ' ' + req.path, req.method, '/api/admin' + req.path, res.statusCode, requestIp(req), req.adminUser?.username || ADMIN_USERNAME || 'site-admin']
-    ).catch(error => console.error('Admin Audit Write Error:', error.message));
-  });
-  next();
+async function ensureAdminAuditSchema() {
+ await pool.query(`CREATE TABLE IF NOT EXISTS admin_audit_logs (id BIGSERIAL PRIMARY KEY,action TEXT NOT NULL,method VARCHAR(12) NOT NULL,route TEXT NOT NULL,status_code INTEGER NOT NULL,ip_address TEXT NOT NULL DEFAULT '',admin_username TEXT NOT NULL DEFAULT 'site-admin',created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+ ALTER TABLE admin_audit_logs ADD COLUMN IF NOT EXISTS actor_role VARCHAR(20) NOT NULL DEFAULT 'owner';
+ ALTER TABLE admin_audit_logs ADD COLUMN IF NOT EXISTS admin_employee_id BIGINT;
+ ALTER TABLE admin_audit_logs ADD COLUMN IF NOT EXISTS admin_display_name TEXT NOT NULL DEFAULT '';
+ ALTER TABLE admin_audit_logs ADD COLUMN IF NOT EXISTS section_key TEXT NOT NULL DEFAULT '';
+ ALTER TABLE admin_audit_logs ADD COLUMN IF NOT EXISTS operation_key TEXT NOT NULL DEFAULT '';
+ ALTER TABLE admin_audit_logs ADD COLUMN IF NOT EXISTS details JSONB NOT NULL DEFAULT '{}'::jsonb;
+ CREATE INDEX IF NOT EXISTS admin_audit_logs_actor_created_idx ON admin_audit_logs(admin_username,created_at DESC);`);
+}
+function auditSafeDetails(body) {
+ if(!body||typeof body!=='object'||Array.isArray(body))return {};
+ const blocked=/pass(word)?|token|secret|authorization|cookie|phone|mobile|email|address|content|message|sdp|ice|subscription|private|api.?key|otp|code/i,out={};
+ for(const [key,raw] of Object.entries(body).slice(0,24)){if(blocked.test(key)||raw==null)continue;if(typeof raw==='string')out[key]=raw.slice(0,180);else if(typeof raw==='number'||typeof raw==='boolean')out[key]=raw;else if(Array.isArray(raw))out[key]='[قائمة: '+raw.length+' عناصر]';else if(typeof raw==='object')out[key]='[بيانات مركبة]';}
+ return out;
+}
+app.use('/api/admin',(req,res,next)=>{
+ if(req.path==='/login'||req.path==='/me'||req.path==='/audit'||req.path==='/audit/accounts'||!req.headers.authorization)return next();
+ res.on('finish',async()=>{
+  if(res.statusCode>=400||!['POST','PUT','PATCH','DELETE'].includes(String(req.method).toUpperCase()))return;
+  try{await ensureAdminAuditSchema();const actor=req.adminUser||{},username=actor.username||ADMIN_USERNAME||'site-admin',role=actor.role==='employee'?'employee':'owner',displayName=actor.displayName||(role==='owner'?'مالك المنصة':username),section=resolveAdminSection(req.path)||(req.path.startsWith('/employees')?'employees':'general'),operation=resolveAdminOperation(req),details=auditSafeDetails(req.body);
+   await pool.query('INSERT INTO admin_audit_logs(action,method,route,status_code,ip_address,admin_username,actor_role,admin_employee_id,admin_display_name,section_key,operation_key,details) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb)',[req.method+' '+req.path,req.method,'/api/admin'+req.path,res.statusCode,requestIp(req),username,role,actor.id||null,displayName,section,operation,JSON.stringify(details)]);
+  }catch(error){console.error('Admin Audit Write Error:',error.message);}
+ });next();
 });
 
 app.get('/aqari-web-push-sw.js', (_req, res) => {
@@ -3131,9 +3145,13 @@ app.post('/api/admin/ai-controls',requireAdmin,async(req,res)=>{
   res.json({success:true,controls:value,message:'تم حفظ صلاحيات مهام الذكاء الاصطناعي'});
  }catch(error){console.error('Admin AI Controls Error:',error.message);res.status(500).json({error:'تعذر حفظ صلاحيات الذكاء الاصطناعي'});}
 });
-app.get('/api/admin/audit', requireAdmin, async (_req,res) => {
-  try {const r=await pool.query('SELECT id,action,method,route,status_code,ip_address,admin_username,created_at FROM admin_audit_logs ORDER BY created_at DESC LIMIT 300');res.json({success:true,logs:r.rows});}
-  catch(error){res.status(500).json({error:'تعذر تحميل سجل العمليات'});}
+app.get('/api/admin/audit/accounts',requireAdmin,requireOwnerAdmin,async(_req,res)=>{
+ try{await ensureAdminAuditSchema();const r=await pool.query("SELECT admin_username,MAX(admin_display_name) AS display_name,MAX(actor_role) AS actor_role,COUNT(*)::int AS operation_count,MAX(created_at) AS last_activity FROM admin_audit_logs GROUP BY admin_username ORDER BY last_activity DESC");res.set('Cache-Control','no-store');res.json({success:true,accounts:r.rows});}
+ catch(error){console.error('Admin Audit Accounts Error:',error.message);res.status(500).json({error:'تعذر تحميل حسابات سجل العمليات'});}
+});
+app.get('/api/admin/audit',requireAdmin,requireOwnerAdmin,async(req,res)=>{
+ try{await ensureAdminAuditSchema();const username=String(req.query.username||'').trim();if(!username)return res.status(400).json({error:'حدد الحساب المطلوب عرض سجله.'});const r=await pool.query('SELECT id,action,method,route,status_code,ip_address,admin_username,actor_role,admin_display_name,section_key,operation_key,details,created_at FROM admin_audit_logs WHERE admin_username=$1 ORDER BY created_at DESC LIMIT 1000',[username]);res.set('Cache-Control','no-store');res.json({success:true,logs:r.rows});}
+ catch(error){console.error('Admin Audit List Error:',error.message);res.status(500).json({error:'تعذر تحميل سجل عمليات الحساب'});}
 });
 async function notifyAppReleaseUsers(releaseId, notificationKind = 'automatic') {
   await reverseRequestsSchemaReady;
