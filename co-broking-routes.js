@@ -91,7 +91,7 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
       const gov=clean(b.governorate,80),city=clean(b.city,100),area=clean(b.area,120);
       const sqm=numOrNull(b.areaM2),beds=numOrNull(b.bedrooms),baths=numOrNull(b.bathrooms);
       const price=numOrNull(b.priceAmount),commission=numOrNull(b.commissionPercent),currency=clean(b.currency,12);
-      const details=clean(b.details,1800),officeName=clean(b.officeName,140);
+      const details=clean(b.details,1800);
       if(!title||!ptype||!['sale','rent'].includes(deal)||!gov||!city||!area||!Number.isFinite(sqm)||sqm<=0)
         return res.status(400).json({success:false,error:'أكمل عنوان العقار ونوعه والمدينة والمنطقة والمساحة ونوع العملية.'});
       if(price!==null&&(!Number.isFinite(price)||price<0))return res.status(400).json({success:false,error:'السعر غير صالح.'});
@@ -117,7 +117,7 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
            price_amount,currency,commission_percent,details,image_urls)
         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb)
         RETURNING id,title,status,created_at`,
-        [req.authPhone,officeName||office.name||'مكتب عقاري',title,ptype,deal,gov,city,area,sqm,beds,baths,price,price===null?null:currency,commission,details,JSON.stringify(images)]);
+        [req.authPhone,office.name||'مكتب عقاري',title,ptype,deal,gov,city,area,sqm,beds,baths,price,price===null?null:currency,commission,details,JSON.stringify(images)]);
       res.status(201).json({success:true,property:r.rows[0],message:'تم إدراج العقار في شبكة التحالفات.'});
     } catch(e){return fail(res,e,'create property');}
   });
