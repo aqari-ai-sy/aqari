@@ -1,7 +1,7 @@
 'use strict';
 function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAccount }) {
   const schemaReady = (async () => {
-    await pool.query(\`
+    await pool.query(`
       CREATE TABLE IF NOT EXISTS aqari_cobroking_properties (
         id BIGSERIAL PRIMARY KEY, owner_phone TEXT NOT NULL, office_name VARCHAR(140) NOT NULL,
         title VARCHAR(180) NOT NULL, property_type VARCHAR(60) NOT NULL,
@@ -17,8 +17,8 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
         status VARCHAR(12) NOT NULL DEFAULT 'active' CHECK (status IN ('active','paused','closed')),
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
-    \`);
-    await pool.query(\`
+    `);
+    await pool.query(`
       CREATE TABLE IF NOT EXISTS aqari_cobroking_requests (
         id BIGSERIAL PRIMARY KEY,
         property_id BIGINT NOT NULL REFERENCES aqari_cobroking_properties(id) ON DELETE CASCADE,
@@ -29,11 +29,11 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         UNIQUE (property_id, requester_phone)
       )
-    \`);
-    await pool.query(\`CREATE INDEX IF NOT EXISTS aqari_cobroking_properties_search_idx ON aqari_cobroking_properties (status, governorate, city, property_type, deal_type, created_at DESC)\`);
-    await pool.query(\`CREATE INDEX IF NOT EXISTS aqari_cobroking_properties_owner_idx ON aqari_cobroking_properties (owner_phone, created_at DESC)\`);
-    await pool.query(\`CREATE INDEX IF NOT EXISTS aqari_cobroking_requests_owner_idx ON aqari_cobroking_requests (status, created_at DESC)\`);
-    await pool.query(\`CREATE INDEX IF NOT EXISTS aqari_cobroking_requests_requester_idx ON aqari_cobroking_requests (requester_phone, created_at DESC)\`);
+    `);
+    await pool.query(`CREATE INDEX IF NOT EXISTS aqari_cobroking_properties_search_idx ON aqari_cobroking_properties (status, governorate, city, property_type, deal_type, created_at DESC)`);
+    await pool.query(`CREATE INDEX IF NOT EXISTS aqari_cobroking_properties_owner_idx ON aqari_cobroking_properties (owner_phone, created_at DESC)`);
+    await pool.query(`CREATE INDEX IF NOT EXISTS aqari_cobroking_requests_owner_idx ON aqari_cobroking_requests (status, created_at DESC)`);
+    await pool.query(`CREATE INDEX IF NOT EXISTS aqari_cobroking_requests_requester_idx ON aqari_cobroking_requests (requester_phone, created_at DESC)`);
   })();
   schemaReady.catch(error => console.error('[Co-Broking] Schema initialization failed:', error.message));
 
@@ -57,14 +57,14 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
       const gov=clean(req.query.governorate,80),city=clean(req.query.city,100),type=clean(req.query.propertyType,60);
       const deal=['sale','rent'].includes(req.query.dealType)?req.query.dealType:'';
       const limit=Math.min(50,Math.max(1,Number(req.query.limit)||30));
-      const r=await pool.query(\`
+      const r=await pool.query(`
         SELECT p.id,p.office_name,p.title,p.property_type,p.deal_type,p.governorate,p.city,p.area,p.area_m2,
           p.bedrooms,p.bathrooms,p.price_amount,p.currency,p.commission_percent,p.details,p.image_urls,p.created_at
         FROM aqari_cobroking_properties p
         WHERE p.status='active' AND p.owner_phone<>$1 AND ($2='' OR p.governorate=$2)
           AND ($3='' OR p.city ILIKE '%'||$3||'%') AND ($4='' OR p.property_type=$4)
           AND ($5='' OR p.deal_type=$5)
-        ORDER BY p.created_at DESC LIMIT $6\`,[req.authPhone,gov,city,type,deal,limit]);
+        ORDER BY p.created_at DESC LIMIT $6`,[req.authPhone,gov,city,type,deal,limit]);
       res.json({success:true,properties:r.rows});
     } catch(e){return fail(res,e,'search properties');}
   });
@@ -72,11 +72,11 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
   app.get('/api/co-broking/mine',...guard,noStore,async(req,res)=>{
     try {
       await schemaReady;
-      const r=await pool.query(\`
+      const r=await pool.query(`
         SELECT p.id,p.office_name,p.title,p.property_type,p.deal_type,p.governorate,p.city,p.area,p.area_m2,
           p.bedrooms,p.bathrooms,p.price_amount,p.currency,p.commission_percent,p.details,p.image_urls,p.status,p.created_at,
           (SELECT COUNT(*) FROM aqari_cobroking_requests q WHERE q.property_id=p.id AND q.status='pending')::int AS pending_requests
-        FROM aqari_cobroking_properties p WHERE p.owner_phone=$1 ORDER BY p.created_at DESC\`,[req.authPhone]);
+        FROM aqari_cobroking_properties p WHERE p.owner_phone=$1 ORDER BY p.created_at DESC`,[req.authPhone]);
       res.json({success:true,properties:r.rows});
     } catch(e){return fail(res,e,'my properties');}
   });
@@ -102,12 +102,12 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
         return res.status(400).json({success:false,error:'روابط الصور يجب أن تكون آمنة وتبدأ بـ HTTPS.'});
       const office=await officeFor(req.authPhone);
       if(!office)return res.status(403).json({success:false,code:'BUSINESS_ACTIVATION_REQUIRED',error:'الخدمة متاحة للمكاتب ذات الحساب التجاري المفعّل فقط.'});
-      const r=await pool.query(\`
+      const r=await pool.query(`
         INSERT INTO aqari_cobroking_properties
           (owner_phone,office_name,title,property_type,deal_type,governorate,city,area,area_m2,bedrooms,bathrooms,
            price_amount,currency,commission_percent,details,image_urls)
         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb)
-        RETURNING id,title,status,created_at\`,
+        RETURNING id,title,status,created_at`,
         [req.authPhone,officeName||office.name||'مكتب عقاري',title,ptype,deal,gov,city,area,sqm,beds,baths,price,price===null?null:currency,commission,details,JSON.stringify(images)]);
       res.status(201).json({success:true,property:r.rows[0],message:'تم إدراج العقار في شبكة التحالفات.'});
     } catch(e){return fail(res,e,'create property');}
@@ -151,7 +151,7 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
   app.get('/api/co-broking/requests',...guard,noStore,async(req,res)=>{
     try {
       await schemaReady;
-      const r=await pool.query(\`
+      const r=await pool.query(`
         SELECT q.id,q.property_id,q.message,q.status,q.owner_share_percent,q.requester_share_percent,
           q.owner_confirmed_at,q.requester_confirmed_at,q.created_at,p.title AS property_title,
           p.office_name AS owner_office,p.governorate,p.city,p.area,requester.name AS requester_office_name,
@@ -161,7 +161,7 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
           CASE WHEN p.owner_phone=$1 THEN 'incoming' ELSE 'outgoing' END AS direction
         FROM aqari_cobroking_requests q JOIN aqari_cobroking_properties p ON p.id=q.property_id
         LEFT JOIN users requester ON requester.phone=q.requester_phone
-        WHERE p.owner_phone=$1 OR q.requester_phone=$1 ORDER BY q.created_at DESC LIMIT 100\`,[req.authPhone]);
+        WHERE p.owner_phone=$1 OR q.requester_phone=$1 ORDER BY q.created_at DESC LIMIT 100`,[req.authPhone]);
       res.json({success:true,requests:r.rows});
     } catch(e){return fail(res,e,'list requests');}
   });
@@ -173,17 +173,17 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
     try {
       await schemaReady;
       const r=decision==='accept'
-        ? await pool.query(\`
+        ? await pool.query(`
           UPDATE aqari_cobroking_requests q SET status='accepted',requester_share_percent=$1,owner_share_percent=100-$1,
             owner_confirmed_at=NOW(),requester_confirmed_at=NULL,updated_at=NOW()
           FROM aqari_cobroking_properties p
           WHERE q.id=$2 AND q.property_id=p.id AND p.owner_phone=$3 AND q.status='pending'
-          RETURNING q.id,q.status,q.owner_share_percent,q.requester_share_percent,q.owner_confirmed_at\`,[share,id,req.authPhone])
-        : await pool.query(\`
+          RETURNING q.id,q.status,q.owner_share_percent,q.requester_share_percent,q.owner_confirmed_at`,[share,id,req.authPhone])
+        : await pool.query(`
           UPDATE aqari_cobroking_requests q SET status='rejected',updated_at=NOW()
           FROM aqari_cobroking_properties p
           WHERE q.id=$1 AND q.property_id=p.id AND p.owner_phone=$2 AND q.status='pending'
-          RETURNING q.id,q.status\`,[id,req.authPhone]);
+          RETURNING q.id,q.status`,[id,req.authPhone]);
       if(!r.rowCount)return res.status(404).json({success:false,error:'الطلب غير موجود أو تمت معالجته مسبقاً.'});
       res.json({success:true,request:r.rows[0],message:decision==='accept'?'وافقت على الشراكة وأكدت حصة العمولة. بانتظار تأكيد المكتب الآخر.':'تم رفض طلب الشراكة.'});
     } catch(e){return fail(res,e,'decide request');}
@@ -194,11 +194,11 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
     if(!id)return res.status(400).json({success:false,error:'رقم الطلب غير صالح.'});
     try {
       await schemaReady;
-      const r=await pool.query(\`
+      const r=await pool.query(`
         UPDATE aqari_cobroking_requests q
         SET requester_confirmed_at=COALESCE(q.requester_confirmed_at,NOW()),updated_at=NOW()
         WHERE q.id=$1 AND q.requester_phone=$2 AND q.status='accepted' AND q.owner_confirmed_at IS NOT NULL
-        RETURNING q.id,q.status,q.owner_share_percent,q.requester_share_percent,q.owner_confirmed_at,q.requester_confirmed_at\`,
+        RETURNING q.id,q.status,q.owner_share_percent,q.requester_share_percent,q.owner_confirmed_at,q.requester_confirmed_at`,
         [id,req.authPhone]);
       if(!r.rowCount)return res.status(409).json({success:false,error:'لا يمكن تأكيد الاتفاق حالياً. تأكد أن المكتب صاحب العقار وافق أولاً.'});
       res.json({success:true,request:r.rows[0],agreementConfirmed:true,message:'تم تأكيد اتفاق العمولة من الطرفين. أصبحت بيانات المكتب المقابل متاحة.'});
