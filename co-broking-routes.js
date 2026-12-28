@@ -108,7 +108,7 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
         try{return new URL(value).protocol!=='https:';}catch{return true;}
       });
       if(invalidImage||totalImageBytes>1500000)
-        return res.status(400).json({success:false,error:'الصور غير صالحة. استخدم صور JPEG أو PNG أو WEBP أو روابط HTTPS، وبحد أقصى 8 ميغابايت إجمالاً.'});
+        return res.status(400).json({success:false,error:'الصور غير صالحة. استخدم صور JPEG أو PNG أو WEBP أو روابط HTTPS، وبحد أقصى 1.5 ميغابايت إجمالاً.'});
       const office=await officeFor(req.authPhone);
       if(!office)return res.status(403).json({success:false,code:'BUSINESS_ACTIVATION_REQUIRED',error:'الخدمة متاحة للمكاتب ذات الحساب التجاري المفعّل فقط.'});
       const r=await pool.query(`
