@@ -1705,7 +1705,7 @@ function resolveAdminSection(p) {
 function resolveAdminOperation(req) {
  const m=String(req.method||'GET').toUpperCase(),p=String(req.path||''),parts=p.split('/');
  if(m==='GET'||m==='HEAD')return 'view';if(m==='DELETE')return 'delete';if(m==='PUT'||m==='PATCH')return 'edit';
- if(m==='POST'){if(parts.includes('approve')||parts.includes('publish')||parts.includes('restore'))return 'approve';if(parts.includes('reject'))return 'reject';if(['send','send-now','read','read-all','close','reply','warning-template','ice-config','logo','incoming','web-push-subscription'].some(x=>parts.includes(x)))return 'action';if(parts.includes('settings')||parts.includes('controls'))return 'edit';return parts.some(x=>/^\\d+$/.test(x))?'edit':'add';}
+ if(m==='POST'){if(parts.includes('approve')||parts.includes('publish')||parts.includes('restore'))return 'approve';if(parts.includes('reject'))return 'reject';if(['send','send-now','read','read-all','close','reply','warning-template','ice-config','logo','incoming','web-push-subscription'].some(x=>parts.includes(x)))return 'action';if(parts.includes('settings')||parts.includes('controls'))return 'edit';if(['messages','offers','attachments'].some(x=>parts.includes(x)))return 'add';return parts.some(x=>x&&Array.from(x).every(ch=>ch>='0'&&ch<='9'))?'edit':'add';}
  return 'action';
 }
 async function requireAdmin(req,res,next) {
