@@ -118,7 +118,7 @@ async function cbCreateProperty(event){
   governorate:val('cbGovernorate'),city:val('cbCity'),area:val('cbArea'),areaM2:val('cbAreaM2'),
   bedrooms:val('cbBedrooms')||null,bathrooms:val('cbBathrooms')||null,
   priceAmount:val('cbPrice')||null,currency:val('cbCurrency')||null,
-  commissionPercent:val('cbCommission')||null,details:val('cbDetails'),imageUrls:[]
+  commissionPercent:val('cbCommission')||null,details:val('cbDetails'),imageUrls:val('cbImageUrls').split(/\r?\n/).map(x=>x.trim()).filter(Boolean).slice(0,6)
  };
  const btn=$('cbCreateButton');if(btn)btn.disabled=true;
  try{
