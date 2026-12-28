@@ -96,7 +96,7 @@ async function cbSendRequest(id){
  catch(e){notice(e.message||'تعذر إرسال طلب الشراكة.');}
 }
 async function cbChangeStatus(id,status){
- try{await apiOnce('/api/co-broking/properties/'+id+'/status',{method:'PATCH',body:JSON.stringify({status})});notice('تم تحديث حالة العقار.');await cbRefresh();}
+ try{await apiOnce('/api/co-broking/properties/'+id+'/status',{method:'PUT',body:JSON.stringify({status})});notice('تم تحديث حالة العقار.');await cbRefresh();}
  catch(e){notice(e.message||'تعذر تحديث حالة العقار.');await cbRefresh();}
 }
 async function cbDecision(id,decision){
