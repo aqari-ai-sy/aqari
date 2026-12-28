@@ -1748,7 +1748,7 @@ app.use('/api/admin',(req,res,next)=>{
   if(res.statusCode>=400||!['POST','PUT','PATCH','DELETE'].includes(String(req.method).toUpperCase()))return;
   try{
    await ensureAdminAuditSchema();
-   const actor=req.adminUser||{},username=actor.username||ADMIN_USERNAME||'site-admin',role=actor.role==='employee'?'employee':'owner',displayName=actor.displayName||(role==='owner'?'مالك المنصة':username),section=resolveAdminSection(req.path)||(req.path.startsWith('/employees')?'employees':'general'),operation=resolveAdminOperation(req),details={...auditSafeDetails(req.body),...(req.auditDetails||{})};
+   const actor=req.adminUser||{},username=actor.username||ADMIN_USERNAME||'site-admin',role=actor.role==='employee'?'employee':'owner',displayName=actor.displayName||(role==='owner'?'مالك المنصة':username),section=req.auditSection||resolveAdminSection(req.path)||(req.path.startsWith('/employees')?'employees':'general'),operation=req.auditOperation||resolveAdminOperation(req),details={...auditSafeDetails(req.body),...(req.auditDetails||{})};
    const path=String(req.path||'');
    const userMatch=path.match(/^\/(?:users|business-accounts)\/(\d+)(?:\/(?:status|business|control))?$/);
    if(userMatch){const target=await pool.query('SELECT id,name,phone,is_business_account FROM users WHERE id=$1',[Number(userMatch[1])]);if(target.rowCount)details.target_user={id:target.rows[0].id,name:target.rows[0].name||'غير مسجل',phone:target.rows[0].phone||'غير مسجل',account_type:target.rows[0].is_business_account?'تجاري':'شخصي'};}
