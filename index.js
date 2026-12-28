@@ -1736,21 +1736,33 @@ app.get('/ops-room-7f2a9c', (_req, res) => {
   res.sendFile(__dirname + '/_private/ops-room-7f2a9c.html');
 });
 
-app.post('/api/admin/login', (req, res) => {
-  const ip = req.ip || req.socket.remoteAddress || 'unknown';
-  const now = Date.now();
-  const entry = adminLoginAttempts.get(ip) || { count: 0, until: now + 15 * 60 * 1000 };
-  if (entry.until < now) { entry.count = 0; entry.until = now + 15 * 60 * 1000; }
-  if (entry.count >= 8) return res.status(429).json({ error: 'محاولات كثيرة. انتظر 15 دقيقة ثم حاول مجدداً.' });
-  const { username, password } = req.body || {};
-  const valid = safeEqualText(username, ADMIN_USERNAME) && verifyAdminPassword(password);
-  if (!valid) {
-    entry.count += 1; adminLoginAttempts.set(ip, entry);
-    return res.status(401).json({ error: 'اسم المستخدم أو كلمة المرور غير صحيحة' });
-  }
-  adminLoginAttempts.delete(ip);
-  res.json({ success: true, token: issueAdminToken(), expiresIn: 8 * 60 * 60 });
+app.post('/api/admin/login',async(req,res)=>{
+ const ip=req.ip||req.socket.remoteAddress||'unknown',now=Date.now();
+ const entry=adminLoginAttempts.get(ip)||{count:0,until:now+15*60*1000};
+ if(entry.until<now){entry.count=0;entry.until=now+15*60*1000;}
+ if(entry.count>=8)return res.status(429).json({error:'محاولات كثيرة. انتظر 15 دقيقة ثم حاول مجدداً.'});
+ const {username,password}=req.body||{};
+ if(safeEqualText(username,ADMIN_USERNAME)&&verifyAdminPassword(password)){adminLoginAttempts.delete(ip);return res.json({success:true,token:issueAdminToken(),expiresIn:8*60*60,admin:{isEmployee:false,username:ADMIN_USERNAME,displayName:'مالك المنصة'}});}
+ try{await ensureAdminEmployeesSchema();const q=await pool.query('SELECT id,username,display_name,password_hash,permissions,is_active FROM aqari_admin_employees WHERE username=$1',[String(username||'').trim()]);const e=q.rows[0];if(e&&e.is_active&&verifyEmployeePassword(password,e.password_hash)){adminLoginAttempts.delete(ip);return res.json({success:true,token:issueAdminToken({role:'site-employee',employeeId:e.id}),expiresIn:8*60*60,admin:{isEmployee:true,username:e.username,displayName:e.display_name,permissions:e.permissions||{}}});}}catch(error){console.error('Admin Employee Login Error:',error.message);return res.status(500).json({error:'تعذر التحقق من حساب الموظف حالياً.'});}
+ entry.count++;adminLoginAttempts.set(ip,entry);return res.status(401).json({error:'اسم المستخدم أو كلمة المرور غير صحيحة'});
 });
+
+app.get('/api/admin/employees',requireAdmin,requireOwnerAdmin,async(_req,res)=>{try{await ensureAdminEmployeesSchema();const q=await pool.query('SELECT id,username,display_name,permissions,is_active,created_at,updated_at FROM aqari_admin_employees ORDER BY created_at DESC');res.set('Cache-Control','no-store');res.json({success:true,employees:q.rows});}catch(error){console.error('Admin Employees List Error:',error.message);res.status(500).json({error:'تعذر تحميل حسابات الموظفين.'});}});
+app.post('/api/admin/employees',requireAdmin,requireOwnerAdmin,async(req,res)=>{
+ const username=String(req.body?.username||'').trim(),displayName=String(req.body?.display_name||'').trim().slice(0,100),password=String(req.body?.password||''),permissions=cleanEmployeePermissions(req.body?.permissions);
+ if(!/^[A-Za-z0-9_.-]{3,40}$/.test(username))return res.status(400).json({error:'اسم المستخدم يجب أن يكون 3–40 حرفاً إنجليزياً أو رقماً أو . _ -'});
+ if(password.length<10||password.length>128)return res.status(400).json({error:'كلمة المرور يجب أن تكون 10 أحرف على الأقل.'});
+ if(!Object.values(permissions).some(p=>p.view))return res.status(400).json({error:'امنح الموظف صلاحية عرض قسم واحد على الأقل.'});
+ try{await ensureAdminEmployeesSchema();const q=await pool.query('INSERT INTO aqari_admin_employees(username,display_name,password_hash,permissions) VALUES($1,$2,$3,$4::jsonb) RETURNING id,username,display_name,permissions,is_active,created_at',[username,displayName,hashEmployeePassword(password),JSON.stringify(permissions)]);res.status(201).json({success:true,employee:q.rows[0],message:'تم إنشاء حساب الموظف.'});}catch(error){if(error.code==='23505')return res.status(409).json({error:'اسم المستخدم مستخدم مسبقاً.'});console.error('Admin Employee Create Error:',error.message);res.status(500).json({error:'تعذر إنشاء حساب الموظف.'});}
+});
+app.put('/api/admin/employees/:id',requireAdmin,requireOwnerAdmin,async(req,res)=>{
+ const id=Number(req.params.id),displayName=String(req.body?.display_name||'').trim().slice(0,100),password=String(req.body?.password||''),permissions=cleanEmployeePermissions(req.body?.permissions);
+ if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'معرّف الموظف غير صالح.'});
+ if(!Object.values(permissions).some(p=>p.view))return res.status(400).json({error:'يجب السماح بعرض قسم واحد على الأقل.'});
+ if(password&&password.length<10)return res.status(400).json({error:'كلمة المرور الجديدة يجب أن تكون 10 أحرف على الأقل.'});
+ try{await ensureAdminEmployeesSchema();const active=req.body?.is_active!==false;const q=await pool.query("UPDATE aqari_admin_employees SET display_name=$2,permissions=$3::jsonb,is_active=$4,password_hash=CASE WHEN $5<>'' THEN $6 ELSE password_hash END,updated_at=NOW() WHERE id=$1 RETURNING id,username,display_name,permissions,is_active,created_at,updated_at",[id,displayName,JSON.stringify(permissions),active,password,password?hashEmployeePassword(password):'']);if(!q.rowCount)return res.status(404).json({error:'حساب الموظف غير موجود.'});res.json({success:true,employee:q.rows[0],message:'تم تحديث حساب الموظف.'});}catch(error){console.error('Admin Employee Update Error:',error.message);res.status(500).json({error:'تعذر تحديث حساب الموظف.'});}
+});
+app.delete('/api/admin/employees/:id',requireAdmin,requireOwnerAdmin,async(req,res)=>{const id=Number(req.params.id);if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({error:'معرّف الموظف غير صالح.'});try{await ensureAdminEmployeesSchema();const q=await pool.query('UPDATE aqari_admin_employees SET is_active=FALSE,updated_at=NOW() WHERE id=$1 RETURNING id',[id]);if(!q.rowCount)return res.status(404).json({error:'حساب الموظف غير موجود.'});res.json({success:true,message:'تم إيقاف حساب الموظف.'});}catch(error){console.error('Admin Employee Disable Error:',error.message);res.status(500).json({error:'تعذر إيقاف حساب الموظف.'});}});
 
 
 
