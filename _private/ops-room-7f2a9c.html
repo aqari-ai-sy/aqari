@@ -1469,6 +1469,7 @@ function auditOperationDescription(x){
   if(action==='ban')return targetText+'تم حظر الحساب بشكل دائم'+(d.reason?'؛ السبب: '+d.reason:'')+'.';
   if(action==='suspend')return targetText+'تم تعليق الحساب لمدة '+(d.amount||'')+' '+(({days:'يوم',hours:'ساعة',weeks:'أسبوع'})[d.unit]||d.unit||'')+(d.reason?'؛ السبب: '+d.reason:'')+'.';
  }
+ if(d.reply_text)return targetText+'تم إرسال الرد التالي للمستخدم: «'+String(d.reply_text).slice(0,5000)+'»';
  const method=String(x.method||'').toUpperCase();
  const verb=method==='DELETE'?'حذف':method==='POST'?'تنفيذ/إضافة':method==='PUT'||method==='PATCH'?'تعديل':'تنفيذ';
  const parts=route.replace('/api/admin/','').split('/').filter(Boolean),id=parts.find(v=>/^\\d+$/.test(v));
