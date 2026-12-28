@@ -5,6 +5,8 @@ on:
     paths:
       - 'index.html'
       - 'index.js'
+      - 'co-broking.js'
+      - 'co-broking-routes.js'
       - '_private/ops-room-7f2a9c.html'
       - '.github/workflows/site-js-check.yml'
 jobs:
@@ -16,7 +18,11 @@ jobs:
         with:
           node-version: '22'
       - name: Check backend JavaScript
-        run: node --check index.js
+        run: |
+          node --check index.js
+          node --check co-broking-routes.js
+      - name: Check co-broking browser JavaScript
+        run: node --check co-broking.js
       - name: Check every inline site script
         run: |
           python3 - <<'PY'
