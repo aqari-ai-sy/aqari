@@ -1,5 +1,5 @@
 'use strict';
-function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAccount, requireOwnerAdmin, reverseRequestsSchemaReady }) {
+function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAccount, requireAdmin, requireOwnerAdmin, reverseRequestsSchemaReady }) {
   const schemaReady = (async () => {
     if (reverseRequestsSchemaReady) await reverseRequestsSchemaReady;
     await pool.query(`
@@ -71,7 +71,7 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
     try{await schemaReady;const q=await pool.query('SELECT enabled,coming_soon,notice FROM aqari_cobroking_settings WHERE id=1');res.json({success:true,...(q.rows[0]||{enabled:true,coming_soon:false,notice:''})});}
     catch(e){return fail(res,e,'public status');}
   });
-  app.get('/api/admin/co-broking',requireOwnerAdmin,noStore,async(_req,res)=>{
+  app.get('/api/admin/co-broking',requireAdmin,requireOwnerAdmin,noStore,async(_req,res)=>{
     try{
       await schemaReady;
       const [settings,properties,requests,offices]=await Promise.all([
@@ -83,11 +83,11 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
       res.json({success:true,settings:settings.rows[0]||{},properties:properties.rows,requests:requests.rows,offices:offices.rows});
     }catch(e){return fail(res,e,'admin list');}
   });
-  app.post('/api/admin/co-broking/settings',requireOwnerAdmin,async(req,res)=>{
+  app.post('/api/admin/co-broking/settings',requireAdmin,requireOwnerAdmin,async(req,res)=>{
     try{await schemaReady;const enabled=req.body?.enabled===true,comingSoon=req.body?.comingSoon===true,notice=clean(req.body?.notice,500);const q=await pool.query('UPDATE aqari_cobroking_settings SET enabled=$1,coming_soon=$2,notice=$3,updated_at=NOW() WHERE id=1 RETURNING enabled,coming_soon,notice,updated_at',[enabled,comingSoon,notice]);res.json({success:true,settings:q.rows[0],message:'تم حفظ إعدادات شبكة التحالفات.'});}
     catch(e){return fail(res,e,'admin settings');}
   });
-  app.post('/api/admin/co-broking/action',requireOwnerAdmin,async(req,res)=>{
+  app.post('/api/admin/co-broking/action',requireAdmin,requireOwnerAdmin,async(req,res)=>{
     try{
       await schemaReady;const type=clean(req.body?.type,20),action=clean(req.body?.action,20),id=idOf(req.body?.id),phone=clean(req.body?.phone,40),reason=clean(req.body?.reason,500);
       if(type==='property'&&id){
