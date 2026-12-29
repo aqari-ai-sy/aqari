@@ -1,5 +1,5 @@
 'use strict';
-function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAccount, reverseRequestsSchemaReady }) {
+function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAccount, requireOwnerAdmin, reverseRequestsSchemaReady }) {
   const schemaReady = (async () => {
     if (reverseRequestsSchemaReady) await reverseRequestsSchemaReady;
     await pool.query(`
@@ -35,6 +35,9 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
     await pool.query(`CREATE INDEX IF NOT EXISTS aqari_cobroking_properties_owner_idx ON aqari_cobroking_properties (owner_phone, created_at DESC)`);
     await pool.query(`CREATE INDEX IF NOT EXISTS aqari_cobroking_requests_owner_idx ON aqari_cobroking_requests (status, created_at DESC)`);
     await pool.query(`CREATE INDEX IF NOT EXISTS aqari_cobroking_requests_requester_idx ON aqari_cobroking_requests (requester_phone, created_at DESC)`);
+    await pool.query("CREATE TABLE IF NOT EXISTS aqari_cobroking_settings (id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id=1), enabled BOOLEAN NOT NULL DEFAULT TRUE, coming_soon BOOLEAN NOT NULL DEFAULT FALSE, notice TEXT NOT NULL DEFAULT '', updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+    await pool.query('INSERT INTO aqari_cobroking_settings(id) VALUES(1) ON CONFLICT(id) DO NOTHING');
+    await pool.query("CREATE TABLE IF NOT EXISTS aqari_cobroking_office_controls (phone TEXT PRIMARY KEY, suspended BOOLEAN NOT NULL DEFAULT FALSE, reason TEXT NOT NULL DEFAULT '', updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
     await pool.query('SELECT 1 FROM user_notifications LIMIT 0');
   })();
   schemaReady.catch(error => console.error('[Co-Broking] Schema initialization failed:', error.message));
@@ -52,6 +55,44 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
   };
   const guard=[requireSession,requireBusinessAccount];
   const noStore=(_req,res,next)=>{res.set('Cache-Control','no-store');next();};
+  app.get('/api/co-broking/status',noStore,async(_req,res)=>{
+    try{await schemaReady;const q=await pool.query('SELECT enabled,coming_soon,notice FROM aqari_cobroking_settings WHERE id=1');res.json({success:true,...(q.rows[0]||{enabled:true,coming_soon:false,notice:''})});}
+    catch(e){return fail(res,e,'public status');}
+  });
+  app.get('/api/admin/co-broking',requireOwnerAdmin,noStore,async(_req,res)=>{
+    try{
+      await schemaReady;
+      const [settings,properties,requests,offices]=await Promise.all([
+        pool.query('SELECT enabled,coming_soon,notice,updated_at FROM aqari_cobroking_settings WHERE id=1'),
+        pool.query('SELECT p.*,u.name AS account_name,u.phone AS contact_phone FROM aqari_cobroking_properties p LEFT JOIN users u ON u.phone=p.owner_phone ORDER BY p.created_at DESC LIMIT 500'),
+        pool.query('SELECT q.*,p.title AS property_title,p.owner_phone,p.office_name AS owner_office,p.governorate,p.city,a.name AS owner_name,b.name AS requester_name,b.phone AS requester_phone FROM aqari_cobroking_requests q JOIN aqari_cobroking_properties p ON p.id=q.property_id LEFT JOIN users a ON a.phone=p.owner_phone LEFT JOIN users b ON b.phone=q.requester_phone ORDER BY q.created_at DESC LIMIT 500'),
+        pool.query("SELECT u.phone,u.name,u.governorate,u.account_type,u.is_business_account,COUNT(DISTINCT p.id)::int AS property_count,COUNT(DISTINCT q.id)::int AS request_count,COALESCE(c.suspended,FALSE) AS admin_suspended,COALESCE(c.reason,'') AS suspension_reason FROM users u LEFT JOIN aqari_cobroking_properties p ON p.owner_phone=u.phone LEFT JOIN aqari_cobroking_requests q ON q.requester_phone=u.phone LEFT JOIN aqari_cobroking_office_controls c ON c.phone=u.phone WHERE u.account_type='business' OR p.id IS NOT NULL OR q.id IS NOT NULL GROUP BY u.phone,u.name,u.governorate,u.account_type,u.is_business_account,c.suspended,c.reason ORDER BY property_count DESC,request_count DESC LIMIT 500")
+      ]);
+      res.json({success:true,settings:settings.rows[0]||{},properties:properties.rows,requests:requests.rows,offices:offices.rows});
+    }catch(e){return fail(res,e,'admin list');}
+  });
+  app.post('/api/admin/co-broking/settings',requireOwnerAdmin,async(req,res)=>{
+    try{await schemaReady;const enabled=req.body?.enabled===true,comingSoon=req.body?.comingSoon===true,notice=clean(req.body?.notice,500);const q=await pool.query('UPDATE aqari_cobroking_settings SET enabled=$1,coming_soon=$2,notice=$3,updated_at=NOW() WHERE id=1 RETURNING enabled,coming_soon,notice,updated_at',[enabled,comingSoon,notice]);res.json({success:true,settings:q.rows[0],message:'تم حفظ إعدادات شبكة التحالفات.'});}
+    catch(e){return fail(res,e,'admin settings');}
+  });
+  app.post('/api/admin/co-broking/action',requireOwnerAdmin,async(req,res)=>{
+    try{
+      await schemaReady;const type=clean(req.body?.type,20),action=clean(req.body?.action,20),id=idOf(req.body?.id),phone=clean(req.body?.phone,40),reason=clean(req.body?.reason,500);
+      if(type==='property'&&id){
+        if(action==='delete'){const q=await pool.query('DELETE FROM aqari_cobroking_properties WHERE id=$1 RETURNING id',[id]);if(!q.rowCount)return res.status(404).json({error:'العقار غير موجود.'});}
+        else if(action==='suspend'||action==='activate'){const q=await pool.query('UPDATE aqari_cobroking_properties SET admin_suspended=$1,updated_at=NOW() WHERE id=$2 RETURNING id',[action==='suspend',id]);if(!q.rowCount)return res.status(404).json({error:'العقار غير موجود.'});}
+        else return res.status(400).json({error:'إجراء العقار غير صالح.'});
+      }else if(type==='request'&&id){
+        if(action==='delete'){const q=await pool.query('DELETE FROM aqari_cobroking_requests WHERE id=$1 RETURNING id',[id]);if(!q.rowCount)return res.status(404).json({error:'الطلب غير موجود.'});}
+        else if(action==='suspend'||action==='activate'){const q=await pool.query('UPDATE aqari_cobroking_requests SET admin_suspended=$1,updated_at=NOW() WHERE id=$2 RETURNING id',[action==='suspend',id]);if(!q.rowCount)return res.status(404).json({error:'الطلب غير موجود.'});}
+        else return res.status(400).json({error:'إجراء الطلب غير صالح.'});
+      }else if(type==='office'&&phone){
+        if(!['suspend','activate'].includes(action))return res.status(400).json({error:'إجراء المكتب غير صالح.'});
+        await pool.query("INSERT INTO aqari_cobroking_office_controls(phone,suspended,reason,updated_at) VALUES($1,$2,$3,NOW()) ON CONFLICT(phone) DO UPDATE SET suspended=EXCLUDED.suspended,reason=EXCLUDED.reason,updated_at=NOW()",[phone,action==='suspend',action==='suspend'?reason:'']);
+      }else return res.status(400).json({error:'بيانات الإجراء غير مكتملة.'});
+      res.json({success:true,message:'تم تنفيذ الإجراء الإداري بنجاح.'});
+    }catch(e){return fail(res,e,'admin action');}
+  });
 
   app.get('/api/co-broking/properties',...guard,noStore,async(req,res)=>{
     try {
