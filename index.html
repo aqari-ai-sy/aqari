@@ -2806,7 +2806,7 @@ function renderBusinessAccountPanel(){
  const status=document.getElementById('businessAccountStatus'),description=document.getElementById('businessAccountDescription'),form=document.getElementById('businessActivationForm'),support=document.getElementById('businessSupportLink'),notice=document.getElementById('businessActivationNotice');
  if(support)support.href='https://wa.me/963950509594?text='+encodeURIComponent(businessSupportMessage(user));
  document.querySelectorAll('[data-profile-account-type]').forEach(button=>button.classList.toggle('selected',button.dataset.profileAccountType===(user.accountType||'personal')));
- const activated=user.isBusinessAccount===true;
+ const activated=user.accountType==='business'&&user.isBusinessAccount===true;
  status.textContent=activated?(user.accountType==='business'?'تجاري مفعّل':'تفعيل تجاري محفوظ'):(user.accountType==='business'?'تجاري غير مفعّل':'شخصي');
  status.style.color=activated?'var(--green)':'var(--gold2)';
  if(user.accountType==='business'){
