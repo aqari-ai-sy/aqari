@@ -35,6 +35,8 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
     await pool.query(`CREATE INDEX IF NOT EXISTS aqari_cobroking_properties_owner_idx ON aqari_cobroking_properties (owner_phone, created_at DESC)`);
     await pool.query(`CREATE INDEX IF NOT EXISTS aqari_cobroking_requests_owner_idx ON aqari_cobroking_requests (status, created_at DESC)`);
     await pool.query(`CREATE INDEX IF NOT EXISTS aqari_cobroking_requests_requester_idx ON aqari_cobroking_requests (requester_phone, created_at DESC)`);
+    await pool.query('ALTER TABLE aqari_cobroking_properties ADD COLUMN IF NOT EXISTS admin_suspended BOOLEAN NOT NULL DEFAULT FALSE');
+    await pool.query('ALTER TABLE aqari_cobroking_requests ADD COLUMN IF NOT EXISTS admin_suspended BOOLEAN NOT NULL DEFAULT FALSE');
     await pool.query("CREATE TABLE IF NOT EXISTS aqari_cobroking_settings (id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id=1), enabled BOOLEAN NOT NULL DEFAULT TRUE, coming_soon BOOLEAN NOT NULL DEFAULT FALSE, notice TEXT NOT NULL DEFAULT '', updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
     await pool.query('INSERT INTO aqari_cobroking_settings(id) VALUES(1) ON CONFLICT(id) DO NOTHING');
     await pool.query("CREATE TABLE IF NOT EXISTS aqari_cobroking_office_controls (phone TEXT PRIMARY KEY, suspended BOOLEAN NOT NULL DEFAULT FALSE, reason TEXT NOT NULL DEFAULT '', updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
@@ -53,7 +55,17 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
     console.error('[Co-Broking] '+label+':',error?.message||error);
     return res.status(500).json({success:false,error:'تعذر تنفيذ العملية حالياً. حاول مجدداً بعد قليل.'});
   };
-  const guard=[requireSession,requireBusinessAccount];
+  const ensureOfficeAllowed=async(req,res,next)=>{
+    try{
+      await schemaReady;
+      const settings=await pool.query('SELECT enabled,coming_soon FROM aqari_cobroking_settings WHERE id=1');
+      if(!settings.rows[0]?.enabled||settings.rows[0]?.coming_soon)return res.status(503).json({success:false,code:'NETWORK_UNAVAILABLE',error:'شبكة التحالفات غير متاحة حالياً.'});
+      const q=await pool.query('SELECT reason FROM aqari_cobroking_office_controls WHERE phone=$1 AND suspended=TRUE',[req.authPhone]);
+      if(q.rowCount)return res.status(403).json({success:false,code:'OFFICE_SUSPENDED',error:'مشاركة مكتبك معلّقة إدارياً في شبكة التحالفات. '+(q.rows[0].reason||'راجع الإدارة للتفاصيل.')});
+      next();
+    }catch(e){return fail(res,e,'office access check');}
+  };
+  const guard=[requireSession,requireBusinessAccount,ensureOfficeAllowed];
   const noStore=(_req,res,next)=>{res.set('Cache-Control','no-store');next();};
   app.get('/api/co-broking/status',noStore,async(_req,res)=>{
     try{await schemaReady;const q=await pool.query('SELECT enabled,coming_soon,notice FROM aqari_cobroking_settings WHERE id=1');res.json({success:true,...(q.rows[0]||{enabled:true,coming_soon:false,notice:''})});}
