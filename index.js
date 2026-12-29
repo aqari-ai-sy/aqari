@@ -3447,7 +3447,7 @@ app.post('/api/admin/business-accounts/:id/control',requireAdmin,async(req,res)=
       if(!Number.isInteger(amount)||amount<1||amount>8760||!['hours','days','weeks'].includes(unit))return res.status(400).json({error:'حدد مدة تعليق صحيحة بالساعات أو الأيام أو الأسابيع'});
       const hours=amount*(unit==='weeks'?168:unit==='days'?24:1);
       if(hours>8760)return res.status(400).json({error:'مدة التعليق لا يمكن أن تتجاوز سنة'});
-      result=await pool.query("UPDATE users SET is_suspended=TRUE,suspension_reason=$2,suspended_at=NOW(),suspended_until=NOW()+($3::int*INTERVAL '1 hour'),session_version=session_version+1 WHERE id=$1 AND is_business_account=TRUE RETURNING id,is_suspended,suspended_until",[id,reason||'تعليق إداري مؤقت',hours]);
+      result=await pool.query("UPDATE users SET is_suspended=TRUE,suspension_reason=$2,suspended_at=NOW(),suspended_until=NOW()+($3::int*INTERVAL '1 hour'),session_version=session_version+1 WHERE id=$1 AND account_type='business' AND is_business_account=TRUE RETURNING id,is_suspended,suspended_until",[id,reason||'تعليق إداري مؤقت',hours]);
     }else return res.status(400).json({error:'إجراء إداري غير معروف'});
     if(!result.rowCount)return res.status(404).json({error:'الحساب التجاري غير موجود'});
     res.json({success:true,account:result.rows[0]});
@@ -3480,7 +3480,7 @@ app.delete('/api/admin/business-accounts/:id',requireAdmin,async(req,res)=>{
   let client;
   try{
     client=await pool.connect();await client.query('BEGIN');
-    const found=await client.query('SELECT id,phone FROM users WHERE id=$1 AND account_type='business' AND is_business_account=TRUE FOR UPDATE',[id]);
+    const found=await client.query("SELECT id,phone FROM users WHERE id=$1 AND account_type='business' AND is_business_account=TRUE FOR UPDATE",[id]);
     if(!found.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الحساب التجاري غير موجود'});}
     const phone=found.rows[0].phone;
     await client.query('DELETE FROM chat_sessions WHERE user_phone=$1',[phone]);
