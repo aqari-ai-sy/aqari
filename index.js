@@ -978,7 +978,7 @@ app.post('/api/login', async (req, res) => {
     if (user.is_suspended) return res.status(403).json(accountSuspensionPayload(user));
     await recordAccountDevice(req, user.phone);
 
-    res.json({ success: true, message: 'تم تسجيل الدخول', phone: user.phone, name: user.name || null, governorate:user.governorate||'', accountType:user.account_type||'personal', isBusinessAccount:user.is_business_account===true&&(!user.business_subscription_expires_at||new Date(user.business_subscription_expires_at).getTime()>Date.now()), businessConversionUsed:user.business_conversion_used===true, businessSubscriptionExpiresAt:user.business_subscription_expires_at||null, token: issueToken(user) });
+    res.json({ success: true, message: 'تم تسجيل الدخول', phone: user.phone, name: user.name || null, governorate:user.governorate||'', accountType:user.account_type||'personal', isBusinessAccount:user.account_type==='business'&&user.is_business_account===true&&(!user.business_subscription_expires_at||new Date(user.business_subscription_expires_at).getTime()>Date.now()), businessConversionUsed:user.business_conversion_used===true, businessSubscriptionExpiresAt:user.business_subscription_expires_at||null, token: issueToken(user) });
   } catch (error) {
     console.error('Login Error:', error);
     res.status(500).json({ error: 'حدث خطأ بالسيرفر' });
@@ -1045,7 +1045,7 @@ app.post('/api/profile/get', requireSession, async (req, res) => {
     );
     if (!result.rows.length) return res.status(404).json({ error: 'الحساب غير موجود' });
     const row = result.rows[0];
-    res.json({ success: true, phone: row.phone, name: row.name || '', governorate:row.governorate||'', avatarSymbol: row.avatar_path || '', avatarData: row.avatar_base64 ? 'data:image/jpeg;base64,' + row.avatar_base64 : '', accountType:row.account_type||'personal', isBusinessAccount:row.is_business_account===true&&(!row.business_subscription_expires_at||new Date(row.business_subscription_expires_at).getTime()>Date.now()), businessConversionUsed:row.business_conversion_used===true, businessSubscriptionExpiresAt:row.business_subscription_expires_at||null });
+    res.json({ success: true, phone: row.phone, name: row.name || '', governorate:row.governorate||'', avatarSymbol: row.avatar_path || '', avatarData: row.avatar_base64 ? 'data:image/jpeg;base64,' + row.avatar_base64 : '', accountType:row.account_type||'personal', isBusinessAccount:row.account_type==='business'&&row.is_business_account===true&&(!row.business_subscription_expires_at||new Date(row.business_subscription_expires_at).getTime()>Date.now()), businessConversionUsed:row.business_conversion_used===true, businessSubscriptionExpiresAt:row.business_subscription_expires_at||null });
   } catch (error) {
     console.error('Get Profile Error:', error);
     res.status(500).json({ error: 'تعذر تحميل الملف الشخصي' });
@@ -1074,7 +1074,7 @@ app.post('/api/profile/account-type', requireSession, async (req, res) => {
       return res.status(409).json({success:false,code:'BUSINESS_ACTIVATION_REQUIRED',error:'لا يمكن العودة إلى الحساب التجاري مباشرة. يلزم كود تفعيل تجاري جديد.'});
     const updated=await pool.query('UPDATE users SET account_type=$1 WHERE phone=$2 RETURNING account_type,is_business_account,business_conversion_used,business_subscription_expires_at',[accountType,req.authPhone]);
     const row=updated.rows[0];
-    res.json({success:true,accountType:row.account_type,isBusinessAccount:row.is_business_account===true&&(!row.business_subscription_expires_at||new Date(row.business_subscription_expires_at).getTime()>Date.now()),businessConversionUsed:row.business_conversion_used===true,businessSubscriptionExpiresAt:row.business_subscription_expires_at||null});
+    res.json({success:true,accountType:row.account_type,isBusinessAccount:row.account_type==='business'&&row.is_business_account===true&&(!row.business_subscription_expires_at||new Date(row.business_subscription_expires_at).getTime()>Date.now()),businessConversionUsed:row.business_conversion_used===true,businessSubscriptionExpiresAt:row.business_subscription_expires_at||null});
   }catch(error){console.error('Account Type Update Error:',error.message);res.status(500).json({error:'تعذر تغيير نوع الحساب حالياً'});}
 });
 
@@ -1087,7 +1087,7 @@ app.get('/api/profile/account-downgrade-request',requireSession,async(req,res)=>
   ]);
   const u=account.rows[0]||{};
   res.set('Cache-Control','no-store');
-  res.json({success:true,request:request.rows[0]||null,account:{accountType:u.account_type||'personal',isBusinessAccount:u.is_business_account===true&&(!u.business_subscription_expires_at||new Date(u.business_subscription_expires_at).getTime()>Date.now()),businessConversionUsed:u.business_conversion_used===true,businessSubscriptionExpiresAt:u.business_subscription_expires_at||null}});
+  res.json({success:true,request:request.rows[0]||null,account:{accountType:u.account_type||'personal',isBusinessAccount:u.account_type==='business'&&u.is_business_account===true&&(!u.business_subscription_expires_at||new Date(u.business_subscription_expires_at).getTime()>Date.now()),businessConversionUsed:u.business_conversion_used===true,businessSubscriptionExpiresAt:u.business_subscription_expires_at||null}});
  }catch(error){console.error('Account Downgrade Status Error:',error.message);res.status(500).json({error:'تعذر تحميل حالة طلب التحويل'});}
 });
 app.post('/api/profile/account-downgrade-request',requireSession,async(req,res)=>{
@@ -3509,7 +3509,7 @@ app.post('/api/business/activate',requireSession,async(req,res)=>{
     const userResult=await client.query('SELECT id,account_type,is_business_account,business_conversion_used,business_subscription_expires_at FROM users WHERE phone=$1 FOR UPDATE',[req.authPhone]);
     const user=userResult.rows[0];
     if(!user){await client.query('ROLLBACK');return res.status(404).json({error:'الحساب غير موجود'});}
-    if(user.is_business_account&&(!user.business_subscription_expires_at||new Date(user.business_subscription_expires_at).getTime()>Date.now())){
+    if(user.account_type==='business'&&user.is_business_account&&(!user.business_subscription_expires_at||new Date(user.business_subscription_expires_at).getTime()>Date.now())){
       await client.query('ROLLBACK');return res.status(409).json({error:'حسابك التجاري مفعّل بالفعل'});
     }
     if(user.account_type==='personal'&&user.business_conversion_used&&!user.is_business_account){
