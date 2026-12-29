@@ -3453,6 +3453,27 @@ app.post('/api/admin/business-accounts/:id/control',requireAdmin,async(req,res)=
     res.json({success:true,account:result.rows[0]});
   }catch(error){console.error('Admin Business Account Control Error:',error.message);res.status(500).json({error:'تعذر تحديث حالة الحساب التجاري'});}
 });
+app.post('/api/admin/business-accounts/:id/downgrade',requireAdmin,async(req,res)=>{
+  const id=Number(req.params.id),note=String(req.body?.note||'').trim().slice(0,500);
+  if(!Number.isSafeInteger(id)||id<1)return res.status(400).json({success:false,error:'معرّف الحساب غير صالح'});
+  let client;
+  try{
+    await accountSuspensionSchemaReady;
+    client=await pool.connect();await client.query('BEGIN');
+    const found=await client.query("SELECT id,name,phone FROM users WHERE id=$1 AND account_type='business' AND is_business_account=TRUE FOR UPDATE",[id]);
+    if(!found.rowCount){await client.query('ROLLBACK');return res.status(404).json({success:false,error:'الحساب التجاري غير موجود أو تم تحويله مسبقاً'});}
+    const user=found.rows[0];
+    const changed=await client.query("UPDATE users SET account_type='personal',is_business_account=FALSE,business_conversion_used=FALSE,business_subscription_expires_at=NULL,is_suspended=FALSE,suspension_reason=NULL,suspended_at=NULL,suspended_until=NULL,session_version=session_version+1 WHERE id=$1 AND account_type='business' AND is_business_account=TRUE RETURNING id",[id]);
+    if(!changed.rowCount){await client.query('ROLLBACK');return res.status(409).json({success:false,error:'تعذر تحويل الحساب لأنه لم يعد تجارياً'});}
+    await client.query("INSERT INTO user_notifications(recipient_phone,title,message,notification_type,target_page) VALUES($1,$2,$3,'general','profile')",[user.phone,'تم تحويل حسابك إلى شخصي','قامت الإدارة بتحويل حسابك إلى حساب شخصي.'+(note?' ملاحظة الإدارة: '+note:'')]);
+    await client.query('COMMIT');
+    res.json({success:true,message:'تم تحويل الحساب إلى شخصي وإشعار المستخدم.'});
+  }catch(error){
+    if(client)await client.query('ROLLBACK').catch(()=>{});
+    console.error('Admin Direct Business Downgrade Error:',error.message);
+    res.status(500).json({success:false,error:'تعذر تحويل الحساب إلى شخصي حالياً'});
+  }finally{client?.release();}
+});
 app.delete('/api/admin/business-accounts/:id',requireAdmin,async(req,res)=>{
   const id=Number(req.params.id);
   if(!Number.isInteger(id)||id<1)return res.status(400).json({error:'معرّف الحساب غير صالح'});
