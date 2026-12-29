@@ -22,6 +22,23 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
 .status{font-size:10px;padding:5px 8px;border-radius:20px;background:#1d3328;color:#9fdbb5}.status.off{background:#382626;color:#f2aaaa}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .admin-layout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;margin-top:16px;align-items:start}.admin-sidebar{position:sticky;top:14px;background:linear-gradient(180deg,#171a1d,#111416);border:1px solid var(--line);border-radius:18px;padding:12px;max-height:calc(100vh - 28px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#80643b #171a1d}.admin-sidebar-title{font-size:10px;color:var(--gold);letter-spacing:1px;padding:9px 10px 13px}.tabs{display:flex;flex-direction:column;gap:6px}.tab{width:100%;text-align:right;background:transparent;border:1px solid transparent;color:#c9c6be;padding:11px 12px;border-radius:10px;font-size:12px}.tab:hover{background:#ffffff08;border-color:#ffffff12}.tab.active{background:linear-gradient(110deg,#d7ad6228,#d7ad620d);border-color:#a9804566;color:#f3d79f;box-shadow:inset -3px 0 #d7ad62}.admin-content{min-width:0}.admin-content>.panel:first-child{margin-top:0}.module-placeholder{border:1px dashed #5a4a32;border-radius:14px;padding:20px;background:linear-gradient(145deg,#d7ad6209,#111416);margin-top:12px}.module-placeholder strong{color:#f0d49b}.module-placeholder p{color:var(--muted);line-height:1.9;margin:8px 0 0;font-size:12px}.module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.module-card{background:#101316;border:1px solid #343a40;border-radius:14px;padding:15px}.module-card b{display:block;color:#ead3a6;margin-bottom:7px}.module-card small{color:var(--muted);line-height:1.8}.sidebar-toggle{display:none}.sidebar-backdrop{display:none}@media(max-width:760px){.admin-layout{display:block}.admin-sidebar{position:fixed;z-index:1001;top:12px;right:12px;bottom:12px;width:min(300px,calc(100vw - 36px));max-height:none;overflow-y:auto;transform:translateX(calc(100% + 24px));transition:transform .24s ease;box-shadow:0 20px 70px #000b}.tabs{display:flex;flex-direction:column;gap:6px}.tab{font-size:13px;padding:12px}.sidebar-toggle{display:flex;position:fixed;z-index:1003;top:18px;right:18px;width:50px;height:50px;padding:0;align-items:center;justify-content:center;border-radius:50%;font-size:25px;box-shadow:0 5px 22px #0009}.sidebar-backdrop{position:fixed;inset:0;z-index:1000;border:0;border-radius:0;padding:0;background:#0009;display:block;opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s ease}.sidebar-open .admin-sidebar{transform:translateX(0)}.sidebar-open .sidebar-backdrop{opacity:1;visibility:visible}.module-grid{grid-template-columns:1fr}}.item .meta{font-size:11px;color:var(--muted);line-height:1.8;overflow-wrap:anywhere}.ai-rejection-reason{margin-top:10px;padding:11px 13px;border:1px solid #754343;border-radius:11px;background:#321f20;color:#ffc1c1;font-size:12px;line-height:1.8}.ai-rejection-reason b{display:block;color:#ffaaaa;margin-bottom:3px}.ai-review-note{margin-top:9px;padding:10px 12px;border:1px solid #665333;border-radius:10px;background:#2a2419;color:#ecd19a;font-size:11px;line-height:1.8}
+/* Commercial accounts + co-broking admin cards: consistent touch targets and contained actions. */
+#businessAccountsList .item,#coBrokingSection .item{min-width:0;overflow:hidden}
+#businessAccountsList .item .itemtop,#coBrokingSection .item .itemtop{align-items:flex-start;gap:12px}
+#businessAccountsList .item .itemtop>div,#coBrokingSection .item .itemtop>div{min-width:0;flex:1}
+#businessAccountsList .item .actions,#coBrokingSection .item .actions{display:flex;align-items:stretch;gap:9px;flex-wrap:wrap;margin-top:14px;width:100%}
+#businessAccountsList .item .actions button,#coBrokingSection .item .actions button,
+#coBrokingSection .item .actions a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 14px;border-radius:11px;font-size:12px;line-height:1.45;text-align:center;white-space:normal;max-width:100%;text-decoration:none;box-sizing:border-box}
+#coBrokingSection .item .actions a{background:#22262a;border:1px solid #41464c;color:var(--text)}
+#coBrokingSection .item{padding:16px;background:linear-gradient(145deg,#15191c,#101316);border-color:#3b4147}
+#coBrokingSection .item .meta{overflow-wrap:anywhere;line-height:1.9}
+#coBrokingSection .item .status{flex:0 0 auto}
+@media(max-width:600px){
+ #businessAccountsList .item .actions button,#coBrokingSection .item .actions button,
+ #coBrokingSection .item .actions a{flex:1 1 calc(50% - 9px);min-width:0}
+ #coBrokingSection .item .itemtop{display:flex}
+ #coBrokingSection .item .actions{gap:8px}
+}
 @media(max-width:600px){.wrap{margin:18px auto}.panel{padding:16px}.grid{grid-template-columns:1fr}.full{grid-column:auto}.itemtop{display:block}}
 .popup-preview{min-height:100px;margin:10px 0 16px;padding:22px;border:1px solid #80643b;border-radius:16px;background:linear-gradient(145deg,#211b12,#151719);color:#f4e7cc}.popup-preview strong{display:block;color:#e5bd72;font-size:18px;margin-bottom:8px}.popup-preview p{white-space:pre-wrap;line-height:1.8;margin:0;color:#ddd}
  .admin-content select{background:#0b0d0f;color:var(--text);border:1px solid #353a40;border-radius:10px;padding:10px;font:inherit}.stat-card{background:#101316;border:1px solid #343a40;border-radius:14px;padding:16px}.stat-card b{display:block;color:var(--gold);font-size:22px;margin-top:8px}.admin-check{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #343a40;border-radius:12px;background:#101316}.admin-check input{width:auto}
@@ -548,6 +565,12 @@ async function loadBusinessAccounts(){
     });
     actions.push(suspendButton);
    }
+   actions.push(adminButton('تحويل إلى حساب شخصي','primary',async()=>{
+    if(!confirm('سيتم تحويل '+(u.name||u.phone)+' من حساب تجاري إلى شخصي، وإلغاء صلاحية الحساب التجاري. متابعة؟'))return;
+    const note=prompt('ملاحظة إدارية للمستخدم (اختياري):')||'';
+    try{await call('/api/admin/business-accounts/'+u.id+'/downgrade',{method:'POST',body:JSON.stringify({note})});notice('businessAccountsNotice','تم تحويل الحساب إلى شخصي وإشعار المستخدم.');await loadBusinessAccounts()}
+    catch(e){notice('businessAccountsNotice',e.message,true)}
+   }));
    actions.push(adminButton('حذف الحساب','danger',async()=>{
     if(!confirm('تحذير: سيتم حذف الحساب التجاري نهائياً مع محادثاته وبياناته المرتبطة. هل تريد المتابعة؟'))return;
     if(!confirm('تأكيد أخير: لا يمكن استعادة الحساب بعد الحذف.'))return;
