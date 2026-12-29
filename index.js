@@ -3427,8 +3427,8 @@ app.post('/api/admin/account-downgrade-requests/:id/review',requireAdmin,async(r
 app.get('/api/admin/business-accounts',requireAdmin,async(_req,res)=>{
   try{
     await accountSuspensionSchemaReady;
-    await pool.query("UPDATE users SET is_suspended=FALSE,suspension_reason=NULL,suspended_at=NULL,suspended_until=NULL WHERE is_business_account=TRUE AND is_suspended=TRUE AND suspended_until IS NOT NULL AND suspended_until<=NOW()");
-    const r=await pool.query("SELECT id,name,phone,is_suspended,suspended_until,suspension_reason,business_subscription_expires_at,created_at FROM users WHERE is_business_account=TRUE ORDER BY business_subscription_expires_at DESC NULLS FIRST,created_at DESC LIMIT 500");
+    await pool.query("UPDATE users SET is_suspended=FALSE,suspension_reason=NULL,suspended_at=NULL,suspended_until=NULL WHERE account_type='business' AND is_business_account=TRUE AND is_suspended=TRUE AND suspended_until IS NOT NULL AND suspended_until<=NOW()");
+    const r=await pool.query("SELECT id,name,phone,is_suspended,suspended_until,suspension_reason,business_subscription_expires_at,created_at FROM users WHERE account_type='business' AND is_business_account=TRUE ORDER BY business_subscription_expires_at DESC NULLS FIRST,created_at DESC LIMIT 500");
     res.json({success:true,accounts:r.rows});
   }catch(error){console.error('Admin Business Accounts Error:',error.message);res.status(500).json({error:'تعذر تحميل الحسابات التجارية'});}
 });
@@ -3439,9 +3439,9 @@ app.post('/api/admin/business-accounts/:id/control',requireAdmin,async(req,res)=
     await accountSuspensionSchemaReady;
     let result;
     if(action==='unblock'){
-      result=await pool.query("UPDATE users SET is_suspended=FALSE,suspension_reason=NULL,suspended_at=NULL,suspended_until=NULL,session_version=session_version+1 WHERE id=$1 AND is_business_account=TRUE RETURNING id,is_suspended,suspended_until",[id]);
+      result=await pool.query("UPDATE users SET is_suspended=FALSE,suspension_reason=NULL,suspended_at=NULL,suspended_until=NULL,session_version=session_version+1 WHERE id=$1 AND account_type='business' AND is_business_account=TRUE RETURNING id,is_suspended,suspended_until",[id]);
     }else if(action==='ban'){
-      result=await pool.query("UPDATE users SET is_suspended=TRUE,suspension_reason=$2,suspended_at=NOW(),suspended_until=NULL,session_version=session_version+1 WHERE id=$1 AND is_business_account=TRUE RETURNING id,is_suspended,suspended_until",[id,reason||'حظر إداري']);
+      result=await pool.query("UPDATE users SET is_suspended=TRUE,suspension_reason=$2,suspended_at=NOW(),suspended_until=NULL,session_version=session_version+1 WHERE id=$1 AND account_type='business' AND is_business_account=TRUE RETURNING id,is_suspended,suspended_until",[id,reason||'حظر إداري']);
     }else if(action==='suspend'){
       const amount=Number(req.body?.amount),unit=String(req.body?.unit||'');
       if(!Number.isInteger(amount)||amount<1||amount>8760||!['hours','days','weeks'].includes(unit))return res.status(400).json({error:'حدد مدة تعليق صحيحة بالساعات أو الأيام أو الأسابيع'});
@@ -3480,7 +3480,7 @@ app.delete('/api/admin/business-accounts/:id',requireAdmin,async(req,res)=>{
   let client;
   try{
     client=await pool.connect();await client.query('BEGIN');
-    const found=await client.query('SELECT id,phone FROM users WHERE id=$1 AND is_business_account=TRUE FOR UPDATE',[id]);
+    const found=await client.query('SELECT id,phone FROM users WHERE id=$1 AND account_type='business' AND is_business_account=TRUE FOR UPDATE',[id]);
     if(!found.rowCount){await client.query('ROLLBACK');return res.status(404).json({error:'الحساب التجاري غير موجود'});}
     const phone=found.rows[0].phone;
     await client.query('DELETE FROM chat_sessions WHERE user_phone=$1',[phone]);
