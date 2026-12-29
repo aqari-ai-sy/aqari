@@ -14,7 +14,7 @@ const currentUser=()=>{try{return JSON.parse(localStorage.getItem('aqari_user')|
 const show=(id,on)=>{const e=$(id);if(e)e.hidden=!on;};
 const notice=(message)=>{const e=$('cbNotice');if(e)e.textContent=message||'';};
 async function cbLoad(){
- try{const state=await api('/api/co-broking/status');show('cbHero',true);if(state.coming_soon||!state.enabled){show('cbComingSoonGate',true);show('cbLoginGate',false);show('cbBusinessGate',false);show('cbApp',false);const title=$('cbComingSoonTitle'),msg=$('cbComingSoonNotice');if(title)title.textContent=state.coming_soon?'شبكة التحالفات قريباً':'شبكة التحالفات متوقفة مؤقتاً';if(msg)msg.textContent=state.notice||'نعمل على تجهيز الشبكة لتقديم تجربة أفضل للمكاتب العقارية.';return;}show('cbComingSoonGate',false);}catch(e){notice('تعذر التحقق من حالة الشبكة. حاول تحديث الصفحة.');return;}
+ try{const state=await api('/api/co-broking/status');const unavailable=state.coming_soon||!state.enabled;show('cbHero',!unavailable);if(unavailable){show('cbComingSoonGate',true);show('cbLoginGate',false);show('cbBusinessGate',false);show('cbApp',false);const title=$('cbComingSoonTitle'),msg=$('cbComingSoonNotice');if(title)title.textContent=state.coming_soon?'شبكة التحالفات قريباً':'شبكة التحالفات متوقفة مؤقتاً';if(msg)msg.textContent=state.notice||'نعمل على تجهيز الشبكة لتقديم تجربة أفضل للمكاتب العقارية.';return;}show('cbComingSoonGate',false);}catch(e){notice('تعذر التحقق من حالة الشبكة. حاول تحديث الصفحة.');return;}
  const user=currentUser();
  if(!user||!user.token){show('cbLoginGate',true);show('cbApp',false);return;}
  show('cbLoginGate',false);show('cbBusinessGate',false);show('cbApp',true);notice('جارٍ تحميل بيانات الشبكة...');
