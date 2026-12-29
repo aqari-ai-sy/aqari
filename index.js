@@ -4414,7 +4414,7 @@ setTimeout(runExchangeRateNotificationSchedule,20000);
 setTimeout(flushPendingPushNotifications,15000);
 
 const { registerCoBrokingRoutes } = require('./co-broking-routes');
-registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAccount, requireOwnerAdmin, reverseRequestsSchemaReady });
+registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAccount, requireAdmin, requireOwnerAdmin, reverseRequestsSchemaReady });
 
 const PORT = process.env.PORT || 3000;
 const httpServer = http.createServer(app);
