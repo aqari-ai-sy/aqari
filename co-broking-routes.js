@@ -140,8 +140,8 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
     try {
       await schemaReady;client=await pool.connect();await client.query('BEGIN');
       await client.query('SELECT id FROM users WHERE phone=$1 FOR UPDATE',[req.authPhone]);
-      const p=await client.query('SELECT id,owner_phone,status FROM aqari_cobroking_properties WHERE id=$1 FOR UPDATE',[propertyId]);
-      if(!p.rowCount||p.rows[0].status!=='active'){await client.query('ROLLBACK');return res.status(404).json({success:false,error:'العقار لم يعد متاحاً.'});}
+      const p=await client.query('SELECT id,owner_phone,status,admin_suspended FROM aqari_cobroking_properties WHERE id=$1 FOR UPDATE',[propertyId]);
+      if(!p.rowCount||p.rows[0].status!=='active'||p.rows[0].admin_suspended){await client.query('ROLLBACK');return res.status(404).json({success:false,error:'العقار لم يعد متاحاً.'});}
       if(p.rows[0].owner_phone===req.authPhone){await client.query('ROLLBACK');return res.status(400).json({success:false,error:'لا يمكنك طلب شراكة على عقارك.'});}
       const count=await client.query("SELECT COUNT(*)::int AS total FROM aqari_cobroking_requests WHERE requester_phone=$1 AND created_at>=date_trunc('day',NOW())",[req.authPhone]);
       if(count.rows[0].total>=3){await client.query('ROLLBACK');return res.status(429).json({success:false,code:'DAILY_LIMIT',error:'وصلت إلى الحد اليومي: 3 طلبات شراكة.'});}
@@ -192,7 +192,7 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
         : await pool.query(`
           UPDATE aqari_cobroking_requests q SET status='rejected',updated_at=NOW()
           FROM aqari_cobroking_properties p
-          WHERE q.id=$1 AND q.property_id=p.id AND p.owner_phone=$2 AND q.status='pending'
+          WHERE q.id=$1 AND q.property_id=p.id AND p.owner_phone=$2 AND q.status='pending' AND q.admin_suspended=FALSE AND p.admin_suspended=FALSE
           RETURNING q.id,q.status`,[id,req.authPhone]);
       if(!r.rowCount)return res.status(404).json({success:false,error:'الطلب غير موجود أو تمت معالجته مسبقاً.'});
       const recipient=await pool.query('SELECT requester_phone FROM aqari_cobroking_requests WHERE id=$1',[id]);
@@ -209,7 +209,7 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
       const r=await pool.query(`
         UPDATE aqari_cobroking_requests q
         SET requester_confirmed_at=COALESCE(q.requester_confirmed_at,NOW()),updated_at=NOW()
-        WHERE q.id=$1 AND q.requester_phone=$2 AND q.status='accepted' AND q.owner_confirmed_at IS NOT NULL
+        WHERE q.id=$1 AND q.requester_phone=$2 AND q.status='accepted' AND q.admin_suspended=FALSE AND q.owner_confirmed_at IS NOT NULL
         RETURNING q.id,q.status,q.owner_share_percent,q.requester_share_percent,q.owner_confirmed_at,q.requester_confirmed_at`,
         [id,req.authPhone]);
       if(!r.rowCount)return res.status(409).json({success:false,error:'لا يمكن تأكيد الاتفاق حالياً. تأكد أن المكتب صاحب العقار وافق أولاً.'});
