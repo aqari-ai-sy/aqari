@@ -184,7 +184,7 @@ function registerCoBrokingRoutes(app, { pool, requireSession, requireBusinessAcc
       await schemaReady;
       const r=decision==='accept'
         ? await pool.query(`
-          UPDATE aqari_cobroking_requests q SET status='accepted',requester_share_percent=$1,owner_share_percent=100-$1,
+          UPDATE aqari_cobroking_requests q SET status='accepted',requester_share_percent=$1::numeric,owner_share_percent=100::numeric-$1::numeric,
             owner_confirmed_at=NOW(),requester_confirmed_at=NULL,updated_at=NOW()
           FROM aqari_cobroking_properties p
           WHERE q.id=$2 AND q.property_id=p.id AND p.owner_phone=$3 AND q.status='pending'
