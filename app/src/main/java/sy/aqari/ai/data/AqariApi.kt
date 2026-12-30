@@ -302,6 +302,8 @@ object AqariApi {
     }
     suspend fun saveAvatar(context: Context, dataUrl: String): JSONObject =
         request(context, "/api/profile/avatar", "POST", JSONObject().put("avatar", dataUrl), true)
+    suspend fun referralContest(context: Context): JSONObject =
+        request(context, "/api/referral-contest")
     suspend fun referrals(context: Context): JSONObject =
         request(context, "/api/referrals/me", authenticated = true)
     suspend fun recordReferralShare(context: Context): JSONObject =
