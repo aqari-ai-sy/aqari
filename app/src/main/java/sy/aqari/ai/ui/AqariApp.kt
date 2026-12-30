@@ -1103,39 +1103,6 @@ private fun HomePage(context: Context, role: AccountRole, commercialActivated: B
         }
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(18.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 5.dp)) {
-                    HomeQuickAction("مقارنة العقود والبنود", "راجع البنود واكتشف نقاط الانتباه", Icons.Outlined.Description) {
-                        onOpen(AppPage.CONTRACT_COMPARE)
-                    }
-                    Divider(color = MaterialTheme.colorScheme.outlineVariant)
-                    HomeQuickAction("مسودات العقود", "جهّز مسودة أولية قابلة للمراجعة", Icons.Outlined.Gavel) {
-                        onOpen(AppPage.CONTRACT_DRAFTS)
-                    }
-                    Divider(color = MaterialTheme.colorScheme.outlineVariant)
-                    HomeQuickAction("الأدوات العقارية", "حاسبات وقوائم مساعدة", Icons.Outlined.Calculate) {
-                        onOpen(AppPage.TOOLS)
-                    }
-                    Divider(color = MaterialTheme.colorScheme.outlineVariant)
-                    HomeQuickAction("السوق العقاري", "تصفح العقارات والإعلانات", Icons.Outlined.RealEstateAgent) {
-                        onOpen(AppPage.MARKET)
-                    }
-                    Divider(color = MaterialTheme.colorScheme.outlineVariant)
-                    HomeQuickAction("اطلب عقارك وخلي المكاتب تتنافس", "أنشئ طلبك واستقبل عروض المكاتب", Icons.Outlined.Handshake) {
-                        onOpen(AppPage.REVERSE)
-                    }
-                    Divider(color = MaterialTheme.colorScheme.outlineVariant)
-                    HomeQuickAction("شارك واربح", "ادعُ أصدقاءك وتابع مكافآت الإحالة", Icons.Outlined.Share) {
-                        onOpen(AppPage.REFERRALS)
-                    }
-                }
-            }
-        }
-        item {
-            Card(
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF211B12)),
                 shape = RoundedCornerShape(16.dp),
                 border = BorderStroke(1.dp, AqariGold.copy(alpha = .45f))
