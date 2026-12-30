@@ -516,14 +516,14 @@ fun AqariApp(
         }
     }
     val navigationGroups = listOf(
-        "القائمة الرئيسية" to listOf(AppPage.HOME, AppPage.ADVISOR, AppPage.OFFICES, AppPage.REVERSE, AppPage.MARKET),
+        "القائمة الرئيسية" to listOf(AppPage.HOME, AppPage.ADVISOR, AppPage.OFFICES, AppPage.REVERSE, AppPage.MARKET, AppPage.CO_BROKING),
         "الأدوات العقارية" to listOf(
             AppPage.CLADDING, AppPage.SHARES, AppPage.CHECKLIST, AppPage.PROPERTY_CARD,
             AppPage.WHATSAPP_OFFERS, AppPage.EXCHANGE, AppPage.AD_WRITER, AppPage.CONTRACT_DRAFTS
         ),
         "الدعم والمساعدة" to listOf(AppPage.SUPPORT, AppPage.COMPLAINTS, AppPage.MY_ADS, AppPage.MY_LISTINGS),
         "حسابك" to listOf(AppPage.PROFILE, AppPage.REFERRALS, AppPage.APP_DOWNLOAD),
-        "حول التطبيق" to listOf(AppPage.APP_INFO),
+        "حول التطبيق" to listOf(AppPage.APP_INFO, AppPage.ABOUT),
         "المعلومات القانونية" to listOf(AppPage.PRIVACY, AppPage.TERMS)
     )
 
@@ -4399,6 +4399,7 @@ private fun ComplaintsPage(context: Context, targetComplaintId: Long = 0L) {
     var message by remember { mutableStateOf("") }
     var attachmentDataUrl by remember { mutableStateOf("") }
     var attachmentName by remember { mutableStateOf("") }
+    var result by remember { mutableStateOf("") }
     val attachmentPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) runCatching {
             val bitmap = if (Build.VERSION.SDK_INT >= 28) {
@@ -4415,7 +4416,6 @@ private fun ComplaintsPage(context: Context, targetComplaintId: Long = 0L) {
         }.onFailure { result = "تعذر قراءة الصورة المختارة." }
     }
     var busy by remember { mutableStateOf(false) }
-    var result by remember { mutableStateOf("") }
     var historyLoading by remember { mutableStateOf(false) }
     var historyError by remember { mutableStateOf("") }
     val complaints = remember { mutableStateListOf<JSONObject>() }
