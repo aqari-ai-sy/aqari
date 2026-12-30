@@ -181,6 +181,19 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
  <div class="panel"><div class="top"><h2 style="margin:0">النوافذ المنبثقة الحالية</h2><button class="secondary" id="refreshPopupsBtn">تحديث القائمة</button></div><div id="popupsList" class="muted" style="margin-top:12px">جاري تحميل النوافذ...</div></div>
 </div>
 <div id="referralsSection" class="hidden">
+ <div class="panel">
+  <div class="top"><div><h2 style="margin:0">التحكم بمسابقة شارك واربح</h2><div class="muted">إعدادات محفوظة على الخادم وتتحكم بما يظهر للمستخدمين.</div></div><span id="contestStatus" class="status">...</span></div>
+  <div class="grid" style="margin-top:14px">
+   <div class="full"><label class="admin-check"><input id="contestEnabled" type="checkbox" checked> المسابقة مفعّلة</label></div>
+   <div class="full"><label for="contestTitle">عنوان المسابقة</label><input id="contestTitle" maxlength="180"></div>
+   <div class="full"><label for="contestDescription">وصف المسابقة</label><textarea id="contestDescription" maxlength="700"></textarea></div>
+   <div><label for="contestFirstPrize">الجائزة الأولى</label><input id="contestFirstPrize" maxlength="40"></div>
+   <div><label for="contestSecondPrize">الجائزة الثانية</label><input id="contestSecondPrize" maxlength="40"></div>
+   <div><label for="contestThirdPrize">الجائزة الثالثة</label><input id="contestThirdPrize" maxlength="40"></div>
+  </div>
+  <div class="actions"><button class="primary" id="saveContestBtn">حفظ إعدادات المسابقة</button><button class="secondary" id="refreshContestBtn">إعادة تحميل</button></div>
+  <div id="contestNotice" class="notice"></div><p class="muted">إيقاف المسابقة يخفي إعلانها ولا يحذف رموز الدعوة أو التسجيلات السابقة.</p>
+ </div>
  <div class="panel"><div class="top"><div><h2 style="margin:0">إحصائيات الإحالات والانتشار</h2><div class="muted">هذه البيانات خاصة بالإدارة فقط.</div></div><button class="secondary" id="refreshReferralsBtn">تحديث البيانات</button></div>
  <div class="grid" style="margin:16px 0"><div class="item"><div class="muted">زيارات فريدة</div><h2 id="refTotalUnique">0</h2></div><div class="item"><div class="muted">مرات فتح الروابط (بما فيها التكرار)</div><h2 id="refTotalVisits">0</h2></div></div>
  <div id="referralsList" class="muted">جاري تحميل البيانات...</div></div>
@@ -432,7 +445,22 @@ $('refreshBannerBtn').onclick=loadBanner;
 $('saveBannerBtn').onclick=async()=>{const b=$('saveBannerBtn');b.disabled=true;try{const d=await call('/api/admin/banner',{method:'POST',body:JSON.stringify({message:$('bannerMessage').value,enabled:$('bannerEnabled').checked,speed_seconds:Number($('bannerSpeed').value),background_color:$('bannerBackground').value,text_color:$('bannerTextColor').value})});$('bannerMessage').value=d.banner.message;notice('bannerNotice','تم حفظ الشريط ونشره على الموقع بنجاح.');updateBannerPreview()}catch(e){notice('bannerNotice',e.message,true)}finally{b.disabled=false}};
 
 
+async function loadReferralContest(){
+ try{
+  const d=await call('/api/admin/referral-contest'),c=d.contest||{};
+  $('contestEnabled').checked=!!c.enabled;$('contestTitle').value=c.title||'';$('contestDescription').value=c.description||'';
+  $('contestFirstPrize').value=c.first_prize||'';$('contestSecondPrize').value=c.second_prize||'';$('contestThirdPrize').value=c.third_prize||'';
+  $('contestStatus').textContent=c.enabled?'المسابقة مفعّلة':'المسابقة متوقفة';$('contestStatus').classList.toggle('off',!c.enabled);
+ }catch(e){notice('contestNotice',e.message,true)}
+}
+$('refreshContestBtn').onclick=loadReferralContest;
+$('saveContestBtn').onclick=async()=>{const b=$('saveContestBtn');b.disabled=true;try{
+ await call('/api/admin/referral-contest',{method:'PUT',body:JSON.stringify({enabled:$('contestEnabled').checked,title:$('contestTitle').value,description:$('contestDescription').value,first_prize:$('contestFirstPrize').value,second_prize:$('contestSecondPrize').value,third_prize:$('contestThirdPrize').value})});
+ notice('contestNotice','تم حفظ إعدادات المسابقة بنجاح.');await loadReferralContest();
+ }catch(e){notice('contestNotice',e.message,true)}finally{b.disabled=false}};
+
 async function loadReferrals(){
+ loadReferralContest();
  const host=$('referralsList');host.textContent='جاري تحميل الإحالات...';
  try{
   const d=await call('/api/admin/referrals');
