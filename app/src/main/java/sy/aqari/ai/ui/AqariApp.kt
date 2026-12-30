@@ -1009,6 +1009,54 @@ private fun HomePage(context: Context, role: AccountRole, commercialActivated: B
             }
         }
         item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    "استشارات عقارية" to "قانونية وذكية",
+                    "فهم العقود" to "وتبسيط البنود",
+                    "أدوات عقارية" to "للحساب والمقارنة",
+                    "معلومات مالية" to "أسعار صرف محدثة"
+                ).forEach { (label, value) ->
+                    Card(
+                        modifier = Modifier.weight(1f),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        shape = RoundedCornerShape(13.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, maxLines = 1)
+                            Text(value, color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 10.sp, maxLines = 2)
+                        }
+                    }
+                }
+            }
+        }
+        if (AqariApi.hasSession(context)) {
+            item {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF21190E)),
+                    shape = RoundedCornerShape(18.dp),
+                    border = BorderStroke(1.dp, AqariGold.copy(alpha = .65f))
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text("AQARI AI · INVITE & WIN", color = AqariGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            Text("🏆", fontSize = 24.sp)
+                        }
+                        Text("شارك واربح 1000 دولار!", color = Color(0xFFF4D99E), fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("شارك رمز دعوتك مع أصدقائك، ونافس على المراكز الثلاثة الأولى مع كل تسجيل جديد ناجح.", color = Color(0xFFE6DDCC), fontSize = 11.sp, lineHeight = 18.sp)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf("🥇 500$", "🥈 300$", "🥉 200$").forEach { prize ->
+                                Text(prize, color = Color(0xFFF2D28D), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Button(onClick = { onOpen(AppPage.REFERRALS) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("شارك واربح الآن")
+                        }
+                    }
+                }
+            }
+        }
+        item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 shape = RoundedCornerShape(18.dp),
@@ -1038,6 +1086,20 @@ private fun HomePage(context: Context, role: AccountRole, commercialActivated: B
                     HomeQuickAction("شارك واربح", "ادعُ أصدقاءك وتابع مكافآت الإحالة", Icons.Outlined.Share) {
                         onOpen(AppPage.REFERRALS)
                     }
+                }
+            }
+        }
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF211B12)),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, AqariGold.copy(alpha = .45f))
+            ) {
+                Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text("مساحة إعلانية · AQARI AI", color = AqariGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("خلّي إعلانك يوصل لعملاء جدد", color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text("للعقارات والمتاجر والمطاعم والخدمات — ابعت تفاصيل إعلانك ونتواصل معك.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 18.sp)
+                    OutlinedButton(onClick = { onOpen(AppPage.MY_ADS) }, modifier = Modifier.fillMaxWidth()) { Text("أضف إعلانك", color = AqariGold) }
                 }
             }
         }
