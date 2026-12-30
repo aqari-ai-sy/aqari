@@ -154,6 +154,24 @@ object AqariApi {
     suspend fun submitAccountDowngradeRequest(context: Context, reason: String): JSONObject =
         request(context, "/api/profile/account-downgrade-request", "POST", JSONObject().put("reason", reason), true)
     suspend fun supportChatMediaUrl(mediaId: Long): String = "$BASE_URL/api/support-chat/media/$mediaId"
+
+    suspend fun supportChatMediaDataUrl(context: Context, mediaId: Long): String = withContext(Dispatchers.IO) {
+        var connection: HttpURLConnection? = null
+        try {
+            connection = (URL("$BASE_URL/api/support-chat/media/$mediaId").openConnection() as HttpURLConnection).apply {
+                connectTimeout = 12000
+                readTimeout = 25000
+                setRequestProperty("Authorization", "Bearer ${sessionToken(context)}")
+                setRequestProperty("X-Aqari-Device-Id", installationDeviceId(context))
+                setRequestProperty("X-Aqari-Platform", "android")
+            }
+            if (connection.responseCode !in 200..299) return@withContext ""
+            val mime = connection.contentType?.substringBefore(";")?.takeIf { it.startsWith("image/") || it.startsWith("audio/") } ?: return@withContext ""
+            val bytes = connection.inputStream.use { it.readBytes() }
+            if (bytes.isEmpty() || bytes.size > 5 * 1024 * 1024) return@withContext ""
+            "data:$mime;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+        } catch (_: Exception) { "" } finally { connection?.disconnect() }
+    }
     suspend fun supportChatIceConfig(context: Context): JSONObject =
         request(context, "/api/support-chat/ice-config", authenticated = true)
     suspend fun startSupportCall(context: Context, threadId: Long, offerSdp: String): JSONObject =
