@@ -339,6 +339,7 @@ fun AqariApp(
     var tickerBackgroundColor by remember { mutableStateOf(Color(0xFF171511)) }
     var tickerTextColor by remember { mutableStateOf(Color(0xFFF0D99D)) }
     val homeAds = remember { mutableStateListOf<JSONObject>() }
+    var referralContestEnabled by remember { mutableStateOf(false) }
     val popupCampaigns = remember { mutableStateListOf<JSONObject>() }
     var featureFlags by remember { mutableStateOf(JSONObject()) }
     var featureMessages by remember { mutableStateOf(JSONObject()) }
@@ -346,6 +347,13 @@ fun AqariApp(
     var maintenanceMessage by remember { mutableStateOf("") }
     var activePopup by remember { mutableStateOf<JSONObject?>(null) }
     val seenPopupSession = remember { mutableSetOf<String>() }
+    LaunchedEffect(Unit) {
+        val contestResponse = AqariApi.referralContest(context)
+        referralContestEnabled = contestResponse.optJSONObject("contest")?.optBoolean("enabled", false) == true
+    }
+    LaunchedEffect(referralContestEnabled, page) {
+        if (!referralContestEnabled && page == AppPage.REFERRALS) page = AppPage.HOME
+    }
     val preferenceStore = remember(context) { context.getSharedPreferences("aqari-native-preferences", Context.MODE_PRIVATE) }
     var showWelcomeGate by remember(context) {
         mutableStateOf(
@@ -523,7 +531,7 @@ fun AqariApp(
             AppPage.WHATSAPP_OFFERS, AppPage.EXCHANGE, AppPage.AD_WRITER, AppPage.CONTRACT_DRAFTS
         ),
         "الدعم والمساعدة" to listOf(AppPage.SUPPORT, AppPage.SUPPORT_CHAT, AppPage.COMPLAINTS, AppPage.MY_ADS, AppPage.MY_LISTINGS),
-        "حسابك" to listOf(AppPage.PROFILE, AppPage.REFERRALS, AppPage.APP_DOWNLOAD),
+        "حسابك" to listOf(AppPage.PROFILE, AppPage.REFERRALS, AppPage.APP_DOWNLOAD).filter { it != AppPage.REFERRALS || referralContestEnabled },
         "حول التطبيق" to listOf(AppPage.APP_INFO, AppPage.ABOUT),
         "المعلومات القانونية" to listOf(AppPage.PRIVACY, AppPage.TERMS)
     )
@@ -640,8 +648,8 @@ fun AqariApp(
                             MaintenancePage(featureMessages.optString(featureKey).ifBlank { "عذراً، هذه الخدمة قيد الصيانة حالياً." })
                         } else {
                         when (page) {
-                            AppPage.TOOLS, AppPage.LEGAL_TOOLS -> HomePage(context, role, commercialActivationConfirmed, homeAds) { page = it }
-                            AppPage.HOME -> HomePage(context, role, commercialActivationConfirmed, homeAds) { page = it }
+                            AppPage.TOOLS, AppPage.LEGAL_TOOLS -> HomePage(context, role, commercialActivationConfirmed, homeAds, referralContestEnabled) { page = it }
+                            AppPage.HOME -> HomePage(context, role, commercialActivationConfirmed, homeAds, referralContestEnabled) { page = it }
                             AppPage.MARKET -> MarketPage(
                                 context = context,
                                 role = role,
@@ -970,7 +978,7 @@ private fun FireworksOverlay() {
 }
 
 @Composable
-private fun HomePage(context: Context, role: AccountRole, commercialActivated: Boolean, ads: List<JSONObject>, onOpen: (AppPage) -> Unit) {
+private fun HomePage(context: Context, role: AccountRole, commercialActivated: Boolean, ads: List<JSONObject>, referralContestEnabled: Boolean, onOpen: (AppPage) -> Unit) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1030,7 +1038,7 @@ private fun HomePage(context: Context, role: AccountRole, commercialActivated: B
                 }
             }
         }
-        if (AqariApi.hasSession(context)) {
+        if (AqariApi.hasSession(context) && referralContestEnabled) {
             item {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF21190E)),
