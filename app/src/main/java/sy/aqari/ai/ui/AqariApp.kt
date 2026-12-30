@@ -125,6 +125,7 @@ private enum class AppPage(val title: String, val icon: ImageVector) {
     COMPLAINTS("الشكاوى والمقترحات", Icons.Outlined.ReportProblem),
     APP_DOWNLOAD("تحديث التطبيق", Icons.Outlined.SystemUpdate),
     APP_INFO("معلومات التطبيق", Icons.Outlined.Info),
+    ABOUT("من نحن", Icons.Outlined.Info),
     PRIVACY("سياسة الخصوصية", Icons.Outlined.Info),
     TERMS("سياسة الاستخدام", Icons.Outlined.Info),
     LEGAL_TOOLS("الأدوات العقارية القانونية", Icons.Outlined.Gavel)
@@ -728,6 +729,7 @@ fun AqariApp(
                             AppPage.COMPLAINTS -> ComplaintsPage(context, deepLinkRequestId)
                             AppPage.APP_DOWNLOAD -> AppDownloadPage(context)
                             AppPage.APP_INFO -> AppInfoPage()
+                            AppPage.ABOUT -> AboutPage()
                             AppPage.PRIVACY -> LegalInfoPage("سياسة الخصوصية", PRIVACY_POLICY_TEXT)
                             AppPage.TERMS -> LegalInfoPage("سياسة الاستخدام والشروط", TERMS_OF_USE_TEXT)
                         }
@@ -900,7 +902,7 @@ private fun featureKeyForPage(page: AppPage): String? = when (page) {
     AppPage.PRIVACY -> "privacy_policy"
     AppPage.TERMS -> "terms_policy"
     AppPage.APP_DOWNLOAD -> "app_download"
-    AppPage.APP_INFO -> null
+    AppPage.APP_INFO, AppPage.ABOUT -> null
     AppPage.NOTIFICATIONS -> null
 }
 
@@ -3969,42 +3971,71 @@ private fun ReferralsPage(context: Context) {
 @Composable
 private fun SupportPage(context: Context) {
     var name by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("مقترح") }
+    var category by remember { mutableStateOf("استفسار") }
     var subject by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     var result by remember { mutableStateOf("") }
-    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Text("تواصل معنا", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
-        item { Text("اكتب رسالتك وسيتم تجهيزها لإرسالها مباشرة عبر واتساب فريق عقاري AI.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        item { OutlinedTextField(name, { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الاسم (اختياري)") }) }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = category == "مقترح", onClick = { category = "مقترح" }, label = { Text("مقترح") })
-                FilterChip(selected = category == "شكوى", onClick = { category = "شكوى" }, label = { Text("شكوى") })
-                FilterChip(selected = category == "استفسار", onClick = { category = "استفسار" }, label = { Text("استفسار") })
+    val email = "aqariaisy@gmail.com"
+    val whatsapp = "963950509594"
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("تواصل معنا", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("اختر قناة التواصل المناسبة أو أرسل رسالة مباشرة إلى فريق عقاري AI.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, AqariGold.copy(alpha = .25f))) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    val body = "مرحباً فريق دعم عقاري AI"
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$whatsapp?text=" + Uri.encode(body)))) }
+                        .onFailure { result = "تعذر فتح واتساب على هذا الجهاز." }
+                }, modifier = Modifier.fillMaxWidth()) { Text("التواصل عبر واتساب") }
+                OutlinedButton(onClick = {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$email"))) }
+                        .onFailure { result = "لا يوجد تطبيق بريد إلكتروني مهيأ على الجهاز." }
+                }, modifier = Modifier.fillMaxWidth()) { Text("إرسال بريد إلكتروني: $email") }
+                OutlinedButton(onClick = {
+                    result = "للمحادثة المباشرة، افتح قسم الشكاوى والمقترحات وأرسل رسالتك من داخل التطبيق."
+                }, modifier = Modifier.fillMaxWidth()) { Text("المحادثة المباشرة مع الإدارة") }
             }
         }
-        item { OutlinedTextField(subject, { subject = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان الرسالة") }) }
-        item { OutlinedTextField(message, { message = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل الرسالة") }, minLines = 4) }
-        item {
-            Button(enabled = subject.isNotBlank() && message.trim().length >= 8, modifier = Modifier.fillMaxWidth(), onClick = {
-                val body = buildString {
-                    append("مرحباً فريق دعم عقاري AI")
-                    append("\nنوع الرسالة: ").append(category)
-                    if (name.isNotBlank()) append("\nالاسم: ").append(name.trim())
-                    append("\nالعنوان: ").append(subject.trim())
-                    append("\n\n").append(message.trim())
-                }
-                val uri = Uri.parse("https://wa.me/$SUPPORT_PHONE?text=" + Uri.encode(body))
-                try {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, uri))
-                    result = "تم فتح واتساب مع تجهيز رسالتك. اضغط إرسال داخل واتساب لإيصالها."
-                } catch (_: Exception) {
-                    result = "تعذر فتح واتساب. تأكد من تثبيته أو جرّب مرة أخرى."
-                }
-            }) { Text("إرسال عبر واتساب") }
+        Text("إرسال رسالة عبر واتساب", color = AqariGold, fontWeight = FontWeight.Bold)
+        OutlinedTextField(name, { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الاسم (اختياري)") })
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("مقترح", "شكوى", "استفسار").forEach { option ->
+                FilterChip(selected = category == option, onClick = { category = option }, label = { Text(option) })
+            }
         }
-        if (result.isNotBlank()) item { Text(result, color = AqariGold, fontSize = 12.sp) }
+        OutlinedTextField(subject, { subject = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان الرسالة") })
+        OutlinedTextField(message, { message = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل الرسالة") }, minLines = 4)
+        Button(enabled = subject.isNotBlank() && message.trim().length >= 8, modifier = Modifier.fillMaxWidth(), onClick = {
+            val body = buildString {
+                append("مرحباً فريق دعم عقاري AI\nنوع الرسالة: ").append(category)
+                if (name.isNotBlank()) append("\nالاسم: ").append(name.trim())
+                append("\nالعنوان: ").append(subject.trim()).append("\n\n").append(message.trim())
+            }
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$whatsapp?text=" + Uri.encode(body)))) }
+                .onSuccess { result = "تم فتح واتساب. اضغط إرسال لإيصال رسالتك." }
+                .onFailure { result = "تعذر فتح واتساب. يمكنك استخدام البريد الإلكتروني أعلاه." }
+        }) { Text("إرسال عبر واتساب") }
+        if (result.isNotBlank()) Text(result, color = AqariGold, fontSize = 12.sp)
+    }
+}
+
+@Composable
+private fun AboutPage() {
+    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { Text("من نحن", color = AqariGold, fontSize = 25.sp, fontWeight = FontWeight.Bold) }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, AqariGold.copy(alpha = .25f))) {
+                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("عقاري AI", color = AqariGold, fontSize = 21.sp, fontWeight = FontWeight.Black)
+                    Text("المستشار العقاري الذكي", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    Text("منصة رقمية متخصصة في الشأن العقاري السوري، تجمع أدوات مساعدة لفهم العقود والبنود والإجراءات، ومتابعة الخدمات العقارية والتواصل مع المكاتب.", color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 23.sp)
+                    Text("هدفنا تبسيط المعلومات العقارية ومساعدة المستخدم على معرفة النقاط التي تستحق الانتباه والتحقق قبل اتخاذ قراره.", color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 23.sp)
+                    Divider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Text("صمم وطور بواسطة شركة شام العقارية — حماة، سوريا", color = AqariGold, fontWeight = FontWeight.SemiBold)
+                    Text("للتواصل: aqariaisy@gmail.com", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
     }
 }
 
