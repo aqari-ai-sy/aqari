@@ -109,6 +109,7 @@ private enum class AppPage(val title: String, val icon: ImageVector) {
     OFFICES("دليل المكاتب", Icons.Outlined.Business),
     NOTIFICATIONS("الإشعارات", Icons.Outlined.Notifications),
     REVERSE("طلبات المنافسة", Icons.Outlined.Handshake),
+    CO_BROKING("شبكة التحالفات العقارية", Icons.Outlined.Handshake),
     MY_LISTINGS("منشوراتي", Icons.Outlined.Inventory2),
     REFERRALS("دعوة الأصدقاء", Icons.Outlined.Share),
     SUPPORT("تواصل معنا", Icons.Outlined.SupportAgent),
@@ -710,7 +711,7 @@ fun AqariApp(
                                     }
                                 }
                             }
-                            AppPage.REVERSE -> ReverseRequestsPage(
+                            AppPage.CO_BROKING -> CoBrokingPage(context, role, commercialActivationConfirmed)\n                            AppPage.REVERSE -> ReverseRequestsPage(
                                 context, role,
                                 onRoleResolved = { type, active ->
                                     role = if (type == "business") AccountRole.BUSINESS else AccountRole.PERSONAL
@@ -882,7 +883,7 @@ private fun featureKeyForPage(page: AppPage): String? = when (page) {
     AppPage.HOME -> "home_page"
     AppPage.ADVISOR -> "ai_assistant"
     AppPage.OFFICES -> "agency_directory"
-    AppPage.REVERSE -> "reverse_requests"
+    AppPage.REVERSE -> "reverse_requests"\n    AppPage.CO_BROKING -> "co_broking"
     AppPage.MARKET, AppPage.MY_LISTINGS -> "property_market"
     AppPage.TOOLS, AppPage.LEGAL_TOOLS -> "property_tools"
     AppPage.PROPERTY_CARD -> "property_card"
@@ -4034,6 +4035,210 @@ private fun AboutPage() {
                     Text("صمم وطور بواسطة شركة شام العقارية — حماة، سوريا", color = AqariGold, fontWeight = FontWeight.SemiBold)
                     Text("للتواصل: aqariaisy@gmail.com", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CoBrokingPage(context: Context, role: AccountRole, commercialActivated: Boolean) {
+    var loading by remember { mutableStateOf(true) }
+    var notice by remember { mutableStateOf("") }
+    var tab by remember { mutableStateOf("network") }
+    var network by remember { mutableStateOf(JSONArray()) }
+    var mine by remember { mutableStateOf(JSONArray()) }
+    var requests by remember { mutableStateOf(JSONArray()) }
+    var comingSoon by remember { mutableStateOf(false) }
+    var enabled by remember { mutableStateOf(false) }
+    var propertyTitle by remember { mutableStateOf("") }
+    var propertyType by remember { mutableStateOf("شقة") }
+    var dealType by remember { mutableStateOf("sale") }
+    var governorate by remember { mutableStateOf("حماة") }
+    var city by remember { mutableStateOf("") }
+    var area by remember { mutableStateOf("") }
+    var areaM2 by remember { mutableStateOf("") }
+    var price by remember { mutableStateOf("") }
+    var currency by remember { mutableStateOf("SYP_NEW") }
+    var commission by remember { mutableStateOf("50") }
+    var details by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    suspend fun refresh() {
+        loading = true
+        val status = AqariApi.request(context, "/api/co-broking/status")
+        comingSoon = status.optBoolean("coming_soon")
+        enabled = status.optBoolean("enabled")
+        if (!enabled || comingSoon) {
+            notice = status.optString("notice").ifBlank { if (comingSoon) "شبكة التحالفات قريباً." else "شبكة التحالفات متوقفة مؤقتاً." }
+            loading = false
+            return
+        }
+        if (role != AccountRole.BUSINESS || !commercialActivated || !AqariApi.hasSession(context)) {
+            notice = "هذه الخدمة متاحة للمكاتب والحسابات التجارية المفعّلة فقط."
+            loading = false
+            return
+        }
+        val results = listOf(
+            AqariApi.request(context, "/api/co-broking/properties", authenticated = true),
+            AqariApi.request(context, "/api/co-broking/mine", authenticated = true),
+            AqariApi.request(context, "/api/co-broking/requests", authenticated = true)
+        )
+        network = results[0].optJSONArray("properties") ?: JSONArray()
+        mine = results[1].optJSONArray("properties") ?: JSONArray()
+        requests = results[2].optJSONArray("requests") ?: JSONArray()
+        notice = results.firstOrNull { it.has("_error") }?.optString("_error").orEmpty()
+        loading = false
+    }
+
+    LaunchedEffect(role, commercialActivated) { refresh() }
+
+    if (loading) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = AqariGold) }
+        return
+    }
+    if (!enabled || comingSoon || role != AccountRole.BUSINESS || !commercialActivated || !AqariApi.hasSession(context)) {
+        Column(Modifier.fillMaxSize().padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(Icons.Outlined.Handshake, null, tint = AqariGold, modifier = Modifier.size(48.dp))
+            Text("شبكة التحالفات العقارية", color = AqariGold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(notice, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, lineHeight = 22.sp)
+            if (role != AccountRole.BUSINESS || !commercialActivated || !AqariApi.hasSession(context)) {
+                Button(onClick = { /* account activation remains in profile */ }) { Text("الخدمة للمكاتب التجارية المفعّلة") }
+            }
+        }
+        return
+    }
+
+    LazyColumn(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("شبكة التحالفات العقارية", color = AqariGold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text("تعاون مهني بين المكاتب مع حماية بيانات المالك.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                }
+                IconButton(onClick = { scope.launch { refresh() } }) { Icon(Icons.Outlined.Refresh, "تحديث", tint = AqariGold) }
+            }
+        }
+        if (notice.isNotBlank()) item { Text(notice, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                listOf("network" to "استكشاف", "mine" to "عقارات مكتبي", "requests" to "طلبات الشراكة", "add" to "إضافة عقار").forEach { (key, label) ->
+                    FilterChip(selected = tab == key, onClick = { tab = key }, label = { Text(label, fontSize = 10.sp) })
+                }
+            }
+        }
+        if (tab == "network" || tab == "mine") {
+            val rows = if (tab == "network") network else mine
+            if (rows.length() == 0) item { Text("لا توجد عقارات للعرض حالياً.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            items(rows.length()) { index ->
+                val p = rows.optJSONObject(index) ?: JSONObject()
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, AqariGold.copy(alpha = .22f))) {
+                    Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(p.optString("title"), color = AqariGold, fontWeight = FontWeight.Bold)
+                        Text(p.optString("property_type"), color = MaterialTheme.colorScheme.onSurface)
+                        Text(listOf(p.optString("governorate"), p.optString("city"), p.optString("area")).filter { it.isNotBlank() }.joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                        Text("المساحة: ${p.optString("area_m2")} م²", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                        Text(p.optString("details"), color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp)
+                        if (tab == "network") {
+                            var message by remember(p.optLong("id")) { mutableStateOf("") }
+                            OutlinedTextField(message, { message = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رسالة للمكتب (اختياري)") })
+                            Button(onClick = {
+                                scope.launch {
+                                    val response = AqariApi.request(context, "/api/co-broking/properties/${p.optLong("id")}/requests", "POST", JSONObject().put("message", message), true)
+                                    notice = response.optString("message").ifBlank { response.optString("_error", "تعذر إرسال الطلب.") }
+                                    refresh()
+                                }
+                            }, modifier = Modifier.fillMaxWidth()) { Text("طلب شراكة") }
+                        } else {
+                            Text("الحالة: " + when(p.optString("status")) { "paused" -> "متوقف مؤقتاً"; "closed" -> "مغلق"; else -> "نشط" }, color = AqariGold, fontSize = 11.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf("active" to "تنشيط", "paused" to "إيقاف", "closed" to "إغلاق").forEach { (value, label) ->
+                                    TextButton(onClick = {
+                                        scope.launch {
+                                            val response = AqariApi.request(context, "/api/co-broking/properties/${p.optLong("id")}/status", "PUT", JSONObject().put("status", value), true)
+                                            notice = response.optString("message").ifBlank { response.optString("_error") }
+                                            refresh()
+                                        }
+                                    }) { Text(label, color = AqariGold) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } else if (tab == "requests") {
+            if (requests.length() == 0) item { Text("لا توجد طلبات شراكة حالياً.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            items(requests.length()) { index ->
+                val r = requests.optJSONObject(index) ?: JSONObject()
+                val incoming = r.optString("direction") == "incoming"
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, AqariGold.copy(alpha = .22f))) {
+                    Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text(r.optString("property_title"), color = AqariGold, fontWeight = FontWeight.Bold)
+                        Text("المكتب: " + if (incoming) r.optString("requester_office_name") else r.optString("owner_office"), color = MaterialTheme.colorScheme.onSurface)
+                        Text("الحالة: " + r.optString("status"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                        if (incoming && r.optString("status") == "pending") {
+                            var share by remember(r.optLong("id")) { mutableStateOf("50") }
+                            OutlinedTextField(share, { share = it }, modifier = Modifier.fillMaxWidth(), label = { Text("حصة المكتب المتعاون %") })
+                            Row {
+                                TextButton(onClick = {
+                                    scope.launch {
+                                        val response = AqariApi.request(context, "/api/co-broking/requests/${r.optLong("id")}/decision", "POST", JSONObject().put("decision", "accept").put("requesterSharePercent", share.toIntOrNull() ?: 50), true)
+                                        notice = response.optString("message").ifBlank { response.optString("_error") }; refresh()
+                                    }
+                                }) { Text("قبول وتأكيد النسبة", color = AqariGold) }
+                                TextButton(onClick = {
+                                    scope.launch {
+                                        val response = AqariApi.request(context, "/api/co-broking/requests/${r.optLong("id")}/decision", "POST", JSONObject().put("decision", "reject"), true)
+                                        notice = response.optString("message").ifBlank { response.optString("_error") }; refresh()
+                                    }
+                                }) { Text("رفض", color = MaterialTheme.colorScheme.error) }
+                            }
+                        } else if (!incoming && r.optString("status") == "accepted" && !r.optBoolean("agreement_confirmed")) {
+                            Button(onClick = {
+                                scope.launch {
+                                    val response = AqariApi.request(context, "/api/co-broking/requests/${r.optLong("id")}/confirm", "POST", JSONObject(), true)
+                                    notice = response.optString("message").ifBlank { response.optString("_error") }; refresh()
+                                }
+                            }) { Text("تأكيد اتفاق العمولة") }
+                        }
+                        if (r.optBoolean("agreement_confirmed")) {
+                            Text("تم تأكيد الاتفاق من الطرفين · رقم المكتب: " + r.optString("revealed_office_phone"), color = AqariGold, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        } else {
+            item { Text("إضافة عقار للشبكة", color = AqariGold, fontWeight = FontWeight.Bold) }
+            item { OutlinedTextField(propertyTitle, { propertyTitle = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان العقار") }) }
+            item { OutlinedTextField(propertyType, { propertyType = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نوع العقار") }) }
+            item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = dealType == "sale", onClick = { dealType = "sale" }, label = { Text("بيع") })
+                FilterChip(selected = dealType == "rent", onClick = { dealType = "rent" }, label = { Text("إيجار") })
+            } }
+            item { GovernoratePicker(governorate, { governorate = it }) }
+            item { OutlinedTextField(city, { city = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المدينة") }) }
+            item { OutlinedTextField(area, { area = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المنطقة") }) }
+            item { OutlinedTextField(areaM2, { areaM2 = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المساحة بالمتر") }) }
+            item { OutlinedTextField(price, { price = it }, modifier = Modifier.fillMaxWidth(), label = { Text("السعر") }) }
+            item { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = currency == "SYP_NEW", onClick = { currency = "SYP_NEW" }, label = { Text("ليرة جديدة") })
+                FilterChip(selected = currency == "SYP_OLD", onClick = { currency = "SYP_OLD" }, label = { Text("ليرة قديمة") })
+            } }
+            item { OutlinedTextField(commission, { commission = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نسبة العمولة %") }) }
+            item { OutlinedTextField(details, { details = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل العقار"), minLines = 3 }) }
+            item {
+                Button(enabled = propertyTitle.isNotBlank() && city.isNotBlank() && areaM2.toDoubleOrNull() != null, onClick = {
+                    scope.launch {
+                        val body = JSONObject().put("title", propertyTitle).put("propertyType", propertyType).put("dealType", dealType)
+                            .put("governorate", governorate).put("city", city).put("area", area).put("areaM2", areaM2)
+                            .put("priceAmount", price.ifBlank { JSONObject.NULL }).put("currency", currency)
+                            .put("commissionPercent", commission.ifBlank { JSONObject.NULL }).put("details", details).put("imageUrls", JSONArray())
+                        val response = AqariApi.request(context, "/api/co-broking/properties", "POST", body, true)
+                        notice = response.optString("message").ifBlank { response.optString("_error", "تعذر إضافة العقار.") }
+                        if (response.optBoolean("success")) { propertyTitle = ""; details = ""; tab = "mine" }
+                        refresh()
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("إضافة العقار") }
             }
         }
     }
