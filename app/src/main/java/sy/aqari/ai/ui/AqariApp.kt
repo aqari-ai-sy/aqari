@@ -4127,6 +4127,7 @@ private fun SupportChatPage(context: Context) {
     var supportCallId by remember { mutableStateOf(0L) }
     var supportCallStatus by remember { mutableStateOf("") }
     var supportCallMuted by remember { mutableStateOf(false) }
+    var supportCallSpeaker by remember { mutableStateOf(true) }
     var supportCallSession by remember { mutableStateOf<SupportCallSession?>(null) }
     val scope = rememberCoroutineScope()
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -4211,6 +4212,7 @@ private fun SupportChatPage(context: Context) {
         supportCallSession?.close()
         supportCallSession = null
         supportCallMuted = false
+        supportCallSpeaker = true
         supportCallStatus = "تم إنهاء المكالمة"
     }
     val callPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -4329,14 +4331,60 @@ private fun SupportChatPage(context: Context) {
                 }) { Icon(Icons.Outlined.Call, contentDescription = "اتصال صوتي بالإدارة", tint = AqariGold) }
                 TextButton(onClick = { selectedId = 0L; scope.launch { loadThreads() } }) { Text("رجوع") }
             }
-            if (supportCallStatus.isNotBlank()) {
+            if (supportCallSession != null) {
+                AlertDialog(
+                    onDismissRequest = {},
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(28.dp),
+                    icon = {
+                        Box(
+                            Modifier.size(64.dp).clip(CircleShape).background(AqariGold.copy(alpha = .14f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Outlined.Call, contentDescription = null, tint = AqariGold, modifier = Modifier.size(30.dp))
+                        }
+                    },
+                    title = {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("مكالمة مع إدارة عقاري AI", color = AqariGold, fontWeight = FontWeight.Bold)
+                            Text(supportCallStatus.ifBlank { "جارٍ تجهيز الاتصال…" }, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, textAlign = TextAlign.Center)
+                        }
+                    },
+                    text = {
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                            Text("اتصال صوتي مباشر", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    IconButton(
+                                        onClick = { supportCallMuted = !supportCallMuted; supportCallSession?.setMuted(supportCallMuted) },
+                                        modifier = Modifier.size(58.dp).background(if (supportCallMuted) AqariGold.copy(alpha = .22f) else MaterialTheme.colorScheme.surfaceVariant, CircleShape)
+                                    ) { Icon(if (supportCallMuted) Icons.Outlined.MicOff else Icons.Outlined.Mic, contentDescription = if (supportCallMuted) "إلغاء كتم الصوت" else "كتم الصوت", tint = AqariGold) }
+                                    Text(if (supportCallMuted) "الصوت مكتوم" else "كتم الصوت", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    IconButton(
+                                        onClick = { supportCallSpeaker = !supportCallSpeaker; supportCallSession?.setSpeakerphone(supportCallSpeaker) },
+                                        modifier = Modifier.size(58.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
+                                    ) { Icon(if (supportCallSpeaker) Icons.Outlined.VolumeUp else Icons.Outlined.VolumeDown, contentDescription = if (supportCallSpeaker) "السبيكر" else "السماعة الداخلية", tint = AqariGold) }
+                                    Text(if (supportCallSpeaker) "السبيكر" else "السماعة الداخلية", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    IconButton(
+                                        onClick = { finishSupportCall() },
+                                        modifier = Modifier.size(58.dp).background(MaterialTheme.colorScheme.error, CircleShape)
+                                    ) { Icon(Icons.Outlined.CallEnd, contentDescription = "إنهاء المكالمة", tint = Color.White) }
+                                    Text("إنهاء", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {}
+                )
+            } else if (supportCallStatus.isNotBlank()) {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, AqariGold.copy(alpha = .35f))) {
-                    Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(supportCallStatus, modifier = Modifier.weight(1f), color = AqariGold, fontSize = 12.sp)
-                        if (supportCallSession != null) {
-                            TextButton(onClick = { supportCallMuted = !supportCallMuted; supportCallSession?.setMuted(supportCallMuted) }) { Text(if (supportCallMuted) "إلغاء الكتم" else "كتم") }
-                            TextButton(onClick = { finishSupportCall() }) { Text("إنهاء", color = MaterialTheme.colorScheme.error) }
-                        } else TextButton(onClick = { supportCallStatus = "" }) { Text("إغلاق") }
+                        TextButton(onClick = { supportCallStatus = "" }) { Text("إغلاق") }
                     }
                 }
             }
