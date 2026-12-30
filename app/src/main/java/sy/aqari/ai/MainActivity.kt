@@ -166,7 +166,7 @@ private fun AqariSplashScreen() {
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(start = 34.dp, end = 34.dp, bottom = 228.dp),
+                .padding(start = 34.dp, end = 34.dp, bottom = 150.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {

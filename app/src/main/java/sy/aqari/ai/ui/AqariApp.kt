@@ -1988,7 +1988,7 @@ private fun AdvisorPage(context: Context) {
                     modifier = Modifier.weight(1f),
                     placeholder = { Text("اكتب رسالتك...") }, maxLines = 4, enabled = !busy
                 )
-                IconButton(enabled = !busy, onClick = { imagePicker.launch("image/*") }) {
+                IconButton(enabled = !busy, onClick = { galleryPermission.launch(if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE) }) {
                     Icon(Icons.Outlined.Image, contentDescription = "إرفاق صورة", tint = AqariGold)
                 }
             }
@@ -4141,6 +4141,10 @@ private fun SupportChatPage(context: Context) {
                 pendingMediaLabel = "صورة جاهزة للإرسال"
             }.onFailure { notice = "تعذر تجهيز الصورة: ${it.message}" }
         }
+    }
+    val galleryPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) imagePicker.launch("image/*")
+        else notice = "يلزم السماح بالوصول إلى الصور لاختيار صورة."
     }
     suspend fun beginSupportCall() {
         if (selectedId <= 0L || supportCallSession != null) return

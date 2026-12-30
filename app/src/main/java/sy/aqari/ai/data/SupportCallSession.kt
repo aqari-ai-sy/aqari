@@ -1,6 +1,8 @@
 package sy.aqari.ai.data
 
 import android.content.Context
+import android.media.AudioManager
+import android.media.MediaRecorder
 import org.json.JSONArray
 import org.json.JSONObject
 import org.webrtc.AudioSource
@@ -27,13 +29,22 @@ class SupportCallSession(
     private val onConnectionState: (String) -> Unit
 ) {
     private val appContext = context.applicationContext
-    private val audioModule = JavaAudioDeviceModule.builder(appContext).createAudioDeviceModule()
+    private val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private val previousAudioMode = audioManager.mode
+    private val previousSpeakerphone = audioManager.isSpeakerphoneOn
+    private val audioModule = JavaAudioDeviceModule.builder(appContext)
+        .setAudioSource(MediaRecorder.AudioSource.VOICE_COMMUNICATION)
+        .setUseHardwareAcousticEchoCanceler(true)
+        .setUseHardwareNoiseSuppressor(true)
+        .createAudioDeviceModule()
     private val factory: PeerConnectionFactory
     private val peer: PeerConnection
     private val audioSource: AudioSource
     private val localAudioTrack: AudioTrack
 
     init {
+        audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+        audioManager.isSpeakerphoneOn = true
         synchronized(factoryLock) {
             if (!factoryInitialized) {
                 PeerConnectionFactory.initialize(
@@ -146,6 +157,7 @@ class SupportCallSession(
         runCatching { audioSource.dispose() }
         runCatching { factory.dispose() }
         runCatching { audioModule.release() }
+        runCatching { audioManager.isSpeakerphoneOn = previousSpeakerphone; audioManager.mode = previousAudioMode }
     }
 
     private fun parseIceServers(array: JSONArray): List<PeerConnection.IceServer> {
