@@ -712,7 +712,8 @@ fun AqariApp(
                                     }
                                 }
                             }
-                            AppPage.CO_BROKING -> CoBrokingPage(context, role, commercialActivationConfirmed)\n                            AppPage.REVERSE -> ReverseRequestsPage(
+                            AppPage.CO_BROKING -> CoBrokingPage(context, role, commercialActivationConfirmed)
+                            AppPage.REVERSE -> ReverseRequestsPage(
                                 context, role,
                                 onRoleResolved = { type, active ->
                                     role = if (type == "business") AccountRole.BUSINESS else AccountRole.PERSONAL
@@ -726,7 +727,8 @@ fun AqariApp(
                             )
                             AppPage.MY_LISTINGS -> MyListingsPage(context)
                             AppPage.REFERRALS -> ReferralsPage(context)
-                            AppPage.SUPPORT -> SupportPage(context) { page = AppPage.SUPPORT_CHAT }\n                            AppPage.SUPPORT_CHAT -> SupportChatPage(context)
+                            AppPage.SUPPORT -> SupportPage(context) { page = AppPage.SUPPORT_CHAT }
+                            AppPage.SUPPORT_CHAT -> SupportChatPage(context)
                             AppPage.MY_ADS -> MyAdsPage(context)
                             AppPage.COMPLAINTS -> ComplaintsPage(context, deepLinkRequestId)
                             AppPage.APP_DOWNLOAD -> AppDownloadPage(context)
@@ -4064,7 +4066,7 @@ private fun SupportChatPage(context: Context) {
         if (granted) {
             runCatching {
                 val file = File(context.cacheDir, "support-${System.currentTimeMillis()}.m4a")
-                val mediaRecorder = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else @Suppress("DEPRECATION") MediaRecorder()
+                val mediaRecorder = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
                 mediaRecorder.setAudioSource(MediaRecorder.AudioSource.MIC)
                 mediaRecorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
                 mediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
