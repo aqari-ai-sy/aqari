@@ -220,6 +220,20 @@ object AqariApi {
     suspend fun myComplaints(context: Context): JSONObject =
         request(context, "/api/my/complaints", authenticated = true)
 
+    suspend fun supportChatThreads(context: Context): JSONObject =
+        request(context, "/api/support-chat/threads", authenticated = true)
+    suspend fun createSupportChatThread(context: Context, subject: String, message: String = "", media: JSONObject? = null): JSONObject {
+        val body = JSONObject().put("subject", subject).put("message", message)
+        if (media != null) body.put("media", media)
+        return request(context, "/api/support-chat/threads", "POST", body, true)
+    }
+    suspend fun supportChatMessages(context: Context, threadId: Long): JSONObject =
+        request(context, "/api/support-chat/threads/$threadId/messages", authenticated = true)
+    suspend fun sendSupportChatMessage(context: Context, threadId: Long, message: String): JSONObject =
+        request(context, "/api/support-chat/threads/$threadId/messages", "POST", JSONObject().put("message", message), true)
+    suspend fun sendSupportChatMedia(context: Context, threadId: Long, media: JSONObject): JSONObject =
+        request(context, "/api/support-chat/threads/$threadId/media", "POST", JSONObject().put("media", media), true)
+
     suspend fun generateAd(context: Context, area: String, specs: String, price: String): JSONObject =
         request(context, "/api/generate-ad", "POST", JSONObject().put("area", area).put("specs", specs).put("price", price))
     suspend fun generateContract(context: Context, type: String, details: String): JSONObject =
