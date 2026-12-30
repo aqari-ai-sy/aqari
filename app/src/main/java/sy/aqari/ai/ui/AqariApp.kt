@@ -4047,6 +4047,9 @@ private fun SupportChatPage(context: Context) {
     var threads by remember { mutableStateOf(JSONArray()) }
     var selectedId by remember { mutableStateOf(0L) }
     var messages by remember { mutableStateOf(JSONArray()) }
+    val mediaData = remember { androidx.compose.runtime.mutableStateMapOf<Long, String>() }
+    var playingMediaId by remember { mutableStateOf(0L) }
+    var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
     var subject by remember { mutableStateOf("") }
     var draft by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
@@ -4102,6 +4105,15 @@ private fun SupportChatPage(context: Context) {
     suspend fun loadMessages(id: Long) {
         val response = AqariApi.supportChatMessages(context, id)
         messages = response.optJSONArray("messages") ?: JSONArray()
+        val rows = messages
+        for (index in 0 until rows.length()) {
+            val item = rows.optJSONObject(index) ?: continue
+            val id = item.optLong("media_id")
+            if (id > 0L && item.optString("message_type") in listOf("image", "audio") && !mediaData.containsKey(id)) {
+                val data = AqariApi.supportChatMediaDataUrl(context, id)
+                if (data.isNotBlank()) mediaData[id] = data
+            }
+        }
         notice = response.optString("_error")
     }
     suspend fun sendPendingMedia() {
@@ -4114,6 +4126,9 @@ private fun SupportChatPage(context: Context) {
             if (selectedId > 0L) loadMessages(selectedId)
             loadThreads()
         } else notice = response.optString("_error", response.optString("error", "تعذر إرسال المرفق."))
+    }
+    DisposableEffect(Unit) {
+        onDispose { runCatching { mediaPlayer?.stop() }; mediaPlayer?.release() }
     }
     LaunchedEffect(Unit) { loadThreads() }
     LaunchedEffect(selectedId) {
@@ -4176,8 +4191,35 @@ private fun SupportChatPage(context: Context) {
                             Column(Modifier.widthIn(max = 290.dp).padding(10.dp)) {
                                 Text(if (mine) "أنت" else "إدارة عقاري AI", color = AqariGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 Text(m.optString("message"), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
-                                if (m.optString("message_type") == "image") Text("صورة مرفقة · ملف #${m.optLong("media_id")}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                                if (m.optString("message_type") == "audio") Text("رسالة صوتية مرفقة · ملف #${m.optLong("media_id")}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                                if (m.optString("message_type") == "image") {
+                                    val mediaId = m.optLong("media_id")
+                                    val data = mediaData[mediaId]
+                                    if (data != null) AsyncImage(model = data, contentDescription = "صورة مرفقة", modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Fit)
+                                    else Text("جار تحميل الصورة…", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                                }
+                                if (m.optString("message_type") == "audio") {
+                                    val mediaId = m.optLong("media_id")
+                                    val data = mediaData[mediaId]
+                                    OutlinedButton(enabled = data != null, onClick = {
+                                        runCatching {
+                                            if (playingMediaId == mediaId) {
+                                                mediaPlayer?.stop(); mediaPlayer?.release(); mediaPlayer = null; playingMediaId = 0L
+                                            } else {
+                                                mediaPlayer?.stop(); mediaPlayer?.release()
+                                                val raw = data!!.substringAfter("base64,")
+                                                val bytes = Base64.decode(raw, Base64.DEFAULT)
+                                                val file = File(context.cacheDir, "support-playback-$mediaId.m4a")
+                                                file.writeBytes(bytes)
+                                                mediaPlayer = MediaPlayer().apply {
+                                                    setDataSource(file.absolutePath)
+                                                    setOnCompletionListener { it.release(); mediaPlayer = null; playingMediaId = 0L; file.delete() }
+                                                    prepare(); start()
+                                                }
+                                                playingMediaId = mediaId
+                                            }
+                                        }.onFailure { notice = "تعذر تشغيل التسجيل الصوتي." }
+                                    }) { Text(if (playingMediaId == mediaId) "إيقاف التسجيل" else "تشغيل الرسالة الصوتية") }
+                                }
                             }
                         }
                     }
