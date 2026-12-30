@@ -149,6 +149,11 @@ class SupportCallSession(
         localAudioTrack.setEnabled(!muted)
     }
 
+    fun setSpeakerphone(enabled: Boolean) {
+        audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+        audioManager.isSpeakerphoneOn = enabled
+    }
+
     fun close() {
         runCatching { localAudioTrack.setEnabled(false) }
         runCatching { peer.close() }
