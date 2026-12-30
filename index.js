@@ -384,6 +384,21 @@ const referralRegistrationSchemaReady = pool.query(`
   .catch(error => { console.error('❌ Referral registration schema failed:', error.message); throw error; });
 
 
+const referralContestSchemaReady = pool.query(`
+ CREATE TABLE IF NOT EXISTS referral_contest_settings (
+  id SMALLINT PRIMARY KEY DEFAULT 1 CHECK(id=1),
+  enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  title VARCHAR(180) NOT NULL DEFAULT 'شارك واربح 1000 دولار!',
+  description TEXT NOT NULL DEFAULT 'شارك رمز دعوتك مع أصدقائك، ونافس على المراكز الثلاثة الأولى مع كل تسجيل جديد ناجح.',
+  first_prize VARCHAR(40) NOT NULL DEFAULT '500$',
+  second_prize VARCHAR(40) NOT NULL DEFAULT '300$',
+  third_prize VARCHAR(40) NOT NULL DEFAULT '200$',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+ );
+ INSERT INTO referral_contest_settings(id) VALUES(1) ON CONFLICT(id) DO NOTHING;
+`).then(()=>console.log('Referral contest settings ready'))
+ .catch(error=>{console.error('Referral contest settings failed:',error.message);throw error;});
+
 const duplicateAccountsSchemaReady = pool.query(`
  CREATE TABLE IF NOT EXISTS account_device_activity (
   id BIGSERIAL PRIMARY KEY, device_hash TEXT NOT NULL, phone TEXT NOT NULL,
@@ -1948,6 +1963,21 @@ app.post('/api/admin/notifications/send', requireAdmin, async(req,res)=>{
    message:`تم تسجيل الإشعار لـ ${accountRecipientCount} حساب و${visitorDeviceCount} زائر لديهم إشعارات مفعّلة (الإجمالي ${recipientCount})`
   });
  }catch(error){console.error('Admin Notification Send Error:',error.message);res.status(500).json({error:'تعذر إرسال الإشعار'});}
+});
+
+app.get('/api/referral-contest', async (_req,res)=>{
+ try{await referralContestSchemaReady;const r=await pool.query('SELECT enabled,title,description,first_prize,second_prize,third_prize FROM referral_contest_settings WHERE id=1');res.set('Cache-Control','no-store');res.json({success:true,contest:r.rows[0]||{enabled:false}});}
+ catch(e){console.error('Referral contest public read:',e.message);res.status(500).json({error:'تعذر تحميل إعدادات المسابقة'});}
+});
+app.get('/api/admin/referral-contest', requireAdmin, async (_req,res)=>{
+ try{await referralContestSchemaReady;const r=await pool.query('SELECT enabled,title,description,first_prize,second_prize,third_prize FROM referral_contest_settings WHERE id=1');res.set('Cache-Control','no-store');res.json({success:true,contest:r.rows[0]});}
+ catch(e){console.error('Admin contest read:',e.message);res.status(500).json({error:'تعذر تحميل إعدادات المسابقة'});}
+});
+app.put('/api/admin/referral-contest', requireAdmin, async (req,res)=>{
+ const b=req.body||{},title=String(b.title||'').trim(),description=String(b.description||'').trim(),p1=String(b.first_prize||'').trim(),p2=String(b.second_prize||'').trim(),p3=String(b.third_prize||'').trim();
+ if(!title||title.length>180||!description||description.length>700||![p1,p2,p3].every(x=>x&&x.length<=40))return res.status(400).json({error:'تحقق من العنوان والوصف والجوائز.'});
+ try{await referralContestSchemaReady;const r=await pool.query('UPDATE referral_contest_settings SET enabled=$1,title=$2,description=$3,first_prize=$4,second_prize=$5,third_prize=$6,updated_at=NOW() WHERE id=1 RETURNING enabled,title,description,first_prize,second_prize,third_prize',[b.enabled===true,title,description,p1,p2,p3]);res.set('Cache-Control','no-store');res.json({success:true,contest:r.rows[0],message:'تم حفظ إعدادات المسابقة.'});}
+ catch(e){console.error('Admin contest save:',e.message);res.status(500).json({error:'تعذر حفظ إعدادات المسابقة'});}
 });
 
 app.get('/api/admin/referrals', requireAdmin, async (_req, res) => {
