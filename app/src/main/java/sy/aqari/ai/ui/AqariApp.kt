@@ -113,6 +113,7 @@ private enum class AppPage(val title: String, val icon: ImageVector) {
     MY_LISTINGS("منشوراتي", Icons.Outlined.Inventory2),
     REFERRALS("دعوة الأصدقاء", Icons.Outlined.Share),
     SUPPORT("تواصل معنا", Icons.Outlined.SupportAgent),
+    SUPPORT_CHAT("المحادثة المباشرة", Icons.Outlined.Chat),
     CLADDING("حاسبة الإكساء", Icons.Outlined.Calculate),
     SHARES("حاسبة الأسهم", Icons.Outlined.Calculate),
     CONTRACT_COMPARE("مقارنة العقود والبنود", Icons.Outlined.CompareArrows),
@@ -521,7 +522,7 @@ fun AqariApp(
             AppPage.CLADDING, AppPage.SHARES, AppPage.CHECKLIST, AppPage.PROPERTY_CARD,
             AppPage.WHATSAPP_OFFERS, AppPage.EXCHANGE, AppPage.AD_WRITER, AppPage.CONTRACT_DRAFTS
         ),
-        "الدعم والمساعدة" to listOf(AppPage.SUPPORT, AppPage.COMPLAINTS, AppPage.MY_ADS, AppPage.MY_LISTINGS),
+        "الدعم والمساعدة" to listOf(AppPage.SUPPORT, AppPage.SUPPORT_CHAT, AppPage.COMPLAINTS, AppPage.MY_ADS, AppPage.MY_LISTINGS),
         "حسابك" to listOf(AppPage.PROFILE, AppPage.REFERRALS, AppPage.APP_DOWNLOAD),
         "حول التطبيق" to listOf(AppPage.APP_INFO, AppPage.ABOUT),
         "المعلومات القانونية" to listOf(AppPage.PRIVACY, AppPage.TERMS)
@@ -725,7 +726,7 @@ fun AqariApp(
                             )
                             AppPage.MY_LISTINGS -> MyListingsPage(context)
                             AppPage.REFERRALS -> ReferralsPage(context)
-                            AppPage.SUPPORT -> SupportPage(context)
+                            AppPage.SUPPORT -> SupportPage(context)\n                            AppPage.SUPPORT_CHAT -> SupportChatPage(context)
                             AppPage.MY_ADS -> MyAdsPage(context)
                             AppPage.COMPLAINTS -> ComplaintsPage(context, deepLinkRequestId)
                             AppPage.APP_DOWNLOAD -> AppDownloadPage(context)
@@ -4029,6 +4030,112 @@ private fun SupportPage(context: Context) {
                 .onFailure { result = "تعذر فتح واتساب. يمكنك استخدام البريد الإلكتروني أعلاه." }
         }) { Text("إرسال عبر واتساب") }
         if (result.isNotBlank()) Text(result, color = AqariGold, fontSize = 12.sp)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SupportChatPage(context: Context) {
+    var threads by remember { mutableStateOf(JSONArray()) }
+    var selectedId by remember { mutableStateOf(0L) }
+    var messages by remember { mutableStateOf(JSONArray()) }
+    var subject by remember { mutableStateOf("") }
+    var draft by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    var notice by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    suspend fun loadThreads() {
+        if (!AqariApi.hasSession(context)) { notice = "سجّل الدخول لاستخدام المحادثة المباشرة."; return }
+        loading = true
+        val response = AqariApi.supportChatThreads(context)
+        threads = response.optJSONArray("threads") ?: JSONArray()
+        notice = response.optString("_error")
+        loading = false
+    }
+    suspend fun loadMessages(id: Long) {
+        val response = AqariApi.supportChatMessages(context, id)
+        messages = response.optJSONArray("messages") ?: JSONArray()
+        notice = response.optString("_error")
+    }
+    LaunchedEffect(Unit) { loadThreads() }
+    LaunchedEffect(selectedId) {
+        if (selectedId > 0L) {
+            while (true) {
+                loadMessages(selectedId)
+                delay(5000)
+            }
+        } else messages = JSONArray()
+    }
+    Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("المحادثة المباشرة مع الإدارة", color = AqariGold, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            IconButton(onClick = { scope.launch { loadThreads(); if (selectedId > 0) loadMessages(selectedId) } }) { Icon(Icons.Outlined.Refresh, "تحديث", tint = AqariGold) }
+        }
+        if (!AqariApi.hasSession(context)) {
+            Text("يجب تسجيل الدخول لبدء محادثة خاصة مع الإدارة.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else if (selectedId == 0L) {
+            OutlinedTextField(subject, { subject = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان المحادثة الجديدة") }, singleLine = true)
+            OutlinedTextField(draft, { draft = it }, modifier = Modifier.fillMaxWidth(), label = { Text("اكتب رسالتك الأولى") }, minLines = 3)
+            Button(enabled = subject.isNotBlank() && draft.isNotBlank() && !loading, onClick = {
+                scope.launch {
+                    loading = true
+                    val response = AqariApi.createSupportChatThread(context, subject, draft)
+                    val thread = response.optJSONObject("thread")
+                    if (response.optBoolean("success") && thread != null) {
+                        selectedId = thread.optLong("id")
+                        subject = ""; draft = ""; loadThreads()
+                    } else notice = response.optString("_error", response.optString("error", "تعذر بدء المحادثة."))
+                    loading = false
+                }
+            }, modifier = Modifier.fillMaxWidth()) { Text("بدء محادثة") }
+            Text("محادثاتك السابقة", color = AqariGold, fontWeight = FontWeight.Bold)
+            if (loading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = AqariGold)
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                items(threads.length()) { index ->
+                    val thread = threads.optJSONObject(index) ?: JSONObject()
+                    Card(Modifier.fillMaxWidth().clickable { selectedId = thread.optLong("id") }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, AqariGold.copy(alpha = .2f))) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text(thread.optString("subject"), color = AqariGold, fontWeight = FontWeight.Bold)
+                            Text(thread.optString("last_message"), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, fontSize = 12.sp)
+                            Text(if (thread.optString("status") == "closed") "مغلقة" else "مفتوحة", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                        }
+                    }
+                }
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("محادثة #$selectedId", color = AqariGold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                TextButton(onClick = { selectedId = 0L; scope.launch { loadThreads() } }) { Text("رجوع") }
+            }
+            LazyColumn(Modifier.weight(1f), reverseLayout = false, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                items(messages.length()) { index ->
+                    val m = messages.optJSONObject(index) ?: JSONObject()
+                    val mine = m.optString("sender_role") == "user"
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.Start else Arrangement.End) {
+                        Card(colors = CardDefaults.cardColors(containerColor = if (mine) MaterialTheme.colorScheme.surfaceVariant else AqariGold.copy(alpha = .15f)), border = BorderStroke(1.dp, AqariGold.copy(alpha = .15f))) {
+                            Column(Modifier.widthIn(max = 290.dp).padding(10.dp)) {
+                                Text(if (mine) "أنت" else "إدارة عقاري AI", color = AqariGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text(m.optString("message"), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
+                                if (m.optString("message_type") != "text") Text("مرفق: " + m.optString("message_type"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                OutlinedTextField(draft, { draft = it }, modifier = Modifier.weight(1f), label = { Text("رسالتك") }, maxLines = 3)
+                IconButton(enabled = draft.isNotBlank(), onClick = {
+                    val text = draft.trim(); draft = ""
+                    scope.launch {
+                        val response = AqariApi.sendSupportChatMessage(context, selectedId, text)
+                        if (!response.optBoolean("success")) notice = response.optString("_error", response.optString("error"))
+                        loadMessages(selectedId)
+                    }
+                }) { Icon(Icons.Outlined.Send, "إرسال", tint = AqariGold) }
+            }
+        }
+        if (notice.isNotBlank()) Text(notice, color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
     }
 }
 
