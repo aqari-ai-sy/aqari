@@ -726,7 +726,7 @@ fun AqariApp(
                             )
                             AppPage.MY_LISTINGS -> MyListingsPage(context)
                             AppPage.REFERRALS -> ReferralsPage(context)
-                            AppPage.SUPPORT -> SupportPage(context)\n                            AppPage.SUPPORT_CHAT -> SupportChatPage(context)
+                            AppPage.SUPPORT -> SupportPage(context) { page = AppPage.SUPPORT_CHAT }\n                            AppPage.SUPPORT_CHAT -> SupportChatPage(context)
                             AppPage.MY_ADS -> MyAdsPage(context)
                             AppPage.COMPLAINTS -> ComplaintsPage(context, deepLinkRequestId)
                             AppPage.APP_DOWNLOAD -> AppDownloadPage(context)
@@ -3983,7 +3983,7 @@ private fun ReferralsPage(context: Context) {
 }
 
 @Composable
-private fun SupportPage(context: Context) {
+private fun SupportPage(context: Context, onOpenLiveChat: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("استفسار") }
     var subject by remember { mutableStateOf("") }
@@ -4005,9 +4005,7 @@ private fun SupportPage(context: Context) {
                     runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$email"))) }
                         .onFailure { result = "لا يوجد تطبيق بريد إلكتروني مهيأ على الجهاز." }
                 }, modifier = Modifier.fillMaxWidth()) { Text("إرسال بريد إلكتروني: $email") }
-                OutlinedButton(onClick = {
-                    result = "للمحادثة المباشرة، افتح قسم الشكاوى والمقترحات وأرسل رسالتك من داخل التطبيق."
-                }, modifier = Modifier.fillMaxWidth()) { Text("المحادثة المباشرة مع الإدارة") }
+                OutlinedButton(onClick = onOpenLiveChat, modifier = Modifier.fillMaxWidth()) { Text("المحادثة المباشرة مع الإدارة") }
             }
         }
         Text("إرسال رسالة عبر واتساب", color = AqariGold, fontWeight = FontWeight.Bold)
