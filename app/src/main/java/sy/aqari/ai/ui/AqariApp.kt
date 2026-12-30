@@ -4298,25 +4298,145 @@ private fun SupportChatPage(context: Context) {
 
 @Composable
 private fun AboutPage() {
-    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Text("من نحن", color = AqariGold, fontSize = 25.sp, fontWeight = FontWeight.Bold) }
+    LazyColumn(
+        Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 22.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, AqariGold.copy(alpha = .25f))) {
-                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("عقاري AI", color = AqariGold, fontSize = 21.sp, fontWeight = FontWeight.Black)
-                    Text("المستشار العقاري الذكي", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    Text("منصة رقمية متخصصة في الشأن العقاري السوري، تجمع أدوات مساعدة لفهم العقود والبنود والإجراءات، ومتابعة الخدمات العقارية والتواصل مع المكاتب.", color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 23.sp)
-                    Text("هدفنا تبسيط المعلومات العقارية ومساعدة المستخدم على معرفة النقاط التي تستحق الانتباه والتحقق قبل اتخاذ قراره.", color = MaterialTheme.colorScheme.onSurfaceVariant, lineHeight = 23.sp)
-                    Divider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Text("صمم وطور بواسطة شركة شام العقارية — حماة، سوريا", color = AqariGold, fontWeight = FontWeight.SemiBold)
-                    Text("للتواصل: aqariaisy@gmail.com", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "من نحن",
+                color = AqariGold,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(28.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF9B7028)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 16.dp),
+                border = BorderStroke(1.5.dp, Color(0xFFFFE3A0))
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    Color(0xFFE6C477),
+                                    Color(0xFFC49A4A),
+                                    Color(0xFF8C6424)
+                                )
+                            )
+                        )
+                        .padding(2.dp)
+                ) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(26.dp))
+                            .background(Color(0xFF171511))
+                            .padding(horizontal = 20.dp, vertical = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(15.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
+                            Modifier
+                                .size(66.dp)
+                                .clip(CircleShape)
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(Color(0xFFFFE6A6), Color(0xFFB98532))
+                                    )
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Outlined.Apartment,
+                                contentDescription = null,
+                                tint = Color(0xFF21180A),
+                                modifier = Modifier.size(34.dp)
+                            )
+                        }
+                        Text(
+                            "عقاري AI",
+                            color = Color(0xFFFFD783),
+                            fontSize = 29.sp,
+                            fontWeight = FontWeight.Black
+                        )
+                        Text(
+                            "المستشار العقاري الذكي",
+                            color = Color(0xFFFFF1D1),
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center
+                        )
+                        HorizontalDivider(color = Color(0xFFB78A3C).copy(alpha = .65f))
+                        Text(
+                            "منصة رقمية متخصصة في الشأن العقاري السوري، تجمع أدوات مساعدة لفهم العقود والبنود والإجراءات، ومتابعة الخدمات العقارية والتواصل مع المكاتب.",
+                            color = Color(0xFFE5E0D6),
+                            fontSize = 15.sp,
+                            lineHeight = 25.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            "هدفنا تبسيط المعلومات العقارية ومساعدة المستخدم على معرفة النقاط التي تستحق الانتباه والتحقق قبل اتخاذ قراره.",
+                            color = Color(0xFFE5E0D6),
+                            fontSize = 15.sp,
+                            lineHeight = 25.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        HorizontalDivider(color = Color(0xFFB78A3C).copy(alpha = .65f))
+                        Text(
+                            "صُمّم وطُوّر بواسطة",
+                            color = Color(0xFFD7C49E),
+                            fontSize = 13.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            "شركة شام العقارية",
+                            color = Color(0xFFFFD783),
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            textAlign = TextAlign.Center
+                        )
+                        Text(
+                            "حماة، سوريا",
+                            color = Color(0xFFE5E0D6),
+                            fontSize = 14.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        Surface(
+                            color = Color(0xFF2B2418),
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.dp, Color(0xFFB78A3C).copy(alpha = .7f))
+                        ) {
+                            Row(
+                                Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Email,
+                                    contentDescription = null,
+                                    tint = Color(0xFFFFD783),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    "aqariaisy@gmail.com",
+                                    color = Color(0xFFFFE7B4),
+                                    fontSize = 13.sp
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CoBrokingPage(context: Context, role: AccountRole, commercialActivated: Boolean) {
     var loading by remember { mutableStateOf(true) }
