@@ -148,6 +148,22 @@ object AqariApi {
         request(context, "/api/profile/governorate", "POST", JSONObject().put("governorate", governorate), true)
     suspend fun setAccountType(context: Context, accountType: String): JSONObject =
         request(context, "/api/profile/account-type", "POST", JSONObject().put("accountType", accountType), true)
+
+    suspend fun accountDowngradeRequest(context: Context): JSONObject =
+        request(context, "/api/profile/account-downgrade-request", authenticated = true)
+    suspend fun submitAccountDowngradeRequest(context: Context, reason: String): JSONObject =
+        request(context, "/api/profile/account-downgrade-request", "POST", JSONObject().put("reason", reason), true)
+    suspend fun supportChatMediaUrl(mediaId: Long): String = "$BASE_URL/api/support-chat/media/$mediaId"
+    suspend fun supportChatIceConfig(context: Context): JSONObject =
+        request(context, "/api/support-chat/ice-config", authenticated = true)
+    suspend fun startSupportCall(context: Context, threadId: Long, offerSdp: String): JSONObject =
+        request(context, "/api/support-chat/threads/$threadId/calls", "POST", JSONObject().put("offer_sdp", offerSdp), true)
+    suspend fun supportCall(context: Context, callId: Long, adminIceAfter: Int = 0): JSONObject =
+        request(context, "/api/support-chat/calls/$callId?admin_ice_after=$adminIceAfter", authenticated = true)
+    suspend fun sendSupportCallIce(context: Context, callId: Long, candidate: JSONObject): JSONObject =
+        request(context, "/api/support-chat/calls/$callId/ice", "POST", JSONObject().put("candidate", candidate), true)
+    suspend fun endSupportCall(context: Context, callId: Long): JSONObject =
+        request(context, "/api/support-chat/calls/$callId/end", "POST", JSONObject(), true)
     suspend fun activateBusiness(context: Context, code: String, confirmConversion: Boolean): JSONObject =
         request(context, "/api/business/activate", "POST", JSONObject().put("code", code).put("convertToBusiness", confirmConversion), true)
 
