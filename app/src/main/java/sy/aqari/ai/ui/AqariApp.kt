@@ -734,7 +734,7 @@ fun AqariApp(
                                 navigationType = deepLinkType
                             )
                             AppPage.MY_LISTINGS -> MyListingsPage(context)
-                            AppPage.REFERRALS -> ReferralsPage(context)
+                            AppPage.REFERRALS -> if (referralContestEnabled) ReferralsPage(context) else page = AppPage.HOME
                             AppPage.SUPPORT -> SupportPage(context) { page = AppPage.SUPPORT_CHAT }
                             AppPage.SUPPORT_CHAT -> SupportChatPage(context)
                             AppPage.MY_ADS -> MyAdsPage(context)
