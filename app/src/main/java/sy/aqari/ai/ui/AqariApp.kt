@@ -7,6 +7,7 @@ import sy.aqari.ai.BuildConfig
 import sy.aqari.ai.data.AqariApi
 import sy.aqari.ai.data.PushNotifications
 import sy.aqari.ai.data.LiveVoiceClient
+import sy.aqari.ai.data.SupportCallSession
 import org.json.JSONObject
 import org.json.JSONArray
 import kotlinx.coroutines.launch
@@ -4123,6 +4124,10 @@ private fun SupportChatPage(context: Context) {
     var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
     var recordingFile by remember { mutableStateOf<File?>(null) }
     var recording by remember { mutableStateOf(false) }
+    var supportCallId by remember { mutableStateOf(0L) }
+    var supportCallStatus by remember { mutableStateOf("") }
+    var supportCallMuted by remember { mutableStateOf(false) }
+    var supportCallSession by remember { mutableStateOf<SupportCallSession?>(null) }
     val scope = rememberCoroutineScope()
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) scope.launch {
@@ -4136,6 +4141,76 @@ private fun SupportChatPage(context: Context) {
                 pendingMediaLabel = "صورة جاهزة للإرسال"
             }.onFailure { notice = "تعذر تجهيز الصورة: ${it.message}" }
         }
+    }
+    suspend fun beginSupportCall() {
+        if (selectedId <= 0L || supportCallSession != null) return
+        try {
+            supportCallStatus = "جارٍ الاتصال بالإدارة…"
+            val config = AqariApi.supportChatIceConfig(context)
+            if (!config.optBoolean("success")) error(config.optString("error", "تعذر إعداد الاتصال"))
+            val queuedIce = mutableListOf<JSONObject>()
+            var callId = 0L
+            val session = SupportCallSession(context, config, { candidate ->
+                if (callId > 0L) scope.launch { AqariApi.sendSupportCallIce(context, callId, candidate) }
+                else synchronized(queuedIce) { queuedIce.add(candidate) }
+            }, { state ->
+                scope.launch {
+                    supportCallStatus = when (state) {
+                        "connected" -> "المكالمة متصلة"
+                        "failed" -> "فشل الاتصال"
+                        "disconnected" -> "انقطع الاتصال"
+                        "ended" -> "انتهت المكالمة"
+                        else -> "جارٍ إنشاء الاتصال…"
+                    }
+                }
+            })
+            supportCallSession = session
+            val offer = session.createOffer()
+            val started = AqariApi.startSupportCall(context, selectedId, JSONObject().put("type", offer.type.canonicalForm()).put("sdp", offer.description).toString())
+            val call = started.optJSONObject("call") ?: error(started.optString("_error", started.optString("error", "تعذر بدء المكالمة")))
+            callId = call.optLong("id")
+            if (callId <= 0L) error("لم يتم إنشاء المكالمة.")
+            supportCallId = callId
+            synchronized(queuedIce) { queuedIce.toList().also { queuedIce.clear() } }.forEach { AqariApi.sendSupportCallIce(context, callId, it) }
+            supportCallStatus = "بانتظار رد الإدارة…"
+            var adminIceCount = 0
+            var answered = false
+            while (supportCallId == callId) {
+                val status = AqariApi.supportCall(context, callId, adminIceCount)
+                val current = status.optJSONObject("call") ?: break
+                val remoteIce = current.optJSONArray("admin_ice") ?: JSONArray()
+                for (i in 0 until remoteIce.length()) session.addRemoteIce(remoteIce.optJSONObject(i) ?: continue)
+                adminIceCount += remoteIce.length()
+                if (!answered && current.optString("status") == "accepted" && current.optString("answer_sdp").isNotBlank()) {
+                    session.setRemoteAnswer(current.optString("answer_sdp"))
+                    answered = true
+                    supportCallStatus = "تم الرد · جارٍ توصيل الصوت"
+                }
+                if (current.optString("status") in listOf("rejected", "missed", "ended", "cancelled")) {
+                    supportCallStatus = when (current.optString("status")) {
+                        "rejected" -> "رفضت الإدارة المكالمة"
+                        "missed" -> "لم يتم الرد على المكالمة"
+                        else -> "انتهت المكالمة"
+                    }
+                    break
+                }
+                delay(1200)
+            }
+        } catch (e: Exception) {
+            supportCallStatus = e.message ?: "تعذر بدء المكالمة"
+        }
+    }
+    fun finishSupportCall() {
+        val id = supportCallId
+        supportCallId = 0L
+        if (id > 0L) scope.launch { AqariApi.endSupportCall(context, id) }
+        supportCallSession?.close()
+        supportCallSession = null
+        supportCallMuted = false
+        supportCallStatus = "تم إنهاء المكالمة"
+    }
+    val callPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) scope.launch { beginSupportCall() } else supportCallStatus = "يلزم السماح باستخدام الميكروفون لإجراء المكالمة."
     }
     val audioPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
@@ -4244,7 +4319,22 @@ private fun SupportChatPage(context: Context) {
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("محادثة #$selectedId", color = AqariGold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                IconButton(enabled = supportCallSession == null && supportCallId == 0L, onClick = {
+                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) scope.launch { beginSupportCall() }
+                    else callPermission.launch(Manifest.permission.RECORD_AUDIO)
+                }) { Icon(Icons.Outlined.Call, contentDescription = "اتصال صوتي بالإدارة", tint = AqariGold) }
                 TextButton(onClick = { selectedId = 0L; scope.launch { loadThreads() } }) { Text("رجوع") }
+            }
+            if (supportCallStatus.isNotBlank()) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, AqariGold.copy(alpha = .35f))) {
+                    Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(supportCallStatus, modifier = Modifier.weight(1f), color = AqariGold, fontSize = 12.sp)
+                        if (supportCallSession != null) {
+                            TextButton(onClick = { supportCallMuted = !supportCallMuted; supportCallSession?.setMuted(supportCallMuted) }) { Text(if (supportCallMuted) "إلغاء الكتم" else "كتم") }
+                            TextButton(onClick = { finishSupportCall() }) { Text("إنهاء", color = MaterialTheme.colorScheme.error) }
+                        } else TextButton(onClick = { supportCallStatus = "" }) { Text("إغلاق") }
+                    }
+                }
             }
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 items(messages.length()) { index ->
