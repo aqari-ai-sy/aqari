@@ -1017,23 +1017,60 @@ private fun HomePage(context: Context, role: AccountRole, commercialActivated: B
             }
         }
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(
-                    "استشارات عقارية" to "قانونية وذكية",
-                    "فهم العقود" to "وتبسيط البنود",
-                    "أدوات عقارية" to "للحساب والمقارنة",
-                    "معلومات مالية" to "أسعار صرف محدثة"
-                ).forEach { (label, value) ->
-                    Card(
-                        modifier = Modifier.weight(1f),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        shape = RoundedCornerShape(13.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            Column(
+                Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                val homeTiles = listOf(
+                    Triple("استشارات عقارية", "قانونية وذكية", Icons.Outlined.Chat),
+                    Triple("فهم العقود", "وتبسيط البنود", Icons.Outlined.Description),
+                    Triple("أدوات عقارية", "للحساب والمقارنة", Icons.Outlined.Calculate),
+                    Triple("معلومات مالية", "أسعار صرف محدثة", Icons.Outlined.CurrencyExchange)
+                )
+                homeTiles.chunked(2).forEach { tileRow ->
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 9.sp, maxLines = 1)
-                            Text(value, color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 10.sp, maxLines = 2)
+                        tileRow.forEach { (label, value, icon) ->
+                            Card(
+                                modifier = Modifier.weight(1f).heightIn(min = 116.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.surface
+                                ),
+                                shape = RoundedCornerShape(18.dp),
+                                border = BorderStroke(1.dp, AqariGold.copy(alpha = .32f)),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                            ) {
+                                Column(
+                                    Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(9.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Icon(
+                                        icon,
+                                        contentDescription = null,
+                                        tint = AqariGold,
+                                        modifier = Modifier.size(25.dp)
+                                    )
+                                    Text(
+                                        label,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        textAlign = TextAlign.Center
+                                    )
+                                    Text(
+                                        value,
+                                        color = AqariGold,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
                         }
+                        if (tileRow.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }
