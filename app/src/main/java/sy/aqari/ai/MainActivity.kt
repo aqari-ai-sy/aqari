@@ -142,38 +142,54 @@ class MainActivity : ComponentActivity() {
 
 @androidx.compose.runtime.Composable
 private fun AqariSplashScreen() {
+    val transition = rememberInfiniteTransition()
+    val progress by transition.animateFloat(
+        initialValue = 0.12f,
+        targetValue = 0.92f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1400),
+            repeatMode = RepeatMode.Reverse
+        )
+    )
     Box(
-        Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFF080A0D), Color(0xFF17130B), Color(0xFF080A0D))))
-            .clickable { }
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF080A0D))
     ) {
+        Image(
+            painter = painterResource(id = R.drawable.new_splash),
+            contentDescription = "شاشة بداية عقاري AI",
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Fit
+        )
         Column(
-            modifier = Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 38.dp),
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(start = 34.dp, end = 34.dp, bottom = 48.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(13.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            AsyncImage(
-                model = "https://raw.githubusercontent.com/aqari-ai-sy/aqari/main/new%20logo.png",
-                contentDescription = "شعار عقاري AI",
-                modifier = Modifier.size(205.dp),
-                contentScale = ContentScale.Fit,
-                placeholder = painterResource(id = R.drawable.aqari_logo),
-                error = painterResource(id = R.drawable.aqari_logo)
+            Text(
+                "جاري تحميل المعلومات...",
+                color = Color(0xFFE8D9B4),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium
             )
-            Text("عقاري AI", color = Color(0xFFE5C77A), fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-            Text("جاري تحميل المعلومات...", color = Color(0xFFE8D9B4), fontSize = 14.sp, fontWeight = FontWeight.Medium)
             androidx.compose.material3.LinearProgressIndicator(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(5.dp),
+                progress = progress,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(5.dp),
                 color = Color(0xFFD6B45A),
                 trackColor = Color(0x665D4B2C)
             )
+            Text(
+                "الإصدار ${BuildConfig.VERSION_NAME}",
+                color = Color(0xFFE5C79A),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
+            )
         }
-        Text(
-            "الإصدار ${BuildConfig.VERSION_NAME}",
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
-            color = Color(0xFFE5C79A),
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Medium
-        )
     }
 }
