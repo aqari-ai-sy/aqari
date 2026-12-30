@@ -4180,6 +4180,23 @@ private fun ComplaintsPage(context: Context, targetComplaintId: Long = 0L) {
     var category by remember { mutableStateOf("شكوى") }
     var subject by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
+    var attachmentDataUrl by remember { mutableStateOf("") }
+    var attachmentName by remember { mutableStateOf("") }
+    val attachmentPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) runCatching {
+            val bitmap = if (Build.VERSION.SDK_INT >= 28) {
+                val source = android.graphics.ImageDecoder.createSource(context.contentResolver, uri)
+                android.graphics.ImageDecoder.decodeBitmap(source) { decoder, _, _ -> decoder.isMutableRequired = false }
+            } else {
+                @Suppress("DEPRECATION")
+                MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
+            }
+            val scaled = Bitmap.createScaledBitmap(bitmap, minOf(bitmap.width, 1600), (bitmap.height.toFloat() * minOf(bitmap.width, 1600) / bitmap.width).toInt().coerceAtLeast(1), true)
+            val bytes = ByteArrayOutputStream().also { scaled.compress(Bitmap.CompressFormat.JPEG, 78, it) }.toByteArray()
+            attachmentDataUrl = "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+            attachmentName = "تم إرفاق صورة"
+        }.onFailure { result = "تعذر قراءة الصورة المختارة." }
+    }
     var busy by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf("") }
     var historyLoading by remember { mutableStateOf(false) }
@@ -4283,14 +4300,23 @@ private fun ComplaintsPage(context: Context, targetComplaintId: Long = 0L) {
         item { OutlinedTextField(subject, { subject = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان الرسالة *") }, singleLine = true) }
         item { OutlinedTextField(message, { message = it }, modifier = Modifier.fillMaxWidth(), label = { Text("التفاصيل *") }, minLines = 5) }
         item {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { attachmentPicker.launch("image/*") }) { Icon(Icons.Outlined.AttachFile, null); Spacer(Modifier.width(5.dp)); Text("إرفاق صورة") }
+                if (attachmentDataUrl.isNotBlank()) {
+                    Text(attachmentName, color = AqariGold, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { attachmentDataUrl = ""; attachmentName = "" }) { Text("إلغاء", color = MaterialTheme.colorScheme.error) }
+                }
+            }
+        }
+        item {
             Button(enabled = !busy && subject.isNotBlank() && message.trim().length >= 8, onClick = {
                 scope.launch {
                     busy = true
-                    val response = AqariApi.createComplaint(context, name, phone, subject, message, category, email)
+                    val response = AqariApi.createComplaint(context, name, phone, subject, message, category, email, attachmentDataUrl)
                     result = if (response.optBoolean("success")) response.optString("message", "تم استلام رسالتك بنجاح.")
                         else response.optString("_error", response.optString("error", "تعذر إرسال الرسالة حالياً"))
                     if (response.optBoolean("success")) {
-                        subject = ""; message = ""; loadComplaintHistory()
+                        subject = ""; message = ""; attachmentDataUrl = ""; attachmentName = ""; loadComplaintHistory()
                     }
                     busy = false
                 }
