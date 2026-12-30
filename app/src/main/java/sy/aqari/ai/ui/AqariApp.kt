@@ -1022,6 +1022,18 @@ private fun HomePage(context: Context, role: AccountRole, commercialActivated: B
                     HomeQuickAction("الأدوات العقارية", "حاسبات وقوائم مساعدة", Icons.Outlined.Calculate) {
                         onOpen(AppPage.TOOLS)
                     }
+                    Divider(color = MaterialTheme.colorScheme.outlineVariant)
+                    HomeQuickAction("السوق العقاري", "تصفح العقارات والإعلانات", Icons.Outlined.RealEstateAgent) {
+                        onOpen(AppPage.MARKET)
+                    }
+                    Divider(color = MaterialTheme.colorScheme.outlineVariant)
+                    HomeQuickAction("اطلب عقارك وخلي المكاتب تتنافس", "أنشئ طلبك واستقبل عروض المكاتب", Icons.Outlined.Handshake) {
+                        onOpen(AppPage.REVERSE)
+                    }
+                    Divider(color = MaterialTheme.colorScheme.outlineVariant)
+                    HomeQuickAction("شارك واربح", "ادعُ أصدقاءك وتابع مكافآت الإحالة", Icons.Outlined.Share) {
+                        onOpen(AppPage.REFERRALS)
+                    }
                 }
             }
         }
