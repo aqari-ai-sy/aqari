@@ -4065,16 +4065,12 @@ private fun ReferralsPage(context: Context) {
 
 @Composable
 private fun SupportPage(context: Context, onOpenLiveChat: () -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("استفسار") }
-    var subject by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf("") }
     var result by remember { mutableStateOf("") }
     val email = "aqariaisy@gmail.com"
     val whatsapp = "963950509594"
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("تواصل معنا", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text("اختر قناة التواصل المناسبة أو أرسل رسالة مباشرة إلى فريق عقاري AI.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("اختر قناة التواصل المناسبة للتواصل مع فريق عقاري AI.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, AqariGold.copy(alpha = .25f))) {
             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = {
@@ -4089,25 +4085,6 @@ private fun SupportPage(context: Context, onOpenLiveChat: () -> Unit) {
                 OutlinedButton(onClick = onOpenLiveChat, modifier = Modifier.fillMaxWidth()) { Text("المحادثة المباشرة مع الإدارة") }
             }
         }
-        Text("إرسال رسالة عبر واتساب", color = AqariGold, fontWeight = FontWeight.Bold)
-        OutlinedTextField(name, { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الاسم (اختياري)") })
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("مقترح", "شكوى", "استفسار").forEach { option ->
-                FilterChip(selected = category == option, onClick = { category = option }, label = { Text(option) })
-            }
-        }
-        OutlinedTextField(subject, { subject = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان الرسالة") })
-        OutlinedTextField(message, { message = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل الرسالة") }, minLines = 4)
-        Button(enabled = subject.isNotBlank() && message.trim().length >= 8, modifier = Modifier.fillMaxWidth(), onClick = {
-            val body = buildString {
-                append("مرحباً فريق دعم عقاري AI\nنوع الرسالة: ").append(category)
-                if (name.isNotBlank()) append("\nالاسم: ").append(name.trim())
-                append("\nالعنوان: ").append(subject.trim()).append("\n\n").append(message.trim())
-            }
-            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$whatsapp?text=" + Uri.encode(body)))) }
-                .onSuccess { result = "تم فتح واتساب. اضغط إرسال لإيصال رسالتك." }
-                .onFailure { result = "تعذر فتح واتساب. يمكنك استخدام البريد الإلكتروني أعلاه." }
-        }) { Text("إرسال عبر واتساب") }
         if (result.isNotBlank()) Text(result, color = AqariGold, fontSize = 12.sp)
     }
 }
