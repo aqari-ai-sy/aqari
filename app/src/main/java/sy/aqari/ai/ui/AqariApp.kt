@@ -1988,7 +1988,7 @@ private fun AdvisorPage(context: Context) {
                     modifier = Modifier.weight(1f),
                     placeholder = { Text("اكتب رسالتك...") }, maxLines = 4, enabled = !busy
                 )
-                IconButton(enabled = !busy, onClick = { galleryPermission.launch(if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE) }) {
+                IconButton(enabled = !busy, onClick = { imagePicker.launch("image/*") }) {
                     Icon(Icons.Outlined.Image, contentDescription = "إرفاق صورة", tint = AqariGold)
                 }
             }
