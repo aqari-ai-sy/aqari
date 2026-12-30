@@ -657,7 +657,7 @@ fun AqariApp(
                                 onPublish = { showPublishGate = true }
                             )
                             AppPage.PROFILE -> ProfilePage(
-                                context, role, commercialActivationConfirmed, darkMode,
+                                context, role, commercialActivationConfirmed, darkMode, referralContestEnabled,
                                 devicePerformance, musicDisabled, fontSize,
                                 onRoleChange = { role = it }, onThemeChange = {
                                     darkMode = it
@@ -3288,6 +3288,7 @@ private fun ReverseRequestsPage(
 @Composable
 private fun ProfilePage(
     context: Context, role: AccountRole, activated: Boolean, darkMode: Boolean,
+    referralContestEnabled: Boolean,
     devicePerformance: String, musicDisabled: Boolean, fontSize: Float,
     onRoleChange: (AccountRole) -> Unit, onThemeChange: (Boolean) -> Unit,
     onDevicePerformanceChange: (String) -> Unit,
@@ -3315,6 +3316,7 @@ private fun ProfilePage(
     var registerPassword by remember { mutableStateOf("") }
     var registerAccountType by remember { mutableStateOf("personal") }
     var registerGovernorate by remember { mutableStateOf("") }
+    var registerReferralCode by remember { mutableStateOf("") }
     var registrationConsentAccepted by remember { mutableStateOf(false) }
     var registrationConsentError by remember { mutableStateOf("") }
     var registrationPolicyDialog by remember { mutableStateOf<String?>(null) }
@@ -3539,6 +3541,16 @@ private fun ProfilePage(
                             OutlinedTextField(registerPhone, { registerPhone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم الهاتف") })
                             OutlinedTextField(registerPassword, { registerPassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("كلمة المرور") }, visualTransformation = PasswordVisualTransformation())
                             GovernoratePicker(registerGovernorate, { registerGovernorate = it })
+                            if (referralContestEnabled) {
+                                OutlinedTextField(
+                                    value = registerReferralCode,
+                                    onValueChange = { registerReferralCode = it.trim().uppercase() },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    label = { Text("رمز الدعوة (اختياري)") },
+                                    supportingText = { Text("أدخل رمز دعوة صديقك إذا كان لديك رمز.") },
+                                    singleLine = true
+                                )
+                            }
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Checkbox(
                                     checked = registrationConsentAccepted,
@@ -3600,7 +3612,7 @@ private fun ProfilePage(
                                         registrationConsentError = ""
                                         scope.launch {
                                             loading = true
-                                            val r = AqariApi.register(context, registerPhone, verificationId, otpCode, registerPassword, registerName, registerGovernorate, registerAccountType, legalConsent = true)
+                                            val r = AqariApi.register(context, registerPhone, verificationId, otpCode, registerPassword, registerName, registerGovernorate, registerAccountType, legalConsent = true, referralCode = if (referralContestEnabled) registerReferralCode else "")
                                             if (r.optBoolean("success")) {
                                                 onAuthStateChanged(registerAccountType, r.optBoolean("isBusinessAccount"))
                                                 val p = AqariApi.profile(context); if (p.optBoolean("success")) { profile = p; governorate = p.optString("governorate") }
