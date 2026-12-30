@@ -4056,23 +4056,23 @@ private fun ReferralsPage(context: Context) {
         item {
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("رابط الدعوة الخاص بك", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    if (loading) Text("جار تجهيز رابط الدعوة...", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("رمز الدعوة الخاص بك", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    if (loading) Text("جار تحميل رمز الدعوة...", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     else if (code.isNotBlank()) {
-                        val link = "https://aqari-ai-sy.github.io/aqari/?ref=$code"
-                        Text(link, color = AqariGold)
+                        Text(code, color = AqariGold, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+                        Text("شارك هذا الرمز مع أصدقائك، وليُدخلوه عند إنشاء حساب جديد.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                         Text("الزيارات الفريدة: $visits", color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Button(onClick = {
                             scope.launch {
                                 val r = AqariApi.recordReferralShare(context)
                                 if (r.optBoolean("success")) {
-                                    val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "اكتشف عقاري AI، المستشار العقاري الذكي. $link") }
-                                    context.startActivity(Intent.createChooser(send, "مشاركة رابط عقاري AI"))
+                                    val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "رمز دعوتي في عقاري AI: $code") }
+                                    context.startActivity(Intent.createChooser(send, "مشاركة رمز الدعوة"))
                                     message = "تم تسجيل المشاركة."
                                 } else message = r.optString("_error", "تعذر تسجيل المشاركة")
                             }
-                        }) { Text("مشاركة رابط الدعوة") }
-                    } else Text(message.ifBlank { "تعذر تحميل رابط الدعوة." }, color = MaterialTheme.colorScheme.error)
+                        }) { Text("مشاركة رمز الدعوة") }
+                    } else Text(message.ifBlank { "تعذر تحميل رمز الدعوة." }, color = MaterialTheme.colorScheme.error)
                     if (message.isNotBlank() && code.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 }
             }
