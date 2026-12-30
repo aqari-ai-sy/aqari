@@ -4225,7 +4225,7 @@ private fun CoBrokingPage(context: Context, role: AccountRole, commercialActivat
                 FilterChip(selected = currency == "SYP_OLD", onClick = { currency = "SYP_OLD" }, label = { Text("ليرة قديمة") })
             } }
             item { OutlinedTextField(commission, { commission = it }, modifier = Modifier.fillMaxWidth(), label = { Text("نسبة العمولة %") }) }
-            item { OutlinedTextField(details, { details = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل العقار"), minLines = 3 }) }
+            item { OutlinedTextField(details, { details = it }, modifier = Modifier.fillMaxWidth(), label = { Text("تفاصيل العقار") }, minLines = 3) }
             item {
                 Button(enabled = propertyTitle.isNotBlank() && city.isNotBlank() && areaM2.toDoubleOrNull() != null, onClick = {
                     scope.launch {
