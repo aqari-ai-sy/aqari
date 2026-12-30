@@ -907,7 +907,7 @@ private fun featureKeyForPage(page: AppPage): String? = when (page) {
     AppPage.TERMS -> "terms_policy"
     AppPage.APP_DOWNLOAD -> "app_download"
     AppPage.APP_INFO, AppPage.ABOUT -> null
-    AppPage.NOTIFICATIONS -> null
+    AppPage.NOTIFICATIONS, AppPage.SUPPORT_CHAT -> null
 }
 
 @Composable
