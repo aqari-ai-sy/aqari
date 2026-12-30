@@ -190,7 +190,7 @@ object AqariApi {
     suspend fun agencies(context: Context, governorate: String = ""): JSONObject =
         request(context, "/api/agencies" + if (governorate.isBlank()) "" else "?region=" + java.net.URLEncoder.encode(governorate, "UTF-8"))
     suspend fun marketProperties(context: Context, query: String = ""): JSONObject =
-        request(context, "/api/market/properties" + if (query.isBlank()) "" else "?q=" + java.net.URLEncoder.encode(query, "UTF-8"))
+        request(context, "/api/market/properties" + if (query.isBlank()) "" else "?q=" + java.net.URLEncoder.encode(query, "UTF-8"), authenticated = hasSession(context))
     suspend fun myProperties(context: Context): JSONObject =
         request(context, "/api/market/my-properties", authenticated = true)
     suspend fun publishProperty(context: Context, property: JSONObject): JSONObject =
