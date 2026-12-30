@@ -907,7 +907,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
     <div class="section-head"><h3>إعلانات مميزة</h3><span class="muted">مساحات إعلانية تظهر لزوار عقاري AI</span></div>
     <article class="homepage-referral-promo" id="homepageReferralPromo" hidden aria-label="مسابقة شارك واربح">
      <div class="homepage-referral-promo-top"><span class="homepage-referral-promo-tag">AQARI AI · INVITE &amp; WIN</span><span class="homepage-referral-promo-trophy" aria-hidden="true">🏆</span></div>
-     <div class="homepage-referral-promo-content"><div class="homepage-referral-promo-copy"><h3>شارك واربح 1000 دولار!</h3><p>شارك رمز دعوتك مع أصدقائك، ونافس على المراكز الثلاثة الأولى مع كل تسجيل جديد ناجح.</p><div class="homepage-referral-prizes"><span>🥇 500$</span><span>🥈 300$</span><span>🥉 200$</span></div></div><button class="homepage-referral-promo-button" type="button" onclick="go('referral')">شارك واربح الآن <span aria-hidden="true">←</span></button></div>
+     <div class="homepage-referral-promo-content"><div class="homepage-referral-promo-copy"><h3 id="homepageReferralTitle">شارك واربح 1000 دولار!</h3><p id="homepageReferralDescription">شارك رمز دعوتك مع أصدقائك، ونافس على المراكز الثلاثة الأولى مع كل تسجيل جديد ناجح.</p><div class="homepage-referral-prizes"><span id="homepageReferralPrize1">🥇 500$</span><span id="homepageReferralPrize2">🥈 300$</span><span id="homepageReferralPrize3">🥉 200$</span></div></div><button class="homepage-referral-promo-button" type="button" onclick="go('referral')">شارك واربح الآن <span aria-hidden="true">←</span></button></div>
     </article>
     <div class="ad-campaigns" id="adCampaigns" aria-live="polite"><div class="muted">جاري تحميل الإعلانات...</div></div>
     <div class="ad-showcase">
@@ -2655,7 +2655,18 @@ function copyContractText(){navigator.clipboard?.writeText(contractText).then(()
 function sendMyPropertyAd(event){const details=document.getElementById('myAdDetails').value;if(!details.trim()){event?.preventDefault();toast('اكتب تفاصيل الإعلان أولاً');document.getElementById('myAdDetails').focus();return false}const message='📢 إعلان عبر عقاري AI\n\n'+details;const url='https://wa.me/963950509594?text='+encodeURIComponent(message);const opened=window.open(url,'_blank','noopener');if(!opened)window.location.href=url;return false}
 function savePreferences(){const size=Number(document.getElementById('fontSizeSlider').value)||14;localStorage.setItem('aqari-font-size',String(size));toast('تم حفظ تفضيلات العرض على هذا الجهاز')}
 
-function updateHomepageReferralPromo(){const promo=document.getElementById('homepageReferralPromo');if(!promo)return;const user=getCurrentUser();promo.hidden=!(user&&user.token)}
+let homepageReferralContest={enabled:true};
+async function loadHomepageReferralContest(){
+ const promo=document.getElementById('homepageReferralPromo');if(!promo)return;
+ try{const r=await fetch(BACKEND_URL+'/api/referral-contest',{cache:'no-store'});if(!r.ok)throw new Error('unavailable');const d=await r.json(),c=d.contest||{};homepageReferralContest=c;
+ const title=document.getElementById('homepageReferralTitle'),desc=document.getElementById('homepageReferralDescription');if(title)title.textContent=c.title||'شارك واربح';if(desc)desc.textContent=c.description||'';
+ [['homepageReferralPrize1','🥇 ',c.first_prize],['homepageReferralPrize2','🥈 ',c.second_prize],['homepageReferralPrize3','🥉 ',c.third_prize]].forEach(([id,medal,value])=>{const el=document.getElementById(id);if(el)el.textContent=medal+(value||'')});
+ updateHomepageReferralPromo();
+ }catch(e){homepageReferralContest={enabled:false};updateHomepageReferralPromo()}
+}
+function updateHomepageReferralPromo(){const promo=document.getElementById('homepageReferralPromo');if(!promo)return;const user=getCurrentUser();promo.hidden=!(homepageReferralContest.enabled&&user&&user.token)}
+
+loadHomepageReferralContest();
 
 async function loadHomepageAds(){
  const host=document.getElementById('adCampaigns');if(!host)return;
