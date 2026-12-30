@@ -4041,8 +4041,46 @@ private fun SupportChatPage(context: Context) {
     var draft by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("") }
+    var pendingMedia by remember { mutableStateOf<JSONObject?>(null) }
+    var pendingMediaLabel by remember { mutableStateOf("") }
+    var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
+    var recordingFile by remember { mutableStateOf<File?>(null) }
+    var recording by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) scope.launch {
+            runCatching {
+                val bitmap = if (Build.VERSION.SDK_INT >= 28) android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(context.contentResolver, uri)) else MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
+                val scaled = Bitmap.createScaledBitmap(bitmap, minOf(bitmap.width, 1280), (bitmap.height * (minOf(bitmap.width, 1280).toFloat() / bitmap.width)).toInt().coerceAtLeast(1), true)
+                val output = ByteArrayOutputStream()
+                scaled.compress(Bitmap.CompressFormat.JPEG, 78, output)
+                val data = Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
+                pendingMedia = JSONObject().put("type", "image").put("mime_type", "image/jpeg").put("file_name", "aqari-image.jpg").put("data_base64", data)
+                pendingMediaLabel = "صورة جاهزة للإرسال"
+            }.onFailure { notice = "تعذر تجهيز الصورة: ${it.message}" }
+        }
+    }
+    val audioPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            runCatching {
+                val file = File(context.cacheDir, "support-${System.currentTimeMillis()}.m4a")
+                val mediaRecorder = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else @Suppress("DEPRECATION") MediaRecorder()
+                mediaRecorder.setAudioSource(MediaRecorder.AudioSource.MIC)
+                mediaRecorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+                mediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+                mediaRecorder.setAudioEncodingBitRate(64000)
+                mediaRecorder.setAudioSamplingRate(24000)
+                mediaRecorder.setOutputFile(file.absolutePath)
+                mediaRecorder.prepare()
+                mediaRecorder.start()
+                recorder = mediaRecorder; recordingFile = file; recording = true
+                notice = "جارٍ تسجيل الرسالة الصوتية…"
+            }.onFailure { notice = "تعذر بدء التسجيل: ${it.message}" }
+        } else notice = "يلزم السماح باستخدام الميكروفون لتسجيل رسالة صوتية."
+    }
+    DisposableEffect(Unit) {
+        onDispose { runCatching { recorder?.stop() }; recorder?.release(); recordingFile?.delete() }
+    }
     suspend fun loadThreads() {
         if (!AqariApi.hasSession(context)) { notice = "سجّل الدخول لاستخدام المحادثة المباشرة."; return }
         loading = true
@@ -4056,13 +4094,21 @@ private fun SupportChatPage(context: Context) {
         messages = response.optJSONArray("messages") ?: JSONArray()
         notice = response.optString("_error")
     }
+    suspend fun sendPendingMedia() {
+        val media = pendingMedia ?: return
+        val response = if (selectedId == 0L) AqariApi.createSupportChatThread(context, subject, "", media) else AqariApi.sendSupportChatMedia(context, selectedId, media)
+        val thread = response.optJSONObject("thread")
+        if (response.optBoolean("success")) {
+            pendingMedia = null; pendingMediaLabel = ""
+            if (selectedId == 0L && thread != null) { selectedId = thread.optLong("id"); subject = "" }
+            if (selectedId > 0L) loadMessages(selectedId)
+            loadThreads()
+        } else notice = response.optString("_error", response.optString("error", "تعذر إرسال المرفق."))
+    }
     LaunchedEffect(Unit) { loadThreads() }
     LaunchedEffect(selectedId) {
         if (selectedId > 0L) {
-            while (true) {
-                loadMessages(selectedId)
-                delay(5000)
-            }
+            while (true) { loadMessages(selectedId); delay(5000) }
         } else messages = JSONArray()
     }
     Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -4075,15 +4121,20 @@ private fun SupportChatPage(context: Context) {
         } else if (selectedId == 0L) {
             OutlinedTextField(subject, { subject = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان المحادثة الجديدة") }, singleLine = true)
             OutlinedTextField(draft, { draft = it }, modifier = Modifier.fillMaxWidth(), label = { Text("اكتب رسالتك الأولى") }, minLines = 3)
-            Button(enabled = subject.isNotBlank() && draft.isNotBlank() && !loading, onClick = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { imagePicker.launch("image/*") }) { Icon(Icons.Outlined.Image, null); Text("صورة") }
+                OutlinedButton(onClick = { if (recording) { runCatching { recorder?.stop() }; recorder?.release(); recorder = null; recording = false; val file = recordingFile; if (file != null && file.exists() && file.length() <= 5L*1024*1024) { val data = Base64.encodeToString(file.readBytes(), Base64.NO_WRAP); pendingMedia = JSONObject().put("type","audio").put("mime_type","audio/mp4").put("file_name","voice-message.m4a").put("data_base64",data); pendingMediaLabel = "تسجيل صوتي جاهز للإرسال" } else notice = "التسجيل فارغ أو أكبر من 5 ميغابايت." } else audioPermission.launch(Manifest.permission.RECORD_AUDIO) }) { Icon(if (recording) Icons.Outlined.Stop else Icons.Outlined.Mic, null); Text(if (recording) "إيقاف التسجيل" else "تسجيل صوت") }
+            }
+            if (pendingMedia != null) Row(verticalAlignment = Alignment.CenterVertically) { Text(pendingMediaLabel, color = AqariGold, modifier = Modifier.weight(1f)); TextButton(onClick = { pendingMedia = null; pendingMediaLabel = "" }) { Text("إلغاء") } }
+            Button(enabled = subject.isNotBlank() && (draft.isNotBlank() || pendingMedia != null) && !loading && !recording, onClick = {
                 scope.launch {
                     loading = true
-                    val response = AqariApi.createSupportChatThread(context, subject, draft)
-                    val thread = response.optJSONObject("thread")
-                    if (response.optBoolean("success") && thread != null) {
-                        selectedId = thread.optLong("id")
-                        subject = ""; draft = ""; loadThreads()
-                    } else notice = response.optString("_error", response.optString("error", "تعذر بدء المحادثة."))
+                    if (pendingMedia != null) sendPendingMedia() else {
+                        val response = AqariApi.createSupportChatThread(context, subject, draft)
+                        val thread = response.optJSONObject("thread")
+                        if (response.optBoolean("success") && thread != null) { selectedId = thread.optLong("id"); subject = ""; draft = ""; loadThreads() }
+                        else notice = response.optString("_error", response.optString("error", "تعذر بدء المحادثة."))
+                    }
                     loading = false
                 }
             }, modifier = Modifier.fillMaxWidth()) { Text("بدء محادثة") }
@@ -4106,7 +4157,7 @@ private fun SupportChatPage(context: Context) {
                 Text("محادثة #$selectedId", color = AqariGold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 TextButton(onClick = { selectedId = 0L; scope.launch { loadThreads() } }) { Text("رجوع") }
             }
-            LazyColumn(Modifier.weight(1f), reverseLayout = false, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 items(messages.length()) { index ->
                     val m = messages.optJSONObject(index) ?: JSONObject()
                     val mine = m.optString("sender_role") == "user"
@@ -4115,20 +4166,28 @@ private fun SupportChatPage(context: Context) {
                             Column(Modifier.widthIn(max = 290.dp).padding(10.dp)) {
                                 Text(if (mine) "أنت" else "إدارة عقاري AI", color = AqariGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 Text(m.optString("message"), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
-                                if (m.optString("message_type") != "text") Text("مرفق: " + m.optString("message_type"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                                if (m.optString("message_type") == "image") Text("صورة مرفقة · ملف #${m.optLong("media_id")}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                                if (m.optString("message_type") == "audio") Text("رسالة صوتية مرفقة · ملف #${m.optLong("media_id")}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                             }
                         }
                     }
                 }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = { imagePicker.launch("image/*") }) { Icon(Icons.Outlined.Image, null); Text("صورة") }
+                OutlinedButton(onClick = { if (recording) { runCatching { recorder?.stop() }; recorder?.release(); recorder = null; recording = false; val file = recordingFile; if (file != null && file.exists() && file.length() <= 5L*1024*1024) { val data = Base64.encodeToString(file.readBytes(), Base64.NO_WRAP); pendingMedia = JSONObject().put("type","audio").put("mime_type","audio/mp4").put("file_name","voice-message.m4a").put("data_base64",data); pendingMediaLabel = "تسجيل صوتي جاهز للإرسال" } else notice = "التسجيل فارغ أو أكبر من 5 ميغابايت." } else audioPermission.launch(Manifest.permission.RECORD_AUDIO) }) { Icon(if (recording) Icons.Outlined.Stop else Icons.Outlined.Mic, null); Text(if (recording) "إيقاف" else "صوت") }
+            }
+            if (pendingMedia != null) Row(verticalAlignment = Alignment.CenterVertically) { Text(pendingMediaLabel, color = AqariGold, modifier = Modifier.weight(1f)); TextButton(onClick = { pendingMedia = null; pendingMediaLabel = ""; recordingFile?.delete(); recordingFile = null }) { Text("إلغاء") } }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 OutlinedTextField(draft, { draft = it }, modifier = Modifier.weight(1f), label = { Text("رسالتك") }, maxLines = 3)
-                IconButton(enabled = draft.isNotBlank(), onClick = {
-                    val text = draft.trim(); draft = ""
+                IconButton(enabled = draft.isNotBlank() || pendingMedia != null, onClick = {
                     scope.launch {
-                        val response = AqariApi.sendSupportChatMessage(context, selectedId, text)
-                        if (!response.optBoolean("success")) notice = response.optString("_error", response.optString("error"))
-                        loadMessages(selectedId)
+                        val text = draft.trim(); draft = ""
+                        if (pendingMedia != null) sendPendingMedia() else {
+                            val response = AqariApi.sendSupportChatMessage(context, selectedId, text)
+                            if (!response.optBoolean("success")) notice = response.optString("_error", response.optString("error"))
+                            loadMessages(selectedId)
+                        }
                     }
                 }) { Icon(Icons.Outlined.Send, "إرسال", tint = AqariGold) }
             }
