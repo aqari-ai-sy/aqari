@@ -3257,6 +3257,9 @@ private fun ProfilePage(
     var error by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var profile by remember { mutableStateOf<JSONObject?>(null) }
+    var downgradeRequest by remember { mutableStateOf<JSONObject?>(null) }
+    var downgradeReason by remember { mutableStateOf("") }
+    var showDowngradeDialog by remember { mutableStateOf(false) }
     var avatarBusy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val avatarSymbol = profile?.optString("avatarSymbol").orEmpty().ifBlank { "م" }
@@ -3313,6 +3316,7 @@ private fun ProfilePage(
         val r = runCatching { AqariApi.profile(context) }.getOrNull()
         if (r != null && r.optBoolean("success")) {
             profile = r
+            downgradeRequest = runCatching { AqariApi.accountDowngradeRequest(context) }.getOrNull()?.optJSONObject("request")
             governorate = r.optString("governorate")
             newName = r.optString("name")
             onAuthStateChanged(r.optString("accountType", "personal"), r.optBoolean("isBusinessAccount"))
@@ -3323,6 +3327,34 @@ private fun ProfilePage(
         loading = false
     }
     LaunchedEffect(Unit) { refreshProfile() }
+    if (showDowngradeDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!loading) showDowngradeDialog = false },
+            title = { Text("طلب تحويل الحساب إلى شخصي", color = AqariGold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("سيبقى حسابك تجارياً حتى تراجع الإدارة الطلب وتوافق عليه. مدة المراجعة تصل إلى 48 ساعة.")
+                    OutlinedTextField(value = downgradeReason, onValueChange = { downgradeReason = it }, modifier = Modifier.fillMaxWidth(), label = { Text("سبب التحويل (اختياري)") }, minLines = 2, maxLines = 4)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !loading, onClick = {
+                    scope.launch {
+                        loading = true
+                        val r = AqariApi.submitAccountDowngradeRequest(context, downgradeReason)
+                        if (r.optBoolean("success")) {
+                            downgradeRequest = r.optJSONObject("request")
+                            showDowngradeDialog = false
+                            downgradeReason = ""
+                            error = r.optString("message", "تم إرسال طلبك إلى الإدارة.")
+                        } else error = r.optString("_error", r.optString("error", "تعذر إرسال طلب التحويل"))
+                        loading = false
+                    }
+                }) { Text(if (loading) "جار الإرسال..." else "تأكيد وإرسال الطلب", color = AqariGold) }
+            },
+            dismissButton = { TextButton(onClick = { showDowngradeDialog = false }) { Text("إلغاء") } }
+        )
+    }
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -3602,60 +3634,36 @@ private fun ProfilePage(
                     Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("نوع الحساب", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                            Card(
-                                modifier = Modifier.weight(1f).clickable {
-                                    if (role != AccountRole.PERSONAL && !loading) scope.launch {
-                                        loading = true
-                                        val r = AqariApi.setAccountType(context, "personal")
-                                        if (r.optBoolean("success")) {
-                                            val active = r.optBoolean("isBusinessAccount")
-                                            onAuthStateChanged("personal", active)
-                                            onRoleChange(AccountRole.PERSONAL)
-                                            val p = AqariApi.profile(context); if (p.optBoolean("success")) profile = p
-                                            error = "تم التحويل إلى الحساب الشخصي."
-                                        } else error = r.optString("_error", r.optString("error"))
-                                        loading = false
-                                    }
-                                },
-                                shape = RoundedCornerShape(14.dp),
+                            Card(modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp),
                                 border = if (role == AccountRole.PERSONAL) BorderStroke(1.5.dp, AqariGold) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                colors = CardDefaults.cardColors(containerColor = if (role == AccountRole.PERSONAL) AqariGold.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surfaceVariant)
-                            ) {
+                                colors = CardDefaults.cardColors(containerColor = if (role == AccountRole.PERSONAL) AqariGold.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surfaceVariant)) {
                                 Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                     Icon(Icons.Outlined.Person, null, tint = if (role == AccountRole.PERSONAL) AqariGold else MaterialTheme.colorScheme.onSurfaceVariant)
                                     Text("شخصي", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                                    Text(if (role == AccountRole.PERSONAL) "الحساب الحالي" else "التحويل إلى الشخصي", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
-                                    if (role == AccountRole.PERSONAL) Text("✓ محدد", color = AqariGold, fontSize = 11.sp)
+                                    Text(if (role == AccountRole.PERSONAL) "الحساب الحالي" else "بانتظار موافقة الإدارة", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                                 }
                             }
-                            Card(
-                                modifier = Modifier.weight(1f).clickable {
-                                    if (!activated) {
-                                        error = "يلزم تفعيل العضوية التجارية أولاً باستخدام كود التفعيل أدناه."
-                                    } else if (role != AccountRole.BUSINESS && !loading) scope.launch {
-                                        loading = true
-                                        val r = AqariApi.setAccountType(context, "business")
-                                        if (r.optBoolean("success")) {
-                                            val active = r.optBoolean("isBusinessAccount")
-                                            onAuthStateChanged("business", active)
-                                            onRoleChange(AccountRole.BUSINESS)
-                                            val p = AqariApi.profile(context); if (p.optBoolean("success")) profile = p
-                                            error = "تم التحويل إلى الحساب التجاري."
-                                        } else error = r.optString("_error", r.optString("error"))
-                                        loading = false
-                                    }
-                                },
-                                shape = RoundedCornerShape(14.dp),
+                            Card(modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp),
                                 border = if (role == AccountRole.BUSINESS) BorderStroke(1.5.dp, AqariGold) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                colors = CardDefaults.cardColors(containerColor = if (role == AccountRole.BUSINESS) AqariGold.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surfaceVariant)
-                            ) {
+                                colors = CardDefaults.cardColors(containerColor = if (role == AccountRole.BUSINESS) AqariGold.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surfaceVariant)) {
                                 Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                     Icon(Icons.Outlined.Business, null, tint = if (role == AccountRole.BUSINESS) AqariGold else MaterialTheme.colorScheme.onSurfaceVariant)
                                     Text("تجاري", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                                    Text(if (activated) if (role == AccountRole.BUSINESS) "الحساب الحالي" else "التحويل إلى التجاري" else "يتطلب تفعيل العضوية", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, textAlign = TextAlign.Center)
-                                    if (role == AccountRole.BUSINESS) Text("✓ محدد", color = AqariGold, fontSize = 11.sp)
+                                    Text(if (role == AccountRole.BUSINESS) "الحساب الحالي" else "يتطلب كود تفعيل جديد", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                                 }
                             }
+                        }
+                        if (role == AccountRole.BUSINESS && activated) {
+                            if (downgradeRequest?.optString("status") == "pending") {
+                                Text("طلب التحويل إلى شخصي قيد المراجعة. ستصلك النتيجة خلال مدة أقصاها 48 ساعة.", color = AqariGold, fontSize = 12.sp, lineHeight = 18.sp)
+                                TextButton(enabled = !loading, onClick = { scope.launch { loading = true; val r = AqariApi.accountDowngradeRequest(context); downgradeRequest = r.optJSONObject("request"); error = r.optString("_error"); loading = false } }) { Text("تحديث حالة الطلب", color = AqariGold) }
+                            } else {
+                                Button(enabled = !loading, modifier = Modifier.fillMaxWidth(), onClick = { showDowngradeDialog = true }) {
+                                    Text(if (downgradeRequest?.optString("status") == "rejected") "إعادة تقديم طلب التحويل" else "طلب التحويل إلى حساب شخصي")
+                                }
+                            }
+                        } else if (role == AccountRole.PERSONAL && profile?.optBoolean("businessConversionUsed") == true) {
+                            Text("للعودة إلى الحساب التجاري، أدخل كود تفعيل تجاري جديد.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                         }
                     }
                 }
