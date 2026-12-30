@@ -944,7 +944,11 @@ app.post('/api/register', async (req, res) => {
     await Promise.all([userGovernorateSchemaReady, legalConsentSchemaReady, referralRegistrationSchemaReady]);
     const registrationFlag = await pool.query("SELECT enabled FROM site_feature_flags WHERE feature_key='user_accounts'");
     if (registrationFlag.rowCount && !registrationFlag.rows[0].enabled) return res.status(503).json({ error: 'إنشاء الحسابات متوقف مؤقتاً من إدارة المنصة.' });
-    const referralCode = String(req.body?.referralCode || '').trim().toUpperCase();
+    await referralContestSchemaReady;
+    const contestState = await pool.query('SELECT enabled FROM referral_contest_settings WHERE id=1');
+    const referralCode = contestState.rows[0]?.enabled === true
+      ? String(req.body?.referralCode || '').trim().toUpperCase()
+      : '';
     let referredByCode = null;
     if (referralCode) {
       if (!/^[A-F0-9]{10}$/.test(referralCode)) return res.status(400).json({ error: 'رمز الدعوة غير صالح. تحقق من الرمز وحاول مجدداً.' });
