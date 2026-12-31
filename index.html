@@ -3272,8 +3272,9 @@ loadSitePopups();fetchLiraScopeRate();refreshCladdingPrices();window.setInterval
   document.body.appendChild(overlay);
   overlay.querySelector('button')?.focus();
  }
- choice='strong';try{localStorage.setItem(KEY,'strong')}catch(_){}
- start();
+ choice='weak';
+ try{const saved=localStorage.getItem(KEY);if(saved==='strong'||saved==='weak')choice=saved;}catch(_){}
+ if(choice==='strong')start();else stop();
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(choice==='strong')start()});
 
  const FIREWORKS_AUDIO_URL="https://cdn.creativeclaw.co/u/27df214d/audio/585681a9-c7d7-42e4-857c-5d1d6e5f4fed.mp3";
@@ -3511,9 +3512,15 @@ loadSitePopups();fetchLiraScopeRate();refreshCladdingPrices();window.setInterval
   }catch(error){console.warn('تعذر تحديث إعدادات تأثيرات الموقع:',error)}
   finally{configRequestBusy=false}
  }
- const loadSiteConfig=()=>{refreshSiteEffects();if(configPollTimer===null)configPollTimer=window.setInterval(refreshSiteEffects,3000)};
+ const stopSiteConfigPolling=()=>{if(configPollTimer!==null){window.clearInterval(configPollTimer);configPollTimer=null}};
+ const startSiteConfigPolling=()=>{if(configPollTimer===null&&!document.hidden)configPollTimer=window.setInterval(refreshSiteEffects,30000)};
+ const loadSiteConfig=()=>{refreshSiteEffects();startSiteConfigPolling()};
  loadSiteConfig();
- document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshSiteEffects();if(fireworksLayer?.classList.contains('is-active')&&!fireworksRaf)fireworksRaf=requestAnimationFrame(animateFireworks)}});
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){stopSiteConfigPolling();return;}
+  refreshSiteEffects();startSiteConfigPolling();
+  if(fireworksLayer?.classList.contains('is-active')&&!fireworksRaf)fireworksRaf=requestAnimationFrame(animateFireworks);
+ });
 
 
 
