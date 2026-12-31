@@ -3418,24 +3418,36 @@ app.get('/api/releases/:id/apk', async (req,res) => {
     );
     if (!r.rowCount) return res.status(404).json({error:'ملف هذا الإصدار غير متاح للتنزيل'});
     const asset = r.rows[0];
-    await pool.query(`CREATE TABLE IF NOT EXISTS app_release_download_stats (
-      release_id BIGINT PRIMARY KEY REFERENCES app_releases(id) ON DELETE CASCADE,
-      download_count BIGINT NOT NULL DEFAULT 0,
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    )`);
-    await pool.query(`INSERT INTO app_release_download_stats(release_id,download_count,updated_at)
-      VALUES($1,1,NOW())
-      ON CONFLICT(release_id) DO UPDATE SET download_count=app_release_download_stats.download_count+1,updated_at=NOW()`,[releaseId]);
-    if (asset.external_url) return res.redirect(302, asset.external_url);
-    res.set({
+    // APK delivery must not depend on statistics writes or DDL.
+    const recordDownload = () => {
+      pool.query(`CREATE TABLE IF NOT EXISTS app_release_download_stats (
+        release_id BIGINT PRIMARY KEY REFERENCES app_releases(id) ON DELETE CASCADE,
+        download_count BIGINT NOT NULL DEFAULT 0,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )`).then(() => pool.query(`INSERT INTO app_release_download_stats(release_id,download_count,updated_at)
+        VALUES($1,1,NOW())
+        ON CONFLICT(release_id) DO UPDATE SET download_count=app_release_download_stats.download_count+1,updated_at=NOW()`,[releaseId]))
+        .catch(error => console.error('APK Download Stats Error:',error.message));
+    };
+    if (asset.external_url) {
+      recordDownload();
+      return res.redirect(302, asset.external_url);
+    }
+    const apkData = Buffer.isBuffer(asset.apk_data) ? asset.apk_data : Buffer.from(asset.apk_data || []);
+    if (!apkData.length || apkData.length !== Number(asset.file_size)) {
+      console.error('Public APK Download Error: stored APK size mismatch for release',releaseId);
+      return res.status(500).json({error:'ملف التطبيق المخزن غير مكتمل'});
+    }
+    res.status(200).set({
       'Content-Type':'application/vnd.android.package-archive',
-      'Content-Length':String(asset.file_size),
-      'Content-Disposition':'attachment; filename="' + asset.filename + '"',
+      'Content-Length':String(apkData.length),
+      'Content-Disposition':'attachment; filename="' + String(asset.filename || ('aqari-ai-release-' + releaseId + '.apk')).replace(/["\\r\\n]/g,'_') + '"',
       'Cache-Control':'no-store',
       'ETag':'"' + asset.sha256 + '"',
       'X-Content-Type-Options':'nosniff'
     });
-    return res.end(asset.apk_data);
+    res.flushHeaders();
+    return res.end(apkData, recordDownload);
   } catch(error) {
     console.error('Public APK Download Error:',error.message);
     return res.status(500).json({error:'تعذر تنزيل ملف التطبيق حالياً'});
