@@ -363,12 +363,15 @@ fun AqariApp(
         if (!referralContestEnabled && page == AppPage.REFERRALS) page = AppPage.HOME
     }
     val preferenceStore = remember(context) { context.getSharedPreferences("aqari-native-preferences", Context.MODE_PRIVATE) }
-    var showWelcomeGate by remember(context) {
-        mutableStateOf(
-            notificationNavigationRequest <= 0 &&
+    var showWelcomeGate by remember { mutableStateOf(false) }
+    var initialDataReady by remember { mutableStateOf(false) }
+    LaunchedEffect(initialDataReady) {
+        if (initialDataReady) {
+            delay(450L)
+            showWelcomeGate = notificationNavigationRequest <= 0 &&
                 !AqariApi.hasSession(context) &&
                 !preferenceStore.getBoolean("welcome_gate_seen", false)
-        )
+        }
     }
     var openRegisterOnProfile by remember { mutableStateOf(false) }
     var devicePerformance by remember { mutableStateOf(preferenceStore.getString("device_performance", "strong") ?: "strong") }
@@ -454,21 +457,11 @@ fun AqariApp(
         if (popups != null) for (i in 0 until popups.length()) popups.optJSONObject(i)?.let { popupCampaigns.add(it) }
             }
         } finally {
+            initialDataReady = true
             onInitialDataLoaded()
         }
     }
-    LaunchedEffect(fireworksEnabled, fireworksRepeatMode, fireworksIntervalSeconds, devicePerformance) {
-        fireworksActive = false
-        if (fireworksEnabled && devicePerformance != "weak") {
-            do {
-                fireworksActive = true
-                kotlinx.coroutines.delay(25_000L)
-                fireworksActive = false
-                if (fireworksRepeatMode != "repeat") break
-                kotlinx.coroutines.delay(fireworksIntervalSeconds * 1000L)
-            } while (true)
-        }
-    }
+    // Fireworks are intentionally disabled in the native Android app.
 
     LaunchedEffect(page, popupCampaigns.size) {
         activePopup = null
@@ -754,7 +747,6 @@ fun AqariApp(
                             AppPage.TERMS -> LegalInfoPage("سياسة الاستخدام والشروط", TERMS_OF_USE_TEXT)
                         }
                         }
-                        if (fireworksActive) FireworksOverlay()
                     }
                 }
             }
@@ -4156,7 +4148,7 @@ private fun SupportPage(context: Context, onOpenLiveChat: () -> Unit) {
                     runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$email"))) }
                         .onFailure { result = "لا يوجد تطبيق بريد إلكتروني مهيأ على الجهاز." }
                 }, modifier = Modifier.fillMaxWidth()) { Text("إرسال بريد إلكتروني: $email") }
-                OutlinedButton(onClick = onOpenLiveChat, modifier = Modifier.fillMaxWidth()) { Text("المحادثة المباشرة مع الإدارة") }
+                OutlinedButton(onClick = onOpenLiveChat, modifier = Modifier.fillMaxWidth()) { Text("الدردشة المباشرة مع الدعم") }
             }
         }
         if (result.isNotBlank()) Text(result, color = AqariGold, fontSize = 12.sp)
@@ -4203,7 +4195,7 @@ private fun SupportChatPage(context: Context) {
     suspend fun beginSupportCall() {
         if (selectedId <= 0L || supportCallSession != null) return
         try {
-            supportCallStatus = "جارٍ الاتصال بالإدارة…"
+            supportCallStatus = "جارٍ الاتصال بالدعم…"
             val config = AqariApi.supportChatIceConfig(context)
             if (!config.optBoolean("success")) error(config.optString("error", "تعذر إعداد الاتصال"))
             val queuedIce = mutableListOf<JSONObject>()
@@ -4230,7 +4222,7 @@ private fun SupportChatPage(context: Context) {
             if (callId <= 0L) error("لم يتم إنشاء المكالمة.")
             supportCallId = callId
             synchronized(queuedIce) { queuedIce.toList().also { queuedIce.clear() } }.forEach { AqariApi.sendSupportCallIce(context, callId, it) }
-            supportCallStatus = "بانتظار رد الإدارة…"
+            supportCallStatus = "بانتظار رد الدعم…"
             var adminIceCount = 0
             var answered = false
             while (supportCallId == callId) {
@@ -4246,7 +4238,7 @@ private fun SupportChatPage(context: Context) {
                 }
                 if (current.optString("status") in listOf("rejected", "missed", "ended", "cancelled")) {
                     supportCallStatus = when (current.optString("status")) {
-                        "rejected" -> "رفضت الإدارة المكالمة"
+                        "rejected" -> "لم يتم قبول المكالمة من الدعم"
                         "missed" -> "لم يتم الرد على المكالمة"
                         else -> "انتهت المكالمة"
                     }
@@ -4316,7 +4308,7 @@ private fun SupportChatPage(context: Context) {
     }
     suspend fun sendPendingMedia() {
         val media = pendingMedia ?: return
-        val response = if (selectedId == 0L) AqariApi.createSupportChatThread(context, subject, "", media) else AqariApi.sendSupportChatMedia(context, selectedId, media)
+        val response = if (selectedId == 0L) AqariApi.createSupportChatThread(context, "دردشة الدعم", "", media) else AqariApi.sendSupportChatMedia(context, selectedId, media)
         val thread = response.optJSONObject("thread")
         if (response.optBoolean("success")) {
             pendingMedia = null; pendingMediaLabel = ""
@@ -4336,24 +4328,23 @@ private fun SupportChatPage(context: Context) {
     }
     Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("المحادثة المباشرة مع الإدارة", color = AqariGold, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text("الدردشة المباشرة مع الدعم", color = AqariGold, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             IconButton(onClick = { scope.launch { loadThreads(); if (selectedId > 0) loadMessages(selectedId) } }) { Icon(Icons.Outlined.Refresh, "تحديث", tint = AqariGold) }
         }
         if (!AqariApi.hasSession(context)) {
-            Text("يجب تسجيل الدخول لبدء محادثة خاصة مع الإدارة.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("يجب تسجيل الدخول لبدء محادثة خاصة مع فريق الدعم.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else if (selectedId == 0L) {
-            OutlinedTextField(subject, { subject = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان المحادثة الجديدة") }, singleLine = true)
             OutlinedTextField(draft, { draft = it }, modifier = Modifier.fillMaxWidth(), label = { Text("اكتب رسالتك الأولى") }, minLines = 3)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { imagePicker.launch("image/*") }) { Icon(Icons.Outlined.Image, null); Text("صورة") }
                 OutlinedButton(onClick = { if (recording) { runCatching { recorder?.stop() }; recorder?.release(); recorder = null; recording = false; val file = recordingFile; if (file != null && file.exists() && file.length() <= 5L*1024*1024) { val data = Base64.encodeToString(file.readBytes(), Base64.NO_WRAP); pendingMedia = JSONObject().put("type","audio").put("mime_type","audio/mp4").put("file_name","voice-message.m4a").put("data_base64",data); pendingMediaLabel = "تسجيل صوتي جاهز للإرسال" } else notice = "التسجيل فارغ أو أكبر من 5 ميغابايت." } else audioPermission.launch(Manifest.permission.RECORD_AUDIO) }) { Icon(if (recording) Icons.Outlined.Stop else Icons.Outlined.Mic, null); Text(if (recording) "إيقاف التسجيل" else "تسجيل صوت") }
             }
             if (pendingMedia != null) Row(verticalAlignment = Alignment.CenterVertically) { Text(pendingMediaLabel, color = AqariGold, modifier = Modifier.weight(1f)); TextButton(onClick = { pendingMedia = null; pendingMediaLabel = "" }) { Text("إلغاء") } }
-            Button(enabled = subject.isNotBlank() && (draft.isNotBlank() || pendingMedia != null) && !loading && !recording, onClick = {
+            Button(enabled = (draft.isNotBlank() || pendingMedia != null) && !loading && !recording, onClick = {
                 scope.launch {
                     loading = true
                     if (pendingMedia != null) sendPendingMedia() else {
-                        val response = AqariApi.createSupportChatThread(context, subject, draft)
+                        val response = AqariApi.createSupportChatThread(context, "دردشة الدعم", draft)
                         val thread = response.optJSONObject("thread")
                         if (response.optBoolean("success") && thread != null) { selectedId = thread.optLong("id"); subject = ""; draft = ""; loadThreads() }
                         else notice = response.optString("_error", response.optString("error", "تعذر بدء المحادثة."))
@@ -4399,7 +4390,7 @@ private fun SupportChatPage(context: Context) {
                     },
                     title = {
                         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("مكالمة مع إدارة عقاري AI", color = AqariGold, fontWeight = FontWeight.Bold)
+                            Text("مكالمة مع دعم عقاري AI", color = AqariGold, fontWeight = FontWeight.Bold)
                             Text(supportCallStatus.ifBlank { "جارٍ تجهيز الاتصال…" }, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, textAlign = TextAlign.Center)
                         }
                     },
