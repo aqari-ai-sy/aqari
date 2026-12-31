@@ -234,22 +234,29 @@ private fun cleanGeneratedAdText(raw: String): String {
 private fun AqariLuxuryCard(content: @Composable () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(23.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.25f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = AqariSurface),
+        border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.32f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
     ) {
         Box(
             Modifier.fillMaxWidth().background(
                 Brush.linearGradient(
-                    listOf(
-                        AqariGold.copy(alpha = 0.085f),
-                        MaterialTheme.colorScheme.surface,
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.36f)
+                    colors = listOf(
+                        Color(0xFF211D16),
+                        AqariSurface,
+                        Color(0xFF101214)
                     )
                 )
             )
-        ) { content() }
+        ) {
+            Box(
+                Modifier.fillMaxWidth().height(1.dp)
+                    .background(Brush.horizontalGradient(listOf(Color.Transparent, AqariGold.copy(alpha = 0.58f), Color.Transparent)))
+                    .align(Alignment.TopCenter)
+            )
+            content()
+        }
     }
 }
 
