@@ -2,6 +2,9 @@ package sy.aqari.ai.ui.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.Shapes
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 
 private val AqariColors = darkColorScheme(
@@ -24,7 +27,15 @@ private val AqariColors = darkColorScheme(
     onSecondaryContainer = AqariText
 )
 
+private val AqariShapes = Shapes(
+    extraSmall = RoundedCornerShape(9.dp),
+    small = RoundedCornerShape(13.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(23.dp),
+    extraLarge = RoundedCornerShape(28.dp)
+)
+
 @Composable
 fun AqariTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = AqariColors, content = content)
+    MaterialTheme(colorScheme = AqariColors, shapes = AqariShapes, content = content)
 }
