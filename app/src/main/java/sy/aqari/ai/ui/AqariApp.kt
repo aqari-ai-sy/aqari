@@ -3343,6 +3343,7 @@ private fun ProfilePage(
     var phone by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var registerMode by remember { mutableStateOf(initialRegisterMode) }
+    var registerStep by remember { mutableIntStateOf(1) }
     LaunchedEffect(initialRegisterMode) {
         if (initialRegisterMode) onInitialRegisterConsumed()
     }
@@ -3493,176 +3494,179 @@ private fun ProfilePage(
 
         if (!AqariApi.hasSession(context)) {
             item {
-                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(22.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f)), elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Text("تسجيل الدخول", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                        OutlinedTextField(phone, { phone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم الهاتف") })
-                        OutlinedTextField(password, { password = it }, modifier = Modifier.fillMaxWidth(), label = { Text("كلمة المرور") }, visualTransformation = PasswordVisualTransformation())
-                        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
-                        Button(enabled = !loading && phone.isNotBlank() && password.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = {
-                            scope.launch {
-                                loading = true
-                                val r = AqariApi.login(context, phone, password)
-                                if (r.optBoolean("success")) {
-                                    onAuthStateChanged(r.optString("accountType", "personal"), r.optBoolean("isBusinessAccount"))
-                                    val p = AqariApi.profile(context); if (p.optBoolean("success")) { profile = p; governorate = p.optString("governorate"); newName = p.optString("name") }
-                                    error = "تم تسجيل الدخول بنجاح"
-                                    onLoginSuccess()
-                                } else error = r.optString("_error", r.optString("error", "تعذر تسجيل الدخول"))
-                                loading = false
-                            }
-                        }) { Text(if (loading) "جار تسجيل الدخول..." else "تسجيل الدخول") }
-                        TextButton(onClick = { registerMode = !registerMode; forgotMode = false; error = ""; otpSent = false; registrationConsentAccepted = false; registrationConsentError = "" }) {
-                            Text(if (registerMode) "العودة لتسجيل الدخول" else "إنشاء حساب جديد", color = AqariGold)
-                        }
-                        if (!registerMode) TextButton(onClick = { forgotMode = !forgotMode; forgotOtpSent = false; error = "" }) {
-                            Text(if (forgotMode) "إلغاء استعادة كلمة المرور" else "نسيت كلمة المرور؟", color = AqariGold)
-                        }
-                        if (forgotMode) {
-                            Divider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f))
-                            Text("استعادة كلمة المرور", color = AqariGold, fontWeight = FontWeight.Bold)
-                            OutlinedTextField(phone, { phone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم الهاتف المسجل") })
-                            Button(enabled = !loading && phone.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = {
+                if (!registerMode) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        shape = RoundedCornerShape(24.dp),
+                        border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.34f)),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                            Text("تسجيل الدخول", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                            OutlinedTextField(phone, { phone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم الهاتف") }, singleLine = true)
+                            OutlinedTextField(password, { password = it }, modifier = Modifier.fillMaxWidth(), label = { Text("كلمة المرور") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
+                            if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                            Button(enabled = !loading && phone.isNotBlank() && password.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = {
                                 scope.launch {
                                     loading = true
-                                    val r = AqariApi.sendOtp(context, phone, "password_reset")
-                                    forgotVerificationId = r.optString("verificationId")
-                                    forgotOtpSent = r.optBoolean("success") && forgotVerificationId.isNotBlank()
-                                    error = if (forgotOtpSent) "تم إرسال رمز الاستعادة إلى رقمك." else r.optString("_error", r.optString("error", "تعذر إرسال الرمز"))
+                                    val r = AqariApi.login(context, phone, password)
+                                    if (r.optBoolean("success")) {
+                                        onAuthStateChanged(r.optString("accountType", "personal"), r.optBoolean("isBusinessAccount"))
+                                        val p = AqariApi.profile(context)
+                                        if (p.optBoolean("success")) { profile = p; governorate = p.optString("governorate"); newName = p.optString("name") }
+                                        error = "تم تسجيل الدخول بنجاح"
+                                        onLoginSuccess()
+                                    } else error = r.optString("_error", r.optString("error", "تعذر تسجيل الدخول"))
                                     loading = false
                                 }
-                            }) { Text(if (forgotOtpSent) "إعادة إرسال الرمز" else "إرسال رمز الاستعادة") }
-                            if (forgotOtpSent) {
-                                OutlinedTextField(forgotCode, { forgotCode = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رمز التحقق") })
-                                OutlinedTextField(forgotNewPassword, { forgotNewPassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("كلمة المرور الجديدة") }, visualTransformation = PasswordVisualTransformation())
-                                Button(enabled = !loading && forgotCode.isNotBlank() && forgotNewPassword.length >= 6, modifier = Modifier.fillMaxWidth(), onClick = {
+                            }) { Text(if (loading) "جار تسجيل الدخول..." else "تسجيل الدخول") }
+                            TextButton(onClick = { registerMode = true; registerStep = 1; forgotMode = false; error = ""; otpSent = false; otpCode = ""; verificationId = ""; registrationConsentAccepted = false; registrationConsentError = "" }) {
+                                Text("إنشاء حساب جديد", color = AqariGold)
+                            }
+                            TextButton(onClick = { forgotMode = !forgotMode; forgotOtpSent = false; error = "" }) {
+                                Text(if (forgotMode) "إلغاء استعادة كلمة المرور" else "نسيت كلمة المرور؟", color = AqariGold)
+                            }
+                            if (forgotMode) {
+                                Divider(color = AqariGold.copy(alpha = 0.22f))
+                                Text("استعادة كلمة المرور", color = AqariGold, fontWeight = FontWeight.Bold)
+                                OutlinedTextField(phone, { phone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم الهاتف المسجل") }, singleLine = true)
+                                Button(enabled = !loading && phone.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = {
                                     scope.launch {
                                         loading = true
-                                        val r = AqariApi.resetPassword(context, phone, forgotVerificationId, forgotCode, forgotNewPassword)
-                                        error = r.optString("message", r.optString("_error", "تعذر تغيير كلمة المرور"))
-                                        if (r.optBoolean("success")) { forgotMode = false; forgotOtpSent = false; forgotCode = ""; forgotNewPassword = ""; password = "" }
+                                        val r = AqariApi.sendOtp(context, phone, "password_reset")
+                                        forgotVerificationId = r.optString("verificationId")
+                                        forgotOtpSent = r.optBoolean("success") && forgotVerificationId.isNotBlank()
+                                        error = if (forgotOtpSent) "تم إرسال رمز الاستعادة إلى رقمك." else r.optString("_error", r.optString("error", "تعذر إرسال الرمز"))
                                         loading = false
                                     }
-                                }) { Text("تأكيد وتغيير كلمة المرور") }
-                            }
-                        } else if (registerMode) {
-                            Divider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.25f))
-                            Text("نوع الحساب", color = AqariGold, fontWeight = FontWeight.Bold)
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                                Card(
-                                    modifier = Modifier.weight(1f).clickable { registerAccountType = "personal" },
-                                    shape = RoundedCornerShape(14.dp),
-                                    border = if (registerAccountType == "personal") BorderStroke(1.5.dp, AqariGold) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                    colors = CardDefaults.cardColors(containerColor = if (registerAccountType == "personal") AqariGold.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surface)
-                                ) {
-                                    Column(Modifier.fillMaxWidth().padding(13.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                        Icon(Icons.Outlined.Person, null, tint = if (registerAccountType == "personal") AqariGold else MaterialTheme.colorScheme.onSurfaceVariant)
-                                        Text("حساب شخصي", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                                        Text("للطلبات والاستئجار والشراء", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, textAlign = TextAlign.Center)
-                                        if (registerAccountType == "personal") Text("✓ محدد", color = AqariGold, fontSize = 11.sp)
-                                    }
-                                }
-                                Card(
-                                    modifier = Modifier.weight(1f).clickable { registerAccountType = "business" },
-                                    shape = RoundedCornerShape(14.dp),
-                                    border = if (registerAccountType == "business") BorderStroke(1.5.dp, AqariGold) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                    colors = CardDefaults.cardColors(containerColor = if (registerAccountType == "business") AqariGold.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surface)
-                                ) {
-                                    Column(Modifier.fillMaxWidth().padding(13.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                        Icon(Icons.Outlined.Business, null, tint = if (registerAccountType == "business") AqariGold else MaterialTheme.colorScheme.onSurfaceVariant)
-                                        Text("حساب تجاري", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                                        Text("للمكاتب وتقديم العروض", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, textAlign = TextAlign.Center)
-                                        if (registerAccountType == "business") Text("✓ محدد", color = AqariGold, fontSize = 11.sp)
-                                    }
+                                }) { Text(if (forgotOtpSent) "إعادة إرسال الرمز" else "إرسال رمز الاستعادة") }
+                                if (forgotOtpSent) {
+                                    OutlinedTextField(forgotCode, { forgotCode = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رمز التحقق") }, singleLine = true)
+                                    OutlinedTextField(forgotNewPassword, { forgotNewPassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("كلمة المرور الجديدة") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
+                                    Button(enabled = !loading && forgotCode.isNotBlank() && forgotNewPassword.length >= 6, modifier = Modifier.fillMaxWidth(), onClick = {
+                                        scope.launch {
+                                            loading = true
+                                            val r = AqariApi.resetPassword(context, phone, forgotVerificationId, forgotCode, forgotNewPassword)
+                                            error = r.optString("message", r.optString("_error", "تعذر تغيير كلمة المرور"))
+                                            if (r.optBoolean("success")) { forgotMode = false; forgotOtpSent = false; forgotCode = ""; forgotNewPassword = ""; password = "" }
+                                            loading = false
+                                        }
+                                    }) { Text("تأكيد وتغيير كلمة المرور") }
                                 }
                             }
-                            Text(if (registerAccountType == "business") "الحساب التجاري يحتاج تفعيل العضوية قبل نشر الإعلانات." else "الحساب الشخصي مخصص للتصفح ونشر طلبات الشراء والاستئجار.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
-                            OutlinedTextField(registerName, { registerName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الاسم الكامل") })
-                            OutlinedTextField(registerPhone, { registerPhone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم الهاتف") })
-                            OutlinedTextField(registerPassword, { registerPassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("كلمة المرور") }, visualTransformation = PasswordVisualTransformation())
-                            GovernoratePicker(registerGovernorate, { registerGovernorate = it })
-                            if (referralContestEnabled) {
+                        }
+                    }
+                } else {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        shape = RoundedCornerShape(24.dp),
+                        border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.38f)),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Icon(Icons.Outlined.PersonAdd, null, tint = AqariGold)
+                                Text("إنشاء حساب جديد", color = AqariGold, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Text(if (registerStep == 1) "الخطوة 1 من 2 · رقم الهاتف والدعوة" else "الخطوة 2 من 2 · بيانات الحساب والتحقق", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                            if (registerStep == 1) {
                                 OutlinedTextField(
-                                    value = registerReferralCode,
-                                    onValueChange = { registerReferralCode = it.trim().uppercase() },
+                                    value = registerPhone,
+                                    onValueChange = { registerPhone = it },
                                     modifier = Modifier.fillMaxWidth(),
-                                    label = { Text("رمز الدعوة (اختياري)") },
-                                    supportingText = { Text("رمز اختياري يرسله لك صديق لدعوتك إلى عقاري AI.") },
+                                    label = { Text("رقم الهاتف") },
                                     singleLine = true
                                 )
-                            }
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Checkbox(
-                                    checked = registrationConsentAccepted,
-                                    onCheckedChange = {
-                                        registrationConsentAccepted = it
-                                        if (it) registrationConsentError = ""
-                                    },
-                                    colors = CheckboxDefaults.colors(checkedColor = AqariGold)
-                                )
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(
-                                        "أوافق على سياسة الخصوصية وسياسة الاستخدام الخاصة بتطبيق عقاري AI.",
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        fontSize = 12.sp,
-                                        lineHeight = 18.sp
+                                if (referralContestEnabled) {
+                                    OutlinedTextField(
+                                        value = registerReferralCode,
+                                        onValueChange = { registerReferralCode = it.trim().uppercase() },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        label = { Text("رمز دعوة الصديق (اختياري)") },
+                                        supportingText = { Text("أدخل الرمز الذي أرسله لك صديقك، أو اترك الحقل فارغاً.") },
+                                        singleLine = true
                                     )
-                                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                        Text(
-                                            "سياسة الخصوصية",
-                                            modifier = Modifier.clickable { registrationPolicyDialog = "privacy" },
-                                            color = Color(0xFFFF6262),
-                                            fontSize = 12.sp,
-                                            textDecoration = TextDecoration.Underline
-                                        )
-                                        Text(
-                                            "سياسة الاستخدام",
-                                            modifier = Modifier.clickable { registrationPolicyDialog = "terms" },
-                                            color = Color(0xFFFF6262),
-                                            fontSize = 12.sp,
-                                            textDecoration = TextDecoration.Underline
-                                        )
-                                    }
                                 }
-                            }
-                            if (registrationConsentError.isNotBlank()) {
-                                Text(registrationConsentError, color = Color(0xFFFF6262), fontSize = 12.sp, lineHeight = 18.sp)
-                            }
-                            Button(enabled = !loading && registerPhone.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = {
-                                if (!registrationConsentAccepted) {
-                                    registrationConsentError = "قبل إرسال رمز التحقق، اضغط على مربع الموافقة على سياسة الخصوصية وسياسة الاستخدام."
-                                } else {
-                                    registrationConsentError = ""
+                                if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                                Button(enabled = !loading && registerPhone.isNotBlank(), modifier = Modifier.fillMaxWidth(), onClick = {
                                     scope.launch {
                                         loading = true
                                         val r = AqariApi.sendOtp(context, registerPhone)
                                         verificationId = r.optString("verificationId")
                                         otpSent = r.optBoolean("success") && verificationId.isNotBlank()
-                                        error = if (otpSent) "تم إرسال رمز التحقق. أدخله لإكمال التسجيل." else r.optString("_error", r.optString("error", "تعذر إرسال الرمز"))
+                                        if (otpSent) registerStep = 2
+                                        error = if (otpSent) "تم إرسال رمز التحقق إلى رقمك." else r.optString("_error", r.optString("error", "تعذر إرسال الرمز"))
                                         loading = false
                                     }
-                                }
-                            }) { Text(if (otpSent) "إعادة إرسال رمز التحقق" else "إرسال رمز التحقق") }
-                            if (otpSent) {
-                                OutlinedTextField(otpCode, { otpCode = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رمز التحقق") })
-                                Button(enabled = !loading && otpCode.isNotBlank() && registerName.isNotBlank() && registerGovernorate.isNotBlank() && registerPassword.length >= 6, modifier = Modifier.fillMaxWidth(), onClick = {
-                                    if (!registrationConsentAccepted) {
-                                        registrationConsentError = "يرجى الضغط على مربع الموافقة على سياسة الخصوصية وسياسة الاستخدام قبل إنشاء الحساب."
-                                    } else {
-                                        registrationConsentError = ""
-                                        scope.launch {
-                                            loading = true
-                                            val r = AqariApi.register(context, registerPhone, verificationId, otpCode, registerPassword, registerName, registerGovernorate, registerAccountType, legalConsent = true, referralCode = if (referralContestEnabled) registerReferralCode else "")
-                                            if (r.optBoolean("success")) {
-                                                onAuthStateChanged(registerAccountType, r.optBoolean("isBusinessAccount"))
-                                                val p = AqariApi.profile(context); if (p.optBoolean("success")) { profile = p; governorate = p.optString("governorate") }
-                                                error = r.optString("message", "تم إنشاء الحساب")
-                                                onLoginSuccess()
-                                            } else error = r.optString("_error", r.optString("error", "تعذر إنشاء الحساب"))
-                                            loading = false
+                                }) { Text(if (loading) "جارٍ الإرسال..." else "التالي") }
+                            } else {
+                                TextButton(onClick = { registerStep = 1; error = "" }) { Text("رجوع لتعديل رقم الهاتف", color = AqariGold) }
+                                Text("نوع الحساب", color = AqariGold, fontWeight = FontWeight.Bold)
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                    listOf("personal" to "حساب شخصي", "business" to "حساب تجاري").forEach { (type, label) ->
+                                        Card(
+                                            modifier = Modifier.weight(1f).clickable { registerAccountType = type },
+                                            shape = RoundedCornerShape(16.dp),
+                                            border = BorderStroke(if (registerAccountType == type) 1.5.dp else 1.dp, if (registerAccountType == type) AqariGold else AqariGold.copy(alpha = 0.20f)),
+                                            colors = CardDefaults.cardColors(containerColor = if (registerAccountType == type) AqariGold.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                                        ) {
+                                            Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                                Icon(if (type == "personal") Icons.Outlined.Person else Icons.Outlined.Business, null, tint = AqariGold)
+                                                Text(label, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                                if (registerAccountType == type) Text("✓ محدد", color = AqariGold, fontSize = 11.sp)
+                                            }
                                         }
                                     }
-                                }) { Text("تأكيد الرمز وإنشاء الحساب") }
+                                }
+                                Text(if (registerAccountType == "business") "الحساب التجاري يحتاج تفعيل العضوية قبل نشر الإعلانات." else "الحساب الشخصي مخصص للتصفح ونشر طلبات الشراء والاستئجار.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
+                                OutlinedTextField(registerName, { registerName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("الاسم الكامل") }, singleLine = true)
+                                OutlinedTextField(registerPassword, { registerPassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("كلمة المرور") }, visualTransformation = PasswordVisualTransformation(), singleLine = true)
+                                GovernoratePicker(registerGovernorate, { registerGovernorate = it })
+                                OutlinedTextField(otpCode, { otpCode = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رمز التحقق OTP") }, singleLine = true)
+                                TextButton(enabled = !loading, onClick = {
+                                    scope.launch {
+                                        loading = true
+                                        val r = AqariApi.sendOtp(context, registerPhone)
+                                        verificationId = r.optString("verificationId")
+                                        otpSent = r.optBoolean("success") && verificationId.isNotBlank()
+                                        error = if (otpSent) "تم إرسال رمز تحقق جديد." else r.optString("_error", r.optString("error", "تعذر إعادة إرسال الرمز"))
+                                        loading = false
+                                    }
+                                }) { Text("إعادة إرسال رمز التحقق", color = AqariGold) }
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Checkbox(checked = registrationConsentAccepted, onCheckedChange = {
+                                        registrationConsentAccepted = it
+                                        if (it) registrationConsentError = ""
+                                    }, colors = CheckboxDefaults.colors(checkedColor = AqariGold))
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text("أوافق على سياسة الخصوصية وسياسة الاستخدام الخاصة بتطبيق عقاري AI.", color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, lineHeight = 18.sp)
+                                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                            Text("سياسة الخصوصية", modifier = Modifier.clickable { registrationPolicyDialog = "privacy" }, color = AqariGold, fontSize = 12.sp, textDecoration = TextDecoration.Underline)
+                                            Text("سياسة الاستخدام", modifier = Modifier.clickable { registrationPolicyDialog = "terms" }, color = AqariGold, fontSize = 12.sp, textDecoration = TextDecoration.Underline)
+                                        }
+                                    }
+                                }
+                                if (registrationConsentError.isNotBlank()) Text(registrationConsentError, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                                if (error.isNotBlank()) Text(error, color = if (otpSent) AqariGold else MaterialTheme.colorScheme.error, fontSize = 12.sp)
+                                Button(enabled = !loading && otpCode.isNotBlank() && registerName.isNotBlank() && registerGovernorate.isNotBlank() && registerPassword.length >= 6 && registrationConsentAccepted, modifier = Modifier.fillMaxWidth(), onClick = {
+                                    scope.launch {
+                                        loading = true
+                                        val r = AqariApi.register(context, registerPhone, verificationId, otpCode, registerPassword, registerName, registerGovernorate, registerAccountType, legalConsent = true, referralCode = if (referralContestEnabled) registerReferralCode else "")
+                                        if (r.optBoolean("success")) {
+                                            onAuthStateChanged(registerAccountType, r.optBoolean("isBusinessAccount"))
+                                            val p = AqariApi.profile(context)
+                                            if (p.optBoolean("success")) { profile = p; governorate = p.optString("governorate") }
+                                            error = r.optString("message", "تم إنشاء الحساب")
+                                            onLoginSuccess()
+                                        } else error = r.optString("_error", r.optString("error", "تعذر إنشاء الحساب"))
+                                        loading = false
+                                    }
+                                }) { Text(if (loading) "جار إنشاء الحساب..." else "تأكيد الرمز وإنشاء الحساب") }
+                            }
+                            TextButton(onClick = { registerMode = false; registerStep = 1; forgotMode = false; error = ""; otpSent = false }) {
+                                Text("العودة لتسجيل الدخول", color = AqariGold)
                             }
                         }
                     }
