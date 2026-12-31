@@ -2375,10 +2375,7 @@ function normalizeSiteEffects(raw = {}) {
  const selected=tracks.find(t=>t.id===String(source.activeTrackId||''))||tracks.find(t=>t.enabled)||tracks[0]||null;
  return {musicEnabled:source.musicEnabled!==false,snowEnabled:source.snowEnabled!==false,fireworksEnabled:source.fireworksEnabled===true,fireworksRepeatMode:fireworksModes.includes(source.fireworksRepeatMode)?source.fireworksRepeatMode:'visit',fireworksIntervalSeconds:Math.max(5,Math.min(3600,Number.isInteger(Number(source.fireworksIntervalSeconds))?Number(source.fireworksIntervalSeconds):60)),
   fireworksCount:fwInt(source.fireworksCount,20,1,20),fireworksSizePercent:fwNum(source.fireworksSizePercent,49,10,70),
-  fireworksPositionXMin:fireworksXMin,fireworksPositionXMax:fireworksXMax,fireworksPositionYMin:fireworksYMin,fireworksPositionYMax:fireworksYMax,fireworksMinDistancePercent:fwNum(source.fireworksMinDistancePercent,20,0,60),
-  fireworksParticleCount:fwInt(source.fireworksParticleCount,72,20,180),fireworksParticleSize:fwNum(source.fireworksParticleSize,1.4,0.5,4),fireworksParticleLife:fwInt(source.fireworksParticleLife,48,20,120),
-  fireworksGlowIntensity:fwNum(source.fireworksGlowIntensity,55,0,100),fireworksGlowRadius:fwNum(source.fireworksGlowRadius,2.4,0,8),fireworksFlashBrightness:fwNum(source.fireworksFlashBrightness,75,0,100),fireworksFlashSize:fwNum(source.fireworksFlashSize,9,2,24),
-  fireworksTrailLength:fwNum(source.fireworksTrailLength,2.4,0.5,5),fireworksGravity:fwNum(source.fireworksGravity,0.025,0.005,0.08),fireworksDrag:fwNum(source.fireworksDrag,0.992,0.95,0.999),
+  fireworksPositionXMin:8,fireworksPositionXMax:92,fireworksPositionYMin:12,fireworksPositionYMax:78,fireworksMinDistancePercent:0,
   fireworksBurstIntervalSeconds:fwNum(source.fireworksBurstIntervalSeconds,1.3,0.2,10),fireworksStartDelaySeconds:fwNum(source.fireworksStartDelaySeconds,3,0,60),fireworksDisplayDurationSeconds:fwNum(source.fireworksDisplayDurationSeconds,7,2,30),
   fireworksBrandEnabled:source.fireworksBrandEnabled!==false,fireworksYearText:fwText(source.fireworksYearText,'2027',24),fireworksBrandText:fwText(source.fireworksBrandText,'AQARI AI',40),
   fireworksYearSizePercent:fwNum(source.fireworksYearSizePercent,10.5,3,20),fireworksBrandSizePercent:fwNum(source.fireworksBrandSizePercent,3.2,1,10),
