@@ -923,7 +923,7 @@ private fun featureKeyForPage(page: AppPage): String? = when (page) {
 @Composable
 private fun MaintenancePage(message: String) {
     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(20.dp)) {
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
             Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(Icons.Outlined.Build, contentDescription = null, tint = AqariGold, modifier = Modifier.size(42.dp))
                 Text("الخدمة قيد الصيانة", color = AqariGold, fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -990,7 +990,7 @@ private fun HomePage(context: Context, role: AccountRole, commercialActivated: B
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 shape = RoundedCornerShape(24.dp),
                 elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
-            ) {
+            , border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                 Column(
                     Modifier.fillMaxWidth().padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(11.dp)
@@ -1204,7 +1204,7 @@ private fun HomeIntroFeature(title: String, detail: String, icon: ImageVector, m
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(22.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
-    ) {
+    , border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
         Column(
             Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.Center,
@@ -1218,7 +1218,7 @@ private fun HomeIntroFeature(title: String, detail: String, icon: ImageVector, m
 }
 @Composable
 private fun HomeFeature(title: String, detail: String, icon: ImageVector, onClick: () -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
+    Card(Modifier.fillMaxWidth().clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = AqariGold, modifier = Modifier.size(28.dp))
             Spacer(Modifier.width(14.dp))
@@ -1344,7 +1344,7 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                             contentScale = ContentScale.Crop
                         )
                     }
-                    Card(colors = CardDefaults.cardColors(containerColor = AqariGold.copy(alpha = 0.10f)), shape = RoundedCornerShape(16.dp)) {
+                    Card(colors = CardDefaults.cardColors(containerColor = AqariGold.copy(alpha = 0.10f)), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text("السعر المطلوب", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                             Text(
@@ -1369,7 +1369,7 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                         Card(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)),
                             shape = RoundedCornerShape(12.dp)
-                        ) {
+                        , border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                             Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(label, color = AqariGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 Text(value, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, lineHeight = 19.sp)
@@ -1427,7 +1427,7 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
             }
         }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(14.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Text("تصفية النتائج", color = AqariGold, fontWeight = FontWeight.Bold)
                     GovernoratePicker(filterGovernorate, { filterGovernorate = it }, "المحافظة")
@@ -1484,7 +1484,7 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
             }
         }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Text("إضافة عقار / نشر إعلان", color = AqariGold, fontWeight = FontWeight.Bold)
                     if (role == AccountRole.PERSONAL) {
@@ -1602,7 +1602,7 @@ private fun OfficesPage(context: Context) {
     LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
         item { Text("دليل المكاتب العقارية", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                 Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     OutlinedTextField(search, { search = it }, modifier = Modifier.fillMaxWidth(), label = { Text("ابحث باسم المكتب أو المنطقة") }, singleLine = true)
                     GovernoratePicker(governorate, { governorate = it }, "فلترة المحافظة")
@@ -1620,7 +1620,7 @@ private fun OfficesPage(context: Context) {
             val office = filtered[index]
             val phone = office.optString("phone").filter { it.isDigit() || it == '+' }
             val whatsapp = office.optString("whatsapp").ifBlank { office.optString("phone") }.filter { it.isDigit() }
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                 Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
                         val logo = office.optString("logo_url")
@@ -1689,7 +1689,7 @@ private fun NotificationsPage(context: Context, onOpenNotification: (JSONObject)
         if (!loading && rows.isEmpty() && error.isBlank()) item { Text("لا توجد إشعارات حالياً.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(rows.size) { i ->
             val n = rows[i]
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(14.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                 Column(Modifier.fillMaxWidth().clickable {
                     scope.launch {
                         AqariApi.markNotificationRead(context, n.optLong("id"))
@@ -1932,7 +1932,7 @@ private fun AdvisorPage(context: Context) {
             }
         }
         if (showSavedSessions) {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(13.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(13.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                 Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("المحادثات السابقة", color = AqariGold, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -1975,7 +1975,7 @@ private fun AdvisorPage(context: Context) {
                             modifier = Modifier.fillMaxWidth(0.88f),
                             colors = CardDefaults.cardColors(containerColor = if (line.assistant) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceVariant),
                             shape = RoundedCornerShape(16.dp)
-                        ) {
+                        , border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                             Text(line.text, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.fillMaxWidth().padding(13.dp), lineHeight = 21.sp)
                         }
                     }
@@ -1997,7 +1997,7 @@ private fun AdvisorPage(context: Context) {
         }
         if (isRecording) Text("● جارٍ التسجيل — ارفع إصبعك لإرسال الرسالة الصوتية", color = AqariGold, fontSize = 11.sp, modifier = Modifier.padding(start = 8.dp, bottom = 5.dp))
         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp))
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 7.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -2162,7 +2162,7 @@ private fun LegalToolsPage(onOpen: (AppPage) -> Unit) {
                 AppPage.CHECKLIST to "تحقق من أهم النقاط القانونية والفنية قبل الشراء أو الاستئجار.",
                 AppPage.CONTRACT_DRAFTS to "أنشئ مسودة أولية قابلة للمراجعة والتعبئة."
             ).forEach { (destination, description) ->
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(destination.title, color = AqariGold, fontWeight = FontWeight.Bold)
                         Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
@@ -2262,7 +2262,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
             val currencyLabel = "ليرة سورية جديدة"
             val isNewCurrency = currencyCode == "SYP_NEW"
             val meterPrice = if (isNewCurrency) selectedPrice?.optDouble("price", Double.NaN) ?: Double.NaN else Double.NaN
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("حاسبة الإكساء", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     OutlinedTextField(claddingArea, { claddingArea = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المساحة (م²)") })
@@ -2327,7 +2327,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
             var inputValue by remember { mutableStateOf("") }
             var inputMode by remember { mutableStateOf("area") }
             var sharesOutput by remember { mutableStateOf("") }
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("حاسبة الأسهم العقارية", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     OutlinedTextField(totalArea, { totalArea = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المساحة الإجمالية (م²)") })
@@ -2363,7 +2363,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
             var secondPrice by remember { mutableStateOf("") }
             var secondArea by remember { mutableStateOf("") }
             var comparison by remember { mutableStateOf("") }
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("مقارنة عقارين", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     OutlinedTextField(firstName, { firstName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("اسم العقار الأول") })
@@ -2457,7 +2457,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
             var description by remember { mutableStateOf("") }
             var generatedCardBitmap by remember { mutableStateOf<Bitmap?>(null) }
             var cardStatus by remember { mutableStateOf("") }
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("مصمّم بطاقة العقار", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     OutlinedTextField(title, { title = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عنوان العقار") })
@@ -2467,7 +2467,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                     OutlinedTextField(rooms, { rooms = it }, modifier = Modifier.fillMaxWidth(), label = { Text("عدد الغرف") })
                     OutlinedTextField(phone, { phone = it }, modifier = Modifier.fillMaxWidth(), label = { Text("رقم التواصل / المكتب") })
                     OutlinedTextField(description, { description = it }, modifier = Modifier.fillMaxWidth(), label = { Text("وصف مختصر") }, minLines = 2)
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                         Column(Modifier.padding(12.dp)) {
                             Text(title.ifBlank { "عنوان العقار" }, color = AqariGold, fontWeight = FontWeight.Bold)
                             Text(region.ifBlank { "المنطقة" }, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -2507,7 +2507,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
             var contact by remember { mutableStateOf("") }
             var offers by remember { mutableStateOf(listOf<String>()) }
             var offerNotice by remember { mutableStateOf("") }
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("منسّق عروض الواتساب", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     Text("الصق محادثة واتساب كاملة؛ يفصل المنسّق الرسائل المنفصلة وينظّف ترويسات المرسلين والتواريخ. تتم المعالجة محلياً على الجهاز.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, lineHeight = 19.sp)
@@ -2523,7 +2523,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                     }, modifier = Modifier.fillMaxWidth()) { Text("تنسيق وفصل العروض") }
                     if (offerNotice.isNotBlank()) Text(offerNotice, color = AqariGold, fontSize = 11.sp)
                     offers.forEachIndexed { index, offer ->
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(12.dp)) {
+                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 Text("العرض " + (index + 1), color = AqariGold, fontWeight = FontWeight.Bold)
                                 OutlinedTextField(
@@ -2545,7 +2545,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
         }
         if (focusPage == AppPage.EXCHANGE) {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("أسعار الصرف في سوريا", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         Text("سعر صرف الدولار لدى المصرف المركزي وسعر السوق الموازية، مع إمكانية عرض القيمة بالليرة السورية الجديدة أو القديمة.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, lineHeight = 19.sp)
@@ -2591,7 +2591,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                     if (conversionMode == "usd_to_syp") amount * usdRate * factor
                     else amount / factor / usdRate
                 } else null
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                         Text("محول العملات", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -2616,7 +2616,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
             }
         }
         if (focusPage == AppPage.AD_WRITER) item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("كاتب الإعلانات العقارية", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     OutlinedTextField(adArea, { adArea = it }, modifier = Modifier.fillMaxWidth(), label = { Text("المنطقة") })
@@ -2649,7 +2649,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
                         Card(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                             shape = RoundedCornerShape(14.dp)
-                        ) {
+                        , border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("النموذج ${index + 1}", color = AqariGold, fontWeight = FontWeight.Bold)
                                 Text(ad, color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, lineHeight = 20.sp)
@@ -2664,7 +2664,7 @@ private fun ToolsPage(context: Context, focusPage: AppPage = AppPage.TOOLS) {
             }
         }
         if (focusPage == AppPage.CONTRACT_DRAFTS) item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("مسودات العقود", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     Text("اختر نوع العقد الجاهز", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
@@ -2732,7 +2732,7 @@ private fun ExchangeRatesCard(title: String, rates: JSONArray, displayFactor: Do
     fun formatRate(value: Double): String = if (displayFactor == 100.0)
         String.format(java.util.Locale.US, "%.0f", value)
     else String.format(java.util.Locale.US, "%.2f", value)
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             if (dollarRates.isEmpty()) {
@@ -3008,7 +3008,7 @@ private fun ReverseRequestsPage(
 
         if (role == AccountRole.PERSONAL && personalView == "create") {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("انشر طلباً جديداً", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -3123,7 +3123,7 @@ private fun ReverseRequestsPage(
         }
         if (error.isNotBlank()) item { Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
         if (!loading && visibleRows.isEmpty() && error.isBlank() && !(role == AccountRole.PERSONAL && personalView == "create")) item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(14.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                 Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Icon(Icons.Outlined.Inbox, contentDescription = null, tint = AqariGold, modifier = Modifier.size(30.dp))
                     Text(
@@ -3152,7 +3152,7 @@ private fun ReverseRequestsPage(
             val closed = status.equals("accepted", true) || status.equals("closed", true) ||
                 status.equals("completed", true) || row.optBoolean("is_closed", false)
 
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(17.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(17.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                         Text(row.optString("property_type", "طلب عقاري") + " · " + row.optString("request_kind"), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp)
@@ -3250,7 +3250,7 @@ private fun ReverseRequestsPage(
                             val offerStatus = offer.optString("status", offer.optString("offer_status", "pending"))
                             val accepted = offerStatus.equals("accepted", true) || offer.optBoolean("is_accepted", false)
                             val rejected = offerStatus.equals("rejected", true)
-                            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(12.dp)) {
+                            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     if (navigationOfferId > 0L && offer.optLong("id") == navigationOfferId) {
                                         Text("العرض الذي وصلك الإشعار بشأنه", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
@@ -3971,7 +3971,7 @@ private fun AppInfoPage() {
     LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text("معلومات التطبيق", color = AqariGold, fontSize = 25.sp, fontWeight = FontWeight.Bold) }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("عقاري AI", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     Text("المستشار العقاري الذكي", color = AqariGold, fontSize = 13.sp)
@@ -4016,7 +4016,7 @@ private fun MyListingsPage(context: Context) {
         items(rows.size) { index ->
             val row = rows[index]
             val id = row.optLong("id")
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text(row.optString("title"), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     Text(row.optString("status"), color = AqariGold, fontSize = 12.sp)
@@ -4098,7 +4098,7 @@ private fun ReferralsPage(context: Context) {
     LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Text("دعوة الأصدقاء", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold) }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp)) {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("رمز الدعوة الخاص بك", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     if (loading) Text("جار تحميل رمز الدعوة...", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -5178,7 +5178,7 @@ private fun AppDownloadPage(context: Context) {
         Icon(Icons.Outlined.SystemUpdate, contentDescription = null, tint = AqariGold, modifier = Modifier.size(52.dp))
         Text("تحديث التطبيق", color = AqariGold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Text("تحقق من أحدث إصدار لعقاري AI وثبّت التحديث عند توفره.", color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("الإصدار المثبت: ${BuildConfig.VERSION_NAME}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                 if (release != null) {
