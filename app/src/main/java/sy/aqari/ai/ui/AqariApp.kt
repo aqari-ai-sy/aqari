@@ -100,6 +100,32 @@ import androidx.compose.ui.layout.ContentScale
 import sy.aqari.ai.ui.theme.*
 import kotlin.math.sin
 
+
+@Composable
+private fun rememberImageAccessRequest(onGranted: () -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        if (grants.values.any { it }) onGranted()
+        else Toast.makeText(context, "يجب السماح بالوصول إلى الصور لاختيار صورة.", Toast.LENGTH_LONG).show()
+    }
+    return {
+        val permissions = when {
+            Build.VERSION.SDK_INT >= 34 -> arrayOf(
+                Manifest.permission.READ_MEDIA_IMAGES,
+                Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
+            )
+            Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES)
+            else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+        }
+        val missing = permissions.filter {
+            ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isEmpty()) onGranted() else permissionLauncher.launch(missing.toTypedArray())
+    }
+}
+
 private enum class AccountRole(val title: String) { PERSONAL("شخصي"), BUSINESS("تجاري") }
 private enum class AppPage(val title: String, val icon: ImageVector) {
     HOME("الرئيسية", Icons.Outlined.Home),
@@ -1915,6 +1941,8 @@ private fun AdvisorPage(context: Context) {
             else imageData = prepared
         }
     }
+    val requestImagePermission = rememberImageAccessRequest { imagePicker.launch("image/*") }
+    val requestImagePermission = rememberImageAccessRequest { imagePicker.launch("image/*") }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -2026,7 +2054,7 @@ private fun AdvisorPage(context: Context) {
                     modifier = Modifier.weight(1f),
                     placeholder = { Text("اكتب رسالتك...") }, maxLines = 4, enabled = !busy
                 )
-                IconButton(enabled = !busy, onClick = { imagePicker.launch("image/*") }) {
+                IconButton(enabled = !busy, onClick = { requestImagePermission() }) {
                     Icon(Icons.Outlined.Image, contentDescription = "إرفاق صورة", tint = AqariGold)
                 }
             }
@@ -3364,6 +3392,7 @@ private fun ProfilePage(
     var verificationId by remember { mutableStateOf("") }
     var otpSent by remember { mutableStateOf(false) }
     var activationCode by remember { mutableStateOf("") }
+    var showBusinessActivationCard by remember { mutableStateOf(false) }
     var governorate by remember { mutableStateOf("") }
     var newName by remember { mutableStateOf("") }
     var namePassword by remember { mutableStateOf("") }
@@ -3412,6 +3441,7 @@ private fun ProfilePage(
             avatarBusy = false
         }
     }
+    val requestImagePermission = rememberImageAccessRequest { avatarPicker.launch("image/*") }
     suspend fun saveAvatarSymbol(symbol: String) {
         avatarBusy = true
         val saved = runCatching { AqariApi.saveAvatar(context, symbol) }
@@ -3699,7 +3729,7 @@ private fun ProfilePage(
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            OutlinedButton(enabled = !avatarBusy, onClick = { avatarPicker.launch("image/*") }, modifier = Modifier.weight(1f)) {
+                            OutlinedButton(enabled = !avatarBusy, onClick = { requestImagePermission() }, modifier = Modifier.weight(1f)) {
                                 Text(if (avatarBusy) "جار الحفظ..." else "اختيار صورة")
                             }
                             OutlinedButton(enabled = !loading, onClick = { scope.launch { refreshProfile() } }, modifier = Modifier.weight(1f)) {
@@ -3773,7 +3803,7 @@ private fun ProfilePage(
                                     Text(if (role == AccountRole.PERSONAL) "الحساب الحالي" else "بانتظار موافقة الإدارة", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
                                 }
                             }
-                            Card(modifier = Modifier.weight(1f), shape = RoundedCornerShape(14.dp),
+                            Card(modifier = Modifier.weight(1f).clickable { showBusinessActivationCard = true }, shape = RoundedCornerShape(14.dp),
                                 border = if (role == AccountRole.BUSINESS) BorderStroke(1.5.dp, AqariGold) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                 colors = CardDefaults.cardColors(containerColor = if (role == AccountRole.BUSINESS) AqariGold.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surfaceVariant)) {
                                 Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -3798,7 +3828,7 @@ private fun ProfilePage(
                     }
                 }
             }
-            if (!activated) item {
+            if (!activated && showBusinessActivationCard) item {
                 AqariLuxuryCard {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("تفعيل الحساب التجاري", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
@@ -4336,7 +4366,7 @@ private fun SupportChatPage(context: Context) {
         } else if (selectedId == 0L) {
             OutlinedTextField(draft, { draft = it }, modifier = Modifier.fillMaxWidth(), label = { Text("اكتب رسالتك الأولى") }, minLines = 3)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { imagePicker.launch("image/*") }) { Icon(Icons.Outlined.Image, null); Text("صورة") }
+                OutlinedButton(onClick = { requestImagePermission() }) { Icon(Icons.Outlined.Image, null); Text("صورة") }
                 OutlinedButton(onClick = { if (recording) { runCatching { recorder?.stop() }; recorder?.release(); recorder = null; recording = false; val file = recordingFile; if (file != null && file.exists() && file.length() <= 5L*1024*1024) { val data = Base64.encodeToString(file.readBytes(), Base64.NO_WRAP); pendingMedia = JSONObject().put("type","audio").put("mime_type","audio/mp4").put("file_name","voice-message.m4a").put("data_base64",data); pendingMediaLabel = "تسجيل صوتي جاهز للإرسال" } else notice = "التسجيل فارغ أو أكبر من 5 ميغابايت." } else audioPermission.launch(Manifest.permission.RECORD_AUDIO) }) { Icon(if (recording) Icons.Outlined.Stop else Icons.Outlined.Mic, null); Text(if (recording) "إيقاف التسجيل" else "تسجيل صوت") }
             }
             if (pendingMedia != null) Row(verticalAlignment = Alignment.CenterVertically) { Text(pendingMediaLabel, color = AqariGold, modifier = Modifier.weight(1f)); TextButton(onClick = { pendingMedia = null; pendingMediaLabel = "" }) { Text("إلغاء") } }
@@ -4476,7 +4506,7 @@ private fun SupportChatPage(context: Context) {
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedButton(onClick = { imagePicker.launch("image/*") }) { Icon(Icons.Outlined.Image, null); Text("صورة") }
+                OutlinedButton(onClick = { requestImagePermission() }) { Icon(Icons.Outlined.Image, null); Text("صورة") }
                 OutlinedButton(onClick = { if (recording) { runCatching { recorder?.stop() }; recorder?.release(); recorder = null; recording = false; val file = recordingFile; if (file != null && file.exists() && file.length() <= 5L*1024*1024) { val data = Base64.encodeToString(file.readBytes(), Base64.NO_WRAP); pendingMedia = JSONObject().put("type","audio").put("mime_type","audio/mp4").put("file_name","voice-message.m4a").put("data_base64",data); pendingMediaLabel = "تسجيل صوتي جاهز للإرسال" } else notice = "التسجيل فارغ أو أكبر من 5 ميغابايت." } else audioPermission.launch(Manifest.permission.RECORD_AUDIO) }) { Icon(if (recording) Icons.Outlined.Stop else Icons.Outlined.Mic, null); Text(if (recording) "إيقاف" else "صوت") }
             }
             if (pendingMedia != null) Row(verticalAlignment = Alignment.CenterVertically) { Text(pendingMediaLabel, color = AqariGold, modifier = Modifier.weight(1f)); TextButton(onClick = { pendingMedia = null; pendingMediaLabel = ""; recordingFile?.delete(); recordingFile = null }) { Text("إلغاء") } }
@@ -5001,6 +5031,7 @@ private fun ComplaintsPage(context: Context, targetComplaintId: Long = 0L) {
             attachmentName = "تم إرفاق صورة"
         }.onFailure { result = "تعذر قراءة الصورة المختارة." }
     }
+    val requestImagePermission = rememberImageAccessRequest { attachmentPicker.launch("image/*") }
     var busy by remember { mutableStateOf(false) }
     var historyLoading by remember { mutableStateOf(false) }
     var historyError by remember { mutableStateOf("") }
@@ -5104,7 +5135,7 @@ private fun ComplaintsPage(context: Context, targetComplaintId: Long = 0L) {
         item { OutlinedTextField(message, { message = it }, modifier = Modifier.fillMaxWidth(), label = { Text("التفاصيل *") }, minLines = 5) }
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { attachmentPicker.launch("image/*") }) { Icon(Icons.Outlined.AttachFile, null); Spacer(Modifier.width(5.dp)); Text("إرفاق صورة") }
+                OutlinedButton(onClick = { requestImagePermission() }) { Icon(Icons.Outlined.AttachFile, null); Spacer(Modifier.width(5.dp)); Text("إرفاق صورة") }
                 if (attachmentDataUrl.isNotBlank()) {
                     Text(attachmentName, color = AqariGold, modifier = Modifier.weight(1f))
                     TextButton(onClick = { attachmentDataUrl = ""; attachmentName = "" }) { Text("إلغاء", color = MaterialTheme.colorScheme.error) }
