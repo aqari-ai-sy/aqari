@@ -140,7 +140,7 @@ private enum class AppPage(val title: String, val icon: ImageVector) {
     MY_LISTINGS("منشوراتي", Icons.Outlined.Inventory2),
     REFERRALS("دعوة الأصدقاء", Icons.Outlined.Share),
     SUPPORT("تواصل معنا", Icons.Outlined.SupportAgent),
-    SUPPORT_CHAT("المحادثة المباشرة", Icons.Outlined.Chat),
+    SUPPORT_CHAT("الدردشة المباشرة مع الدعم", Icons.Outlined.Chat),
     CLADDING("حاسبة الإكساء", Icons.Outlined.Calculate),
     SHARES("حاسبة الأسهم", Icons.Outlined.Calculate),
     CONTRACT_COMPARE("مقارنة العقود والبنود", Icons.Outlined.CompareArrows),
@@ -4401,7 +4401,7 @@ private fun SupportChatPage(context: Context) {
                 IconButton(enabled = supportCallSession == null && supportCallId == 0L, onClick = {
                     if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) scope.launch { beginSupportCall() }
                     else callPermission.launch(Manifest.permission.RECORD_AUDIO)
-                }) { Icon(Icons.Outlined.Call, contentDescription = "اتصال صوتي بالإدارة", tint = AqariGold) }
+                }) { Icon(Icons.Outlined.Call, contentDescription = "اتصال صوتي بالدعم", tint = AqariGold) }
                 TextButton(onClick = { selectedId = 0L; scope.launch { loadThreads() } }) { Text("رجوع") }
             }
             if (supportCallSession != null) {
