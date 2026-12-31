@@ -13,6 +13,17 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: Restore official branding assets from main and convert to PNG
+        run: |
+          set -euo pipefail
+          git fetch origin main --depth=1
+          mkdir -p app/src/main/res/drawable-nodpi
+          git show origin/main:"new logo.png" > /tmp/aqari-main-logo
+          git show origin/main:"new splash screen.png" > /tmp/aqari-main-splash
+          command -v convert
+          convert /tmp/aqari-main-logo -strip PNG32:app/src/main/res/drawable-nodpi/new_logo.png
+          convert /tmp/aqari-main-splash -strip PNG24:app/src/main/res/drawable-nodpi/new_splash.png
+          identify -format '%m %f\\n' app/src/main/res/drawable-nodpi/new_logo.png app/src/main/res/drawable-nodpi/new_splash.png | grep -c '^PNG ' | grep -Fx '2'
       - name: Configure Firebase
         env:
           FIREBASE_GOOGLE_SERVICES_BASE64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_BASE64 }}
