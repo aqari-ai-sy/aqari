@@ -3548,7 +3548,7 @@ private fun ProfilePage(
                                     onValueChange = { registerReferralCode = it.trim().uppercase() },
                                     modifier = Modifier.fillMaxWidth(),
                                     label = { Text("رمز الدعوة (اختياري)") },
-                                    supportingText = { Text("أدخل رمز دعوة صديقك إذا كان لديك رمز.") },
+                                    supportingText = { Text("رمز اختياري يرسله لك صديق لدعوتك إلى عقاري AI.") },
                                     singleLine = true
                                 )
                             }
