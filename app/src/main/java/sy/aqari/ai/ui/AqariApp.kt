@@ -4193,7 +4193,6 @@ private fun SupportChatPage(context: Context) {
     val mediaData = remember { androidx.compose.runtime.mutableStateMapOf<Long, String>() }
     var playingMediaId by remember { mutableStateOf(0L) }
     var mediaPlayer by remember { mutableStateOf<MediaPlayer?>(null) }
-    var subject by remember { mutableStateOf("") }
     var draft by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("") }
@@ -4342,7 +4341,7 @@ private fun SupportChatPage(context: Context) {
         val thread = response.optJSONObject("thread")
         if (response.optBoolean("success")) {
             pendingMedia = null; pendingMediaLabel = ""
-            if (selectedId == 0L && thread != null) { selectedId = thread.optLong("id"); subject = "" }
+            if (selectedId == 0L && thread != null) { selectedId = thread.optLong("id") }
             if (selectedId > 0L) loadMessages(selectedId)
             loadThreads()
         } else notice = response.optString("_error", response.optString("error", "تعذر إرسال المرفق."))
@@ -4376,7 +4375,7 @@ private fun SupportChatPage(context: Context) {
                     if (pendingMedia != null) sendPendingMedia() else {
                         val response = AqariApi.createSupportChatThread(context, "دردشة الدعم", draft)
                         val thread = response.optJSONObject("thread")
-                        if (response.optBoolean("success") && thread != null) { selectedId = thread.optLong("id"); subject = ""; draft = ""; loadThreads() }
+                        if (response.optBoolean("success") && thread != null) { selectedId = thread.optLong("id"); draft = ""; loadThreads() }
                         else notice = response.optString("_error", response.optString("error", "تعذر بدء المحادثة."))
                     }
                     loading = false
