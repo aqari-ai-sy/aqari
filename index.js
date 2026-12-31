@@ -293,28 +293,12 @@ function sendGeminiError(res, error, fallbackMessage) {
   return res.status(status).json({ error: message });
 }
 
-function getRenderCompatibleDatabaseUrl() {
-  const databaseUrl = new URL(process.env.DATABASE_URL);
-  // Supabase direct database hosts are IPv6-first. Render services may need
-  // the IPv4 Session Pooler; rewrite only the host/user while preserving the
-  // existing database password and all other connection settings.
-  const directSupabaseHost = /^db\.([a-z0-9]+)\.supabase\.co$/i.exec(databaseUrl.hostname);
-  if (directSupabaseHost) {
-    databaseUrl.hostname = 'aws-0-eu-west-1.pooler.supabase.com';
-    databaseUrl.username = 'postgres.' + directSupabaseHost[1];
-    databaseUrl.port = '5432';
-    console.info('[Database] Supabase IPv4 Session Pooler selected for Render.');
-  }
-  return databaseUrl.toString();
-}
-
 const pool = new Pool({
-  connectionString: getRenderCompatibleDatabaseUrl(),
+  connectionString: process.env.DATABASE_URL,
   ssl: { rejectUnauthorized: false },
   max: 5,
   idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 15000,
-  keepAlive: true,
+  connectionTimeoutMillis: 10000,
 });
 
 const supportChatSchemaReady = pool.query(`
@@ -3418,43 +3402,26 @@ app.get('/api/releases/:id/apk', async (req,res) => {
     );
     if (!r.rowCount) return res.status(404).json({error:'ملف هذا الإصدار غير متاح للتنزيل'});
     const asset = r.rows[0];
-
-    // Do not make the APK download depend on download-statistics DDL or writes.
-    // Send the binary response first, then record the metric on a best-effort basis.
-    const recordDownload = () => {
-      pool.query(`CREATE TABLE IF NOT EXISTS app_release_download_stats (
-        release_id BIGINT PRIMARY KEY REFERENCES app_releases(id) ON DELETE CASCADE,
-        download_count BIGINT NOT NULL DEFAULT 0,
-        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-      )`).then(() => pool.query(`INSERT INTO app_release_download_stats(release_id,download_count,updated_at)
-        VALUES($1,1,NOW())
-        ON CONFLICT(release_id) DO UPDATE SET download_count=app_release_download_stats.download_count+1,updated_at=NOW()`,[releaseId]))
-        .catch(error => console.error('APK Download Stats Error:',error.message));
-    };
-
-    if (asset.external_url) {
-      recordDownload();
-      return res.redirect(302, asset.external_url);
-    }
-
-    const apkData = Buffer.isBuffer(asset.apk_data) ? asset.apk_data : Buffer.from(asset.apk_data || []);
-    if (!apkData.length || apkData.length !== Number(asset.file_size)) {
-      console.error('Public APK Download Error: stored APK size mismatch for release',releaseId);
-      return res.status(500).json({error:'ملف التطبيق المخزن غير مكتمل'});
-    }
-    res.status(200).set({
+    await pool.query(`CREATE TABLE IF NOT EXISTS app_release_download_stats (
+      release_id BIGINT PRIMARY KEY REFERENCES app_releases(id) ON DELETE CASCADE,
+      download_count BIGINT NOT NULL DEFAULT 0,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`);
+    await pool.query(`INSERT INTO app_release_download_stats(release_id,download_count,updated_at)
+      VALUES($1,1,NOW())
+      ON CONFLICT(release_id) DO UPDATE SET download_count=app_release_download_stats.download_count+1,updated_at=NOW()`,[releaseId]);
+    if (asset.external_url) return res.redirect(302, asset.external_url);
+    res.set({
       'Content-Type':'application/vnd.android.package-archive',
-      'Content-Length':String(apkData.length),
-      'Content-Disposition':'attachment; filename="' + String(asset.filename || ('aqari-ai-release-' + releaseId + '.apk')).replace(/["\\r\\n]/g,'_') + '"',
+      'Content-Length':String(asset.file_size),
+      'Content-Disposition':'attachment; filename="' + asset.filename + '"',
       'Cache-Control':'no-store',
       'ETag':'"' + asset.sha256 + '"',
       'X-Content-Type-Options':'nosniff'
     });
-    res.flushHeaders();
-    return res.end(apkData, recordDownload);
+    return res.end(asset.apk_data);
   } catch(error) {
     console.error('Public APK Download Error:',error.message);
-    if (res.headersSent) return res.destroy(error);
     return res.status(500).json({error:'تعذر تنزيل ملف التطبيق حالياً'});
   }
 });
