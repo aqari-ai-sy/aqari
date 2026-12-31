@@ -1,7 +1,5 @@
 name: Android Release Build
 on:
-  push:
-    branches: [feature/android-user-2.1.0-debug]
   workflow_dispatch:
 concurrency:
   group: aqari-native-android-release-${{ github.ref }}
