@@ -174,7 +174,9 @@ private fun AqariSplashScreen() {
                 "جاري تحميل المعلومات...",
                 color = Color(0xFFE8D9B4),
                 fontSize = 13.sp,
-                fontWeight = FontWeight.Medium
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                softWrap = false
             )
             androidx.compose.material3.LinearProgressIndicator(
                 progress = progress,
