@@ -15,7 +15,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 21000
-        versionName = "2.1.0 DEBUG"
+        versionName = "2.1.0"
     }
     signingConfigs {
         create("release") {
@@ -26,6 +26,9 @@ android {
         }
     }
     buildTypes {
+        getByName("debug") {
+            versionNameSuffix = " DEBUG"
+        }
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
