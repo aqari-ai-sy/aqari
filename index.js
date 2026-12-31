@@ -293,12 +293,28 @@ function sendGeminiError(res, error, fallbackMessage) {
   return res.status(status).json({ error: message });
 }
 
+function getRenderCompatibleDatabaseUrl() {
+  const databaseUrl = new URL(process.env.DATABASE_URL);
+  // Supabase direct database hosts are IPv6-first. Render services may need
+  // the IPv4 Session Pooler; rewrite only the host/user while preserving the
+  // existing database password and all other connection settings.
+  const directSupabaseHost = /^db\.([a-z0-9]+)\.supabase\.co$/i.exec(databaseUrl.hostname);
+  if (directSupabaseHost) {
+    databaseUrl.hostname = 'aws-0-eu-west-1.pooler.supabase.com';
+    databaseUrl.username = 'postgres.' + directSupabaseHost[1];
+    databaseUrl.port = '5432';
+    console.info('[Database] Supabase IPv4 Session Pooler selected for Render.');
+  }
+  return databaseUrl.toString();
+}
+
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+  connectionString: getRenderCompatibleDatabaseUrl(),
   ssl: { rejectUnauthorized: false },
   max: 5,
   idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 10000,
+  connectionTimeoutMillis: 15000,
+  keepAlive: true,
 });
 
 const supportChatSchemaReady = pool.query(`
