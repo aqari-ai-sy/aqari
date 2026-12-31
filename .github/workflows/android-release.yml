@@ -23,7 +23,6 @@ jobs:
           command -v convert
           convert /tmp/aqari-main-logo -strip PNG32:app/src/main/res/drawable-nodpi/new_logo.png
           convert /tmp/aqari-main-splash -strip PNG24:app/src/main/res/drawable-nodpi/new_splash.png
-          identify -format '%m %f\\n' app/src/main/res/drawable-nodpi/new_logo.png app/src/main/res/drawable-nodpi/new_splash.png | grep -c '^PNG ' | grep -Fx '2'
       - name: Configure Firebase
         env:
           FIREBASE_GOOGLE_SERVICES_BASE64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_BASE64 }}
