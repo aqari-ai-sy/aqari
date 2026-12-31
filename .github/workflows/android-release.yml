@@ -13,6 +13,10 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: Install ImageMagick
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
       - name: Restore official branding assets from main and convert to PNG
         run: |
           set -euo pipefail
