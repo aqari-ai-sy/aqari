@@ -109,7 +109,7 @@ private enum class AppPage(val title: String, val icon: ImageVector) {
     PROFILE("حسابي", Icons.Outlined.Person),
     OFFICES("دليل المكاتب", Icons.Outlined.Business),
     NOTIFICATIONS("الإشعارات", Icons.Outlined.Notifications),
-    REVERSE("طلبات المنافسة", Icons.Outlined.Handshake),
+    REVERSE("اطلب وخليهم يتنافسوا", Icons.Outlined.Handshake),
     CO_BROKING("شبكة التحالفات العقارية", Icons.Outlined.Handshake),
     MY_LISTINGS("منشوراتي", Icons.Outlined.Inventory2),
     REFERRALS("دعوة الأصدقاء", Icons.Outlined.Share),
@@ -1009,11 +1009,50 @@ private fun HomePage(context: Context, role: AccountRole, commercialActivated: B
                         fontSize = 12.sp,
                         lineHeight = 20.sp
                     )
-                    Button(
-                        onClick = { onOpen(AppPage.ADVISOR) },
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(13.dp)
-                    ) { Text("ابدأ استشارتك القانونية") }
+                        horizontalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
+                        Button(
+                            onClick = { onOpen(AppPage.ADVISOR) },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 11.dp),
+                            shape = RoundedCornerShape(13.dp)
+                        ) { Text("ابدأ استشارتك القانونية", fontSize = 11.sp, textAlign = TextAlign.Center) }
+                        OutlinedButton(
+                            onClick = { onOpen(AppPage.MARKET) },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 11.dp),
+                            shape = RoundedCornerShape(13.dp),
+                            border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.7f))
+                        ) {
+                            Icon(Icons.Outlined.RealEstateAgent, contentDescription = null, tint = AqariGold, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text("السوق العقاري", fontSize = 12.sp, color = AqariGold)
+                        }
+                    }
+                }
+            }
+        }
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth().clickable { onOpen(AppPage.REVERSE) },
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF21190E)),
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.48f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(Icons.Outlined.Handshake, contentDescription = null, tint = AqariGold, modifier = Modifier.size(27.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("اطلب وخليهم يتنافسوا", color = AqariGold, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text("استقبل عروضاً مناسبة لطلبك العقاري", color = Color(0xFFE6DDCC), fontSize = 11.sp)
+                    }
+                    Icon(Icons.Outlined.ChevronLeft, contentDescription = null, tint = AqariGold)
                 }
             }
         }
