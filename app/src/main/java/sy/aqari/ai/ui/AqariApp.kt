@@ -1942,7 +1942,6 @@ private fun AdvisorPage(context: Context) {
         }
     }
     val requestImagePermission = rememberImageAccessRequest { imagePicker.launch("image/*") }
-    val requestImagePermission = rememberImageAccessRequest { imagePicker.launch("image/*") }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -4222,6 +4221,7 @@ private fun SupportChatPage(context: Context) {
             }.onFailure { notice = "تعذر تجهيز الصورة: ${it.message}" }
         }
     }
+    val requestImagePermission = rememberImageAccessRequest { imagePicker.launch("image/*") }
     suspend fun beginSupportCall() {
         if (selectedId <= 0L || supportCallSession != null) return
         try {
