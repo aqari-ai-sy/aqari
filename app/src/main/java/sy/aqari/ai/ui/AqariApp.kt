@@ -4044,6 +4044,7 @@ private fun ReferralsPage(context: Context) {
     var message by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
+    val clipboardManager = LocalClipboardManager.current
     LaunchedEffect(Unit) {
         val r = AqariApi.referrals(context)
         code = r.optString("code")
@@ -4062,16 +4063,22 @@ private fun ReferralsPage(context: Context) {
                         Text(code, color = AqariGold, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
                         Text("شارك هذا الرمز مع أصدقائك، وليُدخلوه عند إنشاء حساب جديد.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                         Text("الزيارات الفريدة: $visits", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Button(onClick = {
-                            scope.launch {
-                                val r = AqariApi.recordReferralShare(context)
-                                if (r.optBoolean("success")) {
-                                    val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "رمز دعوتي في عقاري AI: $code") }
-                                    context.startActivity(Intent.createChooser(send, "مشاركة رمز الدعوة"))
-                                    message = "تم تسجيل المشاركة."
-                                } else message = r.optString("_error", "تعذر تسجيل المشاركة")
-                            }
-                        }) { Text("مشاركة رمز الدعوة") }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = {
+                                scope.launch {
+                                    val r = AqariApi.recordReferralShare(context)
+                                    if (r.optBoolean("success")) {
+                                        val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, "رمز دعوتي في عقاري AI: $code") }
+                                        context.startActivity(Intent.createChooser(send, "مشاركة رمز الدعوة"))
+                                        message = "تم تسجيل المشاركة."
+                                    } else message = r.optString("_error", "تعذر تسجيل المشاركة")
+                                }
+                            }) { Text("مشاركة رمز الدعوة") }
+                            OutlinedButton(onClick = {
+                                clipboardManager.setText(AnnotatedString(code))
+                                message = "تم نسخ رمز الدعوة."
+                            }) { Text("نسخ الرمز") }
+                        }
                     } else Text(message.ifBlank { "تعذر تحميل رمز الدعوة." }, color = MaterialTheme.colorScheme.error)
                     if (message.isNotBlank() && code.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 }
@@ -4142,10 +4149,6 @@ private fun SupportChatPage(context: Context) {
                 pendingMediaLabel = "صورة جاهزة للإرسال"
             }.onFailure { notice = "تعذر تجهيز الصورة: ${it.message}" }
         }
-    }
-    val galleryPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) imagePicker.launch("image/*")
-        else notice = "يلزم السماح بالوصول إلى الصور لاختيار صورة."
     }
     suspend fun beginSupportCall() {
         if (selectedId <= 0L || supportCallSession != null) return
