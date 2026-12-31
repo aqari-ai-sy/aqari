@@ -2375,7 +2375,7 @@ function normalizeSiteEffects(raw = {}) {
  const selected=tracks.find(t=>t.id===String(source.activeTrackId||''))||tracks.find(t=>t.enabled)||tracks[0]||null;
  return {musicEnabled:source.musicEnabled!==false,snowEnabled:source.snowEnabled!==false,fireworksEnabled:source.fireworksEnabled===true,fireworksRepeatMode:fireworksModes.includes(source.fireworksRepeatMode)?source.fireworksRepeatMode:'visit',fireworksIntervalSeconds:Math.max(5,Math.min(3600,Number.isInteger(Number(source.fireworksIntervalSeconds))?Number(source.fireworksIntervalSeconds):60)),
   fireworksCount:fwInt(source.fireworksCount,20,1,20),fireworksSizePercent:fwNum(source.fireworksSizePercent,49,10,70),
-  fireworksPositionXMin,fireworksPositionXMax:fireworksXMax,fireworksPositionYMin,fireworksPositionYMax:fireworksYMax,fireworksMinDistancePercent:fwNum(source.fireworksMinDistancePercent,20,0,60),
+  fireworksPositionXMin:fireworksXMin,fireworksPositionXMax:fireworksXMax,fireworksPositionYMin:fireworksYMin,fireworksPositionYMax:fireworksYMax,fireworksMinDistancePercent:fwNum(source.fireworksMinDistancePercent,20,0,60),
   fireworksParticleCount:fwInt(source.fireworksParticleCount,72,20,180),fireworksParticleSize:fwNum(source.fireworksParticleSize,1.4,0.5,4),fireworksParticleLife:fwInt(source.fireworksParticleLife,48,20,120),
   fireworksGlowIntensity:fwNum(source.fireworksGlowIntensity,55,0,100),fireworksGlowRadius:fwNum(source.fireworksGlowRadius,2.4,0,8),fireworksFlashBrightness:fwNum(source.fireworksFlashBrightness,75,0,100),fireworksFlashSize:fwNum(source.fireworksFlashSize,9,2,24),
   fireworksTrailLength:fwNum(source.fireworksTrailLength,2.4,0.5,5),fireworksGravity:fwNum(source.fireworksGravity,0.025,0.005,0.08),fireworksDrag:fwNum(source.fireworksDrag,0.992,0.95,0.999),
