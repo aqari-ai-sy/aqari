@@ -298,7 +298,7 @@ function getRenderCompatibleDatabaseUrl() {
   // Supabase direct database hosts are IPv6-first. Render services may need
   // the IPv4 Session Pooler; rewrite only the host/user while preserving the
   // existing database password and all other connection settings.
-  const directSupabaseHost = /^db\\.([a-z0-9]+)\\.supabase\\.co$/i.exec(databaseUrl.hostname);
+  const directSupabaseHost = /^db\.([a-z0-9]+)\.supabase\.co$/i.exec(databaseUrl.hostname);
   if (directSupabaseHost) {
     databaseUrl.hostname = 'aws-0-eu-west-1.pooler.supabase.com';
     databaseUrl.username = 'postgres.' + directSupabaseHost[1];
