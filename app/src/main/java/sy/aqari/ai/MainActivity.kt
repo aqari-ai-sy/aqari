@@ -43,6 +43,15 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import android.content.Intent
+import android.app.DownloadManager
+import android.content.Context
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
+import android.net.Uri
+import android.os.Environment
+import android.provider.Settings
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -101,6 +110,7 @@ class MainActivity : ComponentActivity() {
         window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         consumeNotificationIntent(intent)
         PushNotifications.createChannel(this)
+        lifecycleScope.launch { AppUpdateManager.checkAndDownload(this@MainActivity) }
         setContent {
             AqariTheme {
                 var showSplash by remember { mutableStateOf(true) }
@@ -146,6 +156,11 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+    override fun onResume() {
+        super.onResume()
+        AppUpdateManager.resumePendingInstall(this)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -208,3 +223,111 @@ private fun AqariSplashScreen() {
         }
     }
 }
+
+private const val AQARI_UPDATE_PREFS = "aqari-auto-update"
+private const val AQARI_UPDATE_DOWNLOAD_ID = "download_id"
+private const val AQARI_UPDATE_PENDING_URI = "pending_uri"
+private const val AQARI_UPDATE_BASE_URL = "https://aqari-backend-b6sk.onrender.com"
+
+object AppUpdateManager {
+    private fun compareVersions(remote: String, installed: String): Int {
+        val left = remote.split('.').map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+        val right = installed.substringBefore(' ').split('.').map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+        for (index in 0 until maxOf(left.size, right.size)) {
+            val a = left.getOrElse(index) { 0 }
+            val b = right.getOrElse(index) { 0 }
+            if (a != b) return a.compareTo(b)
+        }
+        return 0
+    }
+
+    suspend fun checkAndDownload(context: Context) {
+        val response = sy.aqari.ai.data.AqariApi.request(context, "/api/releases/latest")
+        val release = response.optJSONObject("release") ?: return
+        val version = release.optString("version").trim()
+        if (version.isBlank() || compareVersions(version, BuildConfig.VERSION_NAME) <= 0) return
+        val rawUrl = release.optString("download_url").trim()
+        if (rawUrl.isBlank()) return
+        val url = if (rawUrl.startsWith("https://")) rawUrl else if (rawUrl.startsWith("/")) AQARI_UPDATE_BASE_URL + rawUrl else return
+        val prefs = context.getSharedPreferences(AQARI_UPDATE_PREFS, Context.MODE_PRIVATE)
+        val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        val existingId = prefs.getLong(AQARI_UPDATE_DOWNLOAD_ID, -1L)
+        if (existingId > 0L) {
+            val query = DownloadManager.Query().setFilterById(existingId)
+            manager.query(query)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                    if (status == DownloadManager.STATUS_PENDING || status == DownloadManager.STATUS_RUNNING || status == DownloadManager.STATUS_PAUSED) return
+                    if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                        handleCompleted(context, existingId)
+                        return
+                    }
+                }
+            }
+        }
+        val request = DownloadManager.Request(Uri.parse(url))
+            .setTitle("تحديث عقاري AI إلى $version")
+            .setDescription("يتم تنزيل تحديث التطبيق تلقائياً")
+            .setMimeType("application/vnd.android.package-archive")
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            .setAllowedOverMetered(true)
+            .setAllowedOverRoaming(false)
+            .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, "aqari-ai-update-$version.apk")
+        val id = manager.enqueue(request)
+        prefs.edit().putLong(AQARI_UPDATE_DOWNLOAD_ID, id).putString("target_version", version).apply()
+    }
+
+    fun handleCompleted(context: Context, id: Long) {
+        val prefs = context.getSharedPreferences(AQARI_UPDATE_PREFS, Context.MODE_PRIVATE)
+        if (prefs.getLong(AQARI_UPDATE_DOWNLOAD_ID, -1L) != id) return
+        val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        val query = DownloadManager.Query().setFilterById(id)
+        manager.query(query)?.use { cursor ->
+            if (!cursor.moveToFirst()) return
+            val status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+            if (status != DownloadManager.STATUS_SUCCESSFUL) {
+                if (status == DownloadManager.STATUS_FAILED) prefs.edit().remove(AQARI_UPDATE_DOWNLOAD_ID).apply()
+                return
+            }
+            val uri = manager.getUriForDownloadedFile(id) ?: return
+            prefs.edit().putString(AQARI_UPDATE_PENDING_URI, uri.toString()).apply()
+            launchInstallerOrSettings(context, uri)
+        }
+    }
+
+    fun resumePendingInstall(context: Context) {
+        val prefs = context.getSharedPreferences(AQARI_UPDATE_PREFS, Context.MODE_PRIVATE)
+        val raw = prefs.getString(AQARI_UPDATE_PENDING_URI, null) ?: return
+        val uri = runCatching { Uri.parse(raw) }.getOrNull() ?: return
+        if (context.packageManager.canRequestPackageInstalls()) {
+            prefs.edit().remove(AQARI_UPDATE_PENDING_URI).remove(AQARI_UPDATE_DOWNLOAD_ID).apply()
+            launchInstaller(context, uri)
+        }
+    }
+
+    private fun launchInstallerOrSettings(context: Context, uri: Uri) {
+        if (context.packageManager.canRequestPackageInstalls()) {
+            launchInstaller(context, uri)
+        } else {
+            val settings = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + context.packageName))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { context.startActivity(settings) }
+        }
+    }
+
+    private fun launchInstaller(context: Context, uri: Uri) {
+        val intent = Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, "application/vnd.android.package-archive")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(intent) }
+    }
+}
+
+class AppUpdateDownloadReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != DownloadManager.ACTION_DOWNLOAD_COMPLETE) return
+        val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
+        if (id > 0L) AppUpdateManager.handleCompleted(context, id)
+    }
+}
+
