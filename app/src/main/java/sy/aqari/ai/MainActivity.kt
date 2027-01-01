@@ -51,6 +51,7 @@ import android.net.Uri
 import android.os.Environment
 import android.provider.Settings
 import android.content.pm.PackageManager
+import java.security.MessageDigest
 import androidx.core.content.ContextCompat
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -227,6 +228,7 @@ private fun AqariSplashScreen() {
 private const val AQARI_UPDATE_PREFS = "aqari-auto-update"
 private const val AQARI_UPDATE_DOWNLOAD_ID = "download_id"
 private const val AQARI_UPDATE_PENDING_URI = "pending_uri"
+private const val AQARI_UPDATE_EXPECTED_SHA256 = "expected_sha256"
 private const val AQARI_UPDATE_BASE_URL = "https://aqari-backend-b6sk.onrender.com"
 
 object AppUpdateManager {
@@ -274,7 +276,10 @@ object AppUpdateManager {
             .setAllowedOverRoaming(false)
             .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, "aqari-ai-update-$version.apk")
         val id = manager.enqueue(request)
-        prefs.edit().putLong(AQARI_UPDATE_DOWNLOAD_ID, id).putString("target_version", version).apply()
+        prefs.edit().putLong(AQARI_UPDATE_DOWNLOAD_ID, id)
+            .putString("target_version", version)
+            .putString(AQARI_UPDATE_EXPECTED_SHA256, release.optString("sha256"))
+            .apply()
     }
 
     fun handleCompleted(context: Context, id: Long) {
@@ -290,8 +295,36 @@ object AppUpdateManager {
                 return
             }
             val uri = manager.getUriForDownloadedFile(id) ?: return
+            val expectedHash = prefs.getString(AQARI_UPDATE_EXPECTED_SHA256, "").orEmpty()
+            if (expectedHash.isNotBlank()) {
+                val actualHash = runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        val digest = MessageDigest.getInstance("SHA-256")
+                        val buffer = ByteArray(8192)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            digest.update(buffer, 0, count)
+                        }
+                        digest.digest().joinToString("") { "%02x".format(it) }
+                    }
+                }.getOrNull()
+                if (actualHash == null || !actualHash.equals(expectedHash, ignoreCase = true)) {
+                    manager.remove(id)
+                    prefs.edit().remove(AQARI_UPDATE_DOWNLOAD_ID)
+                        .remove(AQARI_UPDATE_EXPECTED_SHA256).apply()
+                    return
+                }
+            }
             prefs.edit().putString(AQARI_UPDATE_PENDING_URI, uri.toString()).apply()
-            launchInstallerOrSettings(context, uri)
+            if (context.packageManager.canRequestPackageInstalls()) {
+                prefs.edit().remove(AQARI_UPDATE_PENDING_URI)
+                    .remove(AQARI_UPDATE_DOWNLOAD_ID)
+                    .remove(AQARI_UPDATE_EXPECTED_SHA256).apply()
+                launchInstaller(context, uri)
+            } else {
+                launchInstallerOrSettings(context, uri)
+            }
         }
     }
 
@@ -300,7 +333,8 @@ object AppUpdateManager {
         val raw = prefs.getString(AQARI_UPDATE_PENDING_URI, null) ?: return
         val uri = runCatching { Uri.parse(raw) }.getOrNull() ?: return
         if (context.packageManager.canRequestPackageInstalls()) {
-            prefs.edit().remove(AQARI_UPDATE_PENDING_URI).remove(AQARI_UPDATE_DOWNLOAD_ID).apply()
+            prefs.edit().remove(AQARI_UPDATE_PENDING_URI).remove(AQARI_UPDATE_DOWNLOAD_ID)
+                .remove(AQARI_UPDATE_EXPECTED_SHA256).apply()
             launchInstaller(context, uri)
         }
     }
