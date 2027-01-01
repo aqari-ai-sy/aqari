@@ -344,10 +344,11 @@ object AppUpdateManager {
             }
             prefs.edit().putString(AQARI_UPDATE_PENDING_URI, uri.toString()).apply()
             if (context.packageManager.canRequestPackageInstalls()) {
-                prefs.edit().remove(AQARI_UPDATE_PENDING_URI)
-                    .remove(AQARI_UPDATE_DOWNLOAD_ID)
-                    .remove(AQARI_UPDATE_EXPECTED_SHA256).apply()
-                launchInstaller(context, uri)
+                if (launchInstaller(context, uri)) {
+                    prefs.edit().remove(AQARI_UPDATE_PENDING_URI)
+                        .remove(AQARI_UPDATE_DOWNLOAD_ID)
+                        .remove(AQARI_UPDATE_EXPECTED_SHA256).apply()
+                }
             } else {
                 launchInstallerOrSettings(context, uri)
             }
@@ -358,10 +359,9 @@ object AppUpdateManager {
         val prefs = context.getSharedPreferences(AQARI_UPDATE_PREFS, Context.MODE_PRIVATE)
         val raw = prefs.getString(AQARI_UPDATE_PENDING_URI, null) ?: return
         val uri = runCatching { Uri.parse(raw) }.getOrNull() ?: return
-        if (context.packageManager.canRequestPackageInstalls()) {
+        if (context.packageManager.canRequestPackageInstalls() && launchInstaller(context, uri)) {
             prefs.edit().remove(AQARI_UPDATE_PENDING_URI).remove(AQARI_UPDATE_DOWNLOAD_ID)
                 .remove(AQARI_UPDATE_EXPECTED_SHA256).apply()
-            launchInstaller(context, uri)
         }
     }
 
@@ -375,11 +375,11 @@ object AppUpdateManager {
         }
     }
 
-    private fun launchInstaller(context: Context, uri: Uri) {
+    private fun launchInstaller(context: Context, uri: Uri): Boolean {
         val intent = Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri, "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { context.startActivity(intent) }
+        return runCatching { context.startActivity(intent); true }.getOrDefault(false)
     }
 }
 
