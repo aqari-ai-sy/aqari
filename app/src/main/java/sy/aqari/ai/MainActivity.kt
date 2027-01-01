@@ -50,7 +50,6 @@ import android.content.IntentFilter
 import android.net.Uri
 import android.os.Environment
 import android.provider.Settings
-import android.content.pm.PackageManager
 import java.security.MessageDigest
 import androidx.core.content.ContextCompat
 import androidx.compose.runtime.remember
@@ -64,7 +63,6 @@ import coil.compose.AsyncImage
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
