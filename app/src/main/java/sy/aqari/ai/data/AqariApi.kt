@@ -118,8 +118,8 @@ object AqariApi {
                 if (!json.has("_error")) json.put("_error", json.optString("error", "تعذر الاتصال بالخدمة"))
             }
             json
-        } catch (error: Exception) {
-            JSONObject().put("_error", error.message ?: "تعذر الاتصال بالخادم")
+        } catch (_: Exception) {
+            JSONObject().put("_error", "تعذر الاتصال بالخدمة حالياً. تحقق من الإنترنت وحاول مجدداً.")
         } finally {
             connection?.disconnect()
         }
