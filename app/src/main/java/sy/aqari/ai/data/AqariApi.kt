@@ -203,8 +203,8 @@ object AqariApi {
         request(context, "/api/market/properties/$id/status", "POST", JSONObject().put("status", status), true)
     suspend fun recordPropertyView(context: Context, id: Long): JSONObject =
         request(context, "/api/market/properties/$id/view", "POST", JSONObject())
-    suspend fun contactProperty(context: Context, id: Long): JSONObject =
-        request(context, "/api/market/properties/$id/contact", "POST", JSONObject())
+    suspend fun contactProperty(context: Context, id: Long, method: String = "call"): JSONObject =
+        request(context, "/api/market/properties/$id/contact", "POST", JSONObject().put("method", method))
     suspend fun chat(context: Context, message: String, history: JSONArray = JSONArray()): JSONObject =
         request(context, "/api/chat", "POST", JSONObject().put("message", message).put("history", history), AqariApi.hasSession(context), 90000)
     suspend fun getChatSessions(context: Context, phone: String): JSONObject =
