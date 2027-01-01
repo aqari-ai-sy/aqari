@@ -1,4 +1,5 @@
 # Build a debug-only test APK for the native Aqari AI user app. Manual build trigger.
+# This feature branch intentionally runs debug builds only.
 name: Android Debug Build
 on:
   push:
