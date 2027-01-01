@@ -1034,28 +1034,12 @@ private fun HomePage(context: Context, role: AccountRole, commercialActivated: B
                         fontSize = 12.sp,
                         lineHeight = 20.sp
                     )
-                    Row(
+                    Button(
+                        onClick = { onOpen(AppPage.ADVISOR) },
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(9.dp)
-                    ) {
-                        Button(
-                            onClick = { onOpen(AppPage.ADVISOR) },
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 11.dp),
-                            shape = RoundedCornerShape(13.dp)
-                        ) { Text("ابدأ استشارتك القانونية", fontSize = 11.sp, textAlign = TextAlign.Center) }
-                        OutlinedButton(
-                            onClick = { onOpen(AppPage.MARKET) },
-                            modifier = Modifier.weight(1f),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 11.dp),
-                            shape = RoundedCornerShape(13.dp),
-                            border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.7f))
-                        ) {
-                            Icon(Icons.Outlined.RealEstateAgent, contentDescription = null, tint = AqariGold, modifier = Modifier.size(17.dp))
-                            Spacer(Modifier.width(5.dp))
-                            Text("السوق العقاري", fontSize = 12.sp, color = AqariGold)
-                        }
-                    }
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 11.dp),
+                        shape = RoundedCornerShape(13.dp)
+                    ) { Text("ابدأ استشارتك القانونية", fontSize = 11.sp, textAlign = TextAlign.Center) }
                 }
             }
         }
@@ -1079,6 +1063,19 @@ private fun HomePage(context: Context, role: AccountRole, commercialActivated: B
                     }
                     Icon(Icons.Outlined.ChevronLeft, contentDescription = null, tint = AqariGold)
                 }
+            }
+        }
+        item {
+            OutlinedButton(
+                onClick = { onOpen(AppPage.MARKET) },
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 11.dp),
+                shape = RoundedCornerShape(13.dp),
+                border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.7f))
+            ) {
+                Icon(Icons.Outlined.RealEstateAgent, contentDescription = null, tint = AqariGold, modifier = Modifier.size(17.dp))
+                Spacer(Modifier.width(5.dp))
+                Text("السوق العقاري", fontSize = 12.sp, color = AqariGold)
             }
         }
         item {
@@ -1256,6 +1253,36 @@ private fun HomeFeature(title: String, detail: String, icon: ImageVector, onClic
     }
 }
 
+@Composable
+private fun MarketPropertyImage(raw: String, contentDescription: String, modifier: Modifier = Modifier) {
+    val decodedBitmap = remember(raw) {
+        if (raw.startsWith("data:image/", ignoreCase = true)) {
+            val comma = raw.indexOf(',')
+            if (comma >= 0) {
+                runCatching {
+                    val bytes = Base64.decode(raw.substring(comma + 1), Base64.DEFAULT)
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                }.getOrNull()
+            } else null
+        } else null
+    }
+    if (decodedBitmap != null) {
+        Image(
+            bitmap = decodedBitmap.asImageBitmap(),
+            contentDescription = contentDescription,
+            modifier = modifier,
+            contentScale = ContentScale.Crop
+        )
+    } else {
+        AsyncImage(
+            model = raw,
+            contentDescription = contentDescription,
+            modifier = modifier,
+            contentScale = ContentScale.Crop
+        )
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MarketPage(context: Context, role: AccountRole, commercialActivated: Boolean, onPublish: () -> Unit) {
@@ -1288,6 +1315,7 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
     var showPublishForm by remember { mutableStateOf(false) }
     var propertyImages by remember { mutableStateOf(listOf<String>()) }
     val scope = rememberCoroutineScope()
+    val marketListState = rememberLazyListState()
     val titleFocusRequester = remember { FocusRequester() }
     val priceFocusRequester = remember { FocusRequester() }
     val currencyFocusRequester = remember { FocusRequester() }
@@ -1325,6 +1353,11 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
         (filterPropertyType == "الكل" || property.optString("property_type").contains(filterPropertyType, ignoreCase = true)) &&
         (filterListingType == "الكل" || property.optString("listing_type").contains(filterListingType, ignoreCase = true))
     }
+    val publishFormItemIndex = 4 +
+        (if (loading) 1 else 0) +
+        (if (error.isNotBlank()) 1 else 0) +
+        (if (!loading && filteredProperties.isEmpty() && error.isBlank()) 1 else 0) +
+        (filteredProperties.size + 1) / 2
     LaunchedEffect(Unit) { load("") }
 
     selectedProperty?.let { property ->
@@ -1362,11 +1395,10 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                     verticalArrangement = Arrangement.spacedBy(11.dp)
                 ) {
                     if (images.length() > 0) {
-                        AsyncImage(
-                            model = images.optString(0),
+                        MarketPropertyImage(
+                            raw = images.optString(0),
                             contentDescription = "الصورة الرئيسية للعقار",
-                            modifier = Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(18.dp)),
-                            contentScale = ContentScale.Crop
+                            modifier = Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(18.dp))
                         )
                     }
                     Card(colors = CardDefaults.cardColors(containerColor = AqariGold.copy(alpha = 0.10f)), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
@@ -1381,11 +1413,10 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                     if (images.length() > 1) {
                         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                             for (imageIndex in 1 until images.length()) {
-                                AsyncImage(
-                                    model = images.optString(imageIndex),
+                                MarketPropertyImage(
+                                    raw = images.optString(imageIndex),
                                     contentDescription = "صورة إضافية للعقار",
-                                    modifier = Modifier.weight(1f).height(82.dp).clip(RoundedCornerShape(10.dp)),
-                                    contentScale = ContentScale.Crop
+                                    modifier = Modifier.weight(1f).height(82.dp).clip(RoundedCornerShape(10.dp))
                                 )
                             }
                         }
@@ -1428,13 +1459,22 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
             }
         )
     }
-    LazyColumn(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+    LazyColumn(state = marketListState, modifier = Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
         item { Text("السوق العقاري", color = AqariGold, fontSize = 25.sp, fontWeight = FontWeight.Bold) }
         item {
             Button(
                 onClick = {
-                    if (role == AccountRole.PERSONAL) onPublish()
-                    else showPublishForm = !showPublishForm
+                    if (role == AccountRole.PERSONAL) {
+                        onPublish()
+                    } else if (showPublishForm) {
+                        showPublishForm = false
+                    } else {
+                        showPublishForm = true
+                        scope.launch {
+                            delay(120)
+                            marketListState.animateScrollToItem(publishFormItemIndex)
+                        }
+                    }
                 },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp)
@@ -1488,9 +1528,11 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                         Column(Modifier.fillMaxWidth().padding(9.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             val photoArray = p.optJSONArray("images") ?: JSONArray()
                             if (photoArray.length() > 0) {
-                                AsyncImage(model = photoArray.optString(0), contentDescription = "صورة العقار",
-                                    modifier = Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(12.dp)),
-                                    contentScale = ContentScale.Crop)
+                                MarketPropertyImage(
+                                    raw = photoArray.optString(0),
+                                    contentDescription = "صورة العقار",
+                                    modifier = Modifier.fillMaxWidth().height(112.dp).clip(RoundedCornerShape(12.dp))
+                                )
                             }
                             Text(p.optString("title").ifBlank { "عقار للبيع" }, color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 2)
