@@ -217,7 +217,7 @@ private fun openPhoneDialer(context: Context, rawPhone: String): Boolean {
         return false
     }
     return runCatching {
-        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null)))
+        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:+$phone")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         true
     }.getOrElse {
         Toast.makeText(context, "تعذر فتح تطبيق الاتصال على هذا الجهاز.", Toast.LENGTH_LONG).show()
@@ -231,14 +231,18 @@ private fun openWhatsAppChat(context: Context, rawPhone: String, message: String
         Toast.makeText(context, "رقم واتساب غير صالح أو غير متاح.", Toast.LENGTH_LONG).show()
         return false
     }
-    val suffix = message?.takeIf { it.isNotBlank() }?.let { "?text=" + Uri.encode(it) }.orEmpty()
-    return runCatching {
-        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$phone$suffix")))
-        true
-    }.getOrElse {
-        Toast.makeText(context, "تعذر فتح واتساب. تحقق من تثبيت التطبيق أو توفر المتصفح.", Toast.LENGTH_LONG).show()
-        false
+    val suffix = message?.takeIf { it.isNotBlank() }?.let { "&text=" + Uri.encode(it) }.orEmpty()
+    val targets = listOf("https://api.whatsapp.com/send?phone=$phone$suffix", "https://wa.me/$phone" +
+        (if (suffix.isBlank()) "" else "?text=" + Uri.encode(message.orEmpty())))
+    for (target in targets) {
+        val launched = runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            true
+        }.getOrDefault(false)
+        if (launched) return true
     }
+    Toast.makeText(context, "تعذر فتح واتساب. تحقق من تثبيت التطبيق أو توفر المتصفح.", Toast.LENGTH_LONG).show()
+    return false
 }
 
 private fun formatRateTimestamp(raw: String): String {
@@ -1478,20 +1482,46 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     TextButton(onClick = {
                         scope.launch {
-                            val contact = AqariApi.contactProperty(context, property.optLong("id"))
-                            val phone = normalizeMarketContactPhone(contact.optString("phone").ifBlank { contact.optString("whatsapp") })
-                            if (contact.optBoolean("success") && phone.isNotBlank()) {
-                                if (!openPhoneDialer(context, phone)) error = "تعذر فتح تطبيق الاتصال على هذا الجهاز."
-                            } else error = "تعذر جلب رقم الاتصال حالياً."
+                            try {
+                                val contact = AqariApi.contactProperty(context, property.optLong("id"), "call")
+                                val phone = normalizeMarketContactPhone(contact.optString("phone").ifBlank { contact.optString("whatsapp") })
+                                if (contact.optBoolean("success") && phone.isNotBlank()) {
+                                    openPhoneDialer(context, phone)
+                                } else {
+                                    error = contact.optString("_error").ifBlank { contact.optString("error", "تعذر جلب رقم الاتصال حالياً.") }
+                                }
+                            } catch (e: Exception) {
+                                error = "تعذر تنفيذ الاتصال حالياً. تحقق من الإنترنت وحاول مجدداً."
+                            }
                         }
                     }) { Text("اتصال", color = AqariGold) }
                     TextButton(onClick = {
                         scope.launch {
-                            val contact = AqariApi.contactProperty(context, property.optLong("id"))
-                            val phone = normalizeMarketContactPhone(contact.optString("whatsapp").ifBlank { contact.optString("phone") })
-                            if (contact.optBoolean("success") && phone.isNotBlank()) {
-                                if (!openWhatsAppChat(context, phone)) error = "تعذر فتح واتساب أو المتصفح."
-                            } else error = "تعذر جلب رقم واتساب حالياً."
+                            try {
+                                val contact = AqariApi.contactProperty(context, property.optLong("id"), "whatsapp")
+                                val phone = normalizeMarketContactPhone(contact.optString("whatsapp").ifBlank { contact.optString("phone") })
+                                if (contact.optBoolean("success") && phone.isNotBlank()) {
+                                    val priceText = formatCurrencyAmount(property.optString("price"), property.optString("currency")) +
+                                        " " + currencyLabel(property.optString("currency"))
+                                    val details = buildList {
+                                        add("العنوان: " + property.optString("title").ifBlank { "إعلان عقاري" })
+                                        add("السعر: $priceText")
+                                        detailRows.forEach { (label, value) -> add("$label: $value") }
+                                        val extras = property.optJSONObject("additional_details") ?: property.optJSONObject("extra_details")
+                                        extras?.keys()?.forEach { key ->
+                                            val value = extras.optString(key)
+                                            if (value.isNotBlank() && value != "null") add("$key: $value")
+                                        }
+                                    }
+                                    val whatsappMessage = "مرحباً، شفت إعلانك على عقاري AI، وحابب استفسر عنه.\n\nتفاصيل الإعلان:\n" +
+                                        details.distinct().joinToString("\n")
+                                    openWhatsAppChat(context, phone, whatsappMessage)
+                                } else {
+                                    error = contact.optString("_error").ifBlank { contact.optString("error", "تعذر جلب رقم واتساب حالياً.") }
+                                }
+                            } catch (e: Exception) {
+                                error = "تعذر فتح واتساب حالياً. تحقق من الإنترنت وحاول مجدداً."
+                            }
                         }
                     }) { Text("واتساب", color = AqariGold) }
                     TextButton(onClick = { selectedProperty = null }) { Text("إغلاق") }
