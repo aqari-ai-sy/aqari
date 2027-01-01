@@ -1,11 +1,6 @@
 name: Android Release Build
 on:
   workflow_dispatch:
-  push:
-    branches: [feature/android-user-2.1.0-debug]
-    paths:
-      - '.github/workflows/android-release.yml'
-      - 'app/**'
 concurrency:
   group: aqari-native-android-release-${{ github.ref }}
   cancel-in-progress: false
