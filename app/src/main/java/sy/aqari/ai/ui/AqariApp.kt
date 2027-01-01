@@ -1011,25 +1011,59 @@ private fun HomePage(context: Context, role: AccountRole, commercialActivated: B
         contentPadding = PaddingValues(vertical = 14.dp)
     ) {
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-                Card(modifier = Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.28f))) {
-                    Column(Modifier.fillMaxWidth().padding(11.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("المستشار العقاري الذكي", color = AqariGold, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                        Text("قبل ما توقّع… استشر عقاري AI.", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.ExtraBold)
-                        Button(onClick = { onOpen(AppPage.ADVISOR) }, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 9.dp), shape = RoundedCornerShape(12.dp)) { Text("ابدأ استشارتك القانونية", fontSize = 10.sp, textAlign = TextAlign.Center, maxLines = 2) }
-                        OutlinedButton(onClick = { onOpen(AppPage.REVERSE) }, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 3.dp, vertical = 8.dp), shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.7f))) {
-                            Icon(Icons.Outlined.Handshake, contentDescription = null, tint = AqariGold, modifier = Modifier.size(14.dp))
-                            Spacer(Modifier.width(3.dp))
-                            Text("اطلب وخليهم يتنافسوا", color = AqariGold, fontSize = 9.sp, textAlign = TextAlign.Center, maxLines = 2)
-                        }
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                shape = RoundedCornerShape(24.dp),
+                border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.32f))
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        "SMART REAL ESTATE LEGAL ADVISOR",
+                        color = AqariGold,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        "قبل ما توقّع… خلّي عقاري AI يراجع معك الصورة كاملة.",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = 19.sp,
+                        lineHeight = 28.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                    Text(
+                        "مستشارك القانوني العقاري الذكي لفهم العقود، مراجعة البنود، تبسيط الإجراءات، والتنبيه إلى المخاطر والأسئلة التي تستحق التحقق قبل أي خطوة عقارية.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 12.sp,
+                        lineHeight = 21.sp
+                    )
+                    Button(
+                        onClick = { onOpen(AppPage.ADVISOR) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text("استشر المساعد الذكي ✧", textAlign = TextAlign.Center)
                     }
-                }
-                Card(modifier = Modifier.weight(1f).clickable { onOpen(AppPage.MARKET) }, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(20.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.28f))) {
-                    Column(Modifier.fillMaxWidth().padding(11.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Icon(Icons.Outlined.RealEstateAgent, contentDescription = null, tint = AqariGold, modifier = Modifier.size(34.dp))
-                        Text("السوق العقاري", color = AqariGold, fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-                        Text("تصفح العقارات المنشورة", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, textAlign = TextAlign.Center)
-                        OutlinedButton(onClick = { onOpen(AppPage.MARKET) }, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = 4.dp, vertical = 9.dp), shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.7f))) { Text("دخول السوق", color = AqariGold, fontSize = 11.sp) }
+                    OutlinedButton(
+                        onClick = { onOpen(AppPage.MARKET) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.7f))
+                    ) {
+                        Text("السوق العقاري ⌂", color = AqariGold, textAlign = TextAlign.Center)
+                    }
+                    OutlinedButton(
+                        onClick = { onOpen(AppPage.REVERSE) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.7f))
+                    ) {
+                        Icon(Icons.Outlined.Handshake, contentDescription = null, tint = AqariGold)
+                        Spacer(Modifier.width(6.dp))
+                        Text("اطلب عقارك وخلي المكاتب تتنافس 🤝", color = AqariGold, textAlign = TextAlign.Center)
                     }
                 }
             }
