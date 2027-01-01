@@ -68,6 +68,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -160,7 +161,9 @@ private enum class AppPage(val title: String, val icon: ImageVector) {
     LEGAL_TOOLS("الأدوات العقارية القانونية", Icons.Outlined.Gavel)
 }
 
-private fun notificationDestination(type: String, targetPage: String): AppPage = when (targetPage.lowercase()) {
+private fun notificationDestination(type: String, targetPage: String): AppPage {
+    if (type == "ad_approved" || type == "ad_rejected") return AppPage.MARKET
+    return when (targetPage.lowercase()) {
     "complaints" -> AppPage.COMPLAINTS
     "reverse", "reverse_requests", "requests" -> AppPage.REVERSE
     "market", "property_market" -> AppPage.MARKET
@@ -181,6 +184,19 @@ private fun notificationDestination(type: String, targetPage: String): AppPage =
         type.contains("market", ignoreCase = true) || type.contains("property", ignoreCase = true) -> AppPage.MARKET
         else -> AppPage.NOTIFICATIONS
     }
+}
+}
+
+private fun normalizeMarketContactPhone(raw: String): String {
+    var digits = raw.filter(Char::isDigit)
+    when {
+        digits.startsWith("00963") -> digits = digits.drop(2)
+        digits.startsWith("0963") -> digits = "963" + digits.drop(4)
+        digits.startsWith("9630") -> digits = "963" + digits.drop(4)
+        digits.startsWith("09") -> digits = "963" + digits.drop(1)
+        digits.startsWith("9") && digits.length in 9..10 -> digits = "963" + digits
+    }
+    return digits
 }
 
 private const val SUPPORT_PHONE = "963950509594"
@@ -1316,10 +1332,10 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                     runCatching {
                         context.contentResolver.openInputStream(uri)?.use { stream ->
                             val bitmap = BitmapFactory.decodeStream(stream)
-                            val factor = minOf(1f, 1280f / maxOf(bitmap.width, bitmap.height))
+                            val factor = minOf(1f, 1024f / maxOf(bitmap.width, bitmap.height))
                             val scaled = if (factor < 1f) Bitmap.createScaledBitmap(bitmap, (bitmap.width * factor).toInt(), (bitmap.height * factor).toInt(), true) else bitmap
                             val output = ByteArrayOutputStream()
-                            scaled.compress(Bitmap.CompressFormat.JPEG, 68, output)
+                            scaled.compress(Bitmap.CompressFormat.JPEG, 58, output)
                             "data:image/jpeg;base64," + Base64.encodeToString(output.toByteArray(), Base64.NO_WRAP)
                         }
                     }.getOrNull()?.takeIf { it.isNotBlank() }
@@ -1379,11 +1395,22 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                     verticalArrangement = Arrangement.spacedBy(11.dp)
                 ) {
                     if (images.length() > 0) {
-                        MarketPropertyImage(
-                            raw = images.optString(0),
-                            contentDescription = "الصورة الرئيسية للعقار",
-                            modifier = Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(18.dp))
-                        )
+                        LazyRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            contentPadding = PaddingValues(horizontal = 2.dp)
+                        ) {
+                            items(images.length()) { imageIndex ->
+                                MarketPropertyImage(
+                                    raw = images.optString(imageIndex),
+                                    contentDescription = "صورة العقار " + (imageIndex + 1) + " من " + images.length(),
+                                    modifier = Modifier.width(300.dp).height(210.dp).clip(RoundedCornerShape(18.dp))
+                                )
+                            }
+                        }
+                        if (images.length() > 1) {
+                            Text("اسحب الصور يميناً ويساراً لعرض بقية الصور", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp)
+                        }
                     }
                     Card(colors = CardDefaults.cardColors(containerColor = AqariGold.copy(alpha = 0.10f)), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, AqariGold.copy(alpha = 0.22f))) {
                         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -1392,17 +1419,6 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                                 formatCurrencyAmount(property.optString("price"), property.optString("currency")) + " " + currencyLabel(property.optString("currency")),
                                 color = AqariGold, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold
                             )
-                        }
-                    }
-                    if (images.length() > 1) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                            for (imageIndex in 1 until images.length()) {
-                                MarketPropertyImage(
-                                    raw = images.optString(imageIndex),
-                                    contentDescription = "صورة إضافية للعقار",
-                                    modifier = Modifier.weight(1f).height(82.dp).clip(RoundedCornerShape(10.dp))
-                                )
-                            }
                         }
                     }
                     detailRows.forEach { (label, value) ->
@@ -1423,19 +1439,25 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                     TextButton(onClick = {
                         scope.launch {
                             val contact = AqariApi.contactProperty(context, property.optLong("id"))
-                            val phone = contact.optString("phone", contact.optString("whatsapp")).filter { it.isDigit() }
+                            val phone = normalizeMarketContactPhone(contact.optString("phone").ifBlank { contact.optString("whatsapp") })
                             if (contact.optBoolean("success") && phone.isNotBlank()) {
-                                runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + phone))) }
-                            } else error = contact.optString("_error", "تعذر جلب رقم الاتصال")
+                                try { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) }
+                                catch (_: Exception) { error = "تعذر فتح تطبيق الاتصال على هذا الجهاز." }
+                            } else error = "تعذر جلب رقم الاتصال حالياً."
                         }
                     }) { Text("اتصال", color = AqariGold) }
                     TextButton(onClick = {
                         scope.launch {
                             val contact = AqariApi.contactProperty(context, property.optLong("id"))
-                            val phone = contact.optString("whatsapp", contact.optString("phone")).filter { it.isDigit() }
+                            val phone = normalizeMarketContactPhone(contact.optString("whatsapp").ifBlank { contact.optString("phone") })
                             if (contact.optBoolean("success") && phone.isNotBlank()) {
-                                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + phone))) }
-                            } else error = contact.optString("_error", "تعذر جلب رقم واتساب")
+                                val url = Uri.parse("https://wa.me/$phone")
+                                try { context.startActivity(Intent(Intent.ACTION_VIEW, url).setPackage("com.whatsapp")) }
+                                catch (_: Exception) {
+                                    try { context.startActivity(Intent(Intent.ACTION_VIEW, url)) }
+                                    catch (_: Exception) { error = "تعذر فتح واتساب أو المتصفح. تحقق من تثبيت أحدهما." }
+                                }
+                            } else error = "تعذر جلب رقم واتساب حالياً."
                         }
                     }) { Text("واتساب", color = AqariGold) }
                     TextButton(onClick = { selectedProperty = null }) { Text("إغلاق") }
