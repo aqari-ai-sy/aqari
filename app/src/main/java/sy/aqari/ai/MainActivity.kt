@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
     private var notificationOfferId by mutableLongStateOf(0L)
     private var notificationType by mutableStateOf("")
     private var notificationTargetPage by mutableStateOf("")
+    private var updateDownloadReceiver: BroadcastReceiver? = null
 
     private fun consumeNotificationIntent(source: Intent?) {
         val incomingType = source?.getStringExtra("notification_type").orEmpty()
@@ -157,6 +158,31 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+    override fun onStart() {
+        super.onStart()
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (intent.action == DownloadManager.ACTION_DOWNLOAD_COMPLETE) {
+                    val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L)
+                    if (id > 0L) AppUpdateManager.handleCompleted(context, id)
+                }
+            }
+        }
+        updateDownloadReceiver = receiver
+        ContextCompat.registerReceiver(
+            this,
+            receiver,
+            IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+    }
+
+    override fun onStop() {
+        updateDownloadReceiver?.let { runCatching { unregisterReceiver(it) } }
+        updateDownloadReceiver = null
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         AppUpdateManager.resumePendingInstall(this)
