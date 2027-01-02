@@ -273,7 +273,10 @@ private fun AdminBellDialog(token:String,api:AdminApi,onDismiss:()->Unit,onNavig
         finally { busy=false }
     }
     LaunchedEffect(Unit) { load() }
-    val unread=(0 until notifications.length()).count { !(notifications.optJSONObject(it)?.isNull("read_at") == false) && notifications.optJSONObject(it)?.opt("read_at")==JSONObject.NULL }
+    val unread=(0 until notifications.length()).count { i ->
+        val value=notifications.optJSONObject(i)?.opt("read_at")
+        value==null || value===JSONObject.NULL
+    }
     AlertDialog(
         onDismissRequest=onDismiss,
         containerColor=Panel,
