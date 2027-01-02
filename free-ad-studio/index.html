@@ -84,10 +84,13 @@ async function loadStudioAccess(){
    else showAccessMessage(data.error||'تعذر التحقق من صلاحية حسابك حالياً. حاول مجدداً.');
    return;
   }
+  const usageResponse=await fetch(API+'/api/ad-studio/usage/me',{headers:{Authorization:'Bearer '+user.token},cache:'no-store'});
+  const quota=await usageResponse.json().catch(()=>({}));
+  if(!usageResponse.ok){showAccessMessage(quota.error||'لا يمكن استخدام الاستوديو بهذا الحساب حالياً.');return;}
   suggestedTracks=Array.isArray(data.tracks)?data.tracks:[];watermarkOpacity=Math.max(.10,Math.min(.80,Number(data.watermarkOpacity??30)/100));
   $('accessGate').hidden=true;$('studioHeader').hidden=false;$('studioMain').hidden=false;document.body.classList.remove('studio-locked');
   renderSuggestedMusic();
-  try{const usage=await fetch(API+'/api/ad-studio/usage/me',{headers:{Authorization:'Bearer '+user.token},cache:'no-store'});const quota=await usage.json();if(usage.ok)$('status').textContent='رصيدك اليومي: '+quota.remaining+' من '+quota.dailyLimit+' فيديو متاح.';}catch(e){}
+  $('status').textContent='رصيدك اليومي: '+quota.remaining+' من '+quota.dailyLimit+' فيديو متاح.';
  }catch(error){showAccessMessage('تعذر الاتصال بخادم عقاري AI للتحقق من الحساب. تأكد من اتصال الإنترنت وحاول مجدداً.');}
 }
 function renderSuggestedMusic(){
