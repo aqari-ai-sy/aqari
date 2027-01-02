@@ -467,7 +467,7 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
         if(loading) item { LoadingCard() }
         if(error.isNotBlank()) item { ErrorCard(error) { scope.launch { load() } } }
         if(notice.isNotBlank()) item { NoticeCard(notice) }
-        if(!loading && error.isBlank() && records.length()==0 && section.id !in setOf("banner","maintenance","claddingPrices","extras","ai","notifications","stats")) {
+        if(!loading && error.isBlank() && records.length()==0 && section.id !in setOf("banner","maintenance","claddingPrices","extras","ai","notifications","stats","coBroking","exchangeRateNotifications","supportChat","accountDowngradeRequests")) {
             item { EmptyCard("لا توجد سجلات في هذا القسم حالياً.") }
         }
         if(section.id !in setOf("supportChat","accountDowngradeRequests")) {
@@ -487,6 +487,8 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
                     "market" -> { { scope.launch { send("/api/admin/market/properties",JSONObject().put("action","delete").put("id",item.opt("id"))) } } }
                     "releases" -> { { scope.launch { send("/api/admin/releases/"+item.optString("id"),JSONObject(),"DELETE") } } }
                     "businessAccounts" -> { { scope.launch { send("/api/admin/business-accounts/"+item.optString("id"),JSONObject(),"DELETE") } } }
+                    "employees" -> { { scope.launch { send("/api/admin/employees/"+item.optString("id"),JSONObject(),"DELETE") } } }
+                    "coBroking" -> { { scope.launch { send("/api/admin/co-broking/action",JSONObject().put("type",item.optString("_kind")).put("id",item.opt("id")).put("action","delete")) } } }
                     else -> null
                 },
                 onToggle=if(section.id=="duplicateAccounts" && item.optString("_kind")=="ip") null else when(section.id) {
