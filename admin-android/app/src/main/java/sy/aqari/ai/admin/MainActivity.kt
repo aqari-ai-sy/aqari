@@ -1590,7 +1590,7 @@ private fun SupportCenter(token:String,api:AdminApi) {
                 listOf("all" to "الكل","open" to "مفتوحة","closed" to "مغلقة").forEach { (value,label) ->
                     FilterChip(selected=filter==value,onClick={filter=value;scope.launch{loadThreads()}},label={Text(label)})
                 }
-                IconButton(onClick={ { scope.launch{loadThreads()} } }) { Icon(Icons.Default.Refresh,null,tint=Gold) }
+                IconButton(onClick={scope.launch{loadThreads()}}) { Icon(Icons.Default.Refresh,null,tint=Gold) }
             }
             Text("المحادثات غير المقروءة تظهر أولاً وفق ترتيب الخادم.",color=Muted,fontSize=10.sp)
             if(threads.length()==0&&!busy) Text("لا توجد محادثات ضمن هذا الاختيار.",color=Muted)
@@ -1647,7 +1647,7 @@ private fun SupportCenter(token:String,api:AdminApi) {
                     OutlinedTextField(reply,{reply=it},modifier=Modifier.fillMaxWidth(),label={Text("اكتب ردك للمستخدم")},minLines=2,maxLines=4)
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick={imagePicker.launch("image/*")},enabled=!busy,modifier=Modifier.weight(1f)){Text("إرفاق صورة")}
-                        Button(onClick={ { scope.launch{sendReply()} } },enabled=!busy&&reply.isNotBlank(),modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Bg)){Text("إرسال الرد")}
+                        Button(onClick={scope.launch{sendReply()}},enabled=!busy&&reply.isNotBlank(),modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Bg)){Text("إرسال الرد")}
                     }
                 } else Text("المحادثة مغلقة. أعد فتحها للرد.",color=Muted,fontSize=11.sp)
                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
@@ -1753,7 +1753,10 @@ private fun EmployeeManager(employees:JSONArray,token:String,api:AdminApi,busy:B
                             api.request("/api/admin/employees/"+editId,token,"PUT",body)
                             notice="تم حفظ تعديلات الموظف."
                         }
-                        reset();onRefresh()
+                        val savedNotice=notice
+                        reset()
+                        notice=savedNotice
+                        onRefresh()
                     } catch(e:Exception) { notice=e.message ?: "تعذر حفظ الحساب" }
                     finally { saving=false }
                 }
@@ -1766,7 +1769,7 @@ private fun EmployeeManager(employees:JSONArray,token:String,api:AdminApi,busy:B
     if(credentialText.isNotBlank()) EditorCard("بيانات الحساب الجديد — احفظها الآن") {
         Text(credentialText,color=Color.White,fontSize=12.sp)
         Button(onClick={copy(credentialText)},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Bg)){Text("نسخ الحساب بالكامل")}
-        OutlinedButton(onClick={copy(username),modifier=Modifier.fillMaxWidth()){Text("نسخ اسم المستخدم")}
+        
     }
     EditorCard("حسابات الموظفين") {
         if(employees.length()==0) Text("لا توجد حسابات موظفين حتى الآن.",color=Muted)
