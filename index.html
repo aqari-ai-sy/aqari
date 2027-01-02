@@ -876,7 +876,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
    <button data-page="adgen"><span class="ico">✎</span>كاتب الإعلانات</button>
    <button data-page="exchange"><span class="ico">＄</span>سعر الصرف</button>
    <button data-page="contract"><span class="ico">▤</span>مسودات العقود</button>
-   <button type="button" onclick="window.location.href='./free-ad-studio/'"><span class="ico">🎬</span>استوديو الإعلان العقاري</button>
+   <button type="button" id="adStudioSidebarLink" onclick="window.location.href='./free-ad-studio/'"><span class="ico">🎬</span><span id="adStudioSidebarLabel">استوديو الإعلان العقاري</span><span id="adStudioComingSoonBadge" hidden style="margin-right:auto;padding:2px 7px;border:1px solid #b9954c;border-radius:20px;color:#e7c875;font-size:10px">قريباً</span></button>
    <button data-page="tools"><span class="ico">⚒</span>كل الأدوات</button>
   </div>
   <div class="nav-label">الدعم والمساعدة</div>
@@ -3776,4 +3776,18 @@ body:has(#chat.active) .content{max-width:none;width:100%;padding:22px 24px 12px
 .support-attachment-preview-card{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.support-attachment-preview-card img{width:auto;max-width:min(180px,42vw);max-height:130px;object-fit:contain;border:1px solid #80643b;border-radius:10px}.support-attachment-preview-card audio{width:min(320px,100%)}.support-attachment-preview-actions{margin-inline-start:auto}
 #supportChatRecordingCancelBtn{min-height:38px;white-space:nowrap}
 </style><script src="./co-broking.js?v=7"></script>
+<script>
+(async function refreshAdStudioSidebarStatus(){
+ const label=document.getElementById('adStudioSidebarLabel');
+ const badge=document.getElementById('adStudioComingSoonBadge');
+ if(!label||!badge)return;
+ try{
+  const response=await fetch('https://aqari-backend-b6sk.onrender.com/api/ad-studio/status',{cache:'no-store'});
+  if(!response.ok)return;
+  const data=await response.json();
+  if(data.mode==='coming_soon'){label.textContent='استوديو الإعلان العقاري';badge.hidden=false;}
+  else badge.hidden=true;
+ }catch(_error){}
+})();
+</script>
 </body></html>
