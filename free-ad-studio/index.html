@@ -71,7 +71,8 @@ async function loadStudioAccess(){
   const response=await fetch(API+'/api/ad-studio/music',{headers:{Authorization:'Bearer '+user.token},cache:'no-store'});
   const data=await response.json().catch(()=>({}));
   if(!response.ok){
-   if(response.status===403&&data.code==='BUSINESS_ACTIVATION_REQUIRED')showAccessMessage('لاستخدام استوديو الإعلان العقاري، فعّل حسابك التجاري من قسم «حسابي» عبر إدخال كود التفعيل.');
+   if(data.code==='AD_STUDIO_DISABLED')showAccessMessage('استوديو الإعلان العقاري متوقف مؤقتاً من إدارة المنصة. يرجى المحاولة لاحقاً.');
+   else if(response.status===403&&data.code==='BUSINESS_ACTIVATION_REQUIRED')showAccessMessage('لاستخدام استوديو الإعلان العقاري، فعّل حسابك التجاري من قسم «حسابي» عبر إدخال كود التفعيل.');
    else if(response.status===401)showAccessMessage('انتهت جلسة تسجيل الدخول. ارجع إلى عقاري AI وسجّل الدخول مجدداً.');
    else showAccessMessage(data.error||'تعذر التحقق من صلاحية حسابك حالياً. حاول مجدداً.');
    return;
