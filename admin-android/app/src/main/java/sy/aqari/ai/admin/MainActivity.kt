@@ -1,6 +1,11 @@
 package sy.aqari.ai.admin
 
 import android.os.Bundle
+import android.Manifest
+import android.content.pm.PackageManager
+import android.media.MediaRecorder
+import android.media.MediaPlayer
+import java.io.File
 import android.content.Intent
 import android.net.Uri
 import android.graphics.BitmapFactory
@@ -12,6 +17,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -1563,6 +1570,43 @@ private fun SupportCenter(token:String,api:AdminApi) {
         } catch(e:Exception){error=e.message ?: "تعذر تنفيذ الإجراء"}
         finally {busy=false}
     }
+    var recorder by remember { mutableStateOf<MediaRecorder?>(null) }
+    var recording by remember { mutableStateOf(false) }
+    var audioFile by remember { mutableStateOf<File?>(null) }
+    fun beginAudioRecording() {
+        try {
+            val file=File(context.cacheDir,"aqari-support-"+System.currentTimeMillis()+".m4a")
+            val mediaRecorder=MediaRecorder()
+            mediaRecorder.setAudioSource(MediaRecorder.AudioSource.MIC)
+            mediaRecorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            mediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            mediaRecorder.setAudioEncodingBitRate(96000)
+            mediaRecorder.setAudioSamplingRate(44100)
+            mediaRecorder.setOutputFile(file.absolutePath)
+            mediaRecorder.prepare();mediaRecorder.start()
+            recorder=mediaRecorder;audioFile=file;recording=true;error=""
+        } catch(e:Exception) { recorder?.release();recorder=null;recording=false;error=e.message ?: "تعذر بدء التسجيل" }
+    }
+    val audioPermission=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if(granted) beginAudioRecording() else error="يلزم السماح باستخدام الميكروفون لتسجيل الرد الصوتي."
+    }
+    fun stopAndSendAudio() {
+        val file=audioFile;val activeRecorder=recorder
+        try { activeRecorder?.stop() } catch(e:Exception) { error="التسجيل قصير جداً أو تعذر حفظه." }
+        finally { activeRecorder?.release();recorder=null;recording=false }
+        if(file!=null&&file.exists()&&file.length()>0) scope.launch {
+            val thread=selected ?: return@launch
+            busy=true
+            try {
+                val media=JSONObject().put("type","audio").put("mime_type","audio/mp4").put("file_name","voice-note.m4a").put("data_base64",Base64.encodeToString(file.readBytes(),Base64.NO_WRAP))
+                api.request("/api/admin/support-chats/"+thread.optString("id")+"/media",token,"POST",JSONObject().put("media",media))
+                val result=api.request("/api/admin/support-chats/"+thread.optString("id")+"/messages",token)
+                messages=result.optJSONArray("messages") ?: JSONArray()
+                loadThreads()
+            } catch(e:Exception){error=e.message ?: "تعذر إرسال التسجيل"}
+            finally {busy=false;file.delete()}
+        }
+    }
     val imagePicker= rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if(uri!=null) scope.launch {
             val thread=selected ?: return@launch
@@ -1646,7 +1690,12 @@ private fun SupportCenter(token:String,api:AdminApi) {
                 if(chatStatus!="closed") {
                     OutlinedTextField(reply,{reply=it},modifier=Modifier.fillMaxWidth(),label={Text("اكتب ردك للمستخدم")},minLines=2,maxLines=4)
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick={imagePicker.launch("image/*")},enabled=!busy,modifier=Modifier.weight(1f)){Text("إرفاق صورة")}
+                        OutlinedButton(onClick={imagePicker.launch("image/*")},enabled=!busy&&!recording,modifier=Modifier.weight(1f)){Text("إرفاق صورة")}
+                        OutlinedButton(onClick={
+                            if(recording) stopAndSendAudio()
+                            else if(ContextCompat.checkSelfPermission(context,Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED) beginAudioRecording()
+                            else audioPermission.launch(Manifest.permission.RECORD_AUDIO)
+                        },enabled=!busy,modifier=Modifier.weight(1f)){Text(if(recording) "إيقاف وإرسال الصوت" else "تسجيل صوتي")}
                         Button(onClick={scope.launch{sendReply()}},enabled=!busy&&reply.isNotBlank(),modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Bg)){Text("إرسال الرد")}
                     }
                 } else Text("المحادثة مغلقة. أعد فتحها للرد.",color=Muted,fontSize=11.sp)
@@ -1680,7 +1729,7 @@ private fun SupportMessageBubble(message:JSONObject,token:String,api:AdminApi) {
             Text(if(admin) "إدارة عقاري AI" else "المستخدم",color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold)
             when(message.optString("message_type")) {
                 "image" -> SupportImageAttachment(message.optString("media_id"),token,api)
-                "audio" -> Text("تسجيل صوتي مرفق · "+message.optString("file_name",""),color=Color.White,fontSize=12.sp)
+                "audio" -> SupportAudioAttachment(message.optString("media_id"),token,api)
                 else -> Text(message.optString("message"),color=Color.White,fontSize=12.sp)
             }
             Text(message.optString("created_at"),color=Muted,fontSize=9.sp)
@@ -1699,6 +1748,36 @@ private fun SupportImageAttachment(id:String,token:String,api:AdminApi) {
     else Text(if(error) "تعذر تحميل الصورة المرفقة" else "جاري تحميل الصورة...",color=Muted,fontSize=10.sp)
 }
 
+
+
+@Composable
+private fun SupportAudioAttachment(id:String,token:String,api:AdminApi) {
+    val context=LocalContext.current
+    var player by remember(id) { mutableStateOf<MediaPlayer?>(null) }
+    var ready by remember(id) { mutableStateOf(false) }
+    var playing by remember(id) { mutableStateOf(false) }
+    var error by remember(id) { mutableStateOf(false) }
+    LaunchedEffect(id) {
+        if(id.isNotBlank()) try {
+            val bytes=api.requestBytes("/api/admin/support-chat/media/"+id,token)
+            val file=File(context.cacheDir,"aqari-audio-"+id+".m4a")
+            file.writeBytes(bytes)
+            val p=MediaPlayer()
+            p.setDataSource(file.absolutePath)
+            p.setOnPreparedListener { ready=true }
+            p.setOnCompletionListener { playing=false;p.seekTo(0) }
+            p.prepareAsync();player=p
+        } catch(e:Exception){error=true}
+    }
+    DisposableEffect(id) { onDispose { player?.release();player=null } }
+    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+        IconButton(enabled=ready,onClick={
+            val p=player ?: return@IconButton
+            if(p.isPlaying){p.pause();playing=false}else{p.start();playing=true}
+        }) { Icon(if(playing) Icons.Default.Pause else Icons.Default.PlayArrow,null,tint=Gold) }
+        Text(when { error->"تعذر تحميل التسجيل الصوتي";ready->"رسالة صوتية";else->"جاري تحميل التسجيل الصوتي..." },color=Color.White,fontSize=11.sp)
+    }
+}
 
 @Composable
 private fun EmployeeManager(employees:JSONArray,token:String,api:AdminApi,busy:Boolean,onRefresh:()->Unit) {
