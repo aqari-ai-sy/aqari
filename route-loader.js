@@ -1,6 +1,6 @@
 (function loadAqariRoute(){
  const basePath='/aqari/';
- const section=location.pathname.replace(/\\/+$/,'').split('/').pop();
+ const section=location.pathname.split('/').filter(Boolean).pop();
  if(!section||section==='aqari')return;
  location.replace(basePath+'?aqariPage='+encodeURIComponent(section));
 })();
