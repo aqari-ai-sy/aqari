@@ -1575,7 +1575,7 @@ private fun SupportCenter(token:String,api:AdminApi) {
             }
             Text("المحادثات غير المقروءة تظهر أولاً وفق ترتيب الخادم.",color=Muted,fontSize=10.sp)
             if(threads.length()==0&&!busy) Text("لا توجد محادثات ضمن هذا الاختيار.",color=Muted)
-            items(threads.length()) { i ->
+            for(i in 0 until threads.length()) {
                 val thread=threads.optJSONObject(i) ?: JSONObject()
                 Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Panel2),shape=RoundedCornerShape(13.dp),onClick={scope.launch{openThread(thread)}}) {
                     Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
@@ -1591,7 +1591,7 @@ private fun SupportCenter(token:String,api:AdminApi) {
             }
         } else {
             if(archives.length()==0&&!busy) Text("لا توجد محادثات مؤرشفة حتى الآن.",color=Muted)
-            items(archives.length()) { i ->
+            for(i in 0 until archives.length()) {
                 val archive=archives.optJSONObject(i) ?: JSONObject()
                 Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Panel2),shape=RoundedCornerShape(13.dp),onClick={
                     scope.launch {
@@ -1724,7 +1724,7 @@ private fun EmployeeManager(
     }
     EditorCard("حسابات الموظفين") {
         if(employees.length()==0) Text("لا توجد حسابات موظفين حتى الآن.",color=Muted)
-        items(employees.length()) { i ->
+        for(i in 0 until employees.length()) {
             val employee=employees.optJSONObject(i) ?: JSONObject()
             val id=employee.optString("id")
             val isActive=employee.optBoolean("is_active",true)
