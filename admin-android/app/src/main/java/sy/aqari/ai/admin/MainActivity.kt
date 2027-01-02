@@ -3,10 +3,17 @@ package sy.aqari.ai.admin
 import android.os.Bundle
 import android.content.Intent
 import android.net.Uri
+import android.graphics.BitmapFactory
+import android.util.Base64
+import android.content.ClipData
+import android.content.ClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,6 +26,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -94,6 +102,13 @@ private val sectionGroups = listOf(
 
 private class AdminApi {
     private val client = OkHttpClient.Builder().connectTimeout(25,TimeUnit.SECONDS).readTimeout(60,TimeUnit.SECONDS).writeTimeout(60,TimeUnit.SECONDS).build()
+    suspend fun requestBytes(path:String,token:String):ByteArray = withContext(Dispatchers.IO) {
+        val request=Request.Builder().url(API+path).header("Authorization","Bearer "+token).get().build()
+        client.newCall(request).execute().use { response ->
+            if(!response.isSuccessful) throw IllegalStateException("فشل تحميل المرفق ("+response.code+")")
+            response.body?.bytes() ?: ByteArray(0)
+        }
+    }
     suspend fun request(path:String, token:String, method:String="GET", body:JSONObject?=null):JSONObject = withContext(Dispatchers.IO) {
         val builder = Request.Builder().url(API + path).header("Accept","application/json")
         if (token.isNotBlank()) builder.header("Authorization","Bearer " + token)
@@ -547,7 +562,7 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
         if(loading) item { LoadingCard() }
         if(error.isNotBlank()) item { ErrorCard(error) { scope.launch { load() } } }
         if(notice.isNotBlank()) item { NoticeCard(notice) }
-        if(!loading && error.isBlank() && records.length()==0 && section.id !in setOf("banner","maintenance","claddingPrices","extras","ai","notifications","stats","coBroking","exchangeRateNotifications","supportChat","accountDowngradeRequests","contactLeads")) {
+        if(!loading && error.isBlank() && records.length()==0 && section.id !in setOf("banner","maintenance","claddingPrices","extras","ai","notifications","stats","coBroking","exchangeRateNotifications","supportChat","accountDowngradeRequests","contactLeads","employees")) {
             item { EmptyCard("لا توجد سجلات في هذا القسم حالياً.") }
         }
         if(section.id !in setOf("supportChat","accountDowngradeRequests")) {
@@ -1478,49 +1493,262 @@ private fun DowngradeRequestCard(request:JSONObject,busy:Boolean,onReview:(Strin
     }
 }
 
+
 @Composable
-private fun SupportThreadCard(thread:JSONObject,token:String,api:AdminApi) {
-    var open by remember { mutableStateOf(false) }
+private fun SupportCenter(token:String,api:AdminApi) {
+    val scope= rememberCoroutineScope()
+    val context= LocalContext.current
+    var tab by remember { mutableStateOf("current") }
+    var filter by remember { mutableStateOf("all") }
+    var threads by remember { mutableStateOf(JSONArray()) }
+    var archives by remember { mutableStateOf(JSONArray()) }
+    var selected by remember { mutableStateOf<JSONObject?>(null) }
+    var selectedArchive by remember { mutableStateOf<JSONObject?>(null) }
     var messages by remember { mutableStateOf(JSONArray()) }
     var reply by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    val scope= rememberCoroutineScope()
-    val id=thread.optString("id")
-    EditorCard(thread.optString("subject","محادثة دعم")+" · #"+id) {
-        Text(thread.optString("user_name","مستخدم")+" · "+thread.optString("user_phone"),color=Muted,fontSize=11.sp)
-        Text("الحالة: "+displayStatus(thread.optString("status")),color=Muted,fontSize=11.sp)
-        Text(thread.optString("last_message"),color=Color.White,fontSize=12.sp,maxLines=3)
-        Button(onClick={
-            open=true;busy=true;error=""
-            scope.launch { try { messages=api.request("/api/admin/support-chats/"+id+"/messages",token).optJSONArray("messages") ?: JSONArray() } catch(e:Exception){error=e.message.orEmpty()} finally{busy=false} }
-        },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Bg)){Text("فتح المحادثة")}
+    var chatStatus by remember { mutableStateOf("open") }
+    suspend fun loadThreads() {
+        busy=true;error=""
+        try { threads=api.request("/api/admin/support-chats?status="+filter,token).optJSONArray("threads") ?: JSONArray() }
+        catch(e:Exception){error=e.message ?: "تعذر تحميل المحادثات"}
+        finally { busy=false }
     }
-    if(open) AlertDialog(onDismissRequest={open=false},containerColor=Panel,title={Text(thread.optString("subject","محادثة الدعم"),color=Gold)},text={
-        Column(verticalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.heightIn(max=420.dp)) {
-            if(busy) CircularProgressIndicator(color=Gold)
-            if(error.isNotBlank()) Text(error,color=Red)
-            LazyColumn(Modifier.weight(1f,true),verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                items(messages.length()) { i ->
-                    val m=messages.optJSONObject(i) ?: JSONObject()
-                    Surface(color=if(m.optString("sender_role")=="admin") GoldDark else Panel2,shape=RoundedCornerShape(10.dp)) {
-                        Column(Modifier.fillMaxWidth().padding(9.dp)) {
-                            Text(m.optString("sender_role"),color=Gold,fontSize=9.sp)
-                            Text(m.optString("message"),color=Color.White,fontSize=12.sp)
+    suspend fun loadArchives() {
+        busy=true;error=""
+        try { archives=api.request("/api/admin/support-chat-archives",token).optJSONArray("archives") ?: JSONArray() }
+        catch(e:Exception){error=e.message ?: "تعذر تحميل الأرشيف"}
+        finally { busy=false }
+    }
+    suspend fun openThread(thread:JSONObject) {
+        selected=thread;busy=true;error=""
+        try {
+            val result=api.request("/api/admin/support-chats/"+thread.optString("id")+"/messages",token)
+            messages=result.optJSONArray("messages") ?: JSONArray()
+            chatStatus=result.optJSONObject("thread")?.optString("status","open") ?: thread.optString("status","open")
+        } catch(e:Exception){error=e.message ?: "تعذر فتح المحادثة"}
+        finally {busy=false}
+    }
+    suspend fun sendReply(status:String?=null) {
+        val thread=selected ?: return
+        if(reply.isBlank() && status==null) return
+        busy=true;error=""
+        try {
+            api.request("/api/admin/support-chats/"+thread.optString("id")+"/reply",token,"POST",JSONObject().put("message",reply.trim()).put("status",status?.let{org.json.JSONObject.wrap(it)} ?: JSONObject.NULL))
+            reply=""
+            val result=api.request("/api/admin/support-chats/"+thread.optString("id")+"/messages",token)
+            messages=result.optJSONArray("messages") ?: JSONArray()
+            chatStatus=result.optJSONObject("thread")?.optString("status",chatStatus) ?: chatStatus
+            loadThreads()
+        } catch(e:Exception){error=e.message ?: "تعذر تنفيذ الإجراء"}
+        finally {busy=false}
+    }
+    val imagePicker= rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if(uri!=null) scope.launch {
+            val thread=selected ?: return@launch
+            busy=true;error=""
+            try {
+                val bytes=context.contentResolver.openInputStream(uri)?.use{it.readBytes()} ?: throw IllegalStateException("تعذرت قراءة الصورة")
+                if(bytes.size>5*1024*1024) throw IllegalStateException("الحد الأقصى لحجم الصورة 5 ميغابايت")
+                val media=JSONObject().put("type","image").put("mime_type",context.contentResolver.getType(uri) ?: "image/jpeg").put("file_name","admin-image").put("data_base64",Base64.encodeToString(bytes,Base64.NO_WRAP))
+                api.request("/api/admin/support-chats/"+thread.optString("id")+"/media",token,"POST",JSONObject().put("media",media))
+                val result=api.request("/api/admin/support-chats/"+thread.optString("id")+"/messages",token)
+                messages=result.optJSONArray("messages") ?: JSONArray()
+                loadThreads()
+            } catch(e:Exception){error=e.message ?: "تعذر إرسال الصورة"}
+            finally {busy=false}
+        }
+    }
+    LaunchedEffect(Unit) { loadThreads() }
+    EditorCard("محادثات الدعم المباشر") {
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            Button(onClick={tab="current";scope.launch{loadThreads()}},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=if(tab=="current") Gold else Panel2,contentColor=if(tab=="current") Bg else Color.White)){Text("المحادثات الحالية")}
+            Button(onClick={tab="archive";scope.launch{loadArchives()}},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=if(tab=="archive") Gold else Panel2,contentColor=if(tab=="archive") Bg else Color.White)){Text("الأرشيف")}
+        }
+        if(tab=="current") {
+            Row(horizontalArrangement=Arrangement.spacedBy(6.dp),verticalAlignment=Alignment.CenterVertically) {
+                listOf("all" to "الكل","open" to "مفتوحة","closed" to "مغلقة").forEach { (value,label) ->
+                    FilterChip(selected=filter==value,onClick={filter=value;scope.launch{loadThreads()}},label={Text(label)})
+                }
+                IconButton(onClick={ { scope.launch{loadThreads()} } }) { Icon(Icons.Default.Refresh,null,tint=Gold) }
+            }
+            Text("المحادثات غير المقروءة تظهر أولاً وفق ترتيب الخادم.",color=Muted,fontSize=10.sp)
+            if(threads.length()==0&&!busy) Text("لا توجد محادثات ضمن هذا الاختيار.",color=Muted)
+            items(threads.length()) { i ->
+                val thread=threads.optJSONObject(i) ?: JSONObject()
+                Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Panel2),shape=RoundedCornerShape(13.dp),onClick={scope.launch{openThread(thread)}}) {
+                    Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                        Row(verticalAlignment=Alignment.CenterVertically) {
+                            Text(thread.optString("subject","محادثة دعم")+" · #"+thread.optString("id"),modifier=Modifier.weight(1f),color=Gold,fontWeight=FontWeight.Bold,fontSize=13.sp)
+                            StatusPill(if(thread.optBoolean("admin_unread")) "رسالة جديدة" else displayStatus(thread.optString("status")))
                         }
+                        Text(thread.optString("user_name","مستخدم")+" · "+thread.optString("user_phone"),color=Muted,fontSize=11.sp)
+                        Text(thread.optString("last_message","لا توجد معاينة"),color=Color.White,fontSize=12.sp,maxLines=2)
+                        Text(thread.optString("updated_at"),color=Muted,fontSize=9.sp)
                     }
                 }
             }
-            OutlinedTextField(reply,{reply=it},label={Text("اكتب الرد")},modifier=Modifier.fillMaxWidth())
+        } else {
+            if(archives.length()==0&&!busy) Text("لا توجد محادثات مؤرشفة حتى الآن.",color=Muted)
+            items(archives.length()) { i ->
+                val archive=archives.optJSONObject(i) ?: JSONObject()
+                Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Panel2),shape=RoundedCornerShape(13.dp),onClick={
+                    scope.launch {
+                        busy=true;error=""
+                        try { selectedArchive=api.request("/api/admin/support-chat-archives/"+archive.optString("id"),token).optJSONObject("archive") ?: JSONObject() }
+                        catch(e:Exception){error=e.message ?: "تعذر فتح الأرشيف"}
+                        finally{busy=false}
+                    }
+                }) {
+                    Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                        Text(archive.optString("subject","محادثة دعم")+" · #"+archive.optString("original_thread_id"),color=Gold,fontWeight=FontWeight.Bold)
+                        Text(archive.optString("user_name","مستخدم")+" · "+archive.optString("user_phone"),color=Muted,fontSize=11.sp)
+                        Text(archive.optString("last_message",""),color=Color.White,fontSize=12.sp,maxLines=2)
+                        Text("عدد الرسائل: "+archive.optString("message_count")+" · "+archive.optString("archived_at"),color=Muted,fontSize=9.sp)
+                    }
+                }
+            }
         }
-    },confirmButton={
-        TextButton(enabled=!busy&&reply.isNotBlank(),onClick={
-            val message=reply
-            busy=true
-            scope.launch { try { api.request("/api/admin/support-chats/"+id+"/reply",token,"POST",JSONObject().put("message",message).put("status",JSONObject.NULL));reply="";messages=api.request("/api/admin/support-chats/"+id+"/messages",token).optJSONArray("messages") ?: JSONArray() } catch(e:Exception){error=e.message.orEmpty()} finally{busy=false} }
-        }) { Text("إرسال الرد",color=Gold) }
-    },dismissButton={TextButton(onClick={open=false}){Text("إغلاق")}})
+        if(busy) LinearProgressIndicator(modifier=Modifier.fillMaxWidth(),color=Gold)
+        if(error.isNotBlank()) Text(error,color=Red,fontSize=11.sp)
+    }
+    if(selected!=null) {
+        val thread=selected!!
+        AlertDialog(onDismissRequest={selected=null},containerColor=Panel,title={Text(thread.optString("subject","محادثة الدعم")+" · #"+thread.optString("id"),color=Gold)},text={
+            Column(Modifier.heightIn(max=520.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text(thread.optString("user_name","مستخدم")+" · "+thread.optString("user_phone"),color=Muted,fontSize=10.sp)
+                LazyColumn(Modifier.weight(1f,true),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                    items(messages.length()) { i ->
+                        val message=messages.optJSONObject(i) ?: JSONObject()
+                        SupportMessageBubble(message,token,api)
+                    }
+                }
+                if(chatStatus!="closed") {
+                    OutlinedTextField(reply,{reply=it},modifier=Modifier.fillMaxWidth(),label={Text("اكتب ردك للمستخدم")},minLines=2,maxLines=4)
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick={imagePicker.launch("image/*")},enabled=!busy,modifier=Modifier.weight(1f)){Text("إرفاق صورة")}
+                        Button(onClick={ { scope.launch{sendReply()} } },enabled=!busy&&reply.isNotBlank(),modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Bg)){Text("إرسال الرد")}
+                    }
+                } else Text("المحادثة مغلقة. أعد فتحها للرد.",color=Muted,fontSize=11.sp)
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick={scope.launch{sendReply(if(chatStatus=="closed") "open" else "closed")}},enabled=!busy,modifier=Modifier.weight(1f)){Text(if(chatStatus=="closed") "إعادة فتح المحادثة" else "إغلاق المحادثة")}
+                    TextButton(onClick={selected=null}){Text("إغلاق البطاقة",color=Gold)}
+                }
+                if(error.isNotBlank()) Text(error,color=Red,fontSize=10.sp)
+            }
+        },confirmButton={})
+    }
+    if(selectedArchive!=null) {
+        val archive=selectedArchive!!
+        AlertDialog(onDismissRequest={selectedArchive=null},containerColor=Panel,title={Text(archive.optString("subject","محادثة مؤرشفة"),color=Gold)},text={
+            Column(Modifier.heightIn(max=500.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text("#"+archive.optString("original_thread_id")+" · "+archive.optString("user_name")+" · "+archive.optString("user_phone"),color=Muted,fontSize=10.sp)
+                val archivedMessages=archive.optJSONArray("messages") ?: JSONArray()
+                LazyColumn(Modifier.weight(1f,true),verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                    items(archivedMessages.length()) { i -> SupportMessageBubble(archivedMessages.optJSONObject(i) ?: JSONObject(),token,api) }
+                }
+            }
+        },confirmButton={TextButton(onClick={selectedArchive=null}){Text("إغلاق",color=Gold)}})
+    }
 }
+
+@Composable
+private fun SupportMessageBubble(message:JSONObject,token:String,api:AdminApi) {
+    val admin=message.optString("sender_role")=="admin"
+    Surface(color=if(admin) GoldDark else Panel2,shape=RoundedCornerShape(12.dp)) {
+        Column(Modifier.fillMaxWidth().padding(10.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+            Text(if(admin) "إدارة عقاري AI" else "المستخدم",color=Gold,fontSize=10.sp,fontWeight=FontWeight.Bold)
+            when(message.optString("message_type")) {
+                "image" -> SupportImageAttachment(message.optString("media_id"),token,api)
+                "audio" -> Text("تسجيل صوتي مرفق · "+message.optString("file_name",""),color=Color.White,fontSize=12.sp)
+                else -> Text(message.optString("message"),color=Color.White,fontSize=12.sp)
+            }
+            Text(message.optString("created_at"),color=Muted,fontSize=9.sp)
+        }
+    }
+}
+
+@Composable
+private fun SupportImageAttachment(id:String,token:String,api:AdminApi) {
+    var bitmap by remember(id) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    var error by remember(id) { mutableStateOf(false) }
+    LaunchedEffect(id) {
+        if(id.isNotBlank()) try { val bytes=api.requestBytes("/api/admin/support-chat/media/"+id,token);bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.size) } catch(_:Exception){error=true}
+    }
+    if(bitmap!=null) Image(bitmap!!.asImageBitmap(),contentDescription="صورة مرفقة",modifier=Modifier.fillMaxWidth().heightIn(max=220.dp))
+    else Text(if(error) "تعذر تحميل الصورة المرفقة" else "جاري تحميل الصورة...",color=Muted,fontSize=10.sp)
+}
+
+@Composable
+private fun EmployeeManager(
+    employees:JSONArray,busy:Boolean,
+    onCreate:(String,String,String,JSONObject)->Unit,
+    onUpdate:(String,String,JSONObject,Boolean,String)->Unit,
+    onDelete:(String)->Unit
+) {
+    var username by remember { mutableStateOf("") }
+    var displayName by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var editId by remember { mutableStateOf<String?>(null) }
+    var active by remember { mutableStateOf(true) }
+    var permissions by remember { mutableStateOf(JSONObject()) }
+    var notice by remember { mutableStateOf("") }
+    fun reset() { username="";displayName="";password="";editId=null;active=true;permissions=JSONObject();notice="" }
+    EditorCard(if(editId==null) "إنشاء حساب موظف" else "تعديل حساب الموظف") {
+        OutlinedTextField(username,{username=it},label={Text("اسم المستخدم")},singleLine=true,enabled=editId==null,modifier=Modifier.fillMaxWidth())
+        OutlinedTextField(displayName,{displayName=it},label={Text("اسم الموظف")},singleLine=true,modifier=Modifier.fillMaxWidth())
+        OutlinedTextField(password,{password=it},label={Text(if(editId==null) "كلمة المرور (10 أحرف على الأقل)" else "كلمة مرور جديدة (اختياري)")},singleLine=true,visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
+        Row(verticalAlignment=Alignment.CenterVertically) { Text("الحساب نشط",modifier=Modifier.weight(1f),color=Color.White);Switch(active,{active=it}) }
+        Text("الأقسام المسموحة",color=Gold,fontWeight=FontWeight.Bold,fontSize=12.sp)
+        sections.filter { it.id!="employees" }.forEach { section ->
+            val checked=permissions.optJSONObject(section.id)?.optBoolean("view",false) ?: false
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Checkbox(checked=checked,onCheckedChange={value ->
+                    val updated=JSONObject(permissions.toString())
+                    if(value) updated.put(section.id,JSONObject().put("view",true)) else updated.remove(section.id)
+                    permissions=updated
+                },colors=CheckboxDefaults.colors(checkedColor=Gold))
+                Text(section.title,color=Color.White,fontSize=12.sp)
+            }
+        }
+        if(notice.isNotBlank()) Text(notice,color=Red,fontSize=11.sp)
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            Button(onClick={
+                if(editId==null) onCreate(username.trim(),displayName.trim(),password,permissions)
+                else onUpdate(editId!!,displayName.trim(),permissions,active,password)
+                reset()
+            },enabled=!busy&&username.isNotBlank()&&displayName.isNotBlank()&&(if(editId==null) password.length>=10 else true),modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Bg)) { Text(if(editId==null) "إنشاء الموظف" else "حفظ التعديلات") }
+            OutlinedButton(onClick={reset()},enabled=!busy){Text("تفريغ")}
+        }
+    }
+    EditorCard("حسابات الموظفين") {
+        if(employees.length()==0) Text("لا توجد حسابات موظفين حتى الآن.",color=Muted)
+        items(employees.length()) { i ->
+            val employee=employees.optJSONObject(i) ?: JSONObject()
+            val id=employee.optString("id")
+            val isActive=employee.optBoolean("is_active",true)
+            Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Panel2),shape=RoundedCornerShape(12.dp)) {
+                Column(Modifier.padding(11.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Text(employee.optString("display_name",employee.optString("username")),modifier=Modifier.weight(1f),color=Gold,fontWeight=FontWeight.Bold)
+                        StatusPill(if(isActive) "نشط" else "موقوف")
+                    }
+                    Text("اسم الدخول: "+employee.optString("username")+" · الصلاحيات: "+(employee.optJSONObject("permissions")?.length() ?: 0),color=Muted,fontSize=10.sp)
+                    Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(onClick={
+                            username=employee.optString("username");displayName=employee.optString("display_name");password=""
+                            editId=id;active=isActive;permissions=JSONObject(employee.optJSONObject("permissions")?.toString() ?: "{}")
+                        },modifier=Modifier.weight(1f)){Text("تعديل الصلاحيات")}
+                        OutlinedButton(onClick={onUpdate(id,employee.optString("display_name"),employee.optJSONObject("permissions") ?: JSONObject(),!isActive,"")},modifier=Modifier.weight(1f)){Text(if(isActive) "إيقاف" else "تفعيل")}
+                        IconButton(onClick={onDelete(id)}){Icon(Icons.Default.Delete,null,tint=Red)}
+                    }
+                }
+            }
+        }
+    }
+}
+
 
 private fun defaultRecord(section:String):JSONObject = when(section) {
     "ads" -> JSONObject().put("tag","إعلان").put("title","").put("description","").put("image_url","").put("button_text","اعرف المزيد").put("target_url","https://").put("active",true).put("sort_order",0).put("duration_days",30)
