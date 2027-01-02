@@ -49,7 +49,7 @@ jobs:
               subprocess.run(['node', '--check', str(path)], check=True)
           print(f'Validated {len(admin_inline)} inline admin script(s).')
           import json
-          route_match = re.search(r'const aqariPageRoutes=(\\{.*?\\});', html)
+          route_match = re.search(r'const aqariPageRoutes=(\{.*?\});', html)
           if not route_match:
               raise SystemExit('AQARI route map not found')
           routes = json.loads(route_match.group(1))
