@@ -1337,7 +1337,7 @@ private fun EmployeeCreator(busy:Boolean,onCreate:(String,String,String,JSONObje
         OutlinedTextField(displayName,{displayName=it},label={Text("اسم الموظف")},singleLine=true,modifier=Modifier.fillMaxWidth())
         OutlinedTextField(password,{password=it},label={Text("كلمة المرور")},singleLine=true,visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
         Text("الأقسام المسموحة",color=Gold,fontWeight=FontWeight.Bold,fontSize=12.sp)
-        sections.forEach { section ->
+        sections.filter { it.id !in setOf("employees","coBroking") }.forEach { section ->
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Checkbox(checked=permissions[section.id] ?: false,onCheckedChange={permissions[section.id]=it})
                 Text(section.title,color=Color.White,fontSize=12.sp)
@@ -1348,7 +1348,7 @@ private fun EmployeeCreator(busy:Boolean,onCreate:(String,String,String,JSONObje
             permissions.forEach { (key,value)->if(value) map.put(key,JSONObject().put("view",true)) }
             onCreate(username.trim(),displayName.trim(),password,map)
             username="";displayName="";password="";permissions.clear()
-        },enabled=!busy&&username.isNotBlank()&&password.isNotBlank(),modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Bg)){Text("إنشاء حساب الموظف")}
+        },enabled=!busy&&username.isNotBlank()&&password.length>=10,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Bg)){Text("إنشاء حساب الموظف")}
     }
 }
 
