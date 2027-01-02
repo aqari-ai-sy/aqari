@@ -143,6 +143,7 @@ private fun AdminApp(initialToken:String, initialRememberMe:Boolean, saveToken:(
     var section by remember { mutableStateOf(sections.first()) }
     var refresh by remember { mutableIntStateOf(0) }
     var drawer by remember { mutableStateOf(false) }
+    var showAdminBell by remember { mutableStateOf(false) }
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     LaunchedEffect(drawer) { if (drawer) drawerState.open() else drawerState.close() }
     var username by remember { mutableStateOf("") }
@@ -235,7 +236,12 @@ private fun AdminApp(initialToken:String, initialRememberMe:Boolean, saveToken:(
                             Text("عقاري AI · إدارة الموقع",color=Muted,fontSize=10.sp)
                         }},
                         navigationIcon={IconButton(onClick={drawer=true}){Icon(Icons.Default.Menu,null,tint=Gold)}},
-                        actions={IconButton(onClick={refresh++}){Icon(Icons.Default.Refresh,null,tint=Gold)}},
+                        actions={
+                            Row(verticalAlignment=Alignment.CenterVertically) {
+                                IconButton(onClick={showAdminBell=true}) { Icon(Icons.Default.Notifications,null,tint=Gold) }
+                                IconButton(onClick={refresh++}){Icon(Icons.Default.Refresh,null,tint=Gold)}
+                            }
+                        },
                         colors=TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor=Panel)
                     )
                 }
@@ -245,7 +251,65 @@ private fun AdminApp(initialToken:String, initialRememberMe:Boolean, saveToken:(
                 }
             }
         }
+        if(showAdminBell) AdminBellDialog(token,api,onDismiss={showAdminBell=false},onNavigate={target ->
+            section=sections.firstOrNull { it.id==target } ?: section
+            showAdminBell=false
+            refresh++
+        })
     }
+}
+
+
+@Composable
+private fun AdminBellDialog(token:String,api:AdminApi,onDismiss:()->Unit,onNavigate:(String)->Unit) {
+    var notifications by remember { mutableStateOf(JSONArray()) }
+    var busy by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf("") }
+    val scope= rememberCoroutineScope()
+    suspend fun load() {
+        busy=true;error=""
+        try { notifications=api.request("/api/admin/event-notifications",token).optJSONArray("notifications") ?: JSONArray() }
+        catch(e:Exception) { error=e.message ?: "تعذر تحميل الإشعارات" }
+        finally { busy=false }
+    }
+    LaunchedEffect(Unit) { load() }
+    val unread=(0 until notifications.length()).count { !(notifications.optJSONObject(it)?.isNull("read_at") == false) && notifications.optJSONObject(it)?.opt("read_at")==JSONObject.NULL }
+    AlertDialog(
+        onDismissRequest=onDismiss,
+        containerColor=Panel,
+        title={Text("الوارد إلى الإدارة",color=Gold,fontWeight=FontWeight.Bold)},
+        text={
+            Column(verticalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.heightIn(max=520.dp)) {
+                Text("تنبيهات الطلبات والتواصل والأحداث الإدارية.",color=Muted,fontSize=11.sp)
+                if(busy) LinearProgressIndicator(color=Gold,modifier=Modifier.fillMaxWidth())
+                if(error.isNotBlank()) Text(error,color=Red,fontSize=11.sp)
+                if(!busy&&notifications.length()==0) Text("لا توجد إشعارات واردة حالياً.",color=Muted)
+                LazyColumn(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    items(notifications.length()) { i ->
+                        val n=notifications.optJSONObject(i) ?: JSONObject()
+                        val id=n.optString("id")
+                        val isRead=n.opt("read_at")!=null&&n.opt("read_at")!==JSONObject.NULL
+                        Card(colors=CardDefaults.cardColors(containerColor=Panel2),shape=RoundedCornerShape(12.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(11.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                                Text(n.optString("title","تنبيه إداري"),color=Gold,fontWeight=FontWeight.Bold,fontSize=13.sp)
+                                Text(n.optString("message"),color=Color.White,fontSize=12.sp)
+                                Text(if(isRead) "مقروء" else "غير مقروء",color=if(isRead) Muted else Gold,fontSize=10.sp)
+                                OutlinedButton(onClick={
+                                    scope.launch { try { if(!isRead) api.request("/api/admin/event-notifications/"+id+"/read",token,"POST",JSONObject());onNavigate(n.optString("target_page")) } catch(e:Exception){error=e.message.orEmpty()} }
+                                },modifier=Modifier.fillMaxWidth()) { Text("فتح القسم المرتبط") }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton={
+            TextButton(onClick={
+                scope.launch { try { api.request("/api/admin/event-notifications/read-all",token,"POST",JSONObject());load() } catch(e:Exception){error=e.message.orEmpty()} }
+            }) { Text("تحديد الكل كمقروء",color=Gold) }
+        },
+        dismissButton={TextButton(onClick=onDismiss){Text("إغلاق")}}
+    )
 }
 
 @Composable
