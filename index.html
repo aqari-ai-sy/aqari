@@ -935,7 +935,6 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
 <div id="accessGate" class="access-gate"><h2>استوديو الإعلان العقاري</h2><p id="accessMessage">جارٍ التحقق من صلاحية الحساب...</p><button class="primary" type="button" onclick="go('profile')">العودة إلى حسابي</button></div>
 <header id="studioHeader" hidden><div class="brand">AQARI AI <b>REAL ESTATE CREATIVE STUDIO</b></div><h1>استوديو الإعلان العقاري</h1><p>حوّل صور عقارك إلى إعلان فيديو أو سجّل إعلانك الصوتي — مجاناً ومن جهازك</p></header>
 <main id="studioMain" hidden>
-<main id="studioMain" hidden>
 <section class="panel">
 <h2>١. جهّز بيانات العقار</h2>
 <div class="section">
@@ -975,6 +974,10 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
 <div class="status" id="status" role="status">جاهز. أضف صور العقار ثم أنشئ إعلانك.</div><div class="meter"><span id="progress"></span></div>
 <div class="actions" style="margin-top:12px"><button class="secondary" id="download" disabled>⬇ تنزيل الفيديو</button><button class="secondary" id="downloadAudio" disabled>⬇ تنزيل الصوت</button></div>
 <p class="hint">ملاحظة تقنية: التصدير يتم محلياً بصيغة WebM بحسب دعم المتصفح. لا يتم رفع صورك أو تسجيلاتك إلى أي خادم. لا يتضمن النموذج توليد مشاهد ذكاء اصطناعي مدفوعة.</p>
+</section>
+<aside class="preview-wrap"><div class="panel"><span class="pill">معاينة مباشرة</span><div class="preview" id="preview"><div class="empty" id="empty">ستظهر معاينة إعلانك هنا<br>أضف صور العقار للبدء</div><canvas id="canvas" hidden></canvas></div><div class="status" id="previewInfo">قالب ذهبي فاخر · مناسب لإعلانات المكاتب العقارية</div></div></aside>
+</main>
+<footer id="studioFooter">AQARI AI · أداة مجانية ضمن منصة عقاري AI · تُضاف علامة مائية تلقائياً إلى كل فيديو</footer>
 </section>
 <aside class="preview-wrap"><div class="panel"><span class="pill">معاينة مباشرة</span><div class="preview" id="preview"><div class="empty" id="empty">ستظهر معاينة إعلانك هنا<br>أضف صور العقار للبدء</div><canvas id="canvas" hidden></canvas></div><div class="status" id="previewInfo">قالب ذهبي فاخر · مناسب لإعلانات المكاتب العقارية</div></div></aside>
 </main>
