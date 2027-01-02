@@ -2536,16 +2536,20 @@ async function ensureAdStudioMusicSchema(){
  return adStudioMusicSchemaReady;
 }
 app.get('/api/ad-studio/music',requireSession,requireBusinessAccount,async(_req,res)=>{
- try{const settings=await pool.query("SELECT setting_value FROM site_settings WHERE setting_key='ad_studio_settings'");if(settings.rows[0]?.setting_value?.enabled===false)return res.status(503).json({success:false,code:'AD_STUDIO_DISABLED',error:'استوديو الإعلان العقاري متوقف مؤقتاً من إدارة المنصة.'});await ensureAdStudioMusicSchema();const r=await pool.query('SELECT id,title,url FROM ad_studio_music_tracks WHERE enabled=TRUE ORDER BY sort_order ASC,created_at DESC');res.set('Cache-Control','no-store');res.json({success:true,tracks:r.rows});}
+ try{const settings=await pool.query("SELECT setting_value FROM site_settings WHERE setting_key='ad_studio_settings'");const studioMode=settings.rows[0]?.setting_value?.mode||(settings.rows[0]?.setting_value?.enabled===false?'disabled':'enabled');if(studioMode==='coming_soon')return res.status(503).json({success:false,code:'AD_STUDIO_COMING_SOON',error:'استوديو الإعلان العقاري قريباً على عقاري AI.'});if(studioMode!=='enabled')return res.status(503).json({success:false,code:'AD_STUDIO_DISABLED',error:'استوديو الإعلان العقاري متوقف مؤقتاً من إدارة المنصة.'});await ensureAdStudioMusicSchema();const r=await pool.query('SELECT id,title,url FROM ad_studio_music_tracks WHERE enabled=TRUE ORDER BY sort_order ASC,created_at DESC');res.set('Cache-Control','no-store');res.json({success:true,tracks:r.rows});}
  catch(error){console.error('Ad Studio Music Public Error:',error.message);res.status(503).json({error:'تعذر تحميل الموسيقى المقترحة حالياً.'});}
 });
+app.get('/api/ad-studio/status',async(_req,res)=>{
+ try{const r=await pool.query("SELECT setting_value FROM site_settings WHERE setting_key='ad_studio_settings'");const value=r.rows[0]?.setting_value||{};const mode=value.mode||(value.enabled===false?'disabled':'enabled');res.set('Cache-Control','no-store');res.json({success:true,mode:mode==='coming_soon'?'coming_soon':mode==='disabled'?'disabled':'enabled'});}
+ catch(error){console.error('Ad Studio Public Status Error:',error.message);res.status(503).json({success:false,error:'تعذر تحميل حالة الاستوديو.'});}
+});
 app.get('/api/admin/ad-studio/settings',requireAdmin,async(_req,res)=>{
- try{const r=await pool.query("SELECT setting_value FROM site_settings WHERE setting_key='ad_studio_settings'");const value=r.rows[0]?.setting_value||{};res.set('Cache-Control','no-store');res.json({success:true,enabled:value.enabled!==false});}
+ try{const r=await pool.query("SELECT setting_value FROM site_settings WHERE setting_key='ad_studio_settings'");const value=r.rows[0]?.setting_value||{};res.set('Cache-Control','no-store');res.json({success:true,enabled:value.enabled!==false,mode:value.mode||(value.enabled===false?'disabled':'enabled')});}
  catch(error){console.error('Admin Ad Studio Settings Read Error:',error.message);res.status(500).json({error:'تعذر تحميل إعدادات الاستوديو.'});}
 });
 app.post('/api/admin/ad-studio/settings',requireAdmin,async(req,res)=>{
- if(typeof req.body?.enabled!=='boolean')return res.status(400).json({error:'حدد حالة تشغيل الاستوديو.'});
- try{const value={enabled:req.body.enabled,updatedAt:new Date().toISOString()};await pool.query("INSERT INTO site_settings(setting_key,setting_value,updated_at) VALUES('ad_studio_settings',$1::jsonb,NOW()) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_at=NOW()",[JSON.stringify(value)]);res.set('Cache-Control','no-store');res.json({success:true,enabled:value.enabled});}
+ const mode=String(req.body?.mode|| (req.body?.enabled===true?'enabled':req.body?.enabled===false?'disabled':''));if(!['enabled','disabled','coming_soon'].includes(mode))return res.status(400).json({error:'اختر حالة صحيحة للاستوديو.'});
+ try{const value={mode,enabled:mode==='enabled',updatedAt:new Date().toISOString()};await pool.query("INSERT INTO site_settings(setting_key,setting_value,updated_at) VALUES('ad_studio_settings',$1::jsonb,NOW()) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_at=NOW()",[JSON.stringify(value)]);res.set('Cache-Control','no-store');res.json({success:true,enabled:value.enabled,mode:value.mode});}
  catch(error){console.error('Admin Ad Studio Settings Save Error:',error.message);res.status(500).json({error:'تعذر حفظ حالة الاستوديو.'});}
 });
 app.get('/api/admin/ad-studio/music',requireAdmin,async(_req,res)=>{
