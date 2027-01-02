@@ -1699,13 +1699,11 @@ private fun SupportImageAttachment(id:String,token:String,api:AdminApi) {
     else Text(if(error) "تعذر تحميل الصورة المرفقة" else "جاري تحميل الصورة...",color=Muted,fontSize=10.sp)
 }
 
+
 @Composable
-private fun EmployeeManager(
-    employees:JSONArray,busy:Boolean,
-    onCreate:(String,String,String,JSONObject)->Unit,
-    onUpdate:(String,String,JSONObject,Boolean,String)->Unit,
-    onDelete:(String)->Unit
-) {
+private fun EmployeeManager(employees:JSONArray,token:String,api:AdminApi,busy:Boolean,onRefresh:()->Unit) {
+    val scope= rememberCoroutineScope()
+    val context= LocalContext.current
     var username by remember { mutableStateOf("") }
     var displayName by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -1713,12 +1711,19 @@ private fun EmployeeManager(
     var active by remember { mutableStateOf(true) }
     var permissions by remember { mutableStateOf(JSONObject()) }
     var notice by remember { mutableStateOf("") }
+    var credentialText by remember { mutableStateOf("") }
+    var saving by remember { mutableStateOf(false) }
     fun reset() { username="";displayName="";password="";editId=null;active=true;permissions=JSONObject();notice="" }
+    fun copy(value:String) {
+        val clipboard=context.getSystemService(ClipboardManager::class.java)
+        clipboard?.setPrimaryClip(ClipData.newPlainText("بيانات موظف عقاري AI",value))
+        notice="تم نسخ البيانات."
+    }
     EditorCard(if(editId==null) "إنشاء حساب موظف" else "تعديل حساب الموظف") {
         OutlinedTextField(username,{username=it},label={Text("اسم المستخدم")},singleLine=true,enabled=editId==null,modifier=Modifier.fillMaxWidth())
         OutlinedTextField(displayName,{displayName=it},label={Text("اسم الموظف")},singleLine=true,modifier=Modifier.fillMaxWidth())
         OutlinedTextField(password,{password=it},label={Text(if(editId==null) "كلمة المرور (10 أحرف على الأقل)" else "كلمة مرور جديدة (اختياري)")},singleLine=true,visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
-        Row(verticalAlignment=Alignment.CenterVertically) { Text("الحساب نشط",modifier=Modifier.weight(1f),color=Color.White);Switch(active,{active=it}) }
+        if(editId!=null) Row(verticalAlignment=Alignment.CenterVertically) { Text("الحساب نشط",modifier=Modifier.weight(1f),color=Color.White);Switch(active,{active=it}) }
         Text("الأقسام المسموحة",color=Gold,fontWeight=FontWeight.Bold,fontSize=12.sp)
         sections.filter { it.id!="employees" && it.id!="coBroking" }.forEach { section ->
             val checked=permissions.optJSONObject(section.id)?.optBoolean("view",false) ?: false
@@ -1731,15 +1736,37 @@ private fun EmployeeManager(
                 Text(section.title,color=Color.White,fontSize=12.sp)
             }
         }
-        if(notice.isNotBlank()) Text(notice,color=Red,fontSize=11.sp)
+        if(notice.isNotBlank()) Text(notice,color=if(notice.startsWith("تم")) Green else Red,fontSize=11.sp)
         Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
             Button(onClick={
-                if(editId==null) onCreate(username.trim(),displayName.trim(),password,permissions)
-                else onUpdate(editId!!,displayName.trim(),permissions,active,password)
-                reset()
-            },enabled=!busy&&username.isNotBlank()&&displayName.isNotBlank()&&(if(editId==null) password.length>=10 else true),modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Bg)) { Text(if(editId==null) "إنشاء الموظف" else "حفظ التعديلات") }
-            OutlinedButton(onClick={reset()},enabled=!busy){Text("تفريغ")}
+                saving=true;notice=""
+                scope.launch {
+                    try {
+                        if(editId==null) {
+                            if(password.length<10) throw IllegalArgumentException("كلمة المرور يجب ألا تقل عن 10 أحرف.")
+                            api.request("/api/admin/employees",token,"POST",JSONObject().put("username",username.trim()).put("display_name",displayName.trim()).put("password",password).put("permissions",permissions))
+                            credentialText="اسم المستخدم: "+username.trim()+"\nكلمة المرور: "+password+"\nرابط الدخول: https://aqari-backend-b6sk.onrender.com/ops-room-7f2a9c"
+                            notice="تم إنشاء الحساب. انسخ بيانات الدخول واحتفظ بها."
+                        } else {
+                            val body=JSONObject().put("display_name",displayName.trim()).put("permissions",permissions).put("is_active",active)
+                            if(password.isNotBlank()) body.put("password",password)
+                            api.request("/api/admin/employees/"+editId,token,"PUT",body)
+                            notice="تم حفظ تعديلات الموظف."
+                        }
+                        reset();onRefresh()
+                    } catch(e:Exception) { notice=e.message ?: "تعذر حفظ الحساب" }
+                    finally { saving=false }
+                }
+            },enabled=!saving&&!busy&&username.isNotBlank()&&displayName.isNotBlank()&&(editId!=null||password.length>=10),modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Bg)) {
+                if(saving) CircularProgressIndicator(Modifier.size(16.dp),strokeWidth=2.dp,color=Bg) else Text(if(editId==null) "إنشاء الموظف" else "حفظ التعديلات")
+            }
+            OutlinedButton(onClick={reset()},enabled=!saving){Text("تفريغ")}
         }
+    }
+    if(credentialText.isNotBlank()) EditorCard("بيانات الحساب الجديد — احفظها الآن") {
+        Text(credentialText,color=Color.White,fontSize=12.sp)
+        Button(onClick={copy(credentialText)},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Bg)){Text("نسخ الحساب بالكامل")}
+        OutlinedButton(onClick={copy(username),modifier=Modifier.fillMaxWidth()){Text("نسخ اسم المستخدم")}
     }
     EditorCard("حسابات الموظفين") {
         if(employees.length()==0) Text("لا توجد حسابات موظفين حتى الآن.",color=Muted)
@@ -1759,8 +1786,14 @@ private fun EmployeeManager(
                             username=employee.optString("username");displayName=employee.optString("display_name");password=""
                             editId=id;active=isActive;permissions=JSONObject(employee.optJSONObject("permissions")?.toString() ?: "{}")
                         },modifier=Modifier.weight(1f)){Text("تعديل الصلاحيات")}
-                        OutlinedButton(onClick={onUpdate(id,employee.optString("display_name"),employee.optJSONObject("permissions") ?: JSONObject(),!isActive,"")},modifier=Modifier.weight(1f)){Text(if(isActive) "إيقاف" else "تفعيل")}
-                        IconButton(onClick={onDelete(id)}){Icon(Icons.Default.Delete,null,tint=Red)}
+                        OutlinedButton(onClick={scope.launch {
+                            try { api.request("/api/admin/employees/"+id,token,"PUT",JSONObject().put("display_name",employee.optString("display_name")).put("permissions",employee.optJSONObject("permissions") ?: JSONObject()).put("is_active",!isActive));onRefresh() }
+                            catch(e:Exception){notice=e.message ?: "تعذر تحديث الحالة"}
+                        }},modifier=Modifier.weight(1f)){Text(if(isActive) "إيقاف" else "تفعيل")}
+                        IconButton(onClick={scope.launch {
+                            try { api.request("/api/admin/employees/"+id,token,"DELETE");onRefresh() }
+                            catch(e:Exception){notice=e.message ?: "تعذر حذف الموظف"}
+                        }}){Icon(Icons.Default.Delete,null,tint=Red)}
                     }
                 }
             }
