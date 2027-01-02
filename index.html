@@ -876,7 +876,6 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
    <button data-page="adgen"><span class="ico">✎</span>كاتب الإعلانات</button>
    <button data-page="exchange"><span class="ico">＄</span>سعر الصرف</button>
    <button data-page="contract"><span class="ico">▤</span>مسودات العقود</button>
-   <button type="button" id="adStudioSidebarLink" onclick="window.location.href='./free-ad-studio/'"><span class="ico">🎬</span><span id="adStudioSidebarLabel">استوديو الإعلان العقاري</span><span id="adStudioComingSoonBadge" hidden style="margin-right:auto;padding:2px 7px;border:1px solid #b9954c;border-radius:20px;color:#e7c875;font-size:10px">قريباً</span></button>
    <button data-page="tools"><span class="ico">⚒</span>كل الأدوات</button>
   </div>
   <div class="nav-label">الدعم والمساعدة</div>
@@ -917,11 +916,25 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
      <button class="btn gold" type="button" onclick="go('myads')">أضف إعلانك ←</button>
     </div>
    </section>
+   <section class="panel" style="margin:22px 0;border-color:#80643b;background:linear-gradient(125deg,#211a10,#141518 62%,#101215)">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap">
+     <div style="display:flex;align-items:center;gap:14px;min-width:0"><div class="tool-icon" style="margin:0;width:52px;height:52px;font-size:25px">🎬</div><div><div class="eyebrow" style="margin:0 0 5px">AQARI AI · CREATIVE STUDIO</div><h3 style="margin:0 0 6px;color:var(--gold2)">استوديو الإعلان العقاري</h3><p class="muted" style="margin:0">حوّل صور عقارك إلى فيديو تسويقي احترافي يحمل علامة عقاري AI المائية.</p></div></div>
+     <button class="btn gold" type="button" onclick="go('adStudio')">افتح الاستوديو ←</button>
+    </div>
+   </section>
    <div class="section-head"><h3>كيف يساعدك عقاري AI؟</h3><span class="muted">مساحة عملك القانونية العقارية</span></div>
    <div class="tools-grid">
     <div class="tool-card"><div class="tool-icon">⚖</div><h4>فهم العقد العقاري</h4><p>بسّط صياغة العقد وافهم الالتزامات والحقوق قبل التوقيع.</p><button class="btn gold" onclick="quickAsk('ساعدني على فهم عقد بيع عقار وما البنود التي يجب الانتباه لها؟');go('chat')">ابدأ الاستشارة ←</button></div>
     <div class="tool-card"><div class="tool-icon">⌕</div><h4>مراجعة البنود والمخاطر</h4><p>اكتشف البنود الغامضة والنقاط التي تحتاج إلى تحقق قانوني.</p><button class="btn" onclick="quickAsk('ما البنود والمخاطر التي يجب مراجعتها في عقد بيع عقار؟');go('chat')">راجع البنود ←</button></div>
     <div class="tool-card"><div class="tool-icon">▤</div><h4>تجهيز مسودة عقد</h4><p>رتّب البيانات الأساسية في مسودة أولية قابلة للمراجعة.</p><button class="btn" onclick="go('contract')">افتح الأداة ←</button></div>
+   </div>
+  </section>
+  <section class="page" id="adStudio">
+   <div class="eyebrow">AQARI AI · CREATIVE STUDIO</div>
+   <h1 class="page-title">استوديو الإعلان العقاري</h1>
+   <p class="sub">مساحة إنشاء إعلاناتك العقارية ضمن الموقع الرسمي لعقاري AI.</p>
+   <div style="overflow:hidden;border:1px solid #4a3a22;border-radius:18px;background:#09090b;min-height:850px">
+    <iframe id="adStudioFrame" title="استوديو الإعلان العقاري" src="./free-ad-studio/" loading="lazy" style="display:block;width:100%;height:calc(100vh - 190px);min-height:850px;border:0;background:#09090b"></iframe>
    </div>
   </section>
   <section class="page aqari-advisor-page" id="chat">
@@ -1095,7 +1108,7 @@ html[data-theme="light"] #profile .profile-identity-cover{background:radial-grad
    <div class="tool-card"><div class="tool-icon">⇄</div><h4>مقارنة العقارات</h4><p>رتّب بيانات خيارين أو بندين وقارن الفروقات الأساسية بينهما.</p><button class="btn" onclick="go('compare')">افتح الأداة ←</button></div>
    <div class="tool-card"><div class="tool-icon">∑</div><h4>حاسبة الإكساء</h4><p>قدّر تكلفة الإكساء وفق المساحة والتكلفة.</p><button class="btn" onclick="go('calculator')">افتح الأداة ←</button></div>
    <div class="tool-card"><div class="tool-icon">✎</div><h4>كاتب الإعلانات</h4><p>جهّز نصاً تسويقياً لعقارك خلال ثوانٍ.</p><button class="btn" onclick="go('adgen')">افتح الأداة ←</button></div>
-<div class="tool-card"><div class="tool-icon">🎬</div><h4>استوديو الإعلان العقاري</h4><p>حوّل صور عقارك إلى فيديو تسويقي أو سجّل إعلانك الصوتي مجاناً، مع علامة عقاري AI المائية على كل فيديو.</p><button class="btn gold" type="button" onclick="window.location.href='./free-ad-studio/'">افتح الاستوديو ←</button></div>
+
       <div class="tool-card"><div class="tool-icon">＄</div><h4>سعر الصرف</h4><p>حوّل بين الدولار والليرة السورية وفق آخر سعر متاح من المصدر المرتبط.</p><button class="btn" onclick="go('exchange')">افتح الأداة ←</button></div>
    <div class="tool-card"><div class="tool-icon">✓</div><h4>قائمة فحص العقار</h4><p>نقاط مهمة قبل الشراء أو الاستئجار.</p><button class="btn" onclick="openModal('قائمة فحص العقار','افحص الملكية والطابو، سلامة البناء، التمديدات، الرطوبة، الخدمات، الجوار، والاتفاق المالي قبل توقيع أي عقد.')">افتح الأداة ←</button></div>
    <div class="tool-card"><div class="tool-icon">▤</div><h4>نموذج عقد مبدئي</h4><p>أنشئ مسودة أولية للبيانات الأساسية.</p><button class="btn" onclick="go('contract')">افتح الأداة ←</button></div>
