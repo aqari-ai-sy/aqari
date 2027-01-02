@@ -2606,14 +2606,14 @@ async function ensureAdStudioUsageSchema(){
   finished_at TIMESTAMPTZ,
   metadata JSONB NOT NULL DEFAULT '{}'::jsonb
  ); CREATE INDEX IF NOT EXISTS ad_studio_usage_owner_day_idx ON ad_studio_usage_events(owner_phone,usage_date);
- CREATE INDEX IF NOT EXISTS ad_studio_usage_created_idx ON ad_studio_usage_events(created_at DESC)`).catch(error=>{adStudioUsageSchemaReady=null;throw error;});
+ CREATE INDEX IF NOT EXISTS ad_studio_usage_created_idx ON ad_studio_usage_events(created_at DESC); CREATE TABLE IF NOT EXISTS ad_studio_user_limits(owner_phone TEXT PRIMARY KEY,daily_limit INTEGER CHECK(daily_limit IS NULL OR daily_limit BETWEEN 0 AND 100),is_blocked BOOLEAN NOT NULL DEFAULT FALSE,updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`).catch(error=>{adStudioUsageSchemaReady=null;throw error;});
  return adStudioUsageSchemaReady;
 }
 app.get('/api/ad-studio/usage/me',requireSession,requireBusinessAccount,async(req,res)=>{
  try{
   await ensureAdStudioUsageSchema();
   const settings=await pool.query("SELECT setting_value FROM site_settings WHERE setting_key='ad_studio_settings'");
-  const limit=Math.max(0,Math.min(100,Number(settings.rows[0]?.setting_value?.dailyLimit??3)||0));
+  const globalLimit=Math.max(0,Math.min(100,Number(settings.rows[0]?.setting_value?.dailyLimit??3)||0));const override=await pool.query('SELECT daily_limit,is_blocked FROM ad_studio_user_limits WHERE owner_phone=$1',[req.authPhone]);if(override.rows[0]?.is_blocked)return res.status(403).json({code:'AD_STUDIO_USER_BLOCKED',error:'تم إيقاف استخدام الاستوديو لهذا الحساب من الإدارة.'});const limit=override.rows[0]?.daily_limit==null?globalLimit:Number(override.rows[0].daily_limit);
   const q=await pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE action_type='video' AND status<>'failed')::int AS videos,COUNT(*) FILTER(WHERE action_type='audio')::int AS audio FROM ad_studio_usage_events WHERE owner_phone=$1 AND usage_date=CURRENT_DATE",[req.authPhone]);
   const used=q.rows[0].videos;
   res.set('Cache-Control','no-store');res.json({success:true,dailyLimit:limit,used,remaining:Math.max(0,limit-used),audioUses:q.rows[0].audio});
@@ -2630,7 +2630,7 @@ app.post('/api/ad-studio/usage/start',requireSession,requireBusinessAccount,asyn
   const settings=await client.query("SELECT setting_value FROM site_settings WHERE setting_key='ad_studio_settings'");
   const value=settings.rows[0]?.setting_value||{},mode=value.mode||(value.enabled===false?'disabled':'coming_soon');
   if(mode!=='enabled')return res.status(503).json({error:mode==='coming_soon'?'استوديو الإعلان العقاري قريباً.':'استوديو الإعلان العقاري متوقف مؤقتاً.'});
-  const limit=Math.max(0,Math.min(100,Number(value.dailyLimit??3)||0));
+  const globalLimit=Math.max(0,Math.min(100,Number(value.dailyLimit??3)||0));const override=await client.query('SELECT daily_limit,is_blocked FROM ad_studio_user_limits WHERE owner_phone=$1',[req.authPhone]);if(override.rows[0]?.is_blocked)return res.status(403).json({code:'AD_STUDIO_USER_BLOCKED',error:'تم إيقاف استخدام الاستوديو لهذا الحساب من الإدارة.'});const limit=override.rows[0]?.daily_limit==null?globalLimit:Number(override.rows[0].daily_limit);
   await client.query('BEGIN');
   await client.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext(CURRENT_DATE::text))',[String(req.authPhone)]);
   const count=await client.query("SELECT COUNT(*)::int AS used FROM ad_studio_usage_events WHERE owner_phone=$1 AND usage_date=CURRENT_DATE AND action_type='video' AND status<>'failed'",[req.authPhone]);
@@ -2652,11 +2652,17 @@ app.get('/api/admin/ad-studio/usage',requireAdmin,async(req,res)=>{
   await ensureAdStudioUsageSchema();
   const days=Math.max(1,Math.min(365,Math.floor(Number(req.query?.days)||30)));const settings=await pool.query("SELECT setting_value FROM site_settings WHERE setting_key='ad_studio_settings'");const dailyLimit=Math.max(0,Math.min(100,Number(settings.rows[0]?.setting_value?.dailyLimit??3)||0));
   const totals=await pool.query("SELECT COUNT(*) FILTER(WHERE action_type='video' AND status='completed')::int AS videos,COUNT(*) FILTER(WHERE action_type='video')::int AS video_attempts,COUNT(*) FILTER(WHERE action_type='audio' AND status='completed')::int AS audio,COUNT(*) FILTER(WHERE status='completed')::int AS completed,COUNT(*) FILTER(WHERE status='failed')::int AS failed,COUNT(DISTINCT owner_phone)::int AS users FROM ad_studio_usage_events WHERE created_at>=NOW()-($1::int * INTERVAL '1 day')",[days]);
-  const users=await pool.query("SELECT owner_phone,COUNT(*) FILTER(WHERE action_type='video' AND status='completed')::int AS videos,COUNT(*) FILTER(WHERE action_type='audio' AND status='completed')::int AS audio,COUNT(*)::int AS total,COUNT(*) FILTER(WHERE action_type='video' AND status<>'failed' AND usage_date=CURRENT_DATE)::int AS today_videos,MAX(created_at) AS last_used FROM ad_studio_usage_events WHERE created_at>=NOW()-($1::int * INTERVAL '1 day') GROUP BY owner_phone ORDER BY total DESC,last_used DESC LIMIT 500",[days]);
+  const users=await pool.query("SELECT e.owner_phone,COUNT(*) FILTER(WHERE e.action_type='video' AND e.status='completed')::int AS videos,COUNT(*) FILTER(WHERE e.action_type='audio' AND e.status='completed')::int AS audio,COUNT(*)::int AS total,COUNT(*) FILTER(WHERE e.action_type='video' AND e.status<>'failed' AND e.usage_date=CURRENT_DATE)::int AS today_videos,MAX(e.created_at) AS last_used,COALESCE(l.daily_limit,$2::int) AS effective_daily_limit,COALESCE(l.is_blocked,FALSE) AS is_blocked FROM ad_studio_usage_events e LEFT JOIN ad_studio_user_limits l ON l.owner_phone=e.owner_phone WHERE e.created_at>=NOW()-($1::int * INTERVAL '1 day') GROUP BY e.owner_phone,l.daily_limit,l.is_blocked ORDER BY total DESC,last_used DESC LIMIT 500",[days,dailyLimit]);
   const actions=await pool.query("SELECT action_type,video_ratio,status,metadata->>'propertyKind' AS property_kind,COUNT(*)::int AS uses FROM ad_studio_usage_events WHERE created_at>=NOW()-($1::int * INTERVAL '1 day') GROUP BY action_type,video_ratio,status,metadata->>'propertyKind' ORDER BY uses DESC",[days]);
   const musicUsage=await pool.query("SELECT COALESCE(NULLIF(metadata->>'musicTitle',''),CASE WHEN metadata->>'musicTrackId'='local' THEN 'موسيقى من جهاز المستخدم' ELSE 'بدون موسيقى / غير محدد' END) AS music_title,COUNT(*)::int AS uses FROM ad_studio_usage_events WHERE created_at>=NOW()-($1::int * INTERVAL '1 day') AND COALESCE(metadata->>'musicTrackId','')<>'' GROUP BY music_title ORDER BY uses DESC LIMIT 100",[days]);
-  res.set('Cache-Control','no-store');res.json({success:true,days,dailyLimit,totals:totals.rows[0],users:users.rows.map(user=>({...user,today_remaining:Math.max(0,dailyLimit-Number(user.today_videos||0))})),actions:actions.rows,musicUsage:musicUsage.rows});
+  res.set('Cache-Control','no-store');res.json({success:true,days,dailyLimit,totals:totals.rows[0],users:users.rows.map(user=>({...user,today_remaining:Math.max(0,Number(user.effective_daily_limit)-Number(user.today_videos||0))})),actions:actions.rows,musicUsage:musicUsage.rows});
  }catch(error){console.error('Admin Ad Studio Usage Error:',error.message);res.status(500).json({error:'تعذر تحميل إحصائيات الاستوديو.'});}
+});
+app.post('/api/admin/ad-studio/users/:phone/limits',requireAdmin,async(req,res)=>{
+ const phone=String(req.params.phone||'').trim();const raw=req.body?.dailyLimit;const dailyLimit=raw===null||raw===''?null:Number(raw);const isBlocked=req.body?.isBlocked===true;
+ if(phone.length<6||phone.length>40||(dailyLimit!==null&&(!Number.isInteger(dailyLimit)||dailyLimit<0||dailyLimit>100)))return res.status(400).json({error:'بيانات حد الاستخدام غير صالحة.'});
+ try{await ensureAdStudioUsageSchema();await pool.query('INSERT INTO ad_studio_user_limits(owner_phone,daily_limit,is_blocked,updated_at) VALUES($1,$2,$3,NOW()) ON CONFLICT(owner_phone) DO UPDATE SET daily_limit=EXCLUDED.daily_limit,is_blocked=EXCLUDED.is_blocked,updated_at=NOW()',[phone,dailyLimit,isBlocked]);res.json({success:true,dailyLimit,isBlocked});}
+ catch(error){console.error('Admin Ad Studio User Limit Save Error:',error.message);res.status(500).json({error:'تعذر حفظ إعدادات المستخدم.'});}
 });
 app.get('/api/music/:id',async(req,res)=>{
  if(!/^[0-9a-f-]{36}$/i.test(String(req.params.id||'')))return res.status(400).end();
