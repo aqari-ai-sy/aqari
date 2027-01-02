@@ -1085,7 +1085,7 @@ async function loadAdStudioUsage(){
   const musicHost=$('adStudioUsageMusic');musicHost.replaceChildren();if(!(d.musicUsage||[]).length)musicHost.textContent='لا توجد بيانات موسيقى مسجلة خلال هذه الفترة.';else (d.musicUsage||[]).forEach(item=>{const line=el('div','item');line.textContent=(item.music_title||'موسيقى غير معروفة')+' · '+item.uses+' استخدام';musicHost.append(line);});
   host.replaceChildren();
   if(!(d.users||[]).length){host.textContent='لا توجد حسابات استخدمت الاستوديو خلال هذه الفترة.';return;}
-  (d.users||[]).forEach(item=>{const row=el('div','item');const last=item.last_used?new Date(item.last_used).toLocaleString('ar-SY'):'—';row.textContent='الحساب: '+item.owner_phone+' | فيديوهات: '+item.videos+' | صوتيات: '+item.audio+' | الإجمالي: '+item.total+' | آخر استخدام: '+last;host.append(row);});
+  (d.users||[]).forEach(item=>{const row=el('div','item');const last=item.last_used?new Date(item.last_used).toLocaleString('ar-SY'):'—';row.textContent='الحساب: '+item.owner_phone+' | فيديوهات مكتملة: '+item.videos+' | صوتيات مكتملة: '+item.audio+' | استخدامات اليوم: '+item.today_videos+' من '+d.dailyLimit+' | المتبقي اليوم: '+item.today_remaining+' | إجمالي العمليات: '+item.total+' | آخر استخدام: '+last;host.append(row);});
  }catch(e){host.textContent=e.message;notice('adStudioUsageNotice',e.message,true);}
 }
 $('refreshAdStudioUsageBtn').onclick=loadAdStudioUsage;
