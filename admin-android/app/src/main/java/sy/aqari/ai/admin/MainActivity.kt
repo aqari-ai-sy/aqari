@@ -1652,7 +1652,7 @@ private fun SupportCenter(token:String,api:AdminApi) {
             if(threads.length()==0&&!busy) Text("لا توجد محادثات ضمن هذا الاختيار.",color=Muted)
             for(i in 0 until threads.length()) {
                 val thread=threads.optJSONObject(i) ?: JSONObject()
-                Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Panel2),shape=RoundedCornerShape(13.dp),onClick={scope.launch{openThread(thread)}}) {
+                Card(onClick={scope.launch{openThread(thread)}},modifier=Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Panel2),shape=RoundedCornerShape(13.dp)) {
                     Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                         Row(verticalAlignment=Alignment.CenterVertically) {
                             Text(thread.optString("subject","محادثة دعم")+" · #"+thread.optString("id"),modifier=Modifier.weight(1f),color=Gold,fontWeight=FontWeight.Bold,fontSize=13.sp)
@@ -1668,14 +1668,14 @@ private fun SupportCenter(token:String,api:AdminApi) {
             if(archives.length()==0&&!busy) Text("لا توجد محادثات مؤرشفة حتى الآن.",color=Muted)
             for(i in 0 until archives.length()) {
                 val archive=archives.optJSONObject(i) ?: JSONObject()
-                Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Panel2),shape=RoundedCornerShape(13.dp),onClick={
+                Card(onClick={
                     scope.launch {
                         busy=true;error=""
                         try { selectedArchive=api.request("/api/admin/support-chat-archives/"+archive.optString("id"),token).optJSONObject("archive") ?: JSONObject() }
                         catch(e:Exception){error=e.message ?: "تعذر فتح الأرشيف"}
                         finally{busy=false}
                     }
-                }) {
+                },modifier=Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Panel2),shape=RoundedCornerShape(13.dp)) {
                     Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                         Text(archive.optString("subject","محادثة دعم")+" · #"+archive.optString("original_thread_id"),color=Gold,fontWeight=FontWeight.Bold)
                         Text(archive.optString("user_name","مستخدم")+" · "+archive.optString("user_phone"),color=Muted,fontSize=11.sp)
