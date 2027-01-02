@@ -1,6 +1,5 @@
-(async function loadAqariRoute(){
- const loading=document.querySelector('body main');
- if(loading)loading.textContent='جارٍ تحميل القسم…';
+(function loadAqariRoute(){
+ const basePath='/aqari/';
  const showError=message=>{
   document.body.innerHTML='';
   const box=document.createElement('main');
@@ -8,16 +7,22 @@
   box.textContent=message;
   document.body.append(box);
  };
- try{
-  const response=await fetch('/aqari/index.html',{cache:'no-store'});
-  if(!response.ok)throw new Error('HTTP '+response.status);
-  let html=await response.text();
-  if(!/<base\b/i.test(html))html=html.replace(/<head(\s[^>]*)?>/i,head=>head+'<base href="/aqari/">');
-  if(!/<base\b/i.test(html))throw new Error('تعذر ضبط المسار الأساسي لملفات الموقع.');
-  document.open();
-  document.write(html);
-  document.close();
- }catch(error){
-  showError('تعذر تحميل القسم حالياً. أعد المحاولة بعد قليل. '+(error.message||''));
- }
+ const loading=document.querySelector('body main');
+ if(loading)loading.textContent='جارٍ تحميل القسم…';
+ (async()=>{
+  try{
+   const indexUrl=new URL('index.html',new URL(basePath,location.origin)).href;
+   const response=await fetch(indexUrl,{cache:'no-store',credentials:'same-origin'});
+   if(!response.ok)throw new Error('HTTP '+response.status);
+   let html=await response.text();
+   if(!/<head\b[^>]*>/i.test(html))throw new Error('ملف الصفحة الرئيسية لا يحتوي على head صالح.');
+   html=html.replace(/<base\b[^>]*>/gi,'');
+   html=html.replace(/<head\b[^>]*>/i,head=>head+'\n<base href="'+basePath+'">');
+   document.open();
+   document.write(html);
+   document.close();
+  }catch(error){
+   showError('تعذر تحميل القسم حالياً. أعد المحاولة بعد قليل. '+(error&&error.message?error.message:''));
+  }
+ })();
 })();
