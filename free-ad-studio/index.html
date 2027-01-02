@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0b0d"><title>استوديو الإعلان العقاري | AQARI AI</title>
+<style>
+:root{--bg:#09090b;--panel:#141417;--panel2:#1b1b20;--gold:#d6b45d;--gold2:#f1d58b;--muted:#a6a3a0;--line:#302b20;--white:#f7f4ed;--green:#7bc7a0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#302611 0,transparent 42%),var(--bg);color:var(--white);font-family:Tahoma,Arial,sans-serif;min-height:100vh}
+header{padding:24px 18px 18px;text-align:center;border-bottom:1px solid #29251d} .brand{font-size:12px;letter-spacing:4px;color:var(--gold);font-weight:bold}.brand b{font-size:23px;letter-spacing:2px;display:block;margin-top:7px;color:var(--white)}header h1{font-size:clamp(22px,4vw,34px);margin:15px 0 7px}header p{margin:0;color:var(--muted);font-size:13px}
+main{max-width:1040px;margin:24px auto;padding:0 15px 55px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);gap:18px}.panel{background:linear-gradient(145deg,#17171b,#101013);border:1px solid var(--line);border-radius:18px;padding:19px;box-shadow:0 14px 45px #0005}.panel h2{font-size:17px;margin:0 0 16px;color:var(--gold2)}.section{margin-bottom:18px}.section:last-child{margin-bottom:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.field{display:flex;flex-direction:column;gap:7px;margin-bottom:11px}.field label,.small-label{font-size:12px;color:#c9c3b8}.field input,.field textarea,.field select{width:100%;border:1px solid #39352d;border-radius:10px;background:#0d0d10;color:white;padding:12px;font:inherit;font-size:13px;outline:none}.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--gold)}.field textarea{resize:vertical;min-height:74px}.upload{border:1px dashed #76623a;background:#17150f;border-radius:13px;padding:17px;text-align:center;cursor:pointer;color:var(--gold2);font-size:13px}.upload input{display:none}.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.thumbs img{width:68px;height:68px;object-fit:cover;border-radius:9px;border:1px solid #4a402b}.seg{display:flex;gap:7px;flex-wrap:wrap}.seg button,.secondary{background:#222126;border:1px solid #39343a;color:#ddd;border-radius:9px;padding:10px 12px;cursor:pointer;font:inherit;font-size:12px}.seg button.active{border-color:var(--gold);background:#302716;color:var(--gold2)}button:disabled{opacity:.45;cursor:not-allowed}.primary{width:100%;border:0;border-radius:11px;padding:14px;background:linear-gradient(100deg,#a98536,#f0d487);color:#17130a;font-weight:bold;font-size:14px;cursor:pointer}.primary:hover{filter:brightness(1.08)}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}.preview-wrap{position:sticky;top:14px;align-self:start}.preview{background:#050506;border:1px solid #39332a;border-radius:15px;overflow:hidden;aspect-ratio:9/16;max-height:520px;display:grid;place-items:center;position:relative}.preview canvas{width:100%;height:100%;object-fit:contain}.empty{color:#817d75;text-align:center;padding:20px;font-size:13px;line-height:1.9}.status{margin-top:12px;padding:11px;border-radius:10px;background:#1b1a17;color:#c9bd9d;font-size:12px;line-height:1.7}.status.good{color:var(--green)}.status.error{color:#ff9a9a}.hint{font-size:11px;color:#928d84;line-height:1.7;margin-top:8px}.recording{color:#ff8d8d}.meter{height:4px;background:#2a2824;border-radius:9px;overflow:hidden;margin-top:10px}.meter span{display:block;height:100%;width:0;background:var(--gold);transition:width .2s}.pill{display:inline-block;padding:5px 8px;border-radius:30px;background:#272216;color:var(--gold2);font-size:10px;margin-bottom:10px}
+footer{text-align:center;color:#716c63;font-size:11px;padding:18px;border-top:1px solid #25231f}
+@media(max-width:760px){main{grid-template-columns:1fr}.preview-wrap{position:static;grid-row:1}.preview{max-height:420px;max-width:250px;margin:auto}.panel{padding:15px}.grid{gap:8px}}
+</style></head>
+<body>
+<header><div class="brand">AQARI AI <b>REAL ESTATE CREATIVE STUDIO</b></div><h1>استوديو الإعلان العقاري</h1><p>حوّل صور عقارك إلى إعلان فيديو أو سجّل إعلانك الصوتي — مجاناً ومن جهازك</p></header>
+<main>
+<section class="panel">
+<h2>١. جهّز بيانات العقار</h2>
+<div class="section">
+<label class="upload" for="photos">＋ أضف صور العقار (يمكن اختيار عدة صور)<input id="photos" type="file" accept="image/*" multiple></label><div class="thumbs" id="thumbs"></div>
+</div>
+<div class="grid">
+<div class="field"><label for="title">عنوان الإعلان</label><input id="title" maxlength="55" placeholder="فيلا فاخرة للبيع"></div>
+<div class="field"><label for="kind">نوع العقار</label><select id="kind"><option>شقة سكنية</option><option>فيلا</option><option>أرض</option><option>محل تجاري</option><option>مكتب</option><option>مزرعة</option><option>عقار للإيجار</option></select></div>
+<div class="field"><label for="location">الموقع</label><input id="location" maxlength="55" placeholder="حماة - حي ..."></div>
+<div class="field"><label for="area">المساحة</label><input id="area" maxlength="25" placeholder="١٥٠ م²"></div>
+<div class="field"><label for="price">السعر (اختياري)</label><input id="price" maxlength="35" placeholder="يُحدد عند التواصل"></div>
+<div class="field"><label for="contact">رقم التواصل (اختياري)</label><input id="contact" maxlength="25" placeholder="+963..."></div>
+</div>
+<div class="field"><label for="details">أبرز المواصفات</label><textarea id="details" maxlength="220" placeholder="إطلالة مميزة، إكساء ممتاز، طابق ثالث..."></textarea></div>
+<div class="section"><div class="small-label" style="margin-bottom:9px">٢. اختر نوع الإعلان</div><div class="seg" id="mode"><button class="active" data-mode="video">🎬 فيديو عقاري</button><button data-mode="audio">🎙️ إعلان صوتي</button></div></div>
+<div class="section" id="videoOptions"><div class="small-label" style="margin-bottom:9px">مقاس الفيديو</div><div class="seg" id="ratio"><button class="active" data-ratio="9:16">عمودي · Reels</button><button data-ratio="16:9">أفقي · YouTube</button><button data-ratio="1:1">مربع</button></div></div>
+<div class="section" id="voiceSection">
+<div class="small-label" style="margin-bottom:9px">٣. سجّل التعليق الصوتي بنفسك</div>
+<div class="actions"><button class="secondary" id="record">● ابدأ التسجيل</button><button class="secondary" id="stop" disabled>إيقاف التسجيل</button><button class="secondary" id="playVoice" disabled>▶ استمع</button></div>
+<audio id="voicePreview" controls style="width:100%;margin-top:10px;display:none"></audio>
+<div class="hint">التسجيل اختياري للفيديو، ومطلوب لإنشاء ملف إعلان صوتي. التسجيل يبقى على جهازك.</div>
+</div>
+<div class="section"><div class="small-label" style="margin-bottom:9px">موسيقى خلفية (اختياري)</div><div class="field"><input id="music" type="file" accept="audio/*"></div><div class="hint">استخدم موسيقى تملك حق استخدامها. يمكنك أيضاً إنشاء الإعلان دون موسيقى.</div></div>
+<div class="actions"><button class="primary" id="generate">إنشاء الفيديو الآن</button></div>
+<div class="status" id="status" role="status">جاهز. أضف صور العقار ثم أنشئ إعلانك.</div><div class="meter"><span id="progress"></span></div>
+<div class="actions" style="margin-top:12px"><button class="secondary" id="download" disabled>⬇ تنزيل الفيديو</button><button class="secondary" id="downloadAudio" disabled>⬇ تنزيل الصوت</button></div>
+<p class="hint">ملاحظة تقنية: التصدير يتم محلياً بصيغة WebM بحسب دعم المتصفح. لا يتم رفع صورك أو تسجيلاتك إلى أي خادم. لا يتضمن النموذج توليد مشاهد ذكاء اصطناعي مدفوعة.</p>
+</section>
+<aside class="preview-wrap"><div class="panel"><span class="pill">معاينة مباشرة</span><div class="preview" id="preview"><div class="empty" id="empty">ستظهر معاينة إعلانك هنا<br>أضف صور العقار للبدء</div><canvas id="canvas" hidden></canvas></div><div class="status" id="previewInfo">قالب ذهبي فاخر · مناسب لإعلانات المكاتب العقارية</div></div></aside>
+</main>
+<footer>AQARI AI · نموذج تجريبي مستقل — لا يرتبط ببيانات المنصة أو حساباتها</footer>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const canvas=$('canvas'),ctx=canvas.getContext('2d');
+let images=[],mode='video',ratio='9:16',voiceBlob=null,voiceUrl='',musicUrl='',recorder=null,chunks=[],videoBlob=null,audioBlob=null,recordedUrl='',audioContext=null;
+const setStatus=(msg,type='')=>{$('status').textContent=msg;$('status').className='status '+type};
+const setProgress=n=>$('progress').style.width=Math.max(0,Math.min(100,n))+'%';
+function dimensions(){return ratio==='16:9'?[1280,720]:ratio==='1:1'?[1080,1080]:[720,1280]}
+function fitCanvas(){const [w,h]=dimensions();canvas.width=w;canvas.height=h;$('preview').style.aspectRatio=w+'/'+h}
+function drawCover(img,x,y,w,h,zoom=1){const scale=Math.max(w/img.width,h/img.height)*zoom,sw=w/scale,sh=h/scale,sx=(img.width-sw)/2,sy=(img.height-sh)/2;ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h)}
+function drawScene(index,elapsed=0){const W=canvas.width,H=canvas.height;ctx.fillStyle='#09090b';ctx.fillRect(0,0,W,H);if(!images.length)return;const img=images[index%images.length];drawCover(img,0,0,W,H,1.04+Math.min(.08,elapsed*.012));let g=ctx.createLinearGradient(0,H*.35,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.42,'rgba(0,0,0,.36)');g.addColorStop(1,'rgba(0,0,0,.92)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+const pad=W*.075;ctx.fillStyle='#e4c36f';ctx.font='bold '+Math.round(W*.035)+'px Arial';ctx.textAlign='right';ctx.fillText('AQARI AI',W-pad,H*.11);
+ctx.fillStyle='#fff';ctx.font='bold '+Math.round(W*.066)+'px Tahoma,Arial';wrapText(($('title').value||'عقار مميز للبيع'),W-pad,H*.70,W-pad*2,Math.round(W*.083));
+ctx.fillStyle='#e8cd8a';ctx.font='bold '+Math.round(W*.039)+'px Tahoma,Arial';let y=H*.82;const meta=[$('location').value,$('area').value,$('price').value].filter(Boolean).join('  •  ');wrapText(meta,W-pad,y,W-pad*2,Math.round(W*.05));
+ctx.fillStyle='rgba(255,255,255,.88)';ctx.font=Math.round(W*.028)+'px Tahoma,Arial';ctx.fillText('للتفاصيل والاستفسار تواصل معنا',W-pad,H*.94);
+ctx.strokeStyle='rgba(220,184,95,.85)';ctx.lineWidth=Math.max(2,W*.003);ctx.strokeRect(pad*.55,pad*.55,W-pad*1.1,H-pad*1.1)}
+function wrapText(text,x,y,maxWidth,lineHeight){const words=(text||'').split(' ');let line='';for(let n=0;n<words.length;n++){let test=line+words[n]+' ';if(ctx.measureText(test).width>maxWidth&&n>0){ctx.fillText(line,x,y);line=words[n]+' ';y+=lineHeight}else line=test}ctx.fillText(line,x,y)}
+function refreshPreview(){fitCanvas();if(images.length){$('empty').hidden=true;canvas.hidden=false;drawScene(0)}else{$('empty').hidden=false;canvas.hidden=true}}
+$('photos').addEventListener('change',e=>{images.forEach(i=>URL.revokeObjectURL(i.url));images=[];const files=[...e.target.files].filter(f=>f.type.startsWith('image/')).slice(0,12);files.forEach(file=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>refreshPreview();img.src=url;images.push({img,url})});$('thumbs').innerHTML='';images.forEach(({url})=>{const im=document.createElement('img');im.src=url;$('thumbs').append(im)});setStatus('تم تحميل '+images.length+' صورة.');refreshPreview()});
+['title','location','area','price'].forEach(id=>$(id).addEventListener('input',()=>{if(images.length)drawScene(0)}));
+$('mode').addEventListener('click',e=>{const b=e.target.closest('button[data-mode]');if(!b)return;mode=b.dataset.mode;document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('active',x===b));$('videoOptions').hidden=mode==='audio';$('voiceSection').querySelector('.small-label').textContent=mode==='audio'?'سجّل نص الإعلان الصوتي':'٣. سجّل التعليق الصوتي بنفسك';$('generate').textContent=mode==='audio'?'إنشاء الإعلان الصوتي':'إنشاء الفيديو الآن';$('download').disabled=!videoBlob;$('downloadAudio').disabled=!audioBlob});
+$('ratio').addEventListener('click',e=>{const b=e.target.closest('button[data-ratio]');if(!b)return;ratio=b.dataset.ratio;document.querySelectorAll('#ratio button').forEach(x=>x.classList.toggle('active',x===b));refreshPreview()});
+$('record').onclick=async()=>{try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];recorder=new MediaRecorder(stream);recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=()=>{voiceBlob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=URL.createObjectURL(voiceBlob);$('voicePreview').src=voiceUrl;$('voicePreview').style.display='block';$('playVoice').disabled=false;stream.getTracks().forEach(t=>t.stop());setStatus('تم حفظ التسجيل الصوتي على جهازك.','good')};recorder.start();$('record').disabled=true;$('stop').disabled=false;setStatus('جارٍ التسجيل... تحدث بوضوح.','recording')}catch(e){setStatus('تعذّر الوصول إلى الميكروفون. اسمح بإذن الميكروفون واستخدم اتصالاً آمناً HTTPS.','error')}};
+$('stop').onclick=()=>{if(recorder&&recorder.state==='recording'){recorder.stop();$('record').disabled=false;$('stop').disabled=true}};
+$('playVoice').onclick=()=>{$('voicePreview').play()};
+$('music').onchange=e=>{if(musicUrl)URL.revokeObjectURL(musicUrl);musicUrl=e.target.files[0]?URL.createObjectURL(e.target.files[0]):''};
+async function makeAudio(){if(!voiceBlob)throw Error('سجّل التعليق الصوتي أولاً لإنشاء ملف صوتي.');audioBlob=voiceBlob;const url=URL.createObjectURL(audioBlob);$('downloadAudio').onclick=()=>downloadBlob(url,'aqari-real-estate-ad-audio.webm');$('downloadAudio').disabled=false;setStatus('تم تجهيز الإعلان الصوتي. اضغط تنزيل الصوت.','good')}
+function downloadBlob(url,name){const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove()}
+async function makeVideo(){if(!images.length)throw Error('أضف صورة واحدة على الأقل للعقار.');fitCanvas();const stream=canvas.captureStream(30);let audioDest=null,mediaEls=[];try{audioContext=new(window.AudioContext||window.webkitAudioContext)();audioDest=audioContext.createMediaStreamDestination();if(voiceUrl){const v=new Audio(voiceUrl);v.crossOrigin='anonymous';v.loop=false;const src=audioContext.createMediaElementSource(v);src.connect(audioDest);mediaEls.push({el:v,src})}if(musicUrl){const m=new Audio(musicUrl);m.loop=true;const src=audioContext.createMediaElementSource(m);src.connect(audioDest);mediaEls.push({el:m,src})}if(audioDest)audioDest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));await audioContext.resume()}catch(e){}
+const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!mime)throw Error('متصفحك لا يدعم تسجيل الفيديو WebM. جرّب Chrome.');chunks=[];const mr=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000});mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};const done=new Promise(resolve=>mr.onstop=resolve);mr.start();mediaEls.forEach(x=>x.el.play().catch(()=>{}));const duration=Math.max(5,images.length*3.2);const start=performance.now();await new Promise(resolve=>{function frame(now){const t=(now-start)/1000;const idx=Math.min(images.length-1,Math.floor(t/3.2));drawScene(idx,t%3.2);setProgress(t/duration*100);if(t<duration)requestAnimationFrame(frame);else resolve()}requestAnimationFrame(frame)});mr.stop();await done;stream.getTracks().forEach(t=>t.stop());mediaEls.forEach(x=>x.el.pause());if(audioContext)await audioContext.close();videoBlob=new Blob(chunks,{type:mime});if(recordedUrl)URL.revokeObjectURL(recordedUrl);recordedUrl=URL.createObjectURL(videoBlob);$('download').onclick=()=>downloadBlob(recordedUrl,'aqari-real-estate-ad.webm');$('download').disabled=false;setStatus('اكتمل الفيديو بنجاح. اضغط تنزيل الفيديو.','good');setProgress(100)}
+$('generate').onclick=async()=>{ $('generate').disabled=true;$('download').disabled=true;$('downloadAudio').disabled=true;setProgress(0);try{if(mode==='audio')await makeAudio();else await makeVideo()}catch(e){setStatus(e.message||'حدث خطأ أثناء إنشاء الإعلان.','error')}finally{$('generate').disabled=false}};
+refreshPreview();
+})();
+</script></body></html>
