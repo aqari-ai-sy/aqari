@@ -37,12 +37,12 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
-private val Gold = Color(0xFFD6B45A)
-private val GoldDark = Color(0xFF3A321F)
-private val Bg = Color(0xFF0B0D11)
-private val Panel = Color(0xFF171A20)
-private val Panel2 = Color(0xFF222630)
-private val Muted = Color(0xFFA5AAB5)
+private val Gold = Color(0xFFD7AD62)
+private val GoldDark = Color(0xFF302719)
+private val Bg = Color(0xFF0B0C0E)
+private val Panel = Color(0xFF131518)
+private val Panel2 = Color(0xFF191C20)
+private val Muted = Color(0xFF9A9DA3)
 private val Green = Color(0xFF65C99A)
 private val Red = Color(0xFFE47C7C)
 private val Blue = Color(0xFF83B8F2)
@@ -111,7 +111,7 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences("aqari_admin_session",MODE_PRIVATE)
         setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            MaterialTheme(colorScheme=darkColorScheme(primary=Gold,secondary=Gold,background=Bg,surface=Panel,onPrimary=Color.Black,onBackground=Color.White,onSurface=Color.White)) {
+            MaterialTheme(colorScheme=darkColorScheme(primary=Gold,secondary=Color(0xFFF0D49B),background=Bg,surface=Panel,surfaceVariant=Panel2,onPrimary=Bg,onBackground=Color(0xFFF4F0E8),onSurface=Color(0xFFF4F0E8),outline=Color(0xFF292D32))) {
                 AdminApp(
                     initialToken = prefs.getString("token","").orEmpty(),
                     initialRememberMe = prefs.getBoolean("remember_admin_session", true)

@@ -1,7 +1,7 @@
-name: Aqari Admin Android 2.0.1 Debug
+name: Aqari Admin Android 2.1.0 Release
 on:
   push:
-    branches: [admin-android-native-2.0.0, feature/admin-2.0.1-debug-polish, feature/admin-2.0.1-full-ux]
+    branches: [feature/admin-2.0.1-full-ux]
     paths:
       - 'admin-android/**'
       - '.github/workflows/admin-android-release.yml'
@@ -26,29 +26,34 @@ jobs:
       - name: Prepare release signing key
         env:
           KEYSTORE_B64: ${{ secrets.AQARI_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 --decode > admin-android/app/aqari-release.jks
             echo "AQARI_KEYSTORE_PATH=aqari-release.jks" >> "$GITHUB_ENV"
-            echo "KEYSTORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
           else
-            echo "Release signing secrets are unavailable; build will be unsigned."
+            echo "Release signing secrets are unavailable; APK will be unsigned."
           fi
-      - name: Build admin APK
+      - name: Build admin Release APK
         working-directory: admin-android
-        run: gradle --no-daemon :app:assembleDebug
-      - name: Verify admin debug APK
+        run: gradle --no-daemon :app:assembleRelease
+      - name: Verify admin Release APK
         run: |
           set -euo pipefail
-          APK=admin-android/app/build/outputs/apk/debug/app-debug.apk
+          APK=admin-android/app/build/outputs/apk/release/app-release.apk
           test -s "$APK"
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n1)
           test -n "$AAPT"
-          "$AAPT" dump badging "$APK" | grep -F "package: name='sy.aqari.ai.admin' versionCode='20001' versionName='2.0.1 DEBUG'"
-      - name: Upload admin APK
+          "$AAPT" dump badging "$APK" | grep -F "package: name='sy.aqari.ai.admin' versionCode='21000' versionName='2.1.0'"
+          if [ -n "${AQARI_KEYSTORE_PATH:-}" ]; then
+            APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n1)
+            "$APKSIGNER" verify --verbose "$APK"
+          fi
+      - name: Upload admin Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: aqari-admin-2.0.1-debug-apk
-          path: admin-android/app/build/outputs/apk/debug/app-debug.apk
+          name: aqari-admin-2.1.0-release-apk
+          path: admin-android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
