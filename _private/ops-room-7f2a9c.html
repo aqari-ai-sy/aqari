@@ -345,7 +345,11 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
   <h2 style="margin-top:22px">قائمة الموسيقى</h2><div id="musicTracksList" class="muted">جاري تحميل الملفات...</div>
   <div style="height:1px;background:#343a40;margin:22px 0"></div>
    <div class="top"><div><h2>التحكم باستوديو الإعلان العقاري</h2><p class="muted">إيقاف الميزة يمنع الوصول إلى أدوات الاستوديو حتى للحسابات التجارية المفعّلة.</p></div><span id="adStudioFeatureState" class="status">مفعّل</span></div>
-   <label class="admin-check"><input id="adStudioFeatureEnabled" type="checkbox" checked> تفعيل استوديو الإعلان العقاري للحسابات التجارية المفعّلة</label>
+   <div class="grid" style="margin-top:12px">
+    <label class="admin-check"><input type="radio" name="adStudioMode" value="enabled"> مفعّل — إتاحة الاستوديو للحسابات التجارية</label>
+    <label class="admin-check"><input type="radio" name="adStudioMode" value="coming_soon"> قريباً — إظهار حالة قريباً وإخفاء أدوات الاستوديو</label>
+    <label class="admin-check"><input type="radio" name="adStudioMode" value="disabled"> متوقف — إيقاف الاستوديو بالكامل</label>
+   </div>
    <div class="actions" style="margin-top:10px"><button type="button" class="primary" id="saveAdStudioFeatureBtn">حفظ حالة الاستوديو</button></div>
    <div id="adStudioFeatureNotice" class="notice"></div>
    <div style="height:1px;background:#343a40;margin:20px 0"></div>
@@ -999,12 +1003,12 @@ function renderAdStudioMusic(){
  });
 }
 async function loadAdStudioFeatureSettings(){
- try{const d=await call('/api/admin/ad-studio/settings');$('adStudioFeatureEnabled').checked=d.enabled!==false;$('adStudioFeatureState').textContent=d.enabled===false?'متوقف':'مفعّل';$('adStudioFeatureState').className='status'+(d.enabled===false?' off':'');}
+ try{const d=await call('/api/admin/ad-studio/settings');const mode=d.mode|| (d.enabled===false?'disabled':'enabled');const radio=document.querySelector('input[name="adStudioMode"][value="'+mode+'"]');if(radio)radio.checked=true;const labels={enabled:'مفعّل',coming_soon:'قريباً',disabled:'متوقف'};$('adStudioFeatureState').textContent=labels[mode]||'غير معروف';$('adStudioFeatureState').className='status'+(mode==='enabled'?'':' off');}
  catch(e){notice('adStudioFeatureNotice',e.message,true);}
 }
 $('saveAdStudioFeatureBtn').onclick=async()=>{
  const btn=$('saveAdStudioFeatureBtn');btn.disabled=true;
- try{const d=await call('/api/admin/ad-studio/settings',{method:'POST',body:JSON.stringify({enabled:$('adStudioFeatureEnabled').checked})});$('adStudioFeatureState').textContent=d.enabled?'مفعّل':'متوقف';$('adStudioFeatureState').className='status'+(d.enabled?'':' off');notice('adStudioFeatureNotice',d.enabled?'تم تفعيل الاستوديو للحسابات التجارية المفعّلة.':'تم إيقاف الاستوديو لجميع المستخدمين.');}
+ try{const mode=document.querySelector('input[name="adStudioMode"]:checked')?.value;if(!mode){notice('adStudioFeatureNotice','اختر حالة الاستوديو أولاً.',true);return;}const d=await call('/api/admin/ad-studio/settings',{method:'POST',body:JSON.stringify({mode})});const labels={enabled:'مفعّل',coming_soon:'قريباً',disabled:'متوقف'};$('adStudioFeatureState').textContent=labels[d.mode]||'غير معروف';$('adStudioFeatureState').className='status'+(d.mode==='enabled'?'':' off');notice('adStudioFeatureNotice',d.mode==='enabled'?'تم تفعيل الاستوديو للحسابات التجارية المفعّلة.':d.mode==='coming_soon'?'تم تفعيل وضع قريباً.':'تم إيقاف الاستوديو بالكامل.');}
  catch(e){notice('adStudioFeatureNotice',e.message,true);}finally{btn.disabled=false;}
 };
 async function loadAdStudioMusic(){
