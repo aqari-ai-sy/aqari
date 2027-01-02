@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - '**/index.html'
       - 'route-loader.js'
       - '404.html'
       - 'free-ad-studio/index.html'
@@ -47,4 +48,18 @@ jobs:
               path.write_text(script, encoding='utf-8')
               subprocess.run(['node', '--check', str(path)], check=True)
           print(f'Validated {len(admin_inline)} inline admin script(s).')
+          import json
+          route_match = re.search(r'const aqariPageRoutes=(\\{.*?\\});', html)
+          if not route_match:
+              raise SystemExit('AQARI route map not found')
+          routes = json.loads(route_match.group(1))
+          for page_id, slug in routes.items():
+              if not slug:
+                  continue
+              route_file = pathlib.Path(slug) / 'index.html'
+              if not route_file.is_file():
+                  raise SystemExit(f'Missing direct route page: {route_file}')
+              if '/aqari/route-loader.js' not in route_file.read_text(encoding='utf-8'):
+                  raise SystemExit(f'Invalid route loader page: {route_file}')
+          print(f'Validated {sum(bool(slug) for slug in routes.values())} direct section route pages.')
           PY
