@@ -3437,18 +3437,33 @@ loadSitePopups();fetchLiraScopeRate();refreshCladdingPrices();window.setInterval
   if(fireworksLayer)fireworksLayer.classList.remove('is-active');
  }
  function previewFireworks(){launchFireworks()}
+ const FIREWORKS_VISIT_KEY='aqari-fireworks-visit-v6';
+ const FIREWORKS_REPEAT_KEY='aqari-fireworks-repeat-last-v6';
+ const FIREWORKS_VISIT_IDLE_MS=30*60*1000;
  function shouldLaunchByMode(mode){
   fireworksPendingModeStorage=null;
   try{
    if(mode==='once'){if(localStorage.getItem('aqari-fireworks-once-v5')==='1')return false;fireworksPendingModeStorage='once';return true}
-   if(mode==='visit'){if(sessionStorage.getItem('aqari-fireworks-visit-v5')==='1')return false;fireworksPendingModeStorage='visit';return true}
+   if(mode==='visit'){
+    const last=Number(localStorage.getItem(FIREWORKS_VISIT_KEY)||0);
+    if(last&&Date.now()-last<FIREWORKS_VISIT_IDLE_MS)return false;
+    fireworksPendingModeStorage='visit';return true;
+   }
   }catch(_){fireworksPendingModeStorage=null}
-  return true;
+  return false;
  }
  function persistFireworksLaunchMode(){
   const mode=fireworksPendingModeStorage;if(!mode)return;
-  try{if(mode==='once')localStorage.setItem('aqari-fireworks-once-v5','1');else if(mode==='visit')sessionStorage.setItem('aqari-fireworks-visit-v5','1')}catch(_){}
+  try{if(mode==='once')localStorage.setItem('aqari-fireworks-once-v5','1');else if(mode==='visit')localStorage.setItem(FIREWORKS_VISIT_KEY,String(Date.now()))}catch(_){}
   fireworksPendingModeStorage=null;
+ }
+ function claimRepeatFireworks(intervalSeconds){
+  try{
+   const now=Date.now(),last=Number(localStorage.getItem(FIREWORKS_REPEAT_KEY)||0);
+   if(last&&now-last<intervalSeconds*1000)return false;
+   localStorage.setItem(FIREWORKS_REPEAT_KEY,String(now));
+   return true;
+  }catch(_){return false}
  }
  function syncFireworks(next){
   if(!next)return;
@@ -3462,8 +3477,8 @@ loadSitePopups();fetchLiraScopeRate();refreshCladdingPrices();window.setInterval
   lastFireworksEnabled=enabled;
   if(!enabled)return;
   if(mode==='repeat'){
-   launchFireworks();
-   fireworksTimer=window.setInterval(()=>{if(!document.hidden)launchFireworks()},interval*1000);
+   if(claimRepeatFireworks(interval))launchFireworks();
+   fireworksTimer=window.setInterval(()=>{if(!document.hidden&&claimRepeatFireworks(interval))launchFireworks()},interval*1000);
   }else if(shouldLaunchByMode(mode)){launchFireworks()}
  }
  function previewFireworks(){launchFireworks()}
