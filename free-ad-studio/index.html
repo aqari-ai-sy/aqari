@@ -87,6 +87,7 @@ async function loadStudioAccess(){
   suggestedTracks=Array.isArray(data.tracks)?data.tracks:[];
   $('accessGate').hidden=true;$('studioHeader').hidden=false;$('studioMain').hidden=false;document.body.classList.remove('studio-locked');
   renderSuggestedMusic();
+  try{const usage=await fetch(API+'/api/ad-studio/usage/me',{headers:{Authorization:'Bearer '+user.token},cache:'no-store'});const quota=await usage.json();if(usage.ok)$('status').textContent='رصيدك اليومي: '+quota.remaining+' من '+quota.dailyLimit+' فيديو متاح.';}catch(e){}
  }catch(error){showAccessMessage('تعذر الاتصال بخادم عقاري AI للتحقق من الحساب. تأكد من اتصال الإنترنت وحاول مجدداً.');}
 }
 function renderSuggestedMusic(){
@@ -143,7 +144,25 @@ async function makeAudio(){if(!voiceBlob)throw Error('سجّل التعليق ا
 function downloadBlob(url,name){const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove()}
 async function makeVideo(){if(!images.length)throw Error('أضف صورة واحدة على الأقل للعقار.');fitCanvas();const stream=canvas.captureStream(30);let audioDest=null,mediaEls=[];try{audioContext=new(window.AudioContext||window.webkitAudioContext)();audioDest=audioContext.createMediaStreamDestination();if(voiceUrl){const v=new Audio(voiceUrl);v.crossOrigin='anonymous';v.loop=false;const src=audioContext.createMediaElementSource(v);src.connect(audioDest);mediaEls.push({el:v,src})}if(musicUrl){const m=new Audio();m.crossOrigin='anonymous';m.src=musicUrl;m.loop=true;const src=audioContext.createMediaElementSource(m),gain=audioContext.createGain();gain.gain.value=.22;src.connect(gain);gain.connect(audioDest);mediaEls.push({el:m,src,gain})}if(audioDest)audioDest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));await audioContext.resume()}catch(e){}
 const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!mime)throw Error('متصفحك لا يدعم تسجيل الفيديو WebM. جرّب Chrome.');chunks=[];const mr=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000});mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};const done=new Promise(resolve=>mr.onstop=resolve);mr.start();mediaEls.forEach(x=>x.el.play().catch(()=>{}));const duration=Math.max(5,images.length*3.2);const start=performance.now();await new Promise(resolve=>{function frame(now){const t=(now-start)/1000;const idx=Math.min(images.length-1,Math.floor(t/3.2));drawScene(idx,t%3.2);setProgress(t/duration*100);if(t<duration)requestAnimationFrame(frame);else resolve()}requestAnimationFrame(frame)});mr.stop();await done;stream.getTracks().forEach(t=>t.stop());mediaEls.forEach(x=>x.el.pause());if(audioContext)await audioContext.close();videoBlob=new Blob(chunks,{type:mime});if(recordedUrl)URL.revokeObjectURL(recordedUrl);recordedUrl=URL.createObjectURL(videoBlob);$('download').onclick=()=>downloadBlob(recordedUrl,'aqari-real-estate-ad.webm');$('download').disabled=false;setStatus('اكتمل الفيديو بنجاح. اضغط تنزيل الفيديو.','good');setProgress(100)}
-$('generate').onclick=async()=>{ $('generate').disabled=true;$('download').disabled=true;$('downloadAudio').disabled=true;setProgress(0);try{if(mode==='audio')await makeAudio();else await makeVideo()}catch(e){setStatus(e.message||'حدث خطأ أثناء إنشاء الإعلان.','error')}finally{$('generate').disabled=false}};
+$('generate').onclick=async()=>{
+ $('generate').disabled=true;$('download').disabled=true;$('downloadAudio').disabled=true;setProgress(0);
+ let usageId='';
+ try{
+  const user=JSON.parse(localStorage.getItem('aqari_user')||'null');
+  if(!user?.token)throw Error('سجّل الدخول بحسابك التجاري المفعّل للمتابعة.');
+  const actionType=mode==='audio'?'audio':'video';
+  const started=await fetch(API+'/api/ad-studio/usage/start',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+user.token},body:JSON.stringify({actionType,ratio,photoCount:images.length})});
+  const usage=await started.json().catch(()=>({}));
+  if(!started.ok)throw Error(usage.error||'تعذر التحقق من رصيد الاستخدام.');
+  usageId=usage.usageId;
+  if(mode==='audio')await makeAudio();else await makeVideo();
+  await fetch(API+'/api/ad-studio/usage/'+encodeURIComponent(usageId)+'/finish',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+user.token},body:JSON.stringify({status:'completed'})}).catch(()=>{});
+  if(actionType==='video')setStatus('اكتمل الفيديو. المتبقي اليوم: '+usage.remaining+' من '+usage.dailyLimit+'.','good');
+ }catch(e){
+  if(usageId){const user=JSON.parse(localStorage.getItem('aqari_user')||'null');if(user?.token)await fetch(API+'/api/ad-studio/usage/'+encodeURIComponent(usageId)+'/finish',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+user.token},body:JSON.stringify({status:'failed',error:e.message||''})}).catch(()=>{});}
+  setStatus(e.message||'حدث خطأ أثناء إنشاء الإعلان.','error');
+ }finally{$('generate').disabled=false;}
+};
 refreshPreview();
 loadStudioAccess();
 })();
