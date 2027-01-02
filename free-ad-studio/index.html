@@ -63,7 +63,7 @@ footer{text-align:center;color:#716c63;font-size:11px;padding:18px;border-top:1p
 (()=>{
 const $=id=>document.getElementById(id);
 const API='https://aqari-backend-b6sk.onrender.com';
-let suggestedTracks=[],previewTrack=null,chosenTrack=null;
+let suggestedTracks=[],previewTrack=null,chosenTrack=null,watermarkOpacity=.30;
 function showAccessMessage(message){$('accessMessage').textContent=message;$('accessGate').hidden=false;$('studioHeader').hidden=true;$('studioMain').hidden=true;document.body.classList.add('studio-locked');}
 async function loadStudioAccess(){
  try{
@@ -84,7 +84,7 @@ async function loadStudioAccess(){
    else showAccessMessage(data.error||'تعذر التحقق من صلاحية حسابك حالياً. حاول مجدداً.');
    return;
   }
-  suggestedTracks=Array.isArray(data.tracks)?data.tracks:[];
+  suggestedTracks=Array.isArray(data.tracks)?data.tracks:[];watermarkOpacity=Math.max(.10,Math.min(.80,Number(data.watermarkOpacity??30)/100));
   $('accessGate').hidden=true;$('studioHeader').hidden=false;$('studioMain').hidden=false;document.body.classList.remove('studio-locked');
   renderSuggestedMusic();
   try{const usage=await fetch(API+'/api/ad-studio/usage/me',{headers:{Authorization:'Bearer '+user.token},cache:'no-store'});const quota=await usage.json();if(usage.ok)$('status').textContent='رصيدك اليومي: '+quota.remaining+' من '+quota.dailyLimit+' فيديو متاح.';}catch(e){}
@@ -128,7 +128,7 @@ const pad=W*.075;ctx.fillStyle='#e4c36f';ctx.font='bold '+Math.round(W*.035)+'px
 ctx.fillStyle='#fff';ctx.font='bold '+Math.round(W*.066)+'px Tahoma,Arial';wrapText(($('title').value||'عقار مميز للبيع'),W-pad,H*.70,W-pad*2,Math.round(W*.083));
 ctx.fillStyle='#e8cd8a';ctx.font='bold '+Math.round(W*.039)+'px Tahoma,Arial';let y=H*.82;const meta=[$('location').value,$('area').value,$('price').value].filter(Boolean).join('  •  ');wrapText(meta,W-pad,y,W-pad*2,Math.round(W*.05));
 ctx.fillStyle='rgba(255,255,255,.88)';ctx.font=Math.round(W*.028)+'px Tahoma,Arial';ctx.fillText('للتفاصيل والاستفسار تواصل معنا',W-pad,H*.94);
-ctx.save();ctx.globalAlpha=.30;ctx.fillStyle='#f1d58b';ctx.font='bold '+Math.round(W*.052)+'px Tahoma,Arial';ctx.textAlign='left';ctx.textBaseline='middle';ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=Math.max(3,W*.008);ctx.fillText('عقاري AI',pad,H*.90);ctx.restore();
+ctx.save();ctx.globalAlpha=watermarkOpacity;ctx.fillStyle='#f1d58b';ctx.font='bold '+Math.round(W*.052)+'px Tahoma,Arial';ctx.textAlign='left';ctx.textBaseline='middle';ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=Math.max(3,W*.008);ctx.fillText('عقاري AI',pad,H*.90);ctx.restore();
 ctx.strokeStyle='rgba(220,184,95,.85)';ctx.lineWidth=Math.max(2,W*.003);ctx.strokeRect(pad*.55,pad*.55,W-pad*1.1,H-pad*1.1)}
 function wrapText(text,x,y,maxWidth,lineHeight){const words=(text||'').split(' ');let line='';for(let n=0;n<words.length;n++){let test=line+words[n]+' ';if(ctx.measureText(test).width>maxWidth&&n>0){ctx.fillText(line,x,y);line=words[n]+' ';y+=lineHeight}else line=test}ctx.fillText(line,x,y)}
 function refreshPreview(){fitCanvas();if(images.length){$('empty').hidden=true;canvas.hidden=false;drawScene(0)}else{$('empty').hidden=false;canvas.hidden=true}}
