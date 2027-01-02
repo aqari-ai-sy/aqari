@@ -166,8 +166,14 @@ object AqariApi {
         request(context, "/api/market/properties/$id/status", "POST", JSONObject().put("status", status), true)
     suspend fun recordPropertyView(context: Context, id: Long): JSONObject =
         request(context, "/api/market/properties/$id/view", "POST", JSONObject())
-    suspend fun contactProperty(context: Context, id: Long): JSONObject =
-        request(context, "/api/market/properties/$id/contact", "POST", JSONObject())
+    suspend fun contactProperty(context: Context, id: Long, method: String): JSONObject =
+        request(
+            context,
+            "/api/market/properties/$id/contact",
+            "POST",
+            JSONObject().put("method", method),
+            authenticated = true
+        )
     suspend fun chat(context: Context, message: String, history: JSONArray = JSONArray()): JSONObject =
         request(context, "/api/chat", "POST", JSONObject().put("message", message).put("history", history), AqariApi.hasSession(context), 90000)
     suspend fun getChatSessions(context: Context, phone: String): JSONObject =
@@ -260,14 +266,35 @@ object AqariApi {
         .put("password", password).put("confirmOne", confirmOne)
         .put("confirmTwo", confirmTwo).put("phrase", phrase), true)
 
+    /**
+     * Normalize Syrian numbers to E.164 (+963...) while preserving other
+     * explicitly international numbers. Also converts Arabic/Persian digits.
+     */
     fun normalizePhone(value: String): String {
-        var digits = value.filter { it.isDigit() }
-        return when {
-            digits.startsWith("00963") -> "+" + digits.drop(2)
-            digits.startsWith("963") -> "+" + digits
-            digits.startsWith("09") -> "+963" + digits.drop(1)
-            digits.startsWith("9") -> "+963" + digits
-            else -> if (value.startsWith("+")) "+$digits" else digits
+        val digits = buildString {
+            value.forEach { character ->
+                val digit = Character.digit(character, 10)
+                if (digit >= 0) append(('0'.code + digit).toChar())
+            }
         }
+        if (digits.isBlank()) return ""
+
+        val internationalDigits = when {
+            digits.startsWith("00963") -> digits.drop(2)
+            digits.startsWith("0963") -> "963" + digits.drop(4)
+            digits.startsWith("963") -> digits
+            digits.startsWith("00") -> return "+" + digits.drop(2)
+            value.trim().startsWith("+") -> return "+" + digits
+            digits.startsWith("0") -> "963" + digits.drop(1)
+            digits.startsWith("9") -> "963" + digits
+            else -> return digits
+        }
+
+        val withoutNationalTrunkZero =
+            if (internationalDigits.startsWith("9630")) "963" + internationalDigits.drop(4)
+            else internationalDigits
+
+        return if (withoutNationalTrunkZero.startsWith("963")) "+$withoutNationalTrunkZero"
+        else withoutNationalTrunkZero
     }
 }
