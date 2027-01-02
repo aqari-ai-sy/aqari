@@ -154,6 +154,7 @@ class MainActivity : ComponentActivity() {
 private fun AdminApp(initialToken:String, initialRememberMe:Boolean, saveToken:(String,Boolean)->Unit) {
     val context = LocalContext.current
     var token by remember { mutableStateOf(initialToken) }
+    var admin by remember { mutableStateOf(JSONObject()) }
     var rememberMe by remember { mutableStateOf(initialRememberMe) }
     var section by remember { mutableStateOf(sections.first()) }
     var refresh by remember { mutableIntStateOf(0) }
@@ -167,6 +168,19 @@ private fun AdminApp(initialToken:String, initialRememberMe:Boolean, saveToken:(
     var busy by remember { mutableStateOf(false) }
     val api = remember { AdminApi() }
     val scope = rememberCoroutineScope()
+    val visibleSections= remember(admin,token) {
+        if(token.isBlank() || !admin.optBoolean("isEmployee")) sections
+        else sections.filter { it.id!="employees" && (admin.optJSONObject("permissions")?.optJSONObject(it.id)?.optBoolean("view",false) ?: false) }
+    }
+    LaunchedEffect(token) {
+        if(token.isNotBlank()) {
+            try { admin=api.request("/api/admin/me",token).optJSONObject("admin") ?: JSONObject() }
+            catch(e:Exception) { token="";admin=JSONObject();saveToken("",rememberMe) }
+        } else admin=JSONObject()
+    }
+    LaunchedEffect(visibleSections) {
+        if(visibleSections.isNotEmpty() && visibleSections.none { it.id==section.id }) section=visibleSections.first()
+    }
 
     if (token.isBlank()) {
         LoginPage(username,password,loginError,busy,rememberMe,{rememberMe=it},{username=it},{password=it}) {
@@ -176,7 +190,9 @@ private fun AdminApp(initialToken:String, initialRememberMe:Boolean, saveToken:(
                     val result=api.request("/api/admin/login","", "POST",JSONObject().put("username",username.trim()).put("password",password))
                     val newToken=result.optString("token")
                     if(newToken.isBlank()) throw IllegalStateException("لم يصل رمز الدخول من الخادم")
-                    token=newToken; saveToken(newToken,rememberMe); password=""
+                    token=newToken
+                    admin=result.optJSONObject("admin") ?: api.request("/api/admin/me",newToken).optJSONObject("admin") ?: JSONObject()
+                    saveToken(newToken,rememberMe); password=""
                 } catch(e:Exception) { loginError=e.message ?: "تعذر تسجيل الدخول" }
                 finally { busy=false }
             }
@@ -219,7 +235,7 @@ private fun AdminApp(initialToken:String, initialRememberMe:Boolean, saveToken:(
                             item(key="group_$groupTitle") {
                                 Text(groupTitle,color=Gold,fontSize=11.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(start=18.dp,end=18.dp,top=12.dp,bottom=5.dp))
                             }
-                            items(ids.mapNotNull { id -> sections.firstOrNull { it.id==id } },key={it.id}) { item ->
+                            items(ids.mapNotNull { id -> visibleSections.firstOrNull { it.id==id } },key={it.id}) { item ->
                                 NavigationDrawerItem(
                                     icon={Icon(item.icon,null,tint=if(section.id==item.id) Gold else Muted)},
                                     label={Text(item.title,fontWeight=if(section.id==item.id) FontWeight.Bold else FontWeight.Normal)},
@@ -236,7 +252,7 @@ private fun AdminApp(initialToken:String, initialRememberMe:Boolean, saveToken:(
                         icon={Icon(Icons.Default.Logout,null,tint=Red)},
                         label={Text("تسجيل الخروج",color=Red)},
                         selected=false,
-                        onClick={token="";saveToken("",rememberMe);drawer=false},
+                        onClick={token="";admin=JSONObject();saveToken("",rememberMe);drawer=false},
                         modifier=Modifier.padding(10.dp)
                     )
                 }
@@ -452,21 +468,7 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
             }
         }
         if(section.id=="employees") {
-            item {
-                EmployeeManager(data.optJSONArray("employees") ?: JSONArray(),actionBusy,
-                    onCreate={username,displayName,password,permissions ->
-                        scope.launch { send("/api/admin/employees",JSONObject().put("username",username).put("display_name",displayName).put("password",password).put("permissions",permissions)) }
-                    },
-                    onUpdate={id,displayName,permissions,active,password ->
-                        scope.launch {
-                            val body=JSONObject().put("display_name",displayName).put("permissions",permissions).put("is_active",active)
-                            if(password.isNotBlank()) body.put("password",password)
-                            send("/api/admin/employees/"+id,body,"PUT")
-                        }
-                    },
-                    onDelete={id -> scope.launch { send("/api/admin/employees/"+id,JSONObject(),"DELETE") }}
-                )
-            }
+            item { EmployeeManager(data.optJSONArray("employees") ?: JSONArray(),token,api,actionBusy) { scope.launch { load() } } }
         }
         if(section.id=="contactLeads") {
             item {
@@ -1718,7 +1720,7 @@ private fun EmployeeManager(
         OutlinedTextField(password,{password=it},label={Text(if(editId==null) "كلمة المرور (10 أحرف على الأقل)" else "كلمة مرور جديدة (اختياري)")},singleLine=true,visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
         Row(verticalAlignment=Alignment.CenterVertically) { Text("الحساب نشط",modifier=Modifier.weight(1f),color=Color.White);Switch(active,{active=it}) }
         Text("الأقسام المسموحة",color=Gold,fontWeight=FontWeight.Bold,fontSize=12.sp)
-        sections.filter { it.id!="employees" }.forEach { section ->
+        sections.filter { it.id!="employees" && it.id!="coBroking" }.forEach { section ->
             val checked=permissions.optJSONObject(section.id)?.optBoolean("view",false) ?: false
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Checkbox(checked=checked,onCheckedChange={value ->
