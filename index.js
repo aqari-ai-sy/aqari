@@ -302,8 +302,8 @@ function getRenderCompatibleDatabaseUrl() {
   if (directSupabaseHost) {
     databaseUrl.hostname = 'aws-0-eu-west-1.pooler.supabase.com';
     databaseUrl.username = 'postgres.' + directSupabaseHost[1];
-    databaseUrl.port = '5432';
-    console.info('[Database] Supabase IPv4 Session Pooler selected for Render.');
+    databaseUrl.port = '6543';
+    console.info('[Database] Supabase IPv4 Transaction Pooler selected for Render.');
   }
   return databaseUrl.toString();
 }
@@ -311,9 +311,9 @@ function getRenderCompatibleDatabaseUrl() {
 const pool = new Pool({
   connectionString: getRenderCompatibleDatabaseUrl(),
   ssl: { rejectUnauthorized: false },
-  max: 5,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 15000,
+  max: 3,
+  idleTimeoutMillis: 10000,
+  connectionTimeoutMillis: 30000,
   keepAlive: true,
 });
 
