@@ -66,6 +66,12 @@ let suggestedTracks=[],previewTrack=null,chosenTrack=null;
 function showAccessMessage(message){$('accessMessage').textContent=message;$('accessGate').hidden=false;$('studioHeader').hidden=true;$('studioMain').hidden=true;}
 async function loadStudioAccess(){
  try{
+  const statusResponse=await fetch(API+'/api/ad-studio/status',{cache:'no-store'});
+  if(statusResponse.ok){
+   const status=await statusResponse.json();
+   if(status.mode==='coming_soon'){showAccessMessage('قريباً على عقاري AI! نعمل على تجهيز استوديو الإعلان العقاري ليكون متاحاً لكم قريباً. تابعونا لمعرفة موعد الإطلاق.');return;}
+   if(status.mode==='disabled'){showAccessMessage('استوديو الإعلان العقاري متوقف مؤقتاً من إدارة المنصة. يرجى المحاولة لاحقاً.');return;}
+  }
   const user=JSON.parse(localStorage.getItem('aqari_user')||'null');
   if(!user?.token){showAccessMessage('هذه الميزة متاحة للحسابات التجارية المفعّلة فقط. سجّل الدخول إلى حسابك، أو أنشئ حساباً جديداً للمتابعة.');return;}
   const response=await fetch(API+'/api/ad-studio/music',{headers:{Authorization:'Bearer '+user.token},cache:'no-store'});
