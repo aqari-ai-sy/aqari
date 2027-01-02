@@ -95,6 +95,25 @@ import androidx.compose.ui.layout.ContentScale
 import sy.aqari.ai.ui.theme.*
 import kotlin.math.sin
 
+private fun openAqariPhoneDialer(context: Context, rawPhone: String): String? {
+    val phone = AqariApi.normalizePhone(rawPhone)
+    if (phone.isBlank()) return "رقم الاتصال غير متاح أو غير صالح"
+    return runCatching {
+        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null)))
+    }.exceptionOrNull()?.let { "تعذر فتح تطبيق الاتصال: " + (it.localizedMessage ?: "لا يوجد تطبيق اتصال متاح") }
+}
+
+private fun openAqariWhatsApp(context: Context, rawPhone: String, message: String = ""): String? {
+    val phone = AqariApi.normalizePhone(rawPhone)
+    val internationalDigits = phone.filter { it in '0'..'9' }
+    if (internationalDigits.length < 7) return "رقم واتساب غير متاح أو غير صالح"
+    val textQuery = if (message.isBlank()) "" else "?text=" + Uri.encode(message)
+    val uri = Uri.parse("https://wa.me/$internationalDigits$textQuery")
+    return runCatching {
+        context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+    }.exceptionOrNull()?.let { "تعذر فتح واتساب: " + (it.localizedMessage ?: "لا يوجد تطبيق متاح لفتح الرابط") }
+}
+
 private enum class AccountRole(val title: String) { PERSONAL("شخصي"), BUSINESS("تجاري") }
 private enum class AppPage(val title: String, val icon: ImageVector) {
     HOME("الرئيسية", Icons.Outlined.Home),
@@ -1118,20 +1137,28 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(modifier = Modifier.weight(1f), onClick = {
                             scope.launch {
-                                val contact = AqariApi.contactProperty(context, p.optLong("id"))
-                                val phone = contact.optString("phone", contact.optString("whatsapp")).filter { it.isDigit() }
-                                if (contact.optBoolean("success") && phone.isNotBlank()) {
-                                    runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) }
-                                } else error = contact.optString("_error", "تعذر جلب رقم الاتصال")
+                                val contact = AqariApi.contactProperty(context, p.optLong("id"), "call")
+                                if (contact.optBoolean("success")) {
+                                    openAqariPhoneDialer(context, contact.optString("phone").ifBlank { contact.optString("whatsapp") })
+                                        ?.let { error = it }
+                                } else {
+                                    error = contact.optString("_error").ifBlank {
+                                        contact.optString("error").ifBlank { "تعذر جلب رقم الاتصال" }
+                                    }
+                                }
                             }
                         }) { Text("اتصال") }
                         Button(modifier = Modifier.weight(1f), onClick = {
                             scope.launch {
-                                val contact = AqariApi.contactProperty(context, p.optLong("id"))
-                                val phone = contact.optString("whatsapp", contact.optString("phone")).filter { it.isDigit() }
-                                if (contact.optBoolean("success") && phone.isNotBlank()) {
-                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$phone"))) }
-                                } else error = contact.optString("_error", "تعذر جلب رقم واتساب")
+                                val contact = AqariApi.contactProperty(context, p.optLong("id"), "whatsapp")
+                                if (contact.optBoolean("success")) {
+                                    openAqariWhatsApp(context, contact.optString("whatsapp").ifBlank { contact.optString("phone") })
+                                        ?.let { error = it }
+                                } else {
+                                    error = contact.optString("_error").ifBlank {
+                                        contact.optString("error").ifBlank { "تعذر جلب رقم واتساب" }
+                                    }
+                                }
                             }
                         }) { Text("واتساب") }
                     }
@@ -1233,8 +1260,8 @@ private fun OfficesPage(context: Context) {
         if (!loading && filtered.isEmpty() && error.isBlank()) item { Text("لا توجد مكاتب مطابقة. جرّب تغيير البحث أو المحافظة.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(filtered.size) { index ->
             val office = filtered[index]
-            val phone = office.optString("phone").filter { it.isDigit() || it == '+' }
-            val whatsapp = office.optString("whatsapp").ifBlank { office.optString("phone") }.filter { it.isDigit() }
+            val phone = AqariApi.normalizePhone(office.optString("phone"))
+            val whatsapp = AqariApi.normalizePhone(office.optString("whatsapp").ifBlank { office.optString("phone") })
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
@@ -1258,10 +1285,14 @@ private fun OfficesPage(context: Context) {
                     if (office.optString("contact_person").isNotBlank()) Text("المسؤول: ${office.optString("contact_person")}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(enabled = phone.isNotBlank(), modifier = Modifier.weight(1f), onClick = {
-                            runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phone"))) }
+                            openAqariPhoneDialer(context, phone)?.let {
+                                Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+                            }
                         }) { Text("اتصال") }
                         Button(enabled = whatsapp.isNotBlank(), modifier = Modifier.weight(1f), onClick = {
-                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$whatsapp"))) }
+                            openAqariWhatsApp(context, whatsapp)?.let {
+                                Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+                            }
                         }) { Text("واتساب") }
                     }
                 }
@@ -2779,7 +2810,7 @@ private fun ReverseRequestsPage(
                             row.optLong("accepted_offer_id") == row.optLong("offer_id") &&
                             row.optString("buyer_phone").isNotBlank()
                         if (contactUnlocked) {
-                            val buyerPhone = row.optString("buyer_phone").filter { it.isDigit() }
+                            val buyerPhone = AqariApi.normalizePhone(row.optString("buyer_phone"))
                             val buyerName = row.optString("buyer_name").ifBlank { "المشتري" }
                             val requestDetails = mutableListOf<String>()
                             fun addRequestDetail(label: String, value: String) {
@@ -2807,11 +2838,14 @@ private fun ReverseRequestsPage(
                             val whatsappText = "مرحباً " + buyerName + "، معك المكتب العقاري الذي قدّم العرض على طلبك عبر منصة عقاري AI. وصلنا إشعار موافقتك على عرضنا، ويسعدنا التواصل معك لاستكمال التفاصيل.\n\nتفاصيل طلبك:\n" + requestDetails.joinToString("\n") + "\n\nتفاصيل العرض الذي وافقت عليه:\nالسعر: " + formatCurrencyAmount(row.optString("price"), row.optString("offer_currency", row.optString("currency"))) + " " + offerCurrencyLabel + "\nالسلفة: " + offerAdvanceText + "\nالتفاصيل: " + row.optString("offer_description").ifBlank { "لا توجد تفاصيل إضافية" }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(modifier = Modifier.weight(1f), onClick = {
-                                    val link = "https://wa.me/" + buyerPhone + "?text=" + java.net.URLEncoder.encode(whatsappText, "UTF-8")
-                                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))) }
+                                    openAqariWhatsApp(context, buyerPhone, whatsappText)?.let {
+                                        Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+                                    }
                                 }) { Icon(Icons.Outlined.Chat, null); Spacer(Modifier.width(5.dp)); Text("واتساب") }
                                 OutlinedButton(modifier = Modifier.weight(1f), onClick = {
-                                    if (buyerPhone.count { it.isDigit() } >= 7) runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + buyerPhone))) }
+                                    openAqariPhoneDialer(context, buyerPhone)?.let {
+                                        Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+                                    }
                                 }) { Icon(Icons.Outlined.Call, null); Spacer(Modifier.width(5.dp)); Text("اتصال") }
                             }
                         } else Text("تظهر بيانات التواصل بعد قبول عرضك من المشتري.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp)
