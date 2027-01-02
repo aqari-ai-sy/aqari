@@ -73,7 +73,13 @@ private val sections = listOf(
     Section("referrals","الإحالات والانتشار","/api/admin/referrals","referrals","إحصاءات الإحالات والزيارات",false,Icons.Default.Share),
     Section("ai","نشاط المساعد الذكي","/api/admin/ai-activity","activities","مراجعة النشاط والتنبيهات",true,Icons.Default.Psychology),
     Section("audit","سجل العمليات","/api/admin/audit","logs","مراجعة الإجراءات الإدارية",false,Icons.Default.History),
-    Section("releases","تحديثات التطبيق","/api/admin/releases","releases","إدارة الإصدارات وإشعارات التحديث",true,Icons.Default.SystemUpdate)
+    Section("releases","تحديثات التطبيق","/api/admin/releases","releases","إدارة الإصدارات وإشعارات التحديث",true,Icons.Default.SystemUpdate),
+    Section("supportChat","محادثات الدعم","/api/admin/support-chats","chats","صندوق الوارد والمحادثات مع المستخدمين",true,Icons.Default.Chat),
+    Section("contactLeads","سجل العملاء المحتملين","/api/admin/contact-leads","leads","متابعة العملاء وطلبات التواصل",true,Icons.Default.PersonSearch),
+    Section("exchangeNotifications","إشعارات سعر الصرف","/api/admin/exchange-rate-notifications","notifications","جدولة وإدارة إشعارات سعر الصرف",true,Icons.Default.CurrencyExchange),
+    Section("downgradeRequests","طلبات تحويل الحسابات","/api/admin/account-downgrade-requests","requests","مراجعة طلبات تحويل الحساب التجاري إلى شخصي",true,Icons.Default.ManageAccounts),
+    Section("coBroking","إدارة شبكة التحالفات","/api/admin/co-broking","requests","إدارة الشراكات العقارية بين المكاتب",true,Icons.Default.Handshake),
+    Section("employees","إدارة الموظفين","/api/admin/employees","employees","إنشاء حسابات الموظفين وإدارة صلاحيات أقسام الإدارة",true,Icons.Default.Badge)
 )
 
 private val sectionGroups = listOf(
@@ -82,7 +88,8 @@ private val sectionGroups = listOf(
     "المستخدمون والحسابات" to listOf("users","duplicateAccounts","businessAccounts"),
     "التواصل والإشعارات" to listOf("complaints","notifications"),
     "الإعدادات والتحكم" to listOf("features","extras","claddingPrices","maintenance"),
-    "التقارير والسجلات" to listOf("referrals","ai","audit","releases")
+    "التقارير والسجلات" to listOf("referrals","ai","audit","releases"),
+    "الدعم والإدارة المتقدمة" to listOf("supportChat","contactLeads","exchangeNotifications","downgradeRequests","coBroking","employees")
 )
 
 private class AdminApi {
@@ -574,6 +581,12 @@ private fun recordTitle(section:String,o:JSONObject,index:Int):String {
         "complaints"->listOf("subject","name")
         "releases"->listOf("version","title")
         "ai"->listOf("title","owner_name")
+        "supportChat"->listOf("user_name","name","subject","last_message")
+        "contactLeads"->listOf("name","phone","subject")
+        "exchangeNotifications"->listOf("title","name","scheduled_at")
+        "downgradeRequests"->listOf("user_name","name","phone")
+        "coBroking"->listOf("office_name","name","title")
+        "employees"->listOf("username","name")
         else->listOf("name","title","code","action","message")
     }
     for(k in keys) if(o.has(k)&&o.optString(k).isNotBlank()) return o.optString(k)
@@ -592,6 +605,12 @@ private fun recordSummaryKeys(section:String,item:JSONObject):List<String> {
         "complaints" -> listOf("phone","category","status","message","admin_reply","created_at")
         "releases" -> listOf("version","title","notes","published","created_at","download_count")
         "ai" -> listOf("owner_name","action","status","message","created_at")
+        "supportChat" -> listOf("user_name","phone","status","last_message","updated_at")
+        "contactLeads" -> listOf("phone","email","source","status","created_at")
+        "exchangeNotifications" -> listOf("buy_rate","sell_rate","scheduled_at","enabled","created_at")
+        "downgradeRequests" -> listOf("phone","reason","status","created_at")
+        "coBroking" -> listOf("office_name","status","created_at","commission_rate")
+        "employees" -> listOf("username","role","active","created_at")
         else -> item.keys().asSequence().filterNot { it in setOf("id","device_hash","ip_hash","token","password","password_hash","secret","html","raw","attachment_data_url") || it.startsWith("_") }.take(6).toList()
     }
     return preferred.filter { item.has(it) && item.opt(it)!=null && item.opt(it)!==JSONObject.NULL }
