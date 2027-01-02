@@ -1,7 +1,7 @@
 name: Aqari Admin Android 2.1.0 Release
 on:
   push:
-    branches: [feature/admin-2.0.1-full-ux]
+    branches: [feature/admin-native-parity-2.1.0]
     paths:
       - 'admin-android/**'
       - '.github/workflows/admin-android-release.yml'
