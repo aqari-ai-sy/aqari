@@ -1,6 +1,12 @@
 name: Android Release Build
 on:
   workflow_dispatch:
+    inputs:
+      source_ref:
+        description: 'Android source branch to build'
+        required: true
+        default: 'feature/android-user-2.1.0-debug'
+        type: string
 concurrency:
   group: aqari-native-android-release-${{ github.ref }}
   cancel-in-progress: false
@@ -11,6 +17,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
       - name: Install ImageMagick
         run: |
           sudo apt-get update
