@@ -78,7 +78,7 @@ private val sections = listOf(
     Section("contactLeads","سجل العملاء المحتملين","/api/admin/contact-leads","leads","متابعة العملاء وطلبات التواصل",true,Icons.Default.PersonSearch),
     Section("exchangeRateNotifications","إشعارات سعر الصرف","/api/admin/exchange-rate-notifications","notifications","جدولة وإدارة إشعارات سعر الصرف",true,Icons.Default.CurrencyExchange),
     Section("accountDowngradeRequests","طلبات تحويل الحسابات","/api/admin/account-downgrade-requests","requests","مراجعة طلبات تحويل الحساب التجاري إلى شخصي",true,Icons.Default.ManageAccounts),
-    Section("coBroking","إدارة شبكة التحالفات","/api/admin/co-broking","requests","إدارة الشراكات العقارية بين المكاتب",true,Icons.Default.Handshake),
+    Section("coBroking","إدارة شبكة التحالفات","/api/admin/co-broking","coBroking","إدارة الشراكات العقارية بين المكاتب",true,Icons.Default.Handshake),
     Section("employees","إدارة الموظفين","/api/admin/employees","employees","إنشاء حسابات الموظفين وإدارة صلاحيات أقسام الإدارة",true,Icons.Default.Badge)
 )
 
@@ -507,6 +507,12 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
                         val action=if(active) "unblock" else "ban"
                         send("/api/admin/business-accounts/"+item.optString("id")+"/control",JSONObject().put("action",action).put("reason","إجراء إداري من تطبيق الإدارة"))
                     } } }
+                    "employees" -> { { active -> scope.launch {
+                        send("/api/admin/employees/"+item.optString("id"),JSONObject().put("display_name",item.optString("display_name")).put("permissions",item.optJSONObject("permissions") ?: JSONObject()).put("is_active",active),"PUT")
+                    } } }
+                    "coBroking" -> { { active -> scope.launch {
+                        send("/api/admin/co-broking/action",JSONObject().put("type",item.optString("_kind")).put("id",item.opt("id")).put("action",if(active) "activate" else "suspend"))
+                    } } }
                     "duplicateAccounts" -> { { active -> scope.launch {
                         val isIp=item.optString("_kind")=="ip"
                         val path=if(isIp) "/api/admin/duplicate-accounts/ip/"+item.optString("ip_hash")+"/control" else "/api/admin/duplicate-accounts/"+item.optString("device_hash")+"/control"
@@ -591,6 +597,17 @@ private fun QuickActionsCard(onNavigate:(String)->Unit) {
 }
 
 private fun extractRecords(data:JSONObject,key:String):JSONArray {
+    if(key=="coBroking") {
+        val arr=JSONArray()
+        listOf("properties" to "property","requests" to "request","offices" to "office").forEach { (field,kind) ->
+            val source=data.optJSONArray(field) ?: JSONArray()
+            for(i in 0 until source.length()) {
+                val row=JSONObject(source.optJSONObject(i)?.toString() ?: "{}").put("_kind",kind)
+                arr.put(row)
+            }
+        }
+        return arr
+    }
     if(key=="devices") {
         val arr=JSONArray()
         val a=data.optJSONArray("devices") ?: JSONArray()
@@ -622,7 +639,7 @@ private fun recordTitle(section:String,o:JSONObject,index:Int):String {
         "exchangeRateNotifications"->listOf("title","name","scheduled_at")
         "accountDowngradeRequests"->listOf("user_name","name","phone")
         "coBroking"->listOf("office_name","name","title")
-        "employees"->listOf("username","name")
+        "employees"->listOf("display_name","username")
         else->listOf("name","title","code","action","message")
     }
     for(k in keys) if(o.has(k)&&o.optString(k).isNotBlank()) return o.optString(k)
@@ -646,7 +663,8 @@ private fun recordSummaryKeys(section:String,item:JSONObject):List<String> {
         "exchangeRateNotifications" -> listOf("buy_rate","sell_rate","scheduled_at","enabled","created_at")
         "accountDowngradeRequests" -> listOf("phone","reason","status","created_at")
         "coBroking" -> listOf("office_name","status","created_at","commission_rate")
-        "employees" -> listOf("username","role","active","created_at")
+        "employees" -> listOf("username","role","is_active","created_at")
+        "coBroking" -> if(item.optString("_kind")=="property") listOf("office_name","governorate","city","status","admin_suspended") else if(item.optString("_kind")=="request") listOf("owner_office","requester_name","status","admin_suspended") else listOf("governorate","account_type","property_count","request_count","admin_suspended")
         else -> item.keys().asSequence().filterNot { it in setOf("id","device_hash","ip_hash","token","password","password_hash","secret","html","raw","attachment_data_url") || it.startsWith("_") }.take(6).toList()
     }
     return preferred.filter { item.has(it) && item.opt(it)!=null && item.opt(it)!==JSONObject.NULL }
@@ -655,6 +673,8 @@ private fun recordSummaryKeys(section:String,item:JSONObject):List<String> {
 @Composable
 private fun RecordCard(title:String,item:JSONObject,section:String,onEdit:(()->Unit)?,onDelete:(()->Unit)?,onToggle:((Boolean)->Unit)?,onAction:((String)->Unit)?) {
     val active=when {
+        item.has("is_active")->item.optBoolean("is_active")
+        item.has("admin_suspended")->!item.optBoolean("admin_suspended")
         item.has("blocked")->item.optBoolean("blocked")
         item.has("active")->item.optBoolean("active")
         item.has("is_verified")->item.optBoolean("is_verified")
