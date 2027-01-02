@@ -187,24 +187,8 @@ private fun notificationDestination(type: String, targetPage: String): AppPage {
 }
 }
 
-private fun normalizeContactPhone(raw: String): String {
-    val digits = buildString {
-        raw.forEach { ch ->
-            val digit = ch.digitToIntOrNull()
-            if (digit != null) append(digit)
-        }
-    }
-    var normalized = digits
-    when {
-        normalized.startsWith("00963") -> normalized = normalized.drop(2)
-        normalized.startsWith("0963") -> normalized = "963" + normalized.drop(4)
-        normalized.startsWith("9630") -> normalized = "963" + normalized.drop(4)
-        normalized.startsWith("09") -> normalized = "963" + normalized.drop(1)
-        normalized.startsWith("9") && normalized.length in 9..10 -> normalized = "963" + normalized
-        normalized.startsWith("00") -> normalized = normalized.drop(2)
-    }
-    return normalized
-}
+private fun normalizeContactPhone(raw: String): String =
+    AqariApi.normalizePhone(raw).removePrefix("+")
 
 private fun normalizeMarketContactPhone(raw: String): String = normalizeContactPhone(raw)
 
@@ -1438,6 +1422,9 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                     Modifier.heightIn(max = 540.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(11.dp)
                 ) {
+                    if (error.isNotBlank()) {
+                        Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, lineHeight = 18.sp)
+                    }
                     if (images.length() > 0) {
                         LazyRow(
                             modifier = Modifier.fillMaxWidth(),
@@ -1482,6 +1469,7 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                 Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     TextButton(onClick = {
                         scope.launch {
+                            error = ""
                             try {
                                 val contact = AqariApi.contactProperty(context, property.optLong("id"), "call")
                                 val phone = normalizeMarketContactPhone(contact.optString("phone").ifBlank { contact.optString("whatsapp") })
@@ -1497,6 +1485,7 @@ private fun MarketPage(context: Context, role: AccountRole, commercialActivated:
                     }) { Text("اتصال", color = AqariGold) }
                     TextButton(onClick = {
                         scope.launch {
+                            error = ""
                             try {
                                 val contact = AqariApi.contactProperty(context, property.optLong("id"), "whatsapp")
                                 val phone = normalizeMarketContactPhone(contact.optString("whatsapp").ifBlank { contact.optString("phone") })
