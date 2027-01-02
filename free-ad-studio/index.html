@@ -151,7 +151,7 @@ $('generate').onclick=async()=>{
   const user=JSON.parse(localStorage.getItem('aqari_user')||'null');
   if(!user?.token)throw Error('سجّل الدخول بحسابك التجاري المفعّل للمتابعة.');
   const actionType=mode==='audio'?'audio':'video';
-  const started=await fetch(API+'/api/ad-studio/usage/start',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+user.token},body:JSON.stringify({actionType,ratio,photoCount:images.length})});
+  const started=await fetch(API+'/api/ad-studio/usage/start',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+user.token},body:JSON.stringify({actionType,ratio,photoCount:images.length,propertyKind:$('kind').value,musicTrackId:chosenTrack?.id||(musicUrl?'local':''),musicTitle:chosenTrack?.title||(musicUrl&&!chosenTrack?'موسيقى من جهاز المستخدم':'')})});
   const usage=await started.json().catch(()=>({}));
   if(!started.ok)throw Error(usage.error||'تعذر التحقق من رصيد الاستخدام.');
   usageId=usage.usageId;
