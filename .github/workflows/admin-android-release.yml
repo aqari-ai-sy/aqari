@@ -6,6 +6,9 @@ on:
       - 'admin-android/**'
       - '.github/workflows/admin-android-release.yml'
   workflow_dispatch:
+concurrency:
+  group: aqari-admin-native-release-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
