@@ -1043,15 +1043,51 @@ function renderAdStudioMusic(){
   actions.append(save,toggle,remove);card.append(title,actions);host.append(card);
  });
 }
-async function loadAdStudioFeatureSettings(){
- try{const d=await call('/api/admin/ad-studio/settings');const mode=d.mode|| (d.enabled===false?'disabled':'enabled');const radio=document.querySelector('input[name="adStudioMode"][value="'+mode+'"]');if(radio)radio.checked=true;const labels={enabled:'مفعّل',coming_soon:'قريباً',disabled:'متوقف'};$('adStudioFeatureState').textContent=labels[mode]||'غير معروف';$('adStudioFeatureState').className='status'+(mode==='enabled'?'':' off');}
- catch(e){notice('adStudioFeatureNotice',e.message,true);}
+function switchAdStudioPanel(name){
+ const names=['settings','quota','analytics','music','watermark'];
+ names.forEach(key=>{const panel=$('adStudioPanel'+key[0].toUpperCase()+key.slice(1));if(panel)panel.hidden=key!==name;const tab=document.querySelector('[data-ad-studio-panel="'+key+'"]');if(tab)tab.classList.toggle('active',key===name);});
+ if(name==='analytics')loadAdStudioUsage();
 }
-$('saveAdStudioFeatureBtn').onclick=async()=>{
- const btn=$('saveAdStudioFeatureBtn');btn.disabled=true;
- try{const mode=document.querySelector('input[name="adStudioMode"]:checked')?.value;if(!mode){notice('adStudioFeatureNotice','اختر حالة الاستوديو أولاً.',true);return;}const d=await call('/api/admin/ad-studio/settings',{method:'POST',body:JSON.stringify({mode})});const labels={enabled:'مفعّل',coming_soon:'قريباً',disabled:'متوقف'};$('adStudioFeatureState').textContent=labels[d.mode]||'غير معروف';$('adStudioFeatureState').className='status'+(d.mode==='enabled'?'':' off');notice('adStudioFeatureNotice',d.mode==='enabled'?'تم تفعيل الاستوديو للحسابات التجارية المفعّلة.':d.mode==='coming_soon'?'تم تفعيل وضع قريباً.':'تم إيقاف الاستوديو بالكامل.');}
- catch(e){notice('adStudioFeatureNotice',e.message,true);}finally{btn.disabled=false;}
-};
+async function loadAdStudioFeatureSettings(){
+ try{
+  const d=await call('/api/admin/ad-studio/settings'),mode=d.mode||(d.enabled===false?'disabled':'coming_soon');
+  const radio=document.querySelector('input[name="adStudioMode"][value="'+mode+'"]');if(radio)radio.checked=true;
+  $('adStudioDailyLimit').value=String(d.dailyLimit??3);
+  $('adStudioWatermarkOpacity').value=String(d.watermarkOpacity??30);$('adStudioWatermarkOpacityValue').textContent=String(d.watermarkOpacity??30)+'%';
+  const labels={enabled:'مفعّل',coming_soon:'قريباً',disabled:'متوقف'};$('adStudioFeatureState').textContent=labels[mode]||'غير معروف';$('adStudioFeatureState').className='status'+(mode==='enabled'?'':' off');
+ }catch(e){notice('adStudioFeatureNotice',e.message,true);}
+}
+async function saveAdStudioSettings(noticeId,successText){
+ const mode=document.querySelector('input[name="adStudioMode"]:checked')?.value;
+ const dailyLimit=Math.max(0,Math.min(100,Math.floor(Number($('adStudioDailyLimit').value))));
+ const watermarkOpacity=Math.max(10,Math.min(80,Number($('adStudioWatermarkOpacity').value)||30));
+ if(!mode||!Number.isFinite(dailyLimit)){notice(noticeId,'تحقق من الحالة والحد اليومي.',true);return;}
+ const d=await call('/api/admin/ad-studio/settings',{method:'POST',body:JSON.stringify({mode,dailyLimit,watermarkOpacity})});
+ const labels={enabled:'مفعّل',coming_soon:'قريباً',disabled:'متوقف'};$('adStudioFeatureState').textContent=labels[d.mode]||'غير معروف';$('adStudioFeatureState').className='status'+(d.mode==='enabled'?'':' off');
+ notice(noticeId,successText);
+}
+async function saveAdStudioSettingsFromButton(button,noticeId,message){
+ button.disabled=true;try{await saveAdStudioSettings(noticeId,message);}catch(e){notice(noticeId,e.message,true);}finally{button.disabled=false;}
+}
+$('saveAdStudioFeatureBtn').onclick=()=>saveAdStudioSettingsFromButton($('saveAdStudioFeatureBtn'),'adStudioFeatureNotice','تم حفظ الإعدادات العامة.');
+$('saveAdStudioQuotaBtn').onclick=()=>saveAdStudioSettingsFromButton($('saveAdStudioQuotaBtn'),'adStudioQuotaNotice','تم حفظ الحد اليومي وتطبيقه من الخادم.');
+$('saveAdStudioWatermarkBtn').onclick=()=>saveAdStudioSettingsFromButton($('saveAdStudioWatermarkBtn'),'adStudioWatermarkNotice','تم حفظ شفافية العلامة المائية.');
+$('adStudioWatermarkOpacity').oninput=()=>{$('adStudioWatermarkOpacityValue').textContent=$('adStudioWatermarkOpacity').value+'%';};
+async function loadAdStudioUsage(){
+ const host=$('adStudioUsageUsersList');if(!host)return;host.textContent='جاري تحميل الإحصائيات...';
+ try{
+  const d=await call('/api/admin/ad-studio/usage?days='+encodeURIComponent($('adStudioUsageDays').value||30)),t=d.totals||{};
+  $('adStudioUsageVideos').textContent=t.videos??0;$('adStudioUsageAudio').textContent=t.audio??0;$('adStudioUsageCompleted').textContent=t.completed??0;$('adStudioUsageFailed').textContent=t.failed??0;$('adStudioUsageUsers').textContent=t.users??0;
+  const actions=$('adStudioUsageActions');actions.replaceChildren();
+  if(!(d.actions||[]).length)actions.textContent='لا توجد استخدامات ضمن الفترة المحددة.';
+  else (d.actions||[]).forEach(item=>{const line=el('div','item');line.textContent=(item.action_type==='video'?'فيديو':'إعلان صوتي')+' · '+(item.video_ratio||'بدون مقاس')+' · '+item.status+' · '+item.uses+' استخدام';actions.append(line);});
+  host.replaceChildren();
+  if(!(d.users||[]).length){host.textContent='لا توجد حسابات استخدمت الاستوديو خلال هذه الفترة.';return;}
+  (d.users||[]).forEach(item=>{const row=el('div','item');const last=item.last_used?new Date(item.last_used).toLocaleString('ar-SY'):'—';row.textContent='الحساب: '+item.owner_phone+' | فيديوهات: '+item.videos+' | صوتيات: '+item.audio+' | الإجمالي: '+item.total+' | آخر استخدام: '+last;host.append(row);});
+ }catch(e){host.textContent=e.message;notice('adStudioUsageNotice',e.message,true);}
+}
+$('refreshAdStudioUsageBtn').onclick=loadAdStudioUsage;
+$('adStudioUsageDays').onchange=loadAdStudioUsage;
 async function loadAdStudioMusic(){
  const host=$('adStudioMusicList');if(!host)return;host.textContent='جاري تحميل موسيقى الاستوديو...';
  try{const d=await call('/api/admin/ad-studio/music');adStudioMusicTracks=Array.isArray(d.tracks)?d.tracks:[];renderAdStudioMusic();}catch(e){host.textContent=e.message;notice('adStudioMusicNotice','تعذر تحميل قائمة موسيقى الاستوديو.',true);}
