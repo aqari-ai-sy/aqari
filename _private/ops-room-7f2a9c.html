@@ -280,34 +280,6 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
    <div><label for="snowShape">الشكل / الرمز</label><select id="snowShape"><option value="❄">❄ نجمة ثلجية</option><option value="❅">❅ بلورة دقيقة</option><option value="❆">❆ بلورة مزخرفة</option><option value="✻">✻ شكل ناعم</option><option value="✼">✼ شكل دائري</option><option value="✨">✨ نجمة لامعة</option><option value="🎊">🎊 قصاصات</option><option value="💛">💛 قلوب</option><option value="🫧">🫧 فقاعات</option><option value="🍂">🍂 أوراق</option><option value="💧">💧 قطرات</option></select></div>
   </div>
  </div>
- <div class="panel"><div class="top"><div><h2>عرض الألعاب النارية مع الصوت</h2><p class="muted">تظهر ألعاب نارية فعلية مع ملف صوتي احتفالي مرة واحدة لكل زيارة. بعد الحفظ، تلتقط صفحات الموقع التفعيل خلال ثوانٍ.</p></div><span id="fireworksState" class="status off">متوقف</span></div>
-  <label class="admin-check"><input id="fireworksEnabled" type="checkbox"> تفعيل الألعاب النارية على الموقع</label>
-  <div class="grid" style="margin-top:14px">
-   <div class="full"><label for="fireworksRepeatMode">طريقة التكرار</label><select id="fireworksRepeatMode"><option value="once">مرة واحدة فقط لكل متصفح</option><option value="visit">مرة واحدة في كل زيارة للموقع</option><option value="repeat">تكرار مستمر بفاصل زمني</option></select></div>
-   <div><label for="fireworksIntervalSeconds">الفاصل بين العروض الكاملة (ثانية)</label><input id="fireworksIntervalSeconds" type="number" min="5" max="3600" step="1" value="60"></div>
-   <div><label for="fireworksStartDelaySeconds">التأخير قبل أول انفجار بعد الصوت (ثانية)</label><input id="fireworksStartDelaySeconds" type="number" min="0" max="60" step="0.1" value="3"></div>
-   <div><label for="fireworksCount">عدد الانفجارات في العرض الواحد</label><input id="fireworksCount" type="number" min="1" max="20" step="1" value="20"></div>
-   <div><label for="fireworksBurstIntervalSeconds">الفاصل بين كل انفجار والثاني (ثانية)</label><input id="fireworksBurstIntervalSeconds" type="number" min="0.2" max="10" step="0.1" value="1.3"></div>
-   <div><label for="fireworksSizePercent">حجم الانفجار (% من أصغر بُعد للشاشة)</label><input id="fireworksSizePercent" type="number" min="10" max="70" step="1" value="49"></div>
-   <div><label for="fireworksDisplayDurationSeconds">مدة بقاء الكتابة داخل الانفجار (ثانية)</label><input id="fireworksDisplayDurationSeconds" type="number" min="2" max="30" step="1" value="7"></div>
-   <div class="full"><p class="muted">توزيع مواقع الانفجارات تلقائي وعشوائي على مساحة واسعة من الشاشة.</p></div>
-   <input id="fireworksPositionXMin" type="hidden" value="8"><input id="fireworksPositionXMax" type="hidden" value="92"><input id="fireworksPositionYMin" type="hidden" value="12"><input id="fireworksPositionYMax" type="hidden" value="78"><input id="fireworksMinDistancePercent" type="hidden" value="0">
-   <div class="full"><h3 style="margin:8px 0;color:#e6c27a">الكتابة داخل كل انفجار</h3></div>
-   <div class="full"><label class="admin-check"><input id="fireworksBrandEnabled" type="checkbox" checked> إظهار الكتابة داخل كل انفجار</label></div>
-   <div><label for="fireworksYearText">النص الرئيسي</label><input id="fireworksYearText" type="text" maxlength="24" value="2027"></div>
-   <div><label for="fireworksBrandText">النص الثانوي</label><input id="fireworksBrandText" type="text" maxlength="40" value="AQARI AI"></div>
-   <div><label for="fireworksYearSizePercent">حجم النص الرئيسي (% من عرض الشاشة)</label><input id="fireworksYearSizePercent" type="number" min="3" max="20" step="0.1" value="10.5"></div>
-   <div><label for="fireworksBrandSizePercent">حجم النص الثانوي (% من عرض الشاشة)</label><input id="fireworksBrandSizePercent" type="number" min="1" max="10" step="0.1" value="3.2"></div>
-   <div><label for="fireworksYearRainbow">ألوان النص الرئيسي</label><label class="admin-check"><input id="fireworksYearRainbow" type="checkbox" checked> ألوان متغيرة قوس قزح</label><input id="fireworksYearColor" type="color" value="#ff3b5c" aria-label="لون النص الرئيسي عند إلغاء الألوان المتغيرة"></div>
-   <div><label for="fireworksBrandRainbow">ألوان النص الثانوي</label><label class="admin-check"><input id="fireworksBrandRainbow" type="checkbox" checked> ألوان متغيرة قوس قزح</label><input id="fireworksBrandColor" type="color" value="#ff4d6d" aria-label="لون النص الثانوي عند إلغاء الألوان المتغيرة"></div>
-   <div><label for="fireworksOutlineColor">لون حدود الكتابة</label><input id="fireworksOutlineColor" type="color" value="#120c20"></div>
-   <div><label for="fireworksYearOutlineWidth">سماكة حدود النص الرئيسي</label><input id="fireworksYearOutlineWidth" type="number" min="0" max="16" step="0.5" value="6"></div>
-   <div><label for="fireworksBrandOutlineWidth">سماكة حدود النص الثانوي</label><input id="fireworksBrandOutlineWidth" type="number" min="0" max="12" step="0.5" value="3"></div>
-   <div class="full"><p class="muted" style="margin:0">نطاقات المكان بالنسب المئوية من الشاشة. اجعل الحد الأدنى مساوياً للأعلى/الأقصى لتثبيت موقع الانفجار. عند زيادة العدد، يوزّع النظام الانفجارات عشوائياً ويحاول إبقاء مسافة بينها. الفاصل بين العروض الكاملة يحدد تكرار الجولة، والفاصل بين الانفجارات يحدد تتابع انفجارات الجولة الواحدة.</p></div>
-  </div>
-  <div class="actions" style="margin-top:14px"><button type="button" class="primary" id="saveFireworksBtn">حفظ ونشر الألعاب النارية</button><button type="button" class="secondary" id="previewFireworksBtn">معاينة الألعاب النارية</button></div>
-  <p class="muted">المعاينة تفتح الموقع في تبويب جديد وتعرض الألعاب النارية مباشرة دون تغيير إعدادات النشر. إذا منع المتصفح التشغيل التلقائي للصوت، يظهر للزائر زر صغير لتشغيله بلمسة واحدة.</p>
- </div>
  <div class="panel"><div class="top"><div><h2>التحكم بالموسيقى</h2><p class="muted">إدارة الموسيقى وآلية التشغيل وزر التحكم.</p></div><span id="musicState" class="status">مفعّلة</span></div>
   <div class="grid"><div class="full"><label class="admin-check"><input id="musicEnabled" type="checkbox" checked> تفعيل الموسيقى على الموقع</label></div>
    <div><label for="musicMode">آلية التشغيل</label><select id="musicMode"><option value="auto">تلقائي عند فتح الموقع (قد يمنع المتصفح التشغيل حتى أول تفاعل)</option><option value="interaction">بعد أول لمسة أو نقرة</option><option value="manual">يدوي فقط من زر التشغيل</option></select></div>
@@ -885,7 +857,7 @@ async function updateProperty(p,patch){
 $('refreshMarketBtn').onclick=loadMarket;$('refreshCompletedBtn').onclick=loadMarket;$('marketOtherFilter').onchange=loadMarketOther;$('refreshMarketOtherBtn').onclick=loadMarketOther;
 
 function defaultExtrasConfig(){
- return {musicEnabled:true,snowEnabled:true,fireworksEnabled:false,fireworksRepeatMode:'visit',fireworksIntervalSeconds:60,fireworksCount:20,fireworksSizePercent:49,fireworksPositionXMin:18,fireworksPositionXMax:82,fireworksPositionYMin:22,fireworksPositionYMax:70,fireworksMinDistancePercent:0,fireworksBurstIntervalSeconds:1.1,fireworksStartDelaySeconds:3,fireworksDisplayDurationSeconds:7,fireworksBrandEnabled:true,fireworksYearText:'2027',fireworksBrandText:'AQARI AI',fireworksYearSizePercent:10.5,fireworksBrandSizePercent:3.2,fireworksYearRainbow:true,fireworksBrandRainbow:true,fireworksYearColor:'#ff3b5c',fireworksBrandColor:'#ff4d6d',fireworksOutlineColor:'#120c20',fireworksYearOutlineWidth:6,fireworksBrandOutlineWidth:3,effectType:'snow',snowSpeedSeconds:12,snowDensity:22,snowSpawnRate:10,snowShape:'❄',musicMode:'auto',musicVolume:32,musicButtonEnabled:true,activeTrackId:'',musicTracks:[]};
+ return {musicEnabled:true,snowEnabled:true,effectType:'snow',snowSpeedSeconds:12,snowDensity:22,snowSpawnRate:10,snowShape:'❄',musicMode:'auto',musicVolume:32,musicButtonEnabled:true,activeTrackId:'',musicTracks:[]};
 }
 let extrasConfig=defaultExtrasConfig();
 function renderMusicTracks(){
@@ -905,13 +877,8 @@ async function loadExtras(){
  try{
   const d=await call('/api/admin/app-effects');
   if(!d||!d.appEffects)throw new Error('الخادم لم يُرجع إعدادات الإضافات.');
-  extrasConfig={...defaultExtrasConfig(),...d.appEffects,musicTracks:Array.isArray(d.appEffects.musicTracks)?d.appEffects.musicTracks:[]};
-  $('snowEnabled').checked=extrasConfig.snowEnabled;$('effectType').value=extrasConfig.effectType||'snow';$('fireworksEnabled').checked=extrasConfig.fireworksEnabled===true;$('fireworksRepeatMode').value=extrasConfig.fireworksRepeatMode||'visit';$('fireworksIntervalSeconds').value=extrasConfig.fireworksIntervalSeconds||60;$('fireworksState').textContent=extrasConfig.fireworksEnabled?'مفعّل':'متوقف';$('fireworksState').className='status'+(extrasConfig.fireworksEnabled?'':' off');$('snowSpeed').value=extrasConfig.snowSpeedSeconds;$('snowDensity').value=extrasConfig.snowDensity;$('snowSpawnRate').value=extrasConfig.snowSpawnRate??10;$('snowShape').value=extrasConfig.snowShape;
-  ['fireworksStartDelaySeconds','fireworksCount','fireworksBurstIntervalSeconds','fireworksSizePercent','fireworksDisplayDurationSeconds','fireworksPositionXMin','fireworksPositionXMax','fireworksPositionYMin','fireworksPositionYMax','fireworksMinDistancePercent','fireworksYearText','fireworksBrandText','fireworksYearSizePercent','fireworksBrandSizePercent','fireworksYearColor','fireworksBrandColor','fireworksOutlineColor','fireworksYearOutlineWidth','fireworksBrandOutlineWidth'].forEach(id=>{if($(id))$(id).value=extrasConfig[id]??defaultExtrasConfig()[id]});
-   const burstInput=$('fireworksBurstIntervalSeconds');
-   const burstValue=Number(burstInput.value);
-   if(!Number.isFinite(burstValue)||burstValue<0.2||burstValue>10){burstInput.value=defaultExtrasConfig().fireworksBurstIntervalSeconds;extrasConfig.fireworksBurstIntervalSeconds=defaultExtrasConfig().fireworksBurstIntervalSeconds;}
-  ['fireworksBrandEnabled','fireworksYearRainbow','fireworksBrandRainbow'].forEach(id=>{if($(id))$(id).checked=extrasConfig[id]!==false});
+  extrasConfig={...defaultExtrasConfig(),musicEnabled:d.appEffects.musicEnabled,snowEnabled:d.appEffects.snowEnabled,effectType:d.appEffects.effectType,snowSpeedSeconds:d.appEffects.snowSpeedSeconds,snowDensity:d.appEffects.snowDensity,snowSpawnRate:d.appEffects.snowSpawnRate,snowShape:d.appEffects.snowShape,musicMode:d.appEffects.musicMode,musicVolume:d.appEffects.musicVolume,musicButtonEnabled:d.appEffects.musicButtonEnabled,activeTrackId:d.appEffects.activeTrackId,musicTracks:Array.isArray(d.appEffects.musicTracks)?d.appEffects.musicTracks:[]};
+   $('snowEnabled').checked=extrasConfig.snowEnabled;$('effectType').value=extrasConfig.effectType||'snow';$('snowSpeed').value=extrasConfig.snowSpeedSeconds;$('snowDensity').value=extrasConfig.snowDensity;$('snowSpawnRate').value=extrasConfig.snowSpawnRate??10;$('snowShape').value=extrasConfig.snowShape;
   $('musicEnabled').checked=extrasConfig.musicEnabled;$('musicMode').value=extrasConfig.musicMode;$('musicVolume').value=extrasConfig.musicVolume;$('musicButtonEnabled').checked=extrasConfig.musicButtonEnabled;
   $('snowState').textContent=extrasConfig.snowEnabled?'التأثير مفعّل':'التأثير متوقف';$('snowState').className='status'+(extrasConfig.snowEnabled?'':' off');$('musicState').textContent=extrasConfig.musicEnabled?'مفعّلة':'متوقفة';$('musicState').className='status'+(extrasConfig.musicEnabled?'':' off');renderMusicTracks();
   notice('extrasNotice','تم تحميل إعدادات الإضافات من الخادم.');
@@ -942,42 +909,13 @@ $('saveExtrasBtn').onclick=async()=>{
  try{
   const speed=Number($('snowSpeed').value),density=Number($('snowDensity').value),spawnRate=Number($('snowSpawnRate').value),volume=Number($('musicVolume').value);
   if(!Number.isInteger(speed)||speed<5||speed>1000||!Number.isInteger(density)||density<5||density>1000||!Number.isInteger(spawnRate)||spawnRate<1||spawnRate>1000||!Number.isFinite(volume)||volume<0||volume>100)throw new Error('تحقق من مدة السقوط والكثافة (5–1000) ومعدل التوليد (1–1000) ومستوى الصوت قبل الحفظ.');
-  const readNumber=(id,min,max,integer=false)=>{const value=Number($(id).value);if(!Number.isFinite(value)||value<min||value>max||(integer&&!Number.isInteger(value)))throw new Error('تحقق من قيمة الحقل: '+id);return value};
-  const fireworks={
-   fireworksIntervalSeconds:readNumber('fireworksIntervalSeconds',5,3600,true),
-   fireworksStartDelaySeconds:readNumber('fireworksStartDelaySeconds',0,60),
-   fireworksCount:readNumber('fireworksCount',1,20,true),
-   fireworksBurstIntervalSeconds:(()=>{const v=Number($('fireworksBurstIntervalSeconds').value);if(!Number.isFinite(v)||v<0.2||v>10)throw new Error('الفاصل بين الانفجارات يجب أن يكون رقماً من 0.2 إلى 10 ثوانٍ.');return v})(),
-   fireworksSizePercent:readNumber('fireworksSizePercent',10,70),
-   fireworksDisplayDurationSeconds:readNumber('fireworksDisplayDurationSeconds',2,30),
-   fireworksPositionXMin:readNumber('fireworksPositionXMin',0,100),
-   fireworksPositionXMax:readNumber('fireworksPositionXMax',0,100),
-   fireworksPositionYMin:readNumber('fireworksPositionYMin',0,100),
-   fireworksPositionYMax:readNumber('fireworksPositionYMax',0,100),
-   fireworksMinDistancePercent:readNumber('fireworksMinDistancePercent',0,60),
-   fireworksYearSizePercent:readNumber('fireworksYearSizePercent',3,20),
-   fireworksBrandSizePercent:readNumber('fireworksBrandSizePercent',1,10),
-   fireworksYearOutlineWidth:readNumber('fireworksYearOutlineWidth',0,16),
-   fireworksBrandOutlineWidth:readNumber('fireworksBrandOutlineWidth',0,12),
-   fireworksBrandEnabled:$('fireworksBrandEnabled').checked,
-   fireworksYearText:$('fireworksYearText').value.slice(0,24),
-   fireworksBrandText:$('fireworksBrandText').value.slice(0,40),
-   fireworksYearRainbow:$('fireworksYearRainbow').checked,
-   fireworksBrandRainbow:$('fireworksBrandRainbow').checked,
-   fireworksYearColor:$('fireworksYearColor').value,
-   fireworksBrandColor:$('fireworksBrandColor').value,
-   fireworksOutlineColor:$('fireworksOutlineColor').value
-  };
-  if(fireworks.fireworksPositionXMin>fireworks.fireworksPositionXMax||fireworks.fireworksPositionYMin>fireworks.fireworksPositionYMax)throw new Error('الحد الأدنى لمكان الظهور يجب ألا يتجاوز الحد الأعلى.');
-  const payload={...extrasConfig,...fireworks,fireworksEnabled:$('fireworksEnabled').checked,fireworksRepeatMode:$('fireworksRepeatMode').value,snowEnabled:$('snowEnabled').checked,snowSpeedSeconds:speed,snowDensity:density,snowSpawnRate:spawnRate,snowShape:$('snowShape').value,effectType:$('effectType').value,musicEnabled:$('musicEnabled').checked,musicMode:$('musicMode').value,musicVolume:volume,musicButtonEnabled:$('musicButtonEnabled').checked};
+  const payload={...extrasConfig,snowEnabled:$('snowEnabled').checked,snowSpeedSeconds:speed,snowDensity:density,snowSpawnRate:spawnRate,snowShape:$('snowShape').value,effectType:$('effectType').value,musicEnabled:$('musicEnabled').checked,musicMode:$('musicMode').value,musicVolume:volume,musicButtonEnabled:$('musicButtonEnabled').checked};
   const d=await call('/api/admin/app-effects',{method:'POST',body:JSON.stringify(payload)});extrasConfig=d.appEffects;
-  $('snowState').textContent=extrasConfig.snowEnabled?'مفعّل':'متوقف';$('snowState').className='status'+(extrasConfig.snowEnabled?'':' off');$('fireworksState').textContent=extrasConfig.fireworksEnabled?'مفعّل':'متوقف';$('fireworksState').className='status'+(extrasConfig.fireworksEnabled?'':' off');$('musicState').textContent=extrasConfig.musicEnabled?'مفعّلة':'متوقفة';$('musicState').className='status'+(extrasConfig.musicEnabled?'':' off');
-  renderMusicTracks();notice('extrasNotice','تم حفظ إعدادات الألعاب النارية وبقية الإضافات ونشرها. صفحات الموقع تلتقط التغييرات خلال ثوانٍ.');
+  $('snowState').textContent=extrasConfig.snowEnabled?'مفعّل':'متوقف';$('snowState').className='status'+(extrasConfig.snowEnabled?'':' off');$('musicState').textContent=extrasConfig.musicEnabled?'مفعّلة':'متوقفة';$('musicState').className='status'+(extrasConfig.musicEnabled?'':' off');
+  renderMusicTracks();notice('extrasNotice','تم حفظ إعدادات الإضافات ونشرها. صفحات الموقع تلتقط التغييرات خلال ثوانٍ.');
  }catch(e){notice('extrasNotice',e.message,true)}finally{btn.disabled=false}
 };
-$('saveFireworksBtn').onclick=()=> $('saveExtrasBtn').click();
  $('refreshExtrasBtn').onclick=loadExtras;
-$('previewFireworksBtn').onclick=()=>{window.open('https://aqari-ai-sy.github.io/aqari/?aqariFireworksPreview=1','_blank','noopener');};
 let adStudioMusicTracks=[];
 function renderAdStudioMusic(){
  const host=$('adStudioMusicList');if(!host)return;host.replaceChildren();
