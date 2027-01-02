@@ -479,6 +479,16 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
         }
         if(section.id=="contactLeads") {
             item {
+                val counts=data.optJSONObject("counts") ?: JSONObject()
+                Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.weight(1f)){MetricCard("إجمالي الاتصالات",counts.optInt("total").toString())}
+                        Box(Modifier.weight(1f)){MetricCard("السوق العقاري",counts.optInt("market").toString())}
+                    }
+                    MetricCard("اطلب وخليهم يتنافسوا",counts.optInt("reverse_request").toString())
+                }
+            }
+            item {
                 EditorCard("تصفية سجل العملاء") {
                     Row(horizontalArrangement=Arrangement.spacedBy(7.dp)) {
                         listOf("" to "كل المصادر","market" to "السوق العقاري","reverse_request" to "اطلب وخليهم يتنافسوا").forEach { (value,label) ->
@@ -1598,7 +1608,9 @@ private fun SupportCenter(token:String,api:AdminApi) {
             val thread=selected ?: return@launch
             busy=true
             try {
-                val media=JSONObject().put("type","audio").put("mime_type","audio/mp4").put("file_name","voice-note.m4a").put("data_base64",Base64.encodeToString(file.readBytes(),Base64.NO_WRAP))
+                val audioBytes=file.readBytes()
+                if(audioBytes.size>5*1024*1024) throw IllegalStateException("الحد الأقصى لحجم التسجيل 5 ميغابايت")
+                val media=JSONObject().put("type","audio").put("mime_type","audio/mp4").put("file_name","voice-note.m4a").put("data_base64",Base64.encodeToString(audioBytes,Base64.NO_WRAP))
                 api.request("/api/admin/support-chats/"+thread.optString("id")+"/media",token,"POST",JSONObject().put("media",media))
                 val result=api.request("/api/admin/support-chats/"+thread.optString("id")+"/messages",token)
                 messages=result.optJSONArray("messages") ?: JSONArray()
@@ -1824,7 +1836,7 @@ private fun EmployeeManager(employees:JSONArray,token:String,api:AdminApi,busy:B
                         if(editId==null) {
                             if(password.length<10) throw IllegalArgumentException("كلمة المرور يجب ألا تقل عن 10 أحرف.")
                             api.request("/api/admin/employees",token,"POST",JSONObject().put("username",username.trim()).put("display_name",displayName.trim()).put("password",password).put("permissions",permissions))
-                            credentialText="اسم المستخدم: "+username.trim()+"\nكلمة المرور: "+password+"\nرابط الدخول: https://aqari-backend-b6sk.onrender.com/ops-room-7f2a9c"
+                            credentialText="اسم المستخدم: "+username.trim()+"\nكلمة المرور: "+password+"\nرابط الدخول: https://aqari-backend-b6sk.onrender.com/ops-room-7f2a9c?aqari_admin_event_id=21"
                             notice="تم إنشاء الحساب. انسخ بيانات الدخول واحتفظ بها."
                         } else {
                             val body=JSONObject().put("display_name",displayName.trim()).put("permissions",permissions).put("is_active",active)
