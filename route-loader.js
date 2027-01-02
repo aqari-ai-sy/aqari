@@ -10,8 +10,8 @@
   const response=await fetch('/aqari/index.html',{cache:'no-store'});
   if(!response.ok)throw new Error('HTTP '+response.status);
   let html=await response.text();
-  if(!/<base\\b/i.test(html))html=html.replace(/<head(\\s[^>]*)?>/i,head=>head+'<base href="/aqari/">');
-  if(!/<base\\b/i.test(html))throw new Error('تعذر ضبط المسار الأساسي لملفات الموقع.');
+  if(!/<base\b/i.test(html))html=html.replace(/<head(\s[^>]*)?>/i,head=>head+'<base href="/aqari/">');
+  if(!/<base\b/i.test(html))throw new Error('تعذر ضبط المسار الأساسي لملفات الموقع.');
   document.open();
   document.write(html);
   document.close();
