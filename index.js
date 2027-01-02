@@ -2544,12 +2544,12 @@ app.get('/api/ad-studio/status',async(_req,res)=>{
  catch(error){console.error('Ad Studio Public Status Error:',error.message);res.status(503).json({success:false,error:'تعذر تحميل حالة الاستوديو.'});}
 });
 app.get('/api/admin/ad-studio/settings',requireAdmin,async(_req,res)=>{
- try{const r=await pool.query("SELECT setting_value FROM site_settings WHERE setting_key='ad_studio_settings'");const value=r.rows[0]?.setting_value||{};res.set('Cache-Control','no-store');res.json({success:true,enabled:value.enabled!==false,mode:value.mode||(value.enabled===false?'disabled':'coming_soon')});}
+ try{const r=await pool.query("SELECT setting_value FROM site_settings WHERE setting_key='ad_studio_settings'");const value=r.rows[0]?.setting_value||{};res.set('Cache-Control','no-store');res.json({success:true,enabled:value.enabled!==false,mode:value.mode||(value.enabled===false?'disabled':'coming_soon'),dailyLimit:Math.max(0,Math.min(100,Number(value.dailyLimit??3)||0))});}
  catch(error){console.error('Admin Ad Studio Settings Read Error:',error.message);res.status(500).json({error:'تعذر تحميل إعدادات الاستوديو.'});}
 });
 app.post('/api/admin/ad-studio/settings',requireAdmin,async(req,res)=>{
  const mode=String(req.body?.mode|| (req.body?.enabled===true?'enabled':req.body?.enabled===false?'disabled':''));if(!['enabled','disabled','coming_soon'].includes(mode))return res.status(400).json({error:'اختر حالة صحيحة للاستوديو.'});
- try{const value={mode,enabled:mode==='enabled',updatedAt:new Date().toISOString()};await pool.query("INSERT INTO site_settings(setting_key,setting_value,updated_at) VALUES('ad_studio_settings',$1::jsonb,NOW()) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_at=NOW()",[JSON.stringify(value)]);res.set('Cache-Control','no-store');res.json({success:true,enabled:value.enabled,mode:value.mode});}
+ try{const dailyLimit=Math.max(0,Math.min(100,Math.floor(Number(req.body?.dailyLimit??3))));if(!Number.isFinite(dailyLimit))return res.status(400).json({error:'حد الفيديوهات اليومي غير صالح.'});const value={mode,enabled:mode==='enabled',dailyLimit,updatedAt:new Date().toISOString()};await pool.query("INSERT INTO site_settings(setting_key,setting_value,updated_at) VALUES('ad_studio_settings',$1::jsonb,NOW()) ON CONFLICT(setting_key) DO UPDATE SET setting_value=EXCLUDED.setting_value,updated_at=NOW()",[JSON.stringify(value)]);res.set('Cache-Control','no-store');res.json({success:true,enabled:value.enabled,mode:value.mode,dailyLimit:value.dailyLimit});}
  catch(error){console.error('Admin Ad Studio Settings Save Error:',error.message);res.status(500).json({error:'تعذر حفظ حالة الاستوديو.'});}
 });
 app.get('/api/admin/ad-studio/music',requireAdmin,async(_req,res)=>{
@@ -2590,6 +2590,72 @@ app.post('/api/admin/ad-studio/music',requireAdmin,async(req,res)=>{
   }
   return res.status(400).json({error:'عملية غير مدعومة.'});
  }catch(error){console.error('Admin Ad Studio Music Save Error:',error.message);res.status(500).json({error:'تعذر حفظ تغييرات موسيقى الاستوديو.'});}
+});
+
+let adStudioUsageSchemaReady;
+async function ensureAdStudioUsageSchema(){
+ if(!adStudioUsageSchemaReady)adStudioUsageSchemaReady=pool.query(`CREATE TABLE IF NOT EXISTS ad_studio_usage_events(
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_phone TEXT NOT NULL,
+  usage_date DATE NOT NULL DEFAULT CURRENT_DATE,
+  action_type VARCHAR(20) NOT NULL CHECK(action_type IN ('video','audio')),
+  video_ratio VARCHAR(12) NOT NULL DEFAULT '',
+  photo_count INTEGER NOT NULL DEFAULT 0,
+  status VARCHAR(20) NOT NULL DEFAULT 'started' CHECK(status IN ('started','completed','failed')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  finished_at TIMESTAMPTZ,
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb
+ ); CREATE INDEX IF NOT EXISTS ad_studio_usage_owner_day_idx ON ad_studio_usage_events(owner_phone,usage_date);
+ CREATE INDEX IF NOT EXISTS ad_studio_usage_created_idx ON ad_studio_usage_events(created_at DESC)`).catch(error=>{adStudioUsageSchemaReady=null;throw error;});
+ return adStudioUsageSchemaReady;
+}
+app.get('/api/ad-studio/usage/me',requireSession,requireBusinessAccount,async(req,res)=>{
+ try{
+  await ensureAdStudioUsageSchema();
+  const settings=await pool.query("SELECT setting_value FROM site_settings WHERE setting_key='ad_studio_settings'");
+  const limit=Math.max(0,Math.min(100,Number(settings.rows[0]?.setting_value?.dailyLimit??3)||0));
+  const q=await pool.query("SELECT COUNT(*)::int AS total,COUNT(*) FILTER(WHERE action_type='video')::int AS videos,COUNT(*) FILTER(WHERE action_type='audio')::int AS audio FROM ad_studio_usage_events WHERE owner_phone=$1 AND usage_date=CURRENT_DATE",[req.authPhone]);
+  const used=q.rows[0].videos;
+  res.set('Cache-Control','no-store');res.json({success:true,dailyLimit:limit,used,remaining:Math.max(0,limit-used),audioUses:q.rows[0].audio});
+ }catch(error){console.error('Ad Studio User Usage Error:',error.message);res.status(500).json({error:'تعذر تحميل رصيد استخدام الاستوديو.'});}
+});
+app.post('/api/ad-studio/usage/start',requireSession,requireBusinessAccount,async(req,res)=>{
+ const actionType=String(req.body?.actionType||'video').toLowerCase();
+ if(!['video','audio'].includes(actionType))return res.status(400).json({error:'نوع الاستخدام غير صالح.'});
+ const ratio=String(req.body?.ratio||'').slice(0,12);
+ const photoCount=Math.max(0,Math.min(12,Math.floor(Number(req.body?.photoCount)||0)));
+ const client=await pool.connect();
+ try{
+  await ensureAdStudioUsageSchema();
+  const settings=await client.query("SELECT setting_value FROM site_settings WHERE setting_key='ad_studio_settings'");
+  const value=settings.rows[0]?.setting_value||{},mode=value.mode||(value.enabled===false?'disabled':'coming_soon');
+  if(mode!=='enabled')return res.status(503).json({error:mode==='coming_soon'?'استوديو الإعلان العقاري قريباً.':'استوديو الإعلان العقاري متوقف مؤقتاً.'});
+  const limit=Math.max(0,Math.min(100,Number(value.dailyLimit??3)||0));
+  await client.query('BEGIN');
+  await client.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext(CURRENT_DATE::text))',[String(req.authPhone)]);
+  const count=await client.query("SELECT COUNT(*)::int AS used FROM ad_studio_usage_events WHERE owner_phone=$1 AND usage_date=CURRENT_DATE AND action_type='video'",[req.authPhone]);
+  if(actionType==='video'&&count.rows[0].used>=limit){await client.query('ROLLBACK');return res.status(429).json({code:'AD_STUDIO_DAILY_LIMIT',error:'وصلت إلى الحد اليومي المسموح لإنشاء الفيديوهات.',dailyLimit:limit,used:count.rows[0].used,remaining:0});}
+  const inserted=await client.query("INSERT INTO ad_studio_usage_events(owner_phone,action_type,video_ratio,photo_count) VALUES($1,$2,$3,$4) RETURNING id",[req.authPhone,actionType,ratio,photoCount]);
+  await client.query('COMMIT');
+  res.status(201).json({success:true,usageId:inserted.rows[0].id,dailyLimit:limit,used:count.rows[0].used+(actionType==='video'?1:0),remaining:Math.max(0,limit-count.rows[0].used-(actionType==='video'?1:0))});
+ }catch(error){await client.query('ROLLBACK').catch(()=>{});console.error('Ad Studio Usage Start Error:',error.message);res.status(500).json({error:'تعذر تسجيل استخدام الاستوديو.'});}
+ finally{client.release();}
+});
+app.post('/api/ad-studio/usage/:id/finish',requireSession,requireBusinessAccount,async(req,res)=>{
+ const id=String(req.params.id||'');const status=String(req.body?.status||'completed');
+ if(!/^[0-9a-f-]{36}$/i.test(id)||!['completed','failed'].includes(status))return res.status(400).json({error:'بيانات إنهاء الاستخدام غير صالحة.'});
+ try{await ensureAdStudioUsageSchema();const q=await pool.query("UPDATE ad_studio_usage_events SET status=$1,finished_at=NOW(),metadata=COALESCE(metadata,'{}'::jsonb)||$2::jsonb WHERE id=$3 AND owner_phone=$4 AND status='started' RETURNING id",[status,JSON.stringify({error:String(req.body?.error||'').slice(0,500)}),id,req.authPhone]);if(!q.rowCount)return res.status(404).json({error:'سجل الاستخدام غير موجود.'});res.json({success:true});}
+ catch(error){console.error('Ad Studio Usage Finish Error:',error.message);res.status(500).json({error:'تعذر تحديث سجل الاستخدام.'});}
+});
+app.get('/api/admin/ad-studio/usage',requireAdmin,async(req,res)=>{
+ try{
+  await ensureAdStudioUsageSchema();
+  const days=Math.max(1,Math.min(365,Math.floor(Number(req.query?.days)||30)));
+  const totals=await pool.query("SELECT COUNT(*) FILTER(WHERE action_type='video')::int AS videos,COUNT(*) FILTER(WHERE action_type='audio')::int AS audio,COUNT(*) FILTER(WHERE status='completed')::int AS completed,COUNT(*) FILTER(WHERE status='failed')::int AS failed,COUNT(DISTINCT owner_phone)::int AS users FROM ad_studio_usage_events WHERE created_at>=NOW()-($1::int * INTERVAL '1 day')",[days]);
+  const users=await pool.query("SELECT owner_phone,COUNT(*) FILTER(WHERE action_type='video')::int AS videos,COUNT(*) FILTER(WHERE action_type='audio')::int AS audio,COUNT(*)::int AS total,MAX(created_at) AS last_used FROM ad_studio_usage_events WHERE created_at>=NOW()-($1::int * INTERVAL '1 day') GROUP BY owner_phone ORDER BY total DESC,last_used DESC LIMIT 500",[days]);
+  const actions=await pool.query("SELECT action_type,video_ratio,status,COUNT(*)::int AS uses FROM ad_studio_usage_events WHERE created_at>=NOW()-($1::int * INTERVAL '1 day') GROUP BY action_type,video_ratio,status ORDER BY uses DESC",[days]);
+  res.set('Cache-Control','no-store');res.json({success:true,days,totals:totals.rows[0],users:users.rows,actions:actions.rows});
+ }catch(error){console.error('Admin Ad Studio Usage Error:',error.message);res.status(500).json({error:'تعذر تحميل إحصائيات الاستوديو.'});}
 });
 app.get('/api/music/:id',async(req,res)=>{
  if(!/^[0-9a-f-]{36}$/i.test(String(req.params.id||'')))return res.status(400).end();
