@@ -377,15 +377,15 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
         if(section.id=="supportChat") {
             items(records.length()) { i ->
                 val thread=records.optJSONObject(i) ?: JSONObject()
-                item { SupportThreadCard(thread,token,api) }
+                SupportThreadCard(thread,token,api)
             }
         }
         if(section.id=="downgradeRequests") {
             items(records.length()) { i ->
                 val request=records.optJSONObject(i) ?: JSONObject()
-                item { DowngradeRequestCard(request,actionBusy) { decision,note ->
+                DowngradeRequestCard(request,actionBusy) { decision,note ->
                     scope.launch { send("/api/admin/account-downgrade-requests/"+request.optString("id")+"/review",JSONObject().put("decision",decision).put("note",note)) }
-                } }
+                }
             }
         }
         if(section.id=="notifications") {
