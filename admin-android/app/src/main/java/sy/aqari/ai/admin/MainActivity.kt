@@ -701,6 +701,11 @@ private fun extractRecords(data:JSONObject,key:String):JSONArray {
 
 private fun recordTitle(section:String,o:JSONObject,index:Int):String {
     if(section=="duplicateAccounts") return if(o.optString("_kind")=="ip") "عنوان شبكة مشترك" else "جهاز مشترك"
+    if(section=="coBroking") return when(o.optString("_kind")) {
+        "property" -> o.optString("title","عقار")+" · #"+o.optString("id")
+        "request" -> "طلب شراكة #"+o.optString("id")+" · "+o.optString("property_title")
+        else -> o.optString("name","مكتب")+" · "+o.optString("phone")
+    }
     val keys=when(section) {
         "ads"->listOf("title","tag")
         "offices"->listOf("name")
