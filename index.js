@@ -1295,6 +1295,7 @@ const RATE_STALE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const RATE_DEFAULT_COOLDOWN_MS = 2 * 60 * 1000;
 let rateCache = { data: null, ts: 0 };
 let rateRefreshPromise = null;
+let rateRefreshLastError = '';
 let rateRetryAfterTs = 0;
 const rateCacheTableReady = pool.query(`
   CREATE TABLE IF NOT EXISTS aqari_rate_cache (
@@ -1396,11 +1397,17 @@ async function refreshRateCache() {
         return null;
       }
 
+      const liraScopeApiKey = String(process.env.LIRASCOPE_API_KEY || '').trim();
+      if (!liraScopeApiKey) {
+        throw new Error('مفتاح LiraScope غير مضبوط على Render. أضف المتغير LIRASCOPE_API_KEY بعد إنشاء مفتاح API جديد.');
+      }
       const response = await axios.get('https://lirascope.syria-cloud.sy/api/v1/rates/latest?currencies=USD&lang=ar', {
         timeout: 12000,
         headers: {
           Accept: 'application/json',
-          'User-Agent': 'AqariAI-ExchangeRates/1.0 (+https://aqari-ai-sy.github.io/aqari/)'
+          'User-Agent': 'AqariAI-ExchangeRates/1.0 (+https://aqari-ai-sy.github.io/aqari/)',
+          'X-Api-Key': liraScopeApiKey,
+          Origin: 'https://aqari-ai-sy.github.io'
         }
       });
       if (!response.data || typeof response.data !== 'object' || Array.isArray(response.data) ||
@@ -1420,6 +1427,7 @@ async function refreshRateCache() {
         "INSERT INTO aqari_rate_control(control_key,retry_after_at) VALUES('latest',NULL) ON CONFLICT(control_key) DO UPDATE SET retry_after_at=NULL"
       );
       rateCache = { data: payload, ts: Date.now() };
+      rateRefreshLastError = '';
       rateRetryAfterTs = 0;
       await client.query('COMMIT');
       transactionOpen = false;
@@ -1437,7 +1445,11 @@ async function refreshRateCache() {
           );
         }
       }
-      console.error('[Rates] Source refresh failed:', status || error.code || '', error.message,
+      const providerError = error?.response?.data?.error || error?.response?.data?.message;
+      rateRefreshLastError = typeof providerError === 'string' && providerError.trim()
+        ? providerError.trim()
+        : (error.message || 'تعذر الاتصال بمصدر أسعار الصرف.');
+      console.error('[Rates] Source refresh failed:', status || error.code || '', rateRefreshLastError,
         status === 429 ? 'shared_cooldown_ms=' + Math.max(0, rateRetryAfterTs - Date.now()) : '');
       if (transactionOpen && client) {
         if (status === 429) {
@@ -1480,7 +1492,7 @@ async function enqueueExchangeRateNotification(scheduleKey=null) {
  let payload=rateCache.data;
  const cacheAge=rateCache.ts?Date.now()-rateCache.ts:Infinity;
  if(!payload||cacheAge>RATE_CACHE_TTL_MS) payload=await refreshRateCache();
- if(!payload) throw new Error('تعذر جلب سعر السوق من المصدر الحالي؛ لم يُرسل الإشعار.');
+ if(!payload) throw new Error((rateRefreshLastError||'تعذر جلب سعر السوق من المصدر الحالي')+'؛ لم يُرسل الإشعار.');
  const marketUSD=payload.marketRates?.find(item=>item.currency==='USD');
  const marketBuy=Number(marketUSD?.buy);
  const marketSell=Number(marketUSD?.sell);
