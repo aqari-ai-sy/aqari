@@ -1747,13 +1747,13 @@ const ADMIN_PERMISSION_ACTIONS=['view','add','edit','delete','approve','reject',
 function cleanEmployeePermissions(raw) { const out={}; for(const section of ADMIN_PERMISSION_SECTIONS){const src=raw&&raw[section];if(src&&src.view===true){const p={};for(const action of ADMIN_PERMISSION_ACTIONS)p[action]=true;out[section]=p;}}return out; }
 function resolveAdminSection(p) {
  p=String(p||'').replace(/^\/api\/admin(?=\/|$)/,'');
- const rules=[['/ads','ads'],['/agencies','offices'],['/banner','banner'],['/popups','popups'],['/referrals','referrals'],['/support-chats','supportChat'],['/support-chat','supportChat'],['/support-chat-archives','supportChat'],['/support-calls','supportChat'],['/users','users'],['/duplicate-accounts','duplicateAccounts'],['/notifications','notifications'],['/event-notifications','notifications'],['/contact-leads','contactLeads'],['/exchange-rate-notifications','exchangeRateNotifications'],['/business-accounts','businessAccounts'],['/business-codes','businessAccounts'],['/account-downgrade-requests','accountDowngradeRequests'],['/market','market'],['/reverse-requests','reverseRequests'],['/app-effects','extras'],['/music-upload','extras'],['/ai-activity','ai'],['/ai-controls','ai'],['/features','features'],['/cladding-prices','claddingPrices'],['/complaints','complaints'],['/stats','stats'],['/maintenance','maintenance'],['/audit','audit'],['/releases','releases']];
+ const rules=[['/ads','ads'],['/agencies','offices'],['/banner','banner'],['/popups','popups'],['/referrals','referrals'],['/support-chats','supportChat'],['/support-chat','supportChat'],['/support-chat-archives','supportChat'],['/support-calls','supportChat'],['/users','users'],['/duplicate-accounts','duplicateAccounts'],['/notifications','notifications'],['/event-notifications','notifications'],['/contact-leads','contactLeads'],['/exchange-rate-notifications','exchangeRateNotifications'],['/ad-studio/music','extras'],['/business-accounts','businessAccounts'],['/business-codes','businessAccounts'],['/account-downgrade-requests','accountDowngradeRequests'],['/market','market'],['/reverse-requests','reverseRequests'],['/app-effects','extras'],['/music-upload','extras'],['/ai-activity','ai'],['/ai-controls','ai'],['/features','features'],['/cladding-prices','claddingPrices'],['/complaints','complaints'],['/stats','stats'],['/maintenance','maintenance'],['/audit','audit'],['/releases','releases']];
  for(const [prefix,section] of rules)if(p===prefix||p.startsWith(prefix+'/'))return section;return null;
 }
 function resolveAdminOperation(req) {
  const m=String(req.method||'GET').toUpperCase(),p=String(req.path||''),parts=p.split('/');
  if(m==='GET'||m==='HEAD')return 'view';if(m==='DELETE')return 'delete';if(m==='PUT'||m==='PATCH')return 'edit';
- if(m==='POST'){if(parts.includes('approve')||parts.includes('publish')||parts.includes('restore')||parts.includes('answer'))return 'approve';if(parts.includes('reject'))return 'reject';if(parts.includes('review')){const decision=String(req.body?.decision||req.body?.action||req.body?.status||'').toLowerCase();return /reject|رفض/.test(decision)?'reject':/approve|accept|موافق|اعتماد/.test(decision)?'approve':'action';}if(['send','send-now','read','read-all','close','reply','warning-template','ice-config','logo','incoming','web-push-subscription','control','warn','status','end','ice','notify','remind-buyer','action','device-token'].some(x=>parts.includes(x)))return 'action';if(parts.includes('settings')||parts.includes('controls')||['/banner','/features','/maintenance','/cladding-prices','/ai-controls','/app-effects','/exchange-rate-notifications'].includes(p))return 'edit';if(['messages','offers','attachments','media'].some(x=>parts.includes(x)))return 'add';return parts.some(x=>x&&Array.from(x).every(ch=>ch>='0'&&ch<='9'))?'edit':'add';}
+ if(m==='POST'){if(['delete','remove'].includes(String(req.body?.action||'').toLowerCase()))return 'delete';if(['update','toggle','rename'].includes(String(req.body?.action||'').toLowerCase()))return 'edit';if(parts.includes('approve')||parts.includes('publish')||parts.includes('restore')||parts.includes('answer'))return 'approve';if(parts.includes('reject'))return 'reject';if(parts.includes('review')){const decision=String(req.body?.decision||req.body?.action||req.body?.status||'').toLowerCase();return /reject|رفض/.test(decision)?'reject':/approve|accept|موافق|اعتماد/.test(decision)?'approve':'action';}if(['send','send-now','read','read-all','close','reply','warning-template','ice-config','logo','incoming','web-push-subscription','control','warn','status','end','ice','notify','remind-buyer','action','device-token'].some(x=>parts.includes(x)))return 'action';if(parts.includes('settings')||parts.includes('controls')||['/banner','/features','/maintenance','/cladding-prices','/ai-controls','/app-effects','/exchange-rate-notifications'].includes(p))return 'edit';if(['messages','offers','attachments','media'].some(x=>parts.includes(x)))return 'add';return parts.some(x=>x&&Array.from(x).every(ch=>ch>='0'&&ch<='9'))?'edit':'add';}
  return 'action';
 }
 async function requireAdmin(req,res,next) {
@@ -2521,6 +2521,62 @@ app.post('/api/admin/music-upload',requireAdmin,async(req,res)=>{
   await pool.query('INSERT INTO admin_music_uploads(id,filename,mime_type,file_data) VALUES($1,$2,$3,$4)',[id,filename,mimeType,bytes]);
   res.json({success:true,id,url:'https://aqari-backend-b6sk.onrender.com/api/music/'+id,filename});
  }catch(error){console.error('Admin Music Upload Error:',error.message);res.status(500).json({error:'تعذر رفع ملف الموسيقى وحفظه.'});}
+});
+let adStudioMusicSchemaReady;
+async function ensureAdStudioMusicSchema(){
+ if(!adStudioMusicSchemaReady)adStudioMusicSchemaReady=pool.query(`CREATE TABLE IF NOT EXISTS ad_studio_music_tracks (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  title VARCHAR(120) NOT NULL,
+  url TEXT NOT NULL,
+  enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+ ); CREATE INDEX IF NOT EXISTS ad_studio_music_tracks_order_idx ON ad_studio_music_tracks(enabled,sort_order,created_at)`).catch(error=>{adStudioMusicSchemaReady=null;throw error;});
+ return adStudioMusicSchemaReady;
+}
+app.get('/api/ad-studio/music',requireSession,requireBusinessAccount,async(_req,res)=>{
+ try{await ensureAdStudioMusicSchema();const r=await pool.query('SELECT id,title,url FROM ad_studio_music_tracks WHERE enabled=TRUE ORDER BY sort_order ASC,created_at DESC');res.set('Cache-Control','no-store');res.json({success:true,tracks:r.rows});}
+ catch(error){console.error('Ad Studio Music Public Error:',error.message);res.status(503).json({error:'تعذر تحميل الموسيقى المقترحة حالياً.'});}
+});
+app.get('/api/admin/ad-studio/music',requireAdmin,async(_req,res)=>{
+ try{await ensureAdStudioMusicSchema();const r=await pool.query('SELECT id,title,url,enabled,sort_order,created_at FROM ad_studio_music_tracks ORDER BY sort_order ASC,created_at DESC');res.set('Cache-Control','no-store');res.json({success:true,tracks:r.rows});}
+ catch(error){console.error('Admin Ad Studio Music List Error:',error.message);res.status(500).json({error:'تعذر تحميل قائمة موسيقى الاستوديو.'});}
+});
+app.post('/api/admin/ad-studio/music',requireAdmin,async(req,res)=>{
+ try{
+  await ensureAdStudioMusicSchema();
+  const action=String(req.body?.action||'add').toLowerCase();
+  if(action==='add'){
+   const title=String(req.body?.title||'').trim().slice(0,120),url=String(req.body?.url||'').trim();
+   const match=/^https:\/\/aqari-backend-b6sk\.onrender\.com\/api\/music\/([0-9a-f-]{36})$/i.exec(url);
+   if(!title||!match)return res.status(400).json({error:'أدخل اسم المقطوعة وارفع ملفاً صوتياً صالحاً من لوحة الإدارة.'});
+   const file=await pool.query('SELECT id FROM admin_music_uploads WHERE id=$1',[match[1]]);
+   if(!file.rowCount)return res.status(400).json({error:'ملف الموسيقى المرفوع غير موجود.'});
+   const q=await pool.query('INSERT INTO ad_studio_music_tracks(title,url,enabled,sort_order) VALUES($1,$2,TRUE,(SELECT COALESCE(MAX(sort_order),0)+1 FROM ad_studio_music_tracks)) RETURNING id,title,url,enabled,sort_order',[title,url]);
+   return res.status(201).json({success:true,track:q.rows[0]});
+  }
+  if(action==='update'||action==='toggle'){
+   const id=String(req.body?.id||'');
+   if(!/^[0-9a-f-]{36}$/i.test(id))return res.status(400).json({error:'معرّف المقطوعة غير صالح.'});
+   const title=String(req.body?.title||'').trim().slice(0,120);
+   const enabled=req.body?.enabled===true;
+   if(action==='update'&&!title)return res.status(400).json({error:'اسم المقطوعة مطلوب.'});
+   const q=action==='toggle'
+    ?await pool.query('UPDATE ad_studio_music_tracks SET enabled=$1,updated_at=NOW() WHERE id=$2 RETURNING id,title,url,enabled,sort_order',[enabled,id])
+    :await pool.query('UPDATE ad_studio_music_tracks SET title=$1,updated_at=NOW() WHERE id=$2 RETURNING id,title,url,enabled,sort_order',[title,id]);
+   if(!q.rowCount)return res.status(404).json({error:'المقطوعة غير موجودة.'});
+   return res.json({success:true,track:q.rows[0]});
+  }
+  if(action==='delete'){
+   const id=String(req.body?.id||'');
+   if(!/^[0-9a-f-]{36}$/i.test(id))return res.status(400).json({error:'معرّف المقطوعة غير صالح.'});
+   const q=await pool.query('DELETE FROM ad_studio_music_tracks WHERE id=$1 RETURNING id',[id]);
+   if(!q.rowCount)return res.status(404).json({error:'المقطوعة غير موجودة.'});
+   return res.json({success:true,id});
+  }
+  return res.status(400).json({error:'عملية غير مدعومة.'});
+ }catch(error){console.error('Admin Ad Studio Music Save Error:',error.message);res.status(500).json({error:'تعذر حفظ تغييرات موسيقى الاستوديو.'});}
 });
 app.get('/api/music/:id',async(req,res)=>{
  if(!/^[0-9a-f-]{36}$/i.test(String(req.params.id||'')))return res.status(400).end();
