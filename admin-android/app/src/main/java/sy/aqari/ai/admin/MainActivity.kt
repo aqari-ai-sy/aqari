@@ -365,6 +365,7 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
     var error by remember(section.id) { mutableStateOf("") }
     var businessCodes by remember(section.id) { mutableStateOf(JSONArray()) }
     var query by remember(section.id) { mutableStateOf("") }
+    var leadSource by remember(section.id) { mutableStateOf("") }
     var editor by remember { mutableStateOf<JSONObject?>(null) }
     var editorTitle by remember { mutableStateOf("") }
     var notice by remember { mutableStateOf("") }
@@ -376,6 +377,7 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
         try {
             val path=when(section.id) {
                 "users" -> "/api/admin/users?q=" + java.net.URLEncoder.encode(query,"UTF-8")
+                "contactLeads" -> "/api/admin/contact-leads" + if(leadSource.isBlank()) "" else "?source="+java.net.URLEncoder.encode(leadSource,"UTF-8")
                 else -> section.endpoint
             }
             data=api.request(path,token)
@@ -384,7 +386,7 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
         finally { loading=false }
     }
 
-    LaunchedEffect(section.id,refresh,query.takeIf { section.id=="users" }) {
+    LaunchedEffect(section.id,refresh,query.takeIf { section.id=="users" },leadSource.takeIf { section.id=="contactLeads" }) {
         if(section.id=="users") kotlinx.coroutines.delay(350L)
         load()
     }
@@ -467,6 +469,15 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
             }
         }
         if(section.id=="contactLeads") {
+            item {
+                EditorCard("تصفية سجل العملاء") {
+                    Row(horizontalArrangement=Arrangement.spacedBy(7.dp)) {
+                        listOf("" to "كل المصادر","market" to "السوق العقاري","reverse_request" to "اطلب وخليهم يتنافسوا").forEach { (value,label) ->
+                            FilterChip(selected=leadSource==value,onClick={leadSource=value},label={Text(label,fontSize=10.sp)})
+                        }
+                    }
+                }
+            }
             items(records.length()) { i ->
                 val lead=records.optJSONObject(i) ?: JSONObject()
                 ContactLeadCard(lead)
@@ -565,7 +576,7 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
         if(!loading && error.isBlank() && records.length()==0 && section.id !in setOf("banner","maintenance","claddingPrices","extras","ai","notifications","stats","coBroking","exchangeRateNotifications","supportChat","accountDowngradeRequests","contactLeads","employees")) {
             item { EmptyCard("لا توجد سجلات في هذا القسم حالياً.") }
         }
-        if(section.id !in setOf("supportChat","accountDowngradeRequests")) {
+        if(section.id !in setOf("supportChat","accountDowngradeRequests","employees")) {
         items(records.length()) { i ->
             val item=records.optJSONObject(i) ?: JSONObject()
             val recordTitle=recordTitle(section.id,item,i)
@@ -583,7 +594,11 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
                     "releases" -> { { scope.launch { send("/api/admin/releases/"+item.optString("id"),JSONObject(),"DELETE") } } }
                     "businessAccounts" -> { { scope.launch { send("/api/admin/business-accounts/"+item.optString("id"),JSONObject(),"DELETE") } } }
                     "employees" -> { { scope.launch { send("/api/admin/employees/"+item.optString("id"),JSONObject(),"DELETE") } } }
-                    "coBroking" -> { { scope.launch { send("/api/admin/co-broking/action",JSONObject().put("type",item.optString("_kind")).put("id",item.opt("id")).put("action","delete")) } } }
+                    "coBroking" -> { { scope.launch {
+                        val payload=JSONObject().put("type",item.optString("_kind")).put("action","delete")
+                        if(item.optString("_kind")=="office") payload.put("phone",item.optString("phone")) else payload.put("id",item.opt("id"))
+                        send("/api/admin/co-broking/action",payload)
+                    } } }
                     else -> null
                 },
                 onToggle=if(section.id=="duplicateAccounts" && item.optString("_kind")=="ip") null else when(section.id) {
@@ -609,7 +624,9 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
                         send("/api/admin/employees/"+item.optString("id"),JSONObject().put("display_name",item.optString("display_name")).put("permissions",item.optJSONObject("permissions") ?: JSONObject()).put("is_active",active),"PUT")
                     } } }
                     "coBroking" -> { { active -> scope.launch {
-                        send("/api/admin/co-broking/action",JSONObject().put("type",item.optString("_kind")).put("id",item.opt("id")).put("action",if(active) "activate" else "suspend"))
+                        val payload=JSONObject().put("type",item.optString("_kind")).put("action",if(active) "activate" else "suspend")
+                        if(item.optString("_kind")=="office") payload.put("phone",item.optString("phone")).put("reason","قرار إداري من تطبيق الإدارة") else payload.put("id",item.opt("id"))
+                        send("/api/admin/co-broking/action",payload)
                     } } }
                     "duplicateAccounts" -> { { active -> scope.launch {
                         val isIp=item.optString("_kind")=="ip"
@@ -1439,7 +1456,7 @@ private fun ExchangeScheduleEditor(data:JSONObject,busy:Boolean,onSave:(Boolean,
 @Composable
 private fun CoBrokingSettingsEditor(settings:JSONObject,busy:Boolean,onSave:(Boolean,Boolean,String)->Unit) {
     var enabled by remember(settings) { mutableStateOf(settings.optBoolean("enabled",false)) }
-    var comingSoon by remember(settings) { mutableStateOf(settings.optBoolean("coming_soon",false)) }
+    var comingSoon by remember(settings) { mutableStateOf(settings.optBoolean("comingSoon",false)) }
     var notice by remember(settings) { mutableStateOf(settings.optString("notice")) }
     EditorCard("إعدادات شبكة التحالفات العقارية") {
         Row(verticalAlignment=Alignment.CenterVertically) { Text("تفعيل الشبكة",modifier=Modifier.weight(1f));Switch(enabled,{enabled=it}) }
