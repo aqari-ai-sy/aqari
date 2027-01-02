@@ -1085,7 +1085,16 @@ async function loadAdStudioUsage(){
   const musicHost=$('adStudioUsageMusic');musicHost.replaceChildren();if(!(d.musicUsage||[]).length)musicHost.textContent='لا توجد بيانات موسيقى مسجلة خلال هذه الفترة.';else (d.musicUsage||[]).forEach(item=>{const line=el('div','item');line.textContent=(item.music_title||'موسيقى غير معروفة')+' · '+item.uses+' استخدام';musicHost.append(line);});
   host.replaceChildren();
   if(!(d.users||[]).length){host.textContent='لا توجد حسابات استخدمت الاستوديو خلال هذه الفترة.';return;}
-  (d.users||[]).forEach(item=>{const row=el('div','item');const last=item.last_used?new Date(item.last_used).toLocaleString('ar-SY'):'—';row.textContent='الحساب: '+item.owner_phone+' | فيديوهات مكتملة: '+item.videos+' | صوتيات مكتملة: '+item.audio+' | استخدامات اليوم: '+item.today_videos+' من '+d.dailyLimit+' | المتبقي اليوم: '+item.today_remaining+' | إجمالي العمليات: '+item.total+' | آخر استخدام: '+last;host.append(row);});
+  (d.users||[]).forEach(item=>{
+   const row=el('div','div','');row.className='item';
+   const last=item.last_used?new Date(item.last_used).toLocaleString('ar-SY'):'—';
+   const summary=el('div','muted');summary.textContent='الحساب: '+item.owner_phone+' | فيديوهات مكتملة: '+item.videos+' | صوتيات مكتملة: '+item.audio+' | استخدامات اليوم: '+item.today_videos+' من '+item.effective_daily_limit+' | المتبقي اليوم: '+item.today_remaining+' | إجمالي العمليات: '+item.total+' | آخر استخدام: '+last;
+   const controls=el('div','actions');controls.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:9px';
+   const limitInput=el('input');limitInput.type='number';limitInput.min='0';limitInput.max='100';limitInput.placeholder='فارغ = الحد العام';limitInput.value=String(item.effective_daily_limit);limitInput.style.cssText='max-width:150px';
+   const blockLabel=el('label','admin-check');const blockInput=el('input');blockInput.type='checkbox';blockInput.checked=!!item.is_blocked;blockLabel.append(blockInput,document.createTextNode(' إيقاف هذا الحساب عن الاستوديو'));
+   const save=adminButton('حفظ إعداد المستخدم','secondary',async()=>{save.disabled=true;try{await call('/api/admin/ad-studio/users/'+encodeURIComponent(item.owner_phone)+'/limits',{method:'POST',body:JSON.stringify({dailyLimit:limitInput.value.trim()===''?null:Number(limitInput.value),isBlocked:blockInput.checked})});notice('adStudioUsageNotice','تم حفظ حد الاستخدام للحساب '+item.owner_phone+'.');loadAdStudioUsage();}catch(e){notice('adStudioUsageNotice',e.message,true);save.disabled=false;}});
+   controls.append(limitInput,blockLabel,save);row.append(summary,controls);host.append(row);
+  });
  }catch(e){host.textContent=e.message;notice('adStudioUsageNotice',e.message,true);}
 }
 $('refreshAdStudioUsageBtn').onclick=loadAdStudioUsage;
