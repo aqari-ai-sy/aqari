@@ -2623,7 +2623,7 @@ app.post('/api/ad-studio/usage/start',requireSession,requireBusinessAccount,asyn
  const actionType=String(req.body?.actionType||'video').toLowerCase();
  if(!['video','audio'].includes(actionType))return res.status(400).json({error:'نوع الاستخدام غير صالح.'});
  const ratio=String(req.body?.ratio||'').slice(0,12);
- const photoCount=Math.max(0,Math.min(12,Math.floor(Number(req.body?.photoCount)||0)));
+ const photoCount=Math.max(0,Math.min(12,Math.floor(Number(req.body?.photoCount)||0)));const metadata={propertyKind:String(req.body?.propertyKind||'').slice(0,80),musicTrackId:String(req.body?.musicTrackId||'').slice(0,80),musicTitle:String(req.body?.musicTitle||'').slice(0,120)};
  const client=await pool.connect();
  try{
   await ensureAdStudioUsageSchema();
@@ -2633,9 +2633,9 @@ app.post('/api/ad-studio/usage/start',requireSession,requireBusinessAccount,asyn
   const limit=Math.max(0,Math.min(100,Number(value.dailyLimit??3)||0));
   await client.query('BEGIN');
   await client.query('SELECT pg_advisory_xact_lock(hashtext($1),hashtext(CURRENT_DATE::text))',[String(req.authPhone)]);
-  const count=await client.query("SELECT COUNT(*)::int AS used FROM ad_studio_usage_events WHERE owner_phone=$1 AND usage_date=CURRENT_DATE AND action_type='video'",[req.authPhone]);
+  const count=await client.query("SELECT COUNT(*)::int AS used FROM ad_studio_usage_events WHERE owner_phone=$1 AND usage_date=CURRENT_DATE AND action_type='video' AND status<>'failed'",[req.authPhone]);
   if(actionType==='video'&&count.rows[0].used>=limit){await client.query('ROLLBACK');return res.status(429).json({code:'AD_STUDIO_DAILY_LIMIT',error:'وصلت إلى الحد اليومي المسموح لإنشاء الفيديوهات.',dailyLimit:limit,used:count.rows[0].used,remaining:0});}
-  const inserted=await client.query("INSERT INTO ad_studio_usage_events(owner_phone,action_type,video_ratio,photo_count) VALUES($1,$2,$3,$4) RETURNING id",[req.authPhone,actionType,ratio,photoCount]);
+  const inserted=await client.query("INSERT INTO ad_studio_usage_events(owner_phone,action_type,video_ratio,photo_count,metadata) VALUES($1,$2,$3,$4,$5::jsonb) RETURNING id",[req.authPhone,actionType,ratio,photoCount,JSON.stringify(metadata)]);
   await client.query('COMMIT');
   res.status(201).json({success:true,usageId:inserted.rows[0].id,dailyLimit:limit,used:count.rows[0].used+(actionType==='video'?1:0),remaining:Math.max(0,limit-count.rows[0].used-(actionType==='video'?1:0))});
  }catch(error){await client.query('ROLLBACK').catch(()=>{});console.error('Ad Studio Usage Start Error:',error.message);res.status(500).json({error:'تعذر تسجيل استخدام الاستوديو.'});}
@@ -2653,8 +2653,8 @@ app.get('/api/admin/ad-studio/usage',requireAdmin,async(req,res)=>{
   const days=Math.max(1,Math.min(365,Math.floor(Number(req.query?.days)||30)));
   const totals=await pool.query("SELECT COUNT(*) FILTER(WHERE action_type='video')::int AS videos,COUNT(*) FILTER(WHERE action_type='audio')::int AS audio,COUNT(*) FILTER(WHERE status='completed')::int AS completed,COUNT(*) FILTER(WHERE status='failed')::int AS failed,COUNT(DISTINCT owner_phone)::int AS users FROM ad_studio_usage_events WHERE created_at>=NOW()-($1::int * INTERVAL '1 day')",[days]);
   const users=await pool.query("SELECT owner_phone,COUNT(*) FILTER(WHERE action_type='video')::int AS videos,COUNT(*) FILTER(WHERE action_type='audio')::int AS audio,COUNT(*)::int AS total,MAX(created_at) AS last_used FROM ad_studio_usage_events WHERE created_at>=NOW()-($1::int * INTERVAL '1 day') GROUP BY owner_phone ORDER BY total DESC,last_used DESC LIMIT 500",[days]);
-  const actions=await pool.query("SELECT action_type,video_ratio,status,COUNT(*)::int AS uses FROM ad_studio_usage_events WHERE created_at>=NOW()-($1::int * INTERVAL '1 day') GROUP BY action_type,video_ratio,status ORDER BY uses DESC",[days]);
-  res.set('Cache-Control','no-store');res.json({success:true,days,totals:totals.rows[0],users:users.rows,actions:actions.rows});
+  const actions=await pool.query("SELECT action_type,video_ratio,status,metadata->>'propertyKind' AS property_kind,COUNT(*)::int AS uses FROM ad_studio_usage_events WHERE created_at>=NOW()-($1::int * INTERVAL '1 day') GROUP BY action_type,video_ratio,status,metadata->>'propertyKind' ORDER BY uses DESC",[days]);\n  const musicUsage=await pool.query("SELECT COALESCE(NULLIF(metadata->>'musicTitle',''),CASE WHEN metadata->>'musicTrackId'='local' THEN 'موسيقى من جهاز المستخدم' ELSE 'بدون موسيقى / غير محدد' END) AS music_title,COUNT(*)::int AS uses FROM ad_studio_usage_events WHERE created_at>=NOW()-($1::int * INTERVAL '1 day') AND COALESCE(metadata->>'musicTrackId','')<>'' GROUP BY music_title ORDER BY uses DESC LIMIT 100",[days]);
+  res.set('Cache-Control','no-store');res.json({success:true,days,totals:totals.rows[0],users:users.rows,actions:actions.rows,musicUsage:musicUsage.rows});
  }catch(error){console.error('Admin Ad Studio Usage Error:',error.message);res.status(500).json({error:'تعذر تحميل إحصائيات الاستوديو.'});}
 });
 app.get('/api/music/:id',async(req,res)=>{
