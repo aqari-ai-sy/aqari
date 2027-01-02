@@ -74,10 +74,10 @@ private val sections = listOf(
     Section("ai","نشاط المساعد الذكي","/api/admin/ai-activity","activities","مراجعة النشاط والتنبيهات",true,Icons.Default.Psychology),
     Section("audit","سجل العمليات","/api/admin/audit","logs","مراجعة الإجراءات الإدارية",false,Icons.Default.History),
     Section("releases","تحديثات التطبيق","/api/admin/releases","releases","إدارة الإصدارات وإشعارات التحديث",true,Icons.Default.SystemUpdate),
-    Section("supportChat","محادثات الدعم","/api/admin/support-chats","threads","صندوق الوارد والمحادثات مع المستخدمين",true,Icons.Default.Chat),
+    Section("supportChat","محادثات الدعم","/api/admin/support-chats?status=all","threads","صندوق الوارد والمحادثات مع المستخدمين",true,Icons.Default.Chat),
     Section("contactLeads","سجل العملاء المحتملين","/api/admin/contact-leads","leads","متابعة العملاء وطلبات التواصل",true,Icons.Default.PersonSearch),
-    Section("exchangeNotifications","إشعارات سعر الصرف","/api/admin/exchange-rate-notifications","notifications","جدولة وإدارة إشعارات سعر الصرف",true,Icons.Default.CurrencyExchange),
-    Section("downgradeRequests","طلبات تحويل الحسابات","/api/admin/account-downgrade-requests","requests","مراجعة طلبات تحويل الحساب التجاري إلى شخصي",true,Icons.Default.ManageAccounts),
+    Section("exchangeRateNotifications","إشعارات سعر الصرف","/api/admin/exchange-rate-notifications","notifications","جدولة وإدارة إشعارات سعر الصرف",true,Icons.Default.CurrencyExchange),
+    Section("accountDowngradeRequests","طلبات تحويل الحسابات","/api/admin/account-downgrade-requests","requests","مراجعة طلبات تحويل الحساب التجاري إلى شخصي",true,Icons.Default.ManageAccounts),
     Section("coBroking","إدارة شبكة التحالفات","/api/admin/co-broking","requests","إدارة الشراكات العقارية بين المكاتب",true,Icons.Default.Handshake),
     Section("employees","إدارة الموظفين","/api/admin/employees","employees","إنشاء حسابات الموظفين وإدارة صلاحيات أقسام الإدارة",true,Icons.Default.Badge)
 )
@@ -89,7 +89,7 @@ private val sectionGroups = listOf(
     "التواصل والإشعارات" to listOf("complaints","notifications"),
     "الإعدادات والتحكم" to listOf("features","extras","claddingPrices","maintenance"),
     "التقارير والسجلات" to listOf("referrals","ai","audit","releases"),
-    "الدعم والإدارة المتقدمة" to listOf("supportChat","contactLeads","exchangeNotifications","downgradeRequests","coBroking","employees")
+    "الدعم والإدارة المتقدمة" to listOf("supportChat","contactLeads","exchangeRateNotifications","accountDowngradeRequests","coBroking","employees")
 )
 
 private class AdminApi {
@@ -352,7 +352,7 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
                 OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("ابحث بالاسم أو رقم الهاتف")},leadingIcon={Icon(Icons.Default.Search,null)})
             }
         }
-        if(section.id=="exchangeNotifications") {
+        if(section.id=="exchangeRateNotifications") {
             item {
                 ExchangeScheduleEditor(data, actionBusy,
                     onSave={enabled,times -> scope.launch { send("/api/admin/exchange-rate-notifications",JSONObject().put("enabled",enabled).put("times",JSONArray(times))) }},
@@ -380,7 +380,7 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
                 SupportThreadCard(thread,token,api)
             }
         }
-        if(section.id=="downgradeRequests") {
+        if(section.id=="accountDowngradeRequests") {
             items(records.length()) { i ->
                 val request=records.optJSONObject(i) ?: JSONObject()
                 DowngradeRequestCard(request,actionBusy) { decision,note ->
@@ -619,8 +619,8 @@ private fun recordTitle(section:String,o:JSONObject,index:Int):String {
         "ai"->listOf("title","owner_name")
         "supportChat"->listOf("user_name","name","subject","last_message")
         "contactLeads"->listOf("name","phone","subject")
-        "exchangeNotifications"->listOf("title","name","scheduled_at")
-        "downgradeRequests"->listOf("user_name","name","phone")
+        "exchangeRateNotifications"->listOf("title","name","scheduled_at")
+        "accountDowngradeRequests"->listOf("user_name","name","phone")
         "coBroking"->listOf("office_name","name","title")
         "employees"->listOf("username","name")
         else->listOf("name","title","code","action","message")
@@ -643,8 +643,8 @@ private fun recordSummaryKeys(section:String,item:JSONObject):List<String> {
         "ai" -> listOf("owner_name","action","status","message","created_at")
         "supportChat" -> listOf("user_name","phone","status","last_message","updated_at")
         "contactLeads" -> listOf("phone","email","source","status","created_at")
-        "exchangeNotifications" -> listOf("buy_rate","sell_rate","scheduled_at","enabled","created_at")
-        "downgradeRequests" -> listOf("phone","reason","status","created_at")
+        "exchangeRateNotifications" -> listOf("buy_rate","sell_rate","scheduled_at","enabled","created_at")
+        "accountDowngradeRequests" -> listOf("phone","reason","status","created_at")
         "coBroking" -> listOf("office_name","status","created_at","commission_rate")
         "employees" -> listOf("username","role","active","created_at")
         else -> item.keys().asSequence().filterNot { it in setOf("id","device_hash","ip_hash","token","password","password_hash","secret","html","raw","attachment_data_url") || it.startsWith("_") }.take(6).toList()
@@ -1321,7 +1321,7 @@ private fun EmployeeCreator(busy:Boolean,onCreate:(String,String,String,JSONObje
         }
         Button(onClick={
             val map=JSONObject()
-            permissions.forEach { (key,value)->map.put(key,value) }
+            permissions.forEach { (key,value)->if(value) map.put(key,JSONObject().put("view",true)) }
             onCreate(username.trim(),displayName.trim(),password,map)
             username="";displayName="";password="";permissions.clear()
         },enabled=!busy&&username.isNotBlank()&&password.isNotBlank(),modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Bg)){Text("إنشاء حساب الموظف")}
