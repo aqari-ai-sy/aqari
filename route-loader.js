@@ -1,4 +1,6 @@
 (async function loadAqariRoute(){
+ const loading=document.querySelector('body main');
+ if(loading)loading.textContent='جارٍ تحميل القسم…';
  const showError=message=>{
   document.body.innerHTML='';
   const box=document.createElement('main');
