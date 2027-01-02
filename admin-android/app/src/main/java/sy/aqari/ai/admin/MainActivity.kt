@@ -470,6 +470,7 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
         if(!loading && error.isBlank() && records.length()==0 && section.id !in setOf("banner","maintenance","claddingPrices","extras","ai","notifications","stats")) {
             item { EmptyCard("لا توجد سجلات في هذا القسم حالياً.") }
         }
+        if(section.id !in setOf("supportChat","accountDowngradeRequests")) {
         items(records.length()) { i ->
             val item=records.optJSONObject(i) ?: JSONObject()
             val recordTitle=recordTitle(section.id,item,i)
@@ -558,6 +559,7 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
                     else -> null
                 }
             )
+        }
         }
     }
 
