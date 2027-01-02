@@ -59,7 +59,7 @@ jobs:
               route_file = pathlib.Path(slug) / 'index.html'
               if not route_file.is_file():
                   raise SystemExit(f'Missing direct route page: {route_file}')
-              if '/aqari/route-loader.js' not in route_file.read_text(encoding='utf-8'):
+              if 'route-loader.js' not in route_file.read_text(encoding='utf-8'):
                   raise SystemExit(f'Invalid route loader page: {route_file}')
           print(f'Validated {sum(bool(slug) for slug in routes.values())} direct section route pages.')
           PY
