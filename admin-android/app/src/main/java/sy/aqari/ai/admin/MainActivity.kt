@@ -441,6 +441,12 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
                 }
             }
         }
+        if(section.id=="contactLeads") {
+            items(records.length()) { i ->
+                val lead=records.optJSONObject(i) ?: JSONObject()
+                ContactLeadCard(lead)
+            }
+        }
         if(section.id=="supportChat") {
             items(records.length()) { i ->
                 val thread=records.optJSONObject(i) ?: JSONObject()
@@ -534,7 +540,7 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
         if(loading) item { LoadingCard() }
         if(error.isNotBlank()) item { ErrorCard(error) { scope.launch { load() } } }
         if(notice.isNotBlank()) item { NoticeCard(notice) }
-        if(!loading && error.isBlank() && records.length()==0 && section.id !in setOf("banner","maintenance","claddingPrices","extras","ai","notifications","stats","coBroking","exchangeRateNotifications","supportChat","accountDowngradeRequests")) {
+        if(!loading && error.isBlank() && records.length()==0 && section.id !in setOf("banner","maintenance","claddingPrices","extras","ai","notifications","stats","coBroking","exchangeRateNotifications","supportChat","accountDowngradeRequests","contactLeads")) {
             item { EmptyCard("لا توجد سجلات في هذا القسم حالياً.") }
         }
         if(section.id !in setOf("supportChat","accountDowngradeRequests")) {
@@ -1350,6 +1356,29 @@ private fun StatusPill(text:String) {
     }
 }
 
+
+
+@Composable
+private fun ContactLeadCard(lead:JSONObject) {
+    val context=LocalContext.current
+    val source=if(lead.optString("source")=="market") "السوق العقاري" else "اطلب وخليهم يتنافسوا"
+    val method=if(lead.optString("contact_method")=="call") "ضغط زر الاتصال" else "ضغط زر الواتساب"
+    fun dial(phone:String) {
+        val normalized=phone.trim().replace(Regex("[^0-9+]"),"").replace(Regex("(?!^)[+]"),"")
+        if(normalized.isNotBlank()) context.startActivity(Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+Uri.encode(normalized))))
+    }
+    EditorCard(lead.optString("subject","تواصل عقاري")+" · #"+lead.optString("id")) {
+        Text(source+" · "+method,color=Gold,fontSize=11.sp)
+        Text("الزبون: "+lead.optString("customer_name","زائر غير مسجل")+" · "+lead.optString("customer_phone","لم يُسجّل رقم"),color=Color.White,fontSize=12.sp)
+        Text("المكتب: "+lead.optString("office_name","غير محدد")+" · "+lead.optString("office_phone","لا يوجد رقم"),color=Muted,fontSize=11.sp)
+        val officePhone=lead.optString("office_phone")
+        val customerPhone=lead.optString("customer_phone")
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick={dial(officePhone)},enabled=officePhone.isNotBlank(),modifier=Modifier.weight(1f)){Text("اتصال بالمكتب")}
+            Button(onClick={dial(customerPhone)},enabled=customerPhone.isNotBlank(),modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Bg)){Text("اتصال بالزبون")}
+        }
+    }
+}
 
 @Composable
 private fun ExchangeScheduleEditor(data:JSONObject,busy:Boolean,onSave:(Boolean,List<String>)->Unit,onSendNow:()->Unit) {
