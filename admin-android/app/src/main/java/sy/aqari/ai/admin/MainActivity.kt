@@ -352,6 +352,42 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
                 OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("ابحث بالاسم أو رقم الهاتف")},leadingIcon={Icon(Icons.Default.Search,null)})
             }
         }
+        if(section.id=="exchangeNotifications") {
+            item {
+                ExchangeScheduleEditor(data, actionBusy,
+                    onSave={enabled,times -> scope.launch { send("/api/admin/exchange-rate-notifications",JSONObject().put("enabled",enabled).put("times",JSONArray(times))) }},
+                    onSendNow={scope.launch { send("/api/admin/exchange-rate-notifications/send-now",JSONObject()) }}
+                )
+            }
+        }
+        if(section.id=="coBroking") {
+            item {
+                CoBrokingSettingsEditor(data.optJSONObject("settings") ?: JSONObject(), actionBusy) { enabled,comingSoon,note ->
+                    scope.launch { send("/api/admin/co-broking/settings",JSONObject().put("enabled",enabled).put("coming_soon",comingSoon).put("notice",note)) }
+                }
+            }
+        }
+        if(section.id=="employees") {
+            item {
+                EmployeeCreator(actionBusy) { username,displayName,password,permissions ->
+                    scope.launch { send("/api/admin/employees",JSONObject().put("username",username).put("display_name",displayName).put("password",password).put("permissions",permissions)) }
+                }
+            }
+        }
+        if(section.id=="supportChat") {
+            items(records.length()) { i ->
+                val thread=records.optJSONObject(i) ?: JSONObject()
+                item { SupportThreadCard(thread,token,api) }
+            }
+        }
+        if(section.id=="downgradeRequests") {
+            items(records.length()) { i ->
+                val request=records.optJSONObject(i) ?: JSONObject()
+                item { DowngradeRequestCard(request,actionBusy) { decision,note ->
+                    scope.launch { send("/api/admin/account-downgrade-requests/"+request.optString("id")+"/review",JSONObject().put("decision",decision).put("note",note)) }
+                } }
+            }
+        }
         if(section.id=="notifications") {
             item {
                 NotificationComposer(actionBusy) { title,message,audience,phone ->
@@ -1221,6 +1257,137 @@ private fun StatusPill(text:String) {
     Surface(color=color.copy(alpha=0.14f),shape=RoundedCornerShape(30.dp)) {
         Text(text,color=color,fontSize=10.sp,modifier=Modifier.padding(horizontal=9.dp,vertical=5.dp))
     }
+}
+
+
+@Composable
+private fun ExchangeScheduleEditor(data:JSONObject,busy:Boolean,onSave:(Boolean,List<String>)->Unit,onSendNow:()->Unit) {
+    var enabled by remember(data) { mutableStateOf(data.optJSONObject("settings")?.optBoolean("enabled",false) ?: false) }
+    val times= remember(data) { mutableStateListOf<String>().apply {
+        val arr=data.optJSONObject("settings")?.optJSONArray("times") ?: JSONArray()
+        for(i in 0 until arr.length()) add(arr.optString(i))
+    } }
+    val lastSent=data.optString("last_sent_key","لم يُرسل تلقائياً بعد")
+    EditorCard("جدولة إشعارات سعر الصرف") {
+        Text("توقيت دمشق · يمكن تحديد عدة مواعيد يومية لإرسال سعر الشراء والمبيع.",color=Muted,fontSize=11.sp)
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Text("تفعيل الإرسال التلقائي",modifier=Modifier.weight(1f),color=Color.White)
+            Switch(checked=enabled,onCheckedChange={enabled=it})
+        }
+        times.forEachIndexed { index,value ->
+            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value,{times[index]=it},label={Text("موعد "+(index+1)+" (HH:mm)")},singleLine=true,modifier=Modifier.weight(1f))
+                OutlinedButton(onClick={times.removeAt(index)},enabled=!busy) { Text("حذف") }
+            }
+        }
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick={if(times.size<12) times.add("09:00")},enabled=!busy&&times.size<12,modifier=Modifier.weight(1f)){Text("إضافة موعد")}
+            Button(onClick={onSave(enabled,times.toList())},enabled=!busy,modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Bg)){Text("حفظ الجدول")}
+        }
+        OutlinedButton(onClick=onSendNow,enabled=!busy,modifier=Modifier.fillMaxWidth()){Text("إرسال سعر الصرف الآن")}
+        Text("آخر إرسال: "+lastSent,color=Muted,fontSize=10.sp)
+    }
+}
+
+@Composable
+private fun CoBrokingSettingsEditor(settings:JSONObject,busy:Boolean,onSave:(Boolean,Boolean,String)->Unit) {
+    var enabled by remember(settings) { mutableStateOf(settings.optBoolean("enabled",false)) }
+    var comingSoon by remember(settings) { mutableStateOf(settings.optBoolean("coming_soon",false)) }
+    var notice by remember(settings) { mutableStateOf(settings.optString("notice")) }
+    EditorCard("إعدادات شبكة التحالفات العقارية") {
+        Row(verticalAlignment=Alignment.CenterVertically) { Text("تفعيل الشبكة",modifier=Modifier.weight(1f));Switch(enabled,{enabled=it}) }
+        Row(verticalAlignment=Alignment.CenterVertically) { Text("عرض قريباً",modifier=Modifier.weight(1f));Switch(comingSoon,{comingSoon=it}) }
+        OutlinedTextField(notice,{notice=it},label={Text("رسالة التنبيه")},modifier=Modifier.fillMaxWidth(),minLines=2)
+        Button(onClick={onSave(enabled,comingSoon,notice)},enabled=!busy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Bg)){Text("حفظ إعدادات الشبكة")}
+    }
+}
+
+@Composable
+private fun EmployeeCreator(busy:Boolean,onCreate:(String,String,String,JSONObject)->Unit) {
+    var username by remember { mutableStateOf("") }
+    var displayName by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    val permissions= remember { mutableStateMapOf<String,Boolean>() }
+    EditorCard("إنشاء حساب موظف") {
+        OutlinedTextField(username,{username=it},label={Text("اسم المستخدم")},singleLine=true,modifier=Modifier.fillMaxWidth())
+        OutlinedTextField(displayName,{displayName=it},label={Text("اسم الموظف")},singleLine=true,modifier=Modifier.fillMaxWidth())
+        OutlinedTextField(password,{password=it},label={Text("كلمة المرور")},singleLine=true,visualTransformation=PasswordVisualTransformation(),modifier=Modifier.fillMaxWidth())
+        Text("الأقسام المسموحة",color=Gold,fontWeight=FontWeight.Bold,fontSize=12.sp)
+        sections.forEach { section ->
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Checkbox(checked=permissions[section.id] ?: false,onCheckedChange={permissions[section.id]=it})
+                Text(section.title,color=Color.White,fontSize=12.sp)
+            }
+        }
+        Button(onClick={
+            val map=JSONObject()
+            permissions.forEach { (key,value)->map.put(key,value) }
+            onCreate(username.trim(),displayName.trim(),password,map)
+            username="";displayName="";password="";permissions.clear()
+        },enabled=!busy&&username.isNotBlank()&&password.isNotBlank(),modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Bg)){Text("إنشاء حساب الموظف")}
+    }
+}
+
+@Composable
+private fun DowngradeRequestCard(request:JSONObject,busy:Boolean,onReview:(String,String)->Unit) {
+    var note by remember(request.optString("id")) { mutableStateOf("") }
+    val status=request.optString("status")
+    EditorCard(request.optString("user_name","طلب تحويل الحساب")+" · #"+request.optString("id")) {
+        Text("الهاتف: "+request.optString("phone"),color=Muted,fontSize=11.sp)
+        Text("السبب: "+request.optString("reason","لم يذكر"),color=Color.White,fontSize=12.sp)
+        Text("الحالة: "+displayStatus(status),color=if(status=="pending") Gold else Muted,fontSize=11.sp)
+        if(status=="pending") {
+            OutlinedTextField(note,{note=it},label={Text("ملاحظة الإدارة / سبب الرفض")},modifier=Modifier.fillMaxWidth())
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                Button(onClick={onReview("approve",note)},enabled=!busy,modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Bg)){Text("موافقة")}
+                Button(onClick={onReview("reject",note)},enabled=!busy,modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=Red,contentColor=Bg)){Text("رفض")}
+            }
+        }
+    }
+}
+
+@Composable
+private fun SupportThreadCard(thread:JSONObject,token:String,api:AdminApi) {
+    var open by remember { mutableStateOf(false) }
+    var messages by remember { mutableStateOf(JSONArray()) }
+    var reply by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    val scope= rememberCoroutineScope()
+    val id=thread.optString("id")
+    EditorCard(thread.optString("subject","محادثة دعم")+" · #"+id) {
+        Text(thread.optString("user_name","مستخدم")+" · "+thread.optString("user_phone"),color=Muted,fontSize=11.sp)
+        Text("الحالة: "+displayStatus(thread.optString("status")),color=Muted,fontSize=11.sp)
+        Text(thread.optString("last_message"),color=Color.White,fontSize=12.sp,maxLines=3)
+        Button(onClick={
+            open=true;busy=true;error=""
+            scope.launch { try { messages=api.request("/api/admin/support-chats/"+id+"/messages",token).optJSONArray("messages") ?: JSONArray() } catch(e:Exception){error=e.message.orEmpty()} finally{busy=false} }
+        },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Gold,contentColor=Bg)){Text("فتح المحادثة")}
+    }
+    if(open) AlertDialog(onDismissRequest={open=false},containerColor=Panel,title={Text(thread.optString("subject","محادثة الدعم"),color=Gold)},text={
+        Column(verticalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.heightIn(max=420.dp)) {
+            if(busy) CircularProgressIndicator(color=Gold)
+            if(error.isNotBlank()) Text(error,color=Red)
+            LazyColumn(Modifier.weight(1f,true),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                items(messages.length()) { i ->
+                    val m=messages.optJSONObject(i) ?: JSONObject()
+                    Surface(color=if(m.optString("sender_role")=="admin") GoldDark else Panel2,shape=RoundedCornerShape(10.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(9.dp)) {
+                            Text(m.optString("sender_role"),color=Gold,fontSize=9.sp)
+                            Text(m.optString("message"),color=Color.White,fontSize=12.sp)
+                        }
+                    }
+                }
+            }
+            OutlinedTextField(reply,{reply=it},label={Text("اكتب الرد")},modifier=Modifier.fillMaxWidth())
+        }
+    },confirmButton={
+        TextButton(enabled=!busy&&reply.isNotBlank(),onClick={
+            val message=reply
+            busy=true
+            scope.launch { try { api.request("/api/admin/support-chats/"+id+"/reply",token,"POST",JSONObject().put("message",message).put("status",JSONObject.NULL));reply="";messages=api.request("/api/admin/support-chats/"+id+"/messages",token).optJSONArray("messages") ?: JSONArray() } catch(e:Exception){error=e.message.orEmpty()} finally{busy=false} }
+        }) { Text("إرسال الرد",color=Gold) }
+    },dismissButton={TextButton(onClick={open=false}){Text("إغلاق")}})
 }
 
 private fun defaultRecord(section:String):JSONObject = when(section) {
