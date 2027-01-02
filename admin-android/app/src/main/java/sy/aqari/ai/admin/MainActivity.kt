@@ -74,7 +74,7 @@ private val sections = listOf(
     Section("ai","نشاط المساعد الذكي","/api/admin/ai-activity","activities","مراجعة النشاط والتنبيهات",true,Icons.Default.Psychology),
     Section("audit","سجل العمليات","/api/admin/audit","logs","مراجعة الإجراءات الإدارية",false,Icons.Default.History),
     Section("releases","تحديثات التطبيق","/api/admin/releases","releases","إدارة الإصدارات وإشعارات التحديث",true,Icons.Default.SystemUpdate),
-    Section("supportChat","محادثات الدعم","/api/admin/support-chats","chats","صندوق الوارد والمحادثات مع المستخدمين",true,Icons.Default.Chat),
+    Section("supportChat","محادثات الدعم","/api/admin/support-chats","threads","صندوق الوارد والمحادثات مع المستخدمين",true,Icons.Default.Chat),
     Section("contactLeads","سجل العملاء المحتملين","/api/admin/contact-leads","leads","متابعة العملاء وطلبات التواصل",true,Icons.Default.PersonSearch),
     Section("exchangeNotifications","إشعارات سعر الصرف","/api/admin/exchange-rate-notifications","notifications","جدولة وإدارة إشعارات سعر الصرف",true,Icons.Default.CurrencyExchange),
     Section("downgradeRequests","طلبات تحويل الحسابات","/api/admin/account-downgrade-requests","requests","مراجعة طلبات تحويل الحساب التجاري إلى شخصي",true,Icons.Default.ManageAccounts),
