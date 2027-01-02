@@ -382,7 +382,8 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
     <div class="module-card"><small class="muted">عمليات فاشلة</small><h2 id="adStudioUsageFailed">—</h2></div>
     <div class="module-card"><small class="muted">عدد الحسابات المستخدمة</small><h2 id="adStudioUsageUsers">—</h2></div>
    </div>
-   <h3>تفصيل الاستخدام حسب نوع العملية والمقاس</h3><div id="adStudioUsageActions" class="muted">جاري التحميل...</div>
+   <h3>تفصيل الاستخدام حسب نوع العملية والمقاس ونوع العقار</h3><div id="adStudioUsageActions" class="muted">جاري التحميل...</div>
+   <h3 style="margin-top:20px">عدد مرات استخدام الموسيقى</h3><div id="adStudioUsageMusic" class="muted">جاري التحميل...</div>
    <h3 style="margin-top:20px">استخدام كل حساب</h3><div id="adStudioUsageUsersList" class="muted">جاري التحميل...</div>
    <div id="adStudioUsageNotice" class="notice"></div>
   </section>
@@ -1080,7 +1081,8 @@ async function loadAdStudioUsage(){
   $('adStudioUsageVideos').textContent=t.videos??0;$('adStudioUsageAudio').textContent=t.audio??0;$('adStudioUsageCompleted').textContent=t.completed??0;$('adStudioUsageFailed').textContent=t.failed??0;$('adStudioUsageUsers').textContent=t.users??0;
   const actions=$('adStudioUsageActions');actions.replaceChildren();
   if(!(d.actions||[]).length)actions.textContent='لا توجد استخدامات ضمن الفترة المحددة.';
-  else (d.actions||[]).forEach(item=>{const line=el('div','item');line.textContent=(item.action_type==='video'?'فيديو':'إعلان صوتي')+' · '+(item.video_ratio||'بدون مقاس')+' · '+item.status+' · '+item.uses+' استخدام';actions.append(line);});
+  else (d.actions||[]).forEach(item=>{const line=el('div','item');line.textContent=(item.action_type==='video'?'فيديو':'إعلان صوتي')+' · '+(item.video_ratio||'بدون مقاس')+' · '+(item.property_kind||'نوع غير محدد')+' · '+item.status+' · '+item.uses+' استخدام';actions.append(line);});
+  const musicHost=$('adStudioUsageMusic');musicHost.replaceChildren();if(!(d.musicUsage||[]).length)musicHost.textContent='لا توجد بيانات موسيقى مسجلة خلال هذه الفترة.';else (d.musicUsage||[]).forEach(item=>{const line=el('div','item');line.textContent=(item.music_title||'موسيقى غير معروفة')+' · '+item.uses+' استخدام';musicHost.append(line);});
   host.replaceChildren();
   if(!(d.users||[]).length){host.textContent='لا توجد حسابات استخدمت الاستوديو خلال هذه الفترة.';return;}
   (d.users||[]).forEach(item=>{const row=el('div','item');const last=item.last_used?new Date(item.last_used).toLocaleString('ar-SY'):'—';row.textContent='الحساب: '+item.owner_phone+' | فيديوهات: '+item.videos+' | صوتيات: '+item.audio+' | الإجمالي: '+item.total+' | آخر استخدام: '+last;host.append(row);});
