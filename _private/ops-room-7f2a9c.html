@@ -348,21 +348,58 @@ button{border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:70
 </div>
 <div id="adStudioSection" class="hidden">
  <div class="panel">
-  <div class="top"><div><h2>إدارة استوديو الإعلان العقاري</h2><p class="muted">تحكم مستقل بتشغيل الاستوديو ووضع قريباً ومكتبة الموسيقى المقترحة للحسابات التجارية.</p></div><span class="status">قسم مستقل</span></div>
-  <div class="top"><div><h2>التحكم باستوديو الإعلان العقاري</h2><p class="muted">إيقاف الميزة يمنع الوصول إلى أدوات الاستوديو حتى للحسابات التجارية المفعّلة.</p></div><span id="adStudioFeatureState" class="status">مفعّل</span></div>
+  <div class="top"><div><h2>استوديو الإعلان العقاري</h2><p class="muted">إدارة الاستوديو من مكان واحد. الأقسام التالية داخل القسم الأساسي نفسه.</p></div><span class="status">إدارة مركزية</span></div>
+  <div class="actions" style="margin:12px 0 18px;gap:8px;flex-wrap:wrap">
+   <button type="button" class="secondary ad-studio-subtab active" data-ad-studio-panel="settings" onclick="switchAdStudioPanel('settings')">الإعدادات العامة</button>
+   <button type="button" class="secondary ad-studio-subtab" data-ad-studio-panel="quota" onclick="switchAdStudioPanel('quota')">حدود الاستخدام</button>
+   <button type="button" class="secondary ad-studio-subtab" data-ad-studio-panel="analytics" onclick="switchAdStudioPanel('analytics')">الإحصائيات وسجل الاستخدام</button>
+   <button type="button" class="secondary ad-studio-subtab" data-ad-studio-panel="music" onclick="switchAdStudioPanel('music')">مكتبة الموسيقى</button>
+   <button type="button" class="secondary ad-studio-subtab" data-ad-studio-panel="watermark" onclick="switchAdStudioPanel('watermark')">العلامة المائية</button>
+  </div>
+  <section id="adStudioPanelSettings">
+   <div class="top"><div><h2>الحالة العامة</h2><p class="muted">إتاحة الاستوديو للحسابات التجارية المفعّلة فقط.</p></div><span id="adStudioFeatureState" class="status">قريباً</span></div>
    <div class="grid" style="margin-top:12px">
-    <label class="admin-check"><input type="radio" name="adStudioMode" value="enabled"> مفعّل — إتاحة الاستوديو للحسابات التجارية</label>
-    <label class="admin-check"><input type="radio" name="adStudioMode" value="coming_soon"> قريباً — إظهار حالة قريباً وإخفاء أدوات الاستوديو</label>
-    <label class="admin-check"><input type="radio" name="adStudioMode" value="disabled"> متوقف — إيقاف الاستوديو بالكامل</label>
+    <label class="admin-check"><input type="radio" name="adStudioMode" value="enabled"> مفعّل</label>
+    <label class="admin-check"><input type="radio" name="adStudioMode" value="coming_soon"> قريباً — إخفاء الأدوات</label>
+    <label class="admin-check"><input type="radio" name="adStudioMode" value="disabled"> متوقف</label>
    </div>
-   <div class="actions" style="margin-top:10px"><button type="button" class="primary" id="saveAdStudioFeatureBtn">حفظ حالة الاستوديو</button></div>
+   <div class="actions" style="margin-top:10px"><button type="button" class="primary" id="saveAdStudioFeatureBtn">حفظ الإعدادات العامة</button></div>
    <div id="adStudioFeatureNotice" class="notice"></div>
-   <div style="height:1px;background:#343a40;margin:20px 0"></div>
-   <div class="top"><div><h2>مكتبة الموسيقى المقترحة</h2><p class="muted">قائمة مستقلة عن موسيقى خلفية الموقع، وتظهر داخل الاستوديو للحسابات التجارية المفعّلة فقط.</p></div><span class="status">خاصة بالاستوديو</span></div>
+  </section>
+  <section id="adStudioPanelQuota" hidden>
+   <h2>حدود الاستخدام اليومية</h2>
+   <p class="muted">الحد يطبّق من الخادم وقاعدة البيانات، ولا يمكن تجاوزه بتعديل الصفحة أو إعادة تحميلها. القيمة صفر تعني منع إنشاء الفيديوهات.</p>
+   <div class="grid"><div><label for="adStudioDailyLimit">عدد الفيديوهات المسموحة لكل حساب تجاري يومياً</label><input id="adStudioDailyLimit" type="number" min="0" max="100" step="1" value="3"></div></div>
+   <div class="actions" style="margin-top:12px"><button type="button" class="primary" id="saveAdStudioQuotaBtn">حفظ الحد اليومي</button></div>
+   <div id="adStudioQuotaNotice" class="notice"></div>
+  </section>
+  <section id="adStudioPanelAnalytics" hidden>
+   <div class="top"><div><h2>إحصائيات الاستخدام</h2><p class="muted">أعداد الفيديوهات والإعلانات الصوتية وحالات الإنشاء والحسابات المستخدمة.</p></div><div class="actions"><select id="adStudioUsageDays"><option value="1">اليوم</option><option value="7">آخر 7 أيام</option><option value="30" selected>آخر 30 يوماً</option><option value="90">آخر 90 يوماً</option><option value="365">آخر سنة</option></select><button type="button" class="secondary" id="refreshAdStudioUsageBtn">تحديث الإحصائيات</button></div></div>
+   <div class="grid" style="margin:14px 0">
+    <div class="module-card"><small class="muted">الفيديوهات</small><h2 id="adStudioUsageVideos">—</h2></div>
+    <div class="module-card"><small class="muted">الإعلانات الصوتية</small><h2 id="adStudioUsageAudio">—</h2></div>
+    <div class="module-card"><small class="muted">عمليات ناجحة</small><h2 id="adStudioUsageCompleted">—</h2></div>
+    <div class="module-card"><small class="muted">عمليات فاشلة</small><h2 id="adStudioUsageFailed">—</h2></div>
+    <div class="module-card"><small class="muted">عدد الحسابات المستخدمة</small><h2 id="adStudioUsageUsers">—</h2></div>
+   </div>
+   <h3>تفصيل الاستخدام حسب نوع العملية والمقاس</h3><div id="adStudioUsageActions" class="muted">جاري التحميل...</div>
+   <h3 style="margin-top:20px">استخدام كل حساب</h3><div id="adStudioUsageUsersList" class="muted">جاري التحميل...</div>
+   <div id="adStudioUsageNotice" class="notice"></div>
+  </section>
+  <section id="adStudioPanelMusic" hidden>
+   <div class="top"><div><h2>مكتبة الموسيقى المقترحة</h2><p class="muted">مكتبة خاصة بالاستوديو وتظهر للحسابات التجارية المفعّلة فقط.</p></div><span class="status">خاصة بالاستوديو</span></div>
    <div class="grid"><div><label for="adStudioMusicTitle">اسم المقطوعة</label><input id="adStudioMusicTitle" maxlength="120" placeholder="مثلاً: موسيقى عقارية فاخرة"></div><div><label for="adStudioMusicFile">ملف الموسيقى من الجهاز</label><input id="adStudioMusicFile" type="file" accept="audio/*"></div></div>
    <p class="muted">الحد الأقصى 8 ميغابايت للمقطوعة. يمكنك معاينتها وتعديل اسمها أو إيقافها أو حذفها.</p>
    <div class="actions"><button type="button" class="primary" id="addAdStudioMusicBtn">رفع وإضافة للاستوديو</button><button type="button" class="secondary" id="refreshAdStudioMusicBtn">تحديث القائمة</button></div>
    <div id="adStudioMusicList" class="muted">جاري تحميل موسيقى الاستوديو...</div><div id="adStudioMusicNotice" class="notice"></div>
+  </section>
+  <section id="adStudioPanelWatermark" hidden>
+   <h2>العلامة المائية للمنصة</h2>
+   <p class="muted">علامة «عقاري AI» إلزامية وتُضاف تلقائياً إلى كل فيديو، ولا يمكن تعطيلها. يمكنك ضبط درجة ظهورها.</p>
+   <div class="grid"><div><label for="adStudioWatermarkOpacity">شفافية العلامة المائية: <strong id="adStudioWatermarkOpacityValue">30%</strong></label><input id="adStudioWatermarkOpacity" type="range" min="10" max="80" step="5" value="30"></div></div>
+   <div class="actions" style="margin-top:12px"><button type="button" class="primary" id="saveAdStudioWatermarkBtn">حفظ إعدادات العلامة المائية</button></div>
+   <div id="adStudioWatermarkNotice" class="notice"></div>
+  </section>
  </div>
 </div>
 <div id="aiSection" class="hidden">
