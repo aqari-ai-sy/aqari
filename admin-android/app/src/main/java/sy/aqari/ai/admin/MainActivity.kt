@@ -430,15 +430,25 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
         if(section.id=="coBroking") {
             item {
                 CoBrokingSettingsEditor(data.optJSONObject("settings") ?: JSONObject(), actionBusy) { enabled,comingSoon,note ->
-                    scope.launch { send("/api/admin/co-broking/settings",JSONObject().put("enabled",enabled).put("coming_soon",comingSoon).put("notice",note)) }
+                    scope.launch { send("/api/admin/co-broking/settings",JSONObject().put("enabled",enabled).put("comingSoon",comingSoon).put("notice",note)) }
                 }
             }
         }
         if(section.id=="employees") {
             item {
-                EmployeeCreator(actionBusy) { username,displayName,password,permissions ->
-                    scope.launch { send("/api/admin/employees",JSONObject().put("username",username).put("display_name",displayName).put("password",password).put("permissions",permissions)) }
-                }
+                EmployeeManager(data.optJSONArray("employees") ?: JSONArray(),actionBusy,
+                    onCreate={username,displayName,password,permissions ->
+                        scope.launch { send("/api/admin/employees",JSONObject().put("username",username).put("display_name",displayName).put("password",password).put("permissions",permissions)) }
+                    },
+                    onUpdate={id,displayName,permissions,active,password ->
+                        scope.launch {
+                            val body=JSONObject().put("display_name",displayName).put("permissions",permissions).put("is_active",active)
+                            if(password.isNotBlank()) body.put("password",password)
+                            send("/api/admin/employees/"+id,body,"PUT")
+                        }
+                    },
+                    onDelete={id -> scope.launch { send("/api/admin/employees/"+id,JSONObject(),"DELETE") }}
+                )
             }
         }
         if(section.id=="contactLeads") {
@@ -448,10 +458,7 @@ private fun SectionPage(section:Section,token:String,api:AdminApi,refresh:Int,mo
             }
         }
         if(section.id=="supportChat") {
-            items(records.length()) { i ->
-                val thread=records.optJSONObject(i) ?: JSONObject()
-                SupportThreadCard(thread,token,api)
-            }
+            item { SupportCenter(token,api) }
         }
         if(section.id=="accountDowngradeRequests") {
             items(records.length()) { i ->
