@@ -1,0 +1,76 @@
+name: Android Release Build
+on:
+  workflow_dispatch:
+concurrency:
+  group: aqari-native-android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ImageMagick
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+      - name: Restore official branding assets from main and convert to PNG
+        run: |
+          set -euo pipefail
+          git fetch origin main --depth=1
+          mkdir -p app/src/main/res/drawable-nodpi
+          git show origin/main:"new logo.png" > /tmp/aqari-main-logo
+          git show origin/main:"new splash screen.png" > /tmp/aqari-main-splash
+          command -v convert
+          convert /tmp/aqari-main-logo -strip PNG32:app/src/main/res/drawable-nodpi/new_logo.png
+          convert /tmp/aqari-main-splash -strip PNG24:app/src/main/res/drawable-nodpi/new_splash.png
+      - name: Configure Firebase
+        env:
+          FIREBASE_GOOGLE_SERVICES_BASE64: ${{ secrets.FIREBASE_GOOGLE_SERVICES_BASE64 }}
+        run: |
+          set -euo pipefail
+          test -n "$FIREBASE_GOOGLE_SERVICES_BASE64"
+          mkdir -p app
+          printf '%s' "$FIREBASE_GOOGLE_SERVICES_BASE64" | base64 --decode > app/google-services.json
+          python3 -m json.tool app/google-services.json > /dev/null
+      - name: Configure release signing
+        env:
+          AQARI_KEYSTORE_BASE64: ${{ secrets.AQARI_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$AQARI_KEYSTORE_BASE64" || { echo "::error::AQARI_KEYSTORE_BASE64 secret is missing"; exit 1; }
+          test -n "$KEYSTORE_PASSWORD" || { echo "::error::KEYSTORE_PASSWORD secret is missing"; exit 1; }
+          printf '%s' "$AQARI_KEYSTORE_BASE64" | base64 --decode > aqari-release.jks
+          test -s aqari-release.jks
+          keytool -list -keystore aqari-release.jks -storepass "$KEYSTORE_PASSWORD" -alias aqari > /dev/null
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build signed release APK
+        env:
+          AQARI_KEYSTORE_PATH: ${{ github.workspace }}/aqari-release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: gradle :app:assembleRelease --no-daemon --max-workers=2
+      - name: Verify APK package, version and signature
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release.apk
+          test -s "$APK"
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt -type f | sort -V | tail -n1)
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n1)
+          test -n "$AAPT"
+          test -n "$APKSIGNER"
+          "$AAPT" dump badging "$APK" | grep -F "package: name='sy.aqari.ai' versionCode='21000' versionName='2.1.0'"
+          "$APKSIGNER" verify --verbose "$APK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aqari-ai-2.1.0-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
